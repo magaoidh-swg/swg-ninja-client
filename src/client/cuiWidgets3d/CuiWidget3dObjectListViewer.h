@@ -271,7 +271,7 @@ private:
     void updateCamera();
     void updateClipPlanes();
     void updateLastNameLabel();
-    void refreshLightProperty(Light *light, const VectorArgb &color);              // the inlined LightColor / LightColor2 updates of (and the constructor)
+    void refreshLightProperty(Light *light, const VectorArgb &color);              // the inlined LightColor / LightColor2 updates (and the constructor)
     void updatePitchLimit();
     bool computeBoneExtent(void *skeletalAppearance, BoxExtent &out) const;
     void collectExtentCorners(std::vector<float> &corners, bool &ready);

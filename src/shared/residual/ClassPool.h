@@ -7,6 +7,10 @@
 // ClassPoolSpec::wrapperAddr / firstRegistration / registrationCount describe it; the ControllerMessageFactory itself is the static registration
 // table of src/shared/network/messages/controller, ClassPoolRegistration only records what the wrapper registers.
 //
+// Differential evidence: the ORIGINAL install (or wrapper) / new / placement new / delete / remove of every entry was run
+// from the mapped image next to ClassPool and the manager's name, element size, sharing, allocation order and reuse order were compared;
+// for the wrappers the registrations were read back from the original ControllerMessageFactory maps and the exit chain entry from the original's
+// PerThreadData block.
 #ifndef SWG_RESIDUAL_CLASSPOOL_H
 #define SWG_RESIDUAL_CLASSPOOL_H
 

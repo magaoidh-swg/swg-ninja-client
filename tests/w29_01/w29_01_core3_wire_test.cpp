@@ -301,7 +301,7 @@ namespace
         r.shiftOffset(4);                                                    // JtlShipListRequestCallback::parse
         CHECK_EQ(r.parse<uint64_t>(), static_cast<uint64_t>(terminalId));   // terminalObjectID
         CHECK_EQ(r.offset, bytes.size());
-        // and the client unpacks its own message back to the same payload (the payload table's 0x41C entry)
+        // and the client unpacks its own message back to the same payload (the payload table's 0x41C entry, pack)
         Archive::ByteStream bs = streamOf(bytes);
         Archive::ReadIterator ri(bs);
         const ObjControllerMessage back(ri);

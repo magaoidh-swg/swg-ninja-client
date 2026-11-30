@@ -1,5 +1,5 @@
 // SpeciesTable.inc -- the species name table.
-// {species id, name literal}; the install function stores Unicode::toLower(name) under the id.
+// {species id, name literal as in the original}; the install function stores Unicode::toLower(name) under the id.
 { 0, "human" },
 { 1, "rodian" },
 { 2, "trandoshan" },

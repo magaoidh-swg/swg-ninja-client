@@ -9,6 +9,7 @@
 #define SWG_CLIENT_GRAPHICS_RENDERWORLD_PORTALAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 
@@ -31,8 +32,6 @@ namespace RenderWorldNamespace
     };
 }
 
-#if defined(_M_IX86)
-static_assert(sizeof(RenderWorldNamespace::PortalAppearance) == 0x58, "PortalAppearance is 0x58 bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(RenderWorldNamespace::PortalAppearance) == 0x58, "PortalAppearance is 0x58 bytes (allocation size)");
 
 #endif

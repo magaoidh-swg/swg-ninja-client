@@ -1,5 +1,5 @@
 // RemoteCreatureController.cpp -- see RemoteCreatureController.h.  The
-// floating point expressions follow the original's x87 evaluation (53 bit precision control): intermediate results are doubles, every store to a float member rounds.
+// floating point expressions follow the original (x87, 53 bit precision control): intermediate results are doubles, every store to a float member rounds.
 #include "RemoteCreatureController.h"
 
 #include "AlterResult.h"
@@ -11,6 +11,7 @@
 #include "CreatureObject.h"
 #include "SkeletalAppearance2.h"
 #include "Fatal.h"
+#include "MathCommon.h"
 #include "MessageQueueDataTransform.h"
 #include "NetworkIdManager.h"
 #include "ObjectExternals.h"
@@ -36,7 +37,7 @@ namespace
     const float s_two = 2.0f;
     const float s_one = 1.0f;
     const float s_tenth = 0.1f;
-    const float s_pi = 3.1415927f;
+    // pi is SharedMath::PI (the client reads its own copy of the float at)
     const float s_degreesToRadiansFactor = 0.0055555557f;
 }
 
@@ -68,7 +69,7 @@ RemoteCreatureController::RemoteCreatureController(Object *newOwner)
       m_stuckTime(0.0f),
       m_targetSpeed(0.0f)
 {
-    // +0x60 is the owner of the world cell property
+    // 0x60 is the owner of the world cell property
     if (CellProperty *const worldCell = CellProperty::getWorldCellProperty())
         m_serverCell = &worldCell->getOwner();
 }
@@ -109,7 +110,7 @@ bool RemoteCreatureController::isMoving() const
 void RemoteCreatureController::endBaselines()
 {
     Object *const owner = getOwner();
-    setServerTransform(owner->getParentCell(), owner->getTransform_o2p(), 0.0f);   // the transform at +0x50
+    setServerTransform(owner->getParentCell(), owner->getTransform_o2p(), 0.0f);
     ClientController::endBaselines();
 }
 
@@ -119,7 +120,7 @@ void RemoteCreatureController::setServerTransform(CellProperty *cell, const Tran
     if (m_serverCell.getPointer() != cellObject)
         m_serverCell = cellObject;
     m_serverTransform = transform;
-    m_serverSpeed = speed;   // +0x94
+    m_serverSpeed = speed;
 }
 
 void RemoteCreatureController::snapToServerTransform(Object *cellObject, const Transform &transform)
@@ -130,9 +131,9 @@ void RemoteCreatureController::snapToServerTransform(Object *cellObject, const T
     Object *const owner = getOwner();
     CellProperty *const cell = cellObject->getCellProperty();
     if (owner->getParentCell() != cell)
-        owner->setParentCell(cell);                              // vtable +0x34
+        owner->setParentCell(cell);
     CellProperty::setPortalTransitionsEnabled(false);
-    owner->setTransform_o2p(transform);                          // the 12 floats into +0x50, vtable +0x58 with the old position
+    owner->setTransform_o2p(transform);                          // then positionAndRotationChanged with the old position
     CellProperty::setPortalTransitionsEnabled(true);
     const Transform &o2w = owner->getTransform_o2w();
     m_lastPosition = Vector(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);
@@ -143,7 +144,7 @@ void RemoteCreatureController::snapToServerTransform(Object *cellObject, const T
 void RemoteCreatureController::teleport(const Transform &transformInWorld)
 {
     setServerTransform(CellProperty::getWorldCellProperty(), transformInWorld, m_serverSpeed);   // this, world cell, transform, +0x94
-    setServerSnapDuration(0.5f);                                                                  // vtable +0x34 (0x3f000000)
+    setServerSnapDuration(0.5f);                                                                  // 0x3f000000
 }
 
 // DataTransform (the world)
@@ -317,7 +318,7 @@ float RemoteCreatureController::realAlter(float time)
             }
 
             const float previousSpeed = m_currentSpeed;
-            m_serverSpeed = previousSpeed;   // +0x94
+            m_serverSpeed = previousSpeed;
             const float smoothedBefore = m_smoothedSpeed;
             m_smoothedSpeed = f((d(m_currentSpeed) - d(smoothedBefore)) * d(s_four) * d(time) + d(smoothedBefore));
             const float low = previousSpeed < m_smoothedSpeed ? previousSpeed : m_smoothedSpeed;
@@ -357,7 +358,7 @@ float RemoteCreatureController::realAlter(float time)
             {
                 // turn towards the direction the server transform faces
                 const double turnRate = creature->getTurnRateExact(m_currentSpeed, false);
-                const float maxTurn = f(turnRate * d(s_pi) * d(time) * d(s_degreesToRadiansFactor));            // [ebp-8]
+                const float maxTurn = f(turnRate * d(SharedMath::PI) * d(time) * d(s_degreesToRadiansFactor));   // [ebp-8]
                 const Vector facing = CreatureControllerMath::worldDirection(m_serverCell.getPointer(), m_serverTransform);
                 const double targetX = d(server.x) + d(facing.x);
                 const double targetY = d(server.y) + d(facing.y);
@@ -372,7 +373,7 @@ float RemoteCreatureController::realAlter(float time)
                 if (!(yaw < -maxTurn))
                     turn = yaw > maxTurn ? maxTurn : yaw;
                 if (turn != 0.0f)
-                    owner->yaw_o(turn);   // rotation counter, vtable +0x54
+                    owner->yaw_o(turn);   // rotation counter
             }
         }
     }

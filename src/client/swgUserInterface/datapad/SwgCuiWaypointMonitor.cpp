@@ -22,7 +22,7 @@
 
 namespace
 {
-    const double cs_twoPi = static_cast<double>(static_cast<float>(3.14159265358979323846) * 2.0f);   // static initialiser: fld pi; fadd st0,st0; fstp dword
+    const double cs_twoPi = static_cast<double>(static_cast<float>(3.14159265358979323846) * 2.0f);   // static initialiser: pi + pi, stored as a float
     const float cs_updateInterval = 0.2f;
     const float cs_quarter = 0.25f;
     const float cs_half = 0.5f;
@@ -60,7 +60,7 @@ SwgCuiWaypointMonitor::~SwgCuiWaypointMonitor()
 void SwgCuiWaypointMonitor::performActivate()
 {
     setIsUpdating(true);
-    updateWaypoint(100.0f);
+    updateWaypoint(100.0f);                                                         // 100.0f is 0x42c80000
 }
 
 void SwgCuiWaypointMonitor::performDeactivate()
@@ -70,7 +70,7 @@ void SwgCuiWaypointMonitor::performDeactivate()
 
 bool SwgCuiWaypointMonitor::OnMessage(UIWidget *context, const UIMessage &msg)
 {
-    if (context == &getPage() && msg.Type == UIMessage::LeftMouseDoubleClick)       // *param_2 == 0xb
+    if (context == &getPage() && msg.Type == UIMessage::LeftMouseDoubleClick)
     {
         ClientWaypointObject *const waypoint = dynamic_cast<ClientWaypointObject *>(NetworkIdManager::getObjectById(*m_waypointId));
         if (waypoint)
@@ -106,7 +106,7 @@ void SwgCuiWaypointMonitor::updateWaypoint(float elapsed)
 
     X87::Rounder q;
     const Vector &waypointPosition = waypoint->getLocation();
-    if (elapsed > cs_updateInterval)                                                // fcomp; test ah,0x41; jne
+    if (elapsed > cs_updateInterval)                                                // compared with the float
     {
         m_elapsed = 0.0f;
         const Unicode::String &name = waypoint->getLocalizedName();
@@ -117,7 +117,7 @@ void SwgCuiWaypointMonitor::updateWaypoint(float elapsed)
         Vector from = playerPosition;
         if (!host.isSpace())                                                        // on the ground the heights are not compared
             from.y = waypointPosition.y;
-        // Vector::magnitudeBetweenSquared (x87: dz*dz + dy*dy + dx*dx, every step rounded to the precision control), fsqrt, __ftol
+        // Vector::magnitudeBetweenSquared as the x87 computes it (dz*dz + dy*dy + dx*dx, every step rounded to the precision control), then the square root, truncated
         const double dx = q(static_cast<double>(waypointPosition.x) - static_cast<double>(from.x));
         const double dy = q(static_cast<double>(waypointPosition.y) - static_cast<double>(from.y));
         const double dz = q(static_cast<double>(waypointPosition.z) - static_cast<double>(from.z));
@@ -136,7 +136,7 @@ void SwgCuiWaypointMonitor::updateWaypoint(float elapsed)
         return;
     const Transform &cameraTransform = camera->getTransform_o2w();
     const Vector cameraPosition = cameraTransform.getPosition_p();
-    const Vector cameraK = cameraTransform.getLocalFrameK_p();                      // +8, +0x18, +0x28
+    const Vector cameraK = cameraTransform.getLocalFrameK_p();
 
     if (host.isSpace())
     {
@@ -145,23 +145,23 @@ void SwgCuiWaypointMonitor::updateWaypoint(float elapsed)
                      static_cast<float>(q(static_cast<double>(waypointPosition.z) - static_cast<double>(cameraPosition.z))));
         const Vector local = cameraTransform.rotate_p2l(delta);
         const bool normalized = delta.normalize();
-        const float angle = static_cast<float>(std::atan2(static_cast<double>(local.x), static_cast<double>(local.y)));   // fpatan(st1 = local x, st0 = local y)
+        const float angle = static_cast<float>(std::atan2(static_cast<double>(local.x), static_cast<double>(local.y)));   // the original's fpatan takes local x over local y
         // dot = (kz * dz + ky * dy) + kx * dx, stored as a float
         const float dot = static_cast<float>(q(q(q(static_cast<double>(cameraK.z) * delta.z) + q(static_cast<double>(cameraK.y) * delta.y)) + q(static_cast<double>(cameraK.x) * delta.x)));
         bool arrowVisible = false;
         if (normalized)
         {
             float horizontal = 0.0f, vertical = 0.0f;
-            host.getCameraFieldOfView(horizontal, vertical);                        // camera +0x100, +0x104
+            host.getCameraFieldOfView(horizontal, vertical);
             const float smaller = horizontal < vertical ? horizontal : vertical;
             const double half = q(static_cast<double>(smaller) * static_cast<double>(cs_half));
             const double acosDot = X87::acos(q, static_cast<double>(dot));           // _CIacos
-            arrowVisible = !(half > acosDot);                                       // fcompp; test ah,0x41; je: inside half the smaller field of view the icon is shown, outside it the arrow
+            arrowVisible = !(half > acosDot);                                       // inside half the smaller field of view the icon is shown, outside it the arrow
         }
         if (arrowVisible)
         {
-            m_arrow->SetVisible(true);                                              // vtable +0xb4
-            m_arrow->SetRotation(static_cast<float>(q(q(static_cast<double>(angle) / cs_twoPi) - static_cast<double>(cs_quarter))));   // +0x4c
+            m_arrow->SetVisible(true);
+            m_arrow->SetRotation(static_cast<float>(q(q(static_cast<double>(angle) / cs_twoPi) - static_cast<double>(cs_quarter))));
             m_arrow->SetColor(color, false);
             m_waypointIcon->SetVisible(false);
         }

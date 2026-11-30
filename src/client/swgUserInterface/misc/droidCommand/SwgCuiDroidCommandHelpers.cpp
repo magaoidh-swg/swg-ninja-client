@@ -75,7 +75,7 @@ namespace SwgCuiDroidCommandHelpers
         return -1;
     }
 
-    // the object of the id (NetworkIdManager::getObjectById) through the non const asClientObject (vtable +0x40)
+    // the object of the id (NetworkIdManager::getObjectById) through the non const asClientObject
     bool isAChipInInventory(const std::string &networkId)
     {
         const NetworkId id(networkId);
@@ -115,7 +115,7 @@ namespace SwgCuiDroidCommandHelpers
     std::string getDroidCommandNameFromListItemName(const std::string &rowName)
     {
         const NetworkId id(rowName);
-        if (id.getValue() == 0)                                                                     // local_1c == 0 && local_18 == 0
+        if (id.getValue() == 0)
             return rowName;
         ObjectAttributeManager::AttributeVector attributes;
         ObjectAttributeManager::getAttributes(id, attributes, true, false);                         // id, vector, forceUpdate = 1, updateIfEmpty = 0

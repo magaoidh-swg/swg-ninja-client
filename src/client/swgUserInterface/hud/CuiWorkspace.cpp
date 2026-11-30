@@ -1,4 +1,4 @@
-// CuiWorkspace.cpp -- see CuiWorkspace.h.  Every function carries its address.
+// CuiWorkspace.cpp -- see CuiWorkspace.h.
 #include "CuiWorkspace.h"
 
 #include "CuiIoWin.h"
@@ -30,7 +30,7 @@ namespace
 
     const char *const POINTER_INPUT_TOGGLED_NAME = CuiIoWin::Messages::POINTER_INPUT_TOGGLED;
 
-    // the radial-menu hack flag of the CuiIoWin (+0x34); the original dereferences CuiManager::getIoWin() unchecked
+    // the radial-menu hack flag of the CuiIoWin; the original dereferences CuiManager::getIoWin() unchecked
     bool radialMenuActiveHack()
     {
         const CuiIoWin *const ioWin = CuiManager::getIoWin();
@@ -443,7 +443,7 @@ void CuiWorkspace::moveIcon(CuiWorkspaceIcon &icon, const UIPoint &pos)
 {
     const UIScalar width = m_page.GetSize().x;
     const UIScalar height = m_page.GetSize().y;
-    // fild h; fidiv w; fimul x; __ftol  (the CRT leaves the x87 in 53 bit precision, so double arithmetic is exact)
+    // height / width * x, truncated (the original computes it on the x87 in 53 bit precision, so double arithmetic is exact)
     const UIScalar xSlope = UIFtol(static_cast<double>(height) / static_cast<double>(width) * static_cast<double>(pos.x));
     const UIScalar heightMinusXSlope = height - xSlope;
     const UIScalar iconW = icon.GetSize().x;
@@ -476,7 +476,7 @@ void CuiWorkspace::setGameWorkspace(CuiWorkspace *workspace)
 {
     ms_gameWorkspace = workspace;
     // the original's callers read the global; CuiMediatorFactory / CuiMediator / the data driven page manager reach it through the mediator
-    // host service, which therefore points at the global for good as soon as a game workspace has been set (SwgCuiHud's constructor)
+    // host service, which therefore points at the global for good as soon as a game workspace has been set (by SwgCuiHud's constructor)
     installHostBridge();
 }
 CuiWorkspace *CuiWorkspace::getGameWorkspace() { return ms_gameWorkspace; }
@@ -596,23 +596,23 @@ UIRect CuiWorkspace::pushRectToWindowEdges(const UIRect &target, const UIRect &e
     }
 
     const UIScalar workspaceW = m_page.GetSize().x;
-    if (workspaceW - 0x10 <= right)
+    if (workspaceW - 16 <= right)
     {
         left += workspaceW - right;
         right = workspaceW;
     }
     const UIScalar workspaceH = m_page.GetSize().y;
-    if (workspaceH - 0x10 <= bottom)
+    if (workspaceH - 16 <= bottom)
     {
         top += workspaceH - bottom;
         bottom = workspaceH;
     }
-    if (left < 0x10)
+    if (left < 16)
     {
         right -= left;
         left = 0;
     }
-    if (top < 0x10)
+    if (top < 16)
     {
         bottom -= top;
         top = 0;
@@ -754,14 +754,14 @@ void CuiWorkspace::cancelFocusForMediator(const CuiMediator &mediator)
     }
 }
 
-void CuiWorkspace::focusMediator(CuiMediator &mediator, bool b)
+void CuiWorkspace::focusMediator(CuiMediator &mediator, bool focus)
 {
     if (mediator.getPage().GetParent() != &m_page)
     {
         Warning("don't do that");
         return;
     }
-    if (!b)
+    if (!focus)
         return;
 
     for (std::set<CuiMediator *>::const_iterator it = m_mediators.begin(); it != m_mediators.end(); ++it)

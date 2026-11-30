@@ -1,5 +1,5 @@
 // examine_unit_test -- behaviour of the examine screens (SwgCuiInventoryEquipment, SwgCuiInventoryInfo, SwgCuiExamine, the examine text and the factory registration)
-// with expectations derived by hand from the behaviour of the original client.  No client install is needed.
+// with expectations derived by hand.  No client install needed.
 #include "TestHarness.h"
 #include "ExamineTestSupport.h"
 
@@ -126,7 +126,7 @@ namespace
         eq->OnButtonPressed(eq->getZoomOutButton());
         CHECK(bitsEqual(doll->targetZoom, 0.6f - 0.2f));
 
-        // turning: yaw -+ PI/4 (the float at = 0x3f490fdb) and the rotate speed 0
+        // turning: yaw -+ PI/4 (the float 0x3f490fdb) and the rotate speed 0
         const float step = 0.785398185f;
         CHECK(bitsEqual(SwgCuiInventoryEquipment::getTurnStep(), step));
         doll->yaw = 1.0f;
@@ -278,7 +278,7 @@ namespace
         FakeViewer *viewer = dynamic_cast<FakeViewer *>(&info->getViewer()->widget());
         CHECK(viewer != nullptr);
         CHECK(info->getLabel() && info->getContent() && info->getTextAttribs() && info->getTextDesc());
-        // the calls in the order; the pitch is read right after the first LOD bias
+        // the calls in the order of the original; the pitch is read right after the first LOD bias
         CHECK_EQ(viewer->joined(),
                  std::string("lodBias:2,autoZoomOutOnly:0,zoomInWhileTurn:0,alterObjects:1,lookAtCenter:1,dragYawOk:1,paused:0,rotateSpeed:1,forceTarget:0,"
                              "transformToObj:1,lodBias:3,lodBiasOverride:1"));
@@ -432,7 +432,7 @@ namespace
         info->fetch();
         UIText *label = info->getLabel(), *attribs = info->getTextAttribs(), *desc = info->getTextDesc();
 
-        // an Object that is no ClientObject: its debug name and the debug info of the host (of Object +0x18)
+        // an Object that is no ClientObject: its debug name and the debug info of the host (read from Object +0x18)
         Object *plain = new Object();
         plain->setDebugName("plain thing");
         host.debugInfo = W("debug lines");
@@ -521,7 +521,7 @@ namespace
         UIText *attribs = info->getTextAttribs();
         ClientObject *object = makeObject(900050, "Zeta");
 
-        // messages are only received while the pane is active (connects them, disconnects them)
+        // messages are only received while the pane is active (activation connects them, deactivation disconnects them)
         info->setObject(object, false);
         emitGuild(900050, "The Guild", "TG");
         CHECK(info->getGuildName().empty());

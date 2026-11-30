@@ -3,9 +3,9 @@
 // CuiConsentManager (askLocalConsent, showConsentWindow, setWindowAtPlacement, handleResponse, dismissLocalConsentRequest) with the
 // real CuiConsent windows copied from a "/PDA.Consent" page into the game workspace, and the two ways the client reaches it besides the group invitation (which
 // has its own test, w19_04_group_consent_test): the server's ConsentRequestMessage (SwgCuiHudWindowManager, bound by ScreenHostsInternal::installConsentRoutes)
-// and the HUD action "askconsent".  The expectations are the original's behaviour (the placement arithmetic (placement % 10 + 5) * 20, the
-// lowest free placement, which maps an answer or a dismissal leaves entries in), not the code under test.  Core3 has no packet for these messages, so the bytes of the
-// request and of the response are written by W1904 in the original's archive layout.  No assets: the page tree is built from text.
+// and the HUD action "askconsent".  The expectations are derived by hand (the placement arithmetic (placement % 10 + 5) * 20, the
+// lowest free placement, which maps an answer or a dismissal leaves entries in), not from the code under test.  Core3 has no packet for these messages, so the bytes of the
+// request and of the response are written by W1904 in the archive layout of the message members.  No assets: the page tree is built from text.
 #include "TestHarness.h"
 #include "ChatTestSupport.h"
 #include "W1904Support.h"
@@ -305,7 +305,7 @@ namespace
         // the real workspace placed the page near (100, 100) (the edge attraction may move it by less than the threshold)
         CHECK(locationOf(window).x >= 100 - CuiWorkspace::EdgeAttractionThreshold && locationOf(window).x <= 100 + CuiWorkspace::EdgeAttractionThreshold);
 
-        // Yes: ConsentResponseMessage(player id, 31, true) to the server (the host's sendConsentResponse is GameNetwork::send of that message), nothing local
+        // Yes: ConsentResponseMessage(player id, 31, true) to the server (the host's sendConsentResponse is GameNetwork::send of the response message), nothing local
         window->OnButtonPressed(window->getYesButton());
         CHECK_EQ(host.sent.size(), static_cast<size_t>(1));
         if (host.sent.size() == 1)

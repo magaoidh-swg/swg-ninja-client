@@ -3,11 +3,16 @@
 
 #include "Fatal.h"
 #include "Iff.h"
+#include "MathCommon.h"
 #include "X87Precision.h"
 
 #include <cstddef>
 #include <cstring>
 #include <string>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+
+// x64 only: the x87 sequence of convertDegreesToRadians as an ml64 routine (TerrainAppearanceX87_x64.asm); the last argument is the x87 control word
+extern "C" float swg_terrain_space_degrees_to_radians(float degrees, float pi, float oneEightieth, unsigned controlWord);
 
 namespace
 {
@@ -24,7 +29,7 @@ namespace
     const Tag TAG_SKYB = TAG_STR("SKYB");
     const Tag TAG_STAR = TAG_STR("STAR");
 
-    const float kPi = 3.1415927f;
+    // pi is SharedMath::PI (the client reads its own copy of the float)
     const float kOneEightieth = 0.0055555557f;
     const float kByteScale = 255.0f;
 
@@ -102,24 +107,22 @@ SpaceTerrainAppearanceTemplate::SpaceTerrainAppearanceTemplate(const char *name,
       m_celestialDataList(new CelestialDataList),                           // operator new(0xc), zeroed
       m_distantAppearanceDataList(new DistantAppearanceDataList)            // operator new(0xc), zeroed
 {
-#if defined(_M_IX86)
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_clearColor) == 0x20, "+0x20 clear colour");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_ambientColor) == 0x24, "+0x24 ambient colour");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_lightDataList) == 0x34, "+0x34 light data");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_environmentTextureName) == 0x38, "+0x38 environment texture");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_fogEnabled) == 0x48, "+0x48 fog enabled");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_fogColor) == 0x4c, "+0x4c fog colour");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_fogDensity) == 0x50, "+0x50 fog density");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_numberOfStars) == 0x54, "+0x54 stars");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_starColorRampName) == 0x58, "+0x58 star colour ramp");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_numberOfDust) == 0x68, "+0x68 dust");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_dustRadius) == 0x6c, "+0x6c dust radius");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_skyBoxCubeMap) == 0x70, "+0x70 sky box cube map");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_skyBoxTextureNameMask) == 0x74, "+0x74 sky box texture mask");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_celestialDataList) == 0x84, "+0x84 celestials");
-    static_assert(offsetof(SpaceTerrainAppearanceTemplate, m_distantAppearanceDataList) == 0x88, "+0x88 distant appearances");
-#endif
-    m_clearColor.r = m_clearColor.g = m_clearColor.b = 0;                  // +0x20 .. +0x22 := 0
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_clearColor) == 0x20, "+0x20 clear colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_ambientColor) == 0x24, "+0x24 ambient colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_lightDataList) == 0x34, "+0x34 light data");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_environmentTextureName) == 0x38, "+0x38 environment texture");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_fogEnabled) == 0x48, "+0x48 fog enabled");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_fogColor) == 0x4c, "+0x4c fog colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_fogDensity) == 0x50, "+0x50 fog density");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_numberOfStars) == 0x54, "+0x54 stars");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_starColorRampName) == 0x58, "+0x58 star colour ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_numberOfDust) == 0x68, "+0x68 dust");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_dustRadius) == 0x6c, "+0x6c dust radius");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_skyBoxCubeMap) == 0x70, "+0x70 sky box cube map");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_skyBoxTextureNameMask) == 0x74, "+0x74 sky box texture mask");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_celestialDataList) == 0x84, "+0x84 celestials");
+    SWG_ORIGINAL_LAYOUT(offsetof(SpaceTerrainAppearanceTemplate, m_distantAppearanceDataList) == 0x88, "+0x88 distant appearances");
+    m_clearColor.r = m_clearColor.g = m_clearColor.b = 0;
     load(*iff);
 }
 
@@ -134,24 +137,8 @@ SpaceTerrainAppearanceTemplate::~SpaceTerrainAppearanceTemplate()
 
 float SpaceTerrainAppearanceTemplate::convertDegreesToRadians(float degrees)
 {
-#if defined(_M_IX86)
-    // the x87 sequence itself: under the 24-bit precision control the two products keep the extended exponent range, so a result in the
-    // float denormal range is rounded to 24 significant bits first and denormalised only by the final store -- a double model rounds it differently
-    const float pi = kPi;
-    const float oneEightieth = kOneEightieth;
-    float result;
-    __asm
-    {
-        fld dword ptr [degrees]
-        fmul dword ptr [pi]
-        fmul dword ptr [oneEightieth]
-        fstp dword ptr [result]
-    }
-    return result;
-#else
-    const X87::Rounder r;
-    return static_cast<float>(r(r(static_cast<double>(degrees) * static_cast<double>(kPi)) * static_cast<double>(kOneEightieth)));
-#endif
+    // x64: the same instructions (TerrainAppearanceX87_x64.asm) under the calling thread's software x87 word, the extended exponent range included
+    return swg_terrain_space_degrees_to_radians(degrees, SharedMath::PI, kOneEightieth, X87::controlWord());
 }
 
 uint8_t SpaceTerrainAppearanceTemplate::convertClearColorChannel(float value)
@@ -196,9 +183,9 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
         {
             iff.enterForm(TAG_CLEA);
             iff.enterChunk(TAG_0000);
-            m_clearColor.r = convertClearColorChannel(readFloatRaw(iff));   // 0x20 (read_misc 4 bytes)
-            m_clearColor.g = convertClearColorChannel(readFloatRaw(iff));   // +0x21
-            m_clearColor.b = convertClearColorChannel(readFloatRaw(iff));   // +0x22
+            m_clearColor.r = convertClearColorChannel(readFloatRaw(iff));   // read_misc 4 bytes
+            m_clearColor.g = convertClearColorChannel(readFloatRaw(iff));
+            m_clearColor.b = convertClearColorChannel(readFloatRaw(iff));
             iff.exitChunk();
             iff.exitForm();
         }
@@ -206,7 +193,7 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
         {
             iff.enterForm(TAG_AMBI);
             iff.enterChunk(TAG_0000);
-            m_ambientColor = readVectorArgb(iff);                           // +0x24 .. +0x30
+            m_ambientColor = readVectorArgb(iff);
             iff.exitChunk();
             iff.exitForm();
         }
@@ -219,7 +206,7 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
             lightData.m_diffuseColor = readVectorArgb(iff);
             lightData.m_specularColor = readVectorArgb(iff);
             lightData.m_direction_w = readVector(iff);
-            m_lightDataList->push_back(lightData);                          // 0x34 (when full)
+            m_lightDataList->push_back(lightData);                          // grows the list when it is full
             iff.exitChunk();
             iff.exitForm();
         }
@@ -228,7 +215,7 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
             iff.enterForm(TAG_ENVI);
             iff.enterChunk(TAG_0000);
             const std::string environmentTextureName = iff.read_string();
-            m_environmentTextureName.set(environmentTextureName.c_str(), true);   // vtable +0x10
+            m_environmentTextureName.set(environmentTextureName.c_str(), true);
             iff.exitChunk();
             iff.exitForm();
         }
@@ -236,10 +223,10 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
         {
             iff.enterForm(TAG_FOG);
             iff.enterChunk(TAG_0000);
-            m_fogEnabled = true;                                            // +0x48 := 1
+            m_fogEnabled = true;
             const VectorArgb fogColor = readVectorArgb(iff);
-            m_fogColor.setArgb(fogColor);                                   // on +0x4c
-            m_fogDensity = fogColor.a;                                      // +0x50 := the alpha of the colour
+            m_fogColor.setArgb(fogColor);
+            m_fogDensity = fogColor.a;                                      // the alpha of the colour
             iff.exitChunk();
             iff.exitForm();
         }
@@ -248,8 +235,8 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
             iff.enterForm(TAG_STAR);
             iff.enterChunk(TAG_0000);
             const std::string starColorRampName = iff.read_string();
-            m_starColorRampName.set(starColorRampName.c_str(), true);      // +0x58
-            m_numberOfStars = iff.read_int32();                             // +0x54
+            m_starColorRampName.set(starColorRampName.c_str(), true);
+            m_numberOfStars = iff.read_int32();
             iff.exitChunk();
             iff.exitForm();
         }
@@ -257,8 +244,8 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
         {
             iff.enterForm(TAG_DUST);
             iff.enterChunk(TAG_0000);
-            m_numberOfDust = iff.read_int32();                              // +0x68
-            m_dustRadius = readFloatRaw(iff);                               // +0x6c
+            m_numberOfDust = iff.read_int32();
+            m_dustRadius = readFloatRaw(iff);
             iff.exitChunk();
             iff.exitForm();
         }
@@ -266,9 +253,9 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
         {
             iff.enterForm(TAG_SKYB);
             iff.enterChunk(TAG_0000);
-            m_skyBoxCubeMap = iff.read_uint8() != 0;                        // +0x70
+            m_skyBoxCubeMap = iff.read_uint8() != 0;
             const std::string textureNameMask = iff.read_string();
-            m_skyBoxTextureNameMask.set(textureNameMask.c_str(), true);    // +0x74
+            m_skyBoxTextureNameMask.set(textureNameMask.c_str(), true);
             iff.exitChunk();
             iff.exitForm();
         }
@@ -283,9 +270,9 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
             distantAppearanceData.m_orientation_w.x = convertDegreesToRadians(readFloatRaw(iff));
             distantAppearanceData.m_orientation_w.y = convertDegreesToRadians(readFloatRaw(iff));
             distantAppearanceData.m_orientation_w.z = convertDegreesToRadians(readFloatRaw(iff));
-            distantAppearanceData.m_haloRoll = 0.0f;
-            distantAppearanceData.m_haloScale = 1.0f;
-            m_distantAppearanceDataList->push_back(distantAppearanceData); // 0x88 (when full)
+            distantAppearanceData.m_haloRoll = 0.0f;                        // a DIST entry has no halo: roll 0
+            distantAppearanceData.m_haloScale = 1.0f;                       // and scale 1.0f (the original stores the bits 0x3f800000)
+            m_distantAppearanceDataList->push_back(distantAppearanceData); // grows the list when it is full
             iff.exitChunk();
             iff.exitForm();
         }
@@ -318,7 +305,7 @@ void SpaceTerrainAppearanceTemplate::load_0000(Iff &iff)
             celestialData.m_frontShaderTemplateName.set(shaderTemplateName.c_str(), true);
             celestialData.m_frontSize = readFloatRaw(iff);
             celestialData.m_direction_w = readVector(iff);
-            m_celestialDataList->push_back(celestialData);                  // 0x84 (when full)
+            m_celestialDataList->push_back(celestialData);                  // grows the list when it is full
             iff.exitChunk();
             iff.exitForm();
         }

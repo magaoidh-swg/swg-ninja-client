@@ -1,4 +1,4 @@
-// ProxySkeletalAnimationTemplate.cpp -- see ProxySkeletalAnimationTemplate.h.
+// ProxySkeletalAnimationTemplate.cpp -- see ProxySkeletalAnimationTemplate.h for the class description.
 #include "ProxySkeletalAnimationTemplate.h"
 
 #include "AnimationPriorityMap.h"
@@ -26,7 +26,7 @@ namespace
     SkeletalAnimationTemplateUiFactory *s_editorFactory = nullptr;
     bool                                s_typeInstalled = false;
 
-    // a string field read from the current chunk, stored as a new lower-case CRC string (CrcLowerString(char const *))
+    // reads a string field from the current chunk and returns it as a new CrcLowerString
     CrcLowerString *readGroupName(Iff &source)
     {
         const std::string text = SkelIff::readString(source);
@@ -155,7 +155,7 @@ void MaskedFactory::load_0000(Iff &source)
     SkelIff::exitChunk(source);
 }
 
-// factory vtable slot 0: writes the same field order as load_0000
+// factory vtable slot 0 -- the same field order as load_0000
 void MaskedFactory::write(IffWriter &sink) const
 {
     writeNames(sink, kChunkMasked, {m_locomotionPriorityGroup, m_transformMaskName, m_inGroupTransformPriorityGroup, m_outGroupTransformPriorityGroup});
@@ -220,8 +220,8 @@ SkeletalAnimation *UniformFactory::fetch(const TransformNameMap &, SkeletalAnima
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // ProxySkeletalAnimationTemplate: registration
 
-// registers the PXAT creator (the registration result is not checked) and the remove hook.  Not done here: the
-// MemoryBlockManager pools of the template and its two factories and the registration of the XML element "referenceAnimation".
+// registers the PXAT creator (the registration result is not checked) and the remove hook.  The original also sets up the
+// MemoryBlockManager pools of the template and its two factories and registers the XML element "referenceAnimation"; neither exists here.
 void ProxySkeletalAnimationTemplate::install()
 {
     static_cast<void>(SkeletalAnimationTemplateList::registerCreateFunction(kFormProxy, &ProxySkeletalAnimationTemplate::create));
@@ -363,7 +363,7 @@ SkeletalAnimation *ProxySkeletalAnimationTemplate::fetchSkeletalAnimation(Animat
     return outer;
 }
 
-// template vtable slot 5: the base default first, then the cached target is let go
+// template vtable slot 5 -- the base default first, then the cached target is let go
 void ProxySkeletalAnimationTemplate::garbageCollect() const
 {
     SkeletalAnimationTemplate::garbageCollect();

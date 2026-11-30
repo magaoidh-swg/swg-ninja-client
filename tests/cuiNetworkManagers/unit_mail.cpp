@@ -118,7 +118,7 @@ namespace nm
         Sink<CPMM::Messages::EmailListChanged> listChanged;
         ObjectSink attached;
 
-        // a new header -
+        // a new header
         warnings().clear();
         deliverMail(header(100, "bob", "Hello"));
         const Data *d100 = CPMM::getData(100);

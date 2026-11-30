@@ -1,9 +1,9 @@
 // DatapadScreenHost.cpp -- the production SwgCuiDatapadHost: the datapad window (SwgCuiDataStorage), the planet map, the waypoint monitor and the locations dialog over Game, the
 // camera and terrain, the preferences / settings stores, UIVolumePage, the inventory container as the datapad's container viewer and the server waypoint request.
-// the quest journal queries (QuestJournalManager, the player's quest map through DatapadExternals) and the
-// locations.txt reader of the Locations dialog (CuiLocationManager) are live.  the offline teleport of that dialog is
-// OfflineScene::teleport; still logged by the default: the loading screen it needs (offline mode only).  (notes: the single waypoint mode and ClientWaypointObject::setWaypointActive are bound below; the waypoint rename prompt is
-// CuiRadialMenuManager::performDefaultAction(waypoint, false, SET_NAME 0x32), which the radial menu's "setName" action turns into the input box.)
+// The quest journal queries (QuestJournalManager, the player's quest map through DatapadExternals) and the
+// locations.txt reader of the Locations dialog (CuiLocationManager) are live.  The offline teleport of that dialog is
+// OfflineScene::teleport; still logged by the default: the loading screen it needs (offline mode only).  The single waypoint mode and ClientWaypointObject::setWaypointActive are bound below; the waypoint rename prompt is
+// CuiRadialMenuManager::performDefaultAction(waypoint, false, SET_NAME 0x32), which the radial menu's "setName" action turns into the input box.
 #include "SwgCuiDatapadHost.h"
 
 #include "Camera.h"
@@ -223,7 +223,7 @@ namespace
             return text;
         }
 
-        // the quest journal
+        // ---- the quest journal --------------------------------------------------------------------------------------------------------------
         void getQuestCategories(bool excludeCompleted, std::vector<Unicode::String> &out) override
         {
             out = QuestJournalManager::getCategories(excludeCompleted);
@@ -248,7 +248,7 @@ namespace
             return DatapadExternals::hooks().questTaskIsComplete(questCrc, taskId);
         }
 
-        // the Locations dialog: locations.txt -
+        // ---- the Locations dialog: locations.txt ---------------------------------------------------------------------------------------------------
         bool loadLocations() override                                                                                    // new CuiLocationManager("locations.txt")
         {
             delete m_locations;

@@ -44,7 +44,7 @@ void CuiDataDrivenPageListener::OnButtonPressed(UIWidget *context)
 {
     if (context == m_okButton)
     {
-        if (!m_owner->isClosed())                                                         // owner +0xa4
+        if (!m_owner->isClosed())
         {
             m_owner->onEvent(SuiEventTypes::SET_onClosedOk, nullptr);
             m_owner->setClosed(true);

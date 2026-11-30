@@ -1,6 +1,6 @@
 // w20_02_write_unit_test -- the authoring side of the animation template types on SYNTHETIC data.
 //
-// What is tested (all expected bytes are built by hand with Synth::IffBuilder from the layouts the original write functions produce, NOT with the
+// What is tested (all expected bytes are built by hand with Synth::IffBuilder from the file layouts, NOT with the
 // IffWriter under test):
 //   * the base class defaults (supportsWriting = false, write = nothing, getConstUiFactory = null, garbageCollect = nothing),
 //   * write / supportsWriting of YWAT, AGAT, TSCL, SSAT, SPAT, PBAT, DRAT, PXAT with its

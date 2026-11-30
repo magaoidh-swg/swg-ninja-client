@@ -21,7 +21,7 @@ public:
     static bool getChatTimestampEnabled();
     static bool getChatBoxKeyClick();
 
-    // the three chat tab keys of ConfigClientGame ([ClientGame], install; ConfigClientGame itself belongs to another library)
+    // the three chat tab keys of ConfigClientGame ([ClientGame], install; ConfigClientGame itself lives in another library)
     static int getChatTabMaxTextLines();                        // chatTabMaxTextLines (1000)
     static int getChatTabMaxOutputTextLines();                  // chatTabMaxOutputTextLines (500)
     static int getChatTabOutputAverageCharactersPerLine();      // chatTabOutputAverageCharactersPerLine (0x50)

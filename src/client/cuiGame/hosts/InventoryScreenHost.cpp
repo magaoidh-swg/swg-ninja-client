@@ -28,7 +28,7 @@ namespace
         Object *getPlayerCreature() override { return static_cast<Object *>(Game::getPlayerCreature()); }
         bool isSinglePlayer() override { return Game::getSinglePlayer(); }
 
-        // [ClientGame] 0fd345d9, default 0; read once by ConfigClientGame::install like the original
+        // the administrator switch ([ClientGame] 0fd345d9, default 0); read once by ConfigClientGame::install like the original
         bool isContainerRangeCheckDisabled() override { return ConfigClientGame::getAdminEnabled(); }
 
         const Object *getFirstParentInWorld(const Object &object) override { return ContainerInterface::getFirstParentInWorld(object); }
@@ -59,10 +59,10 @@ namespace
                 e->setObject(player);
         }
         CuiMediator *createInfoMediator(UIPage &page) override { return new SwgCuiInventoryInfo(page, false); }
-        void infoSetObject(CuiMediator &info, ClientObject *object, bool flag) override
+        void infoSetObject(CuiMediator &info, ClientObject *object, bool requestUpdate) override
         {
             if (SwgCuiInventoryInfo *const i = dynamic_cast<SwgCuiInventoryInfo *>(&info))
-                i->setObject(object, flag);
+                i->setObject(object, requestUpdate);
         }
         CuiMediator *createMoneyMediator(UIPage &page) override { return new CuiMoney(page); }
         void moneySetObjectId(CuiMediator &money, const NetworkId &id) override

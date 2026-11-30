@@ -101,7 +101,7 @@ enum UITypeID
     TUINumTypes
 };
 
-// Ids hard-coded in the original's IsA() / typed path-lookup calls (a cross-check of the enumeration above; the 2005 enumeration has no TUIWebBrowser).
+// Ids the original hard-codes in its IsA() / typed path-lookup calls (a cross-check of the enumeration above; it has no TUIWebBrowser).
 static_assert(TUIWidget == 0x0b && TUIPage == 0x19 && TUIUnknown == 0x26, "IsA ids: UIPage::IsA, UIUnknown::IsA");
 static_assert(TUICanvas == 0x4d, "UICanvas::IsA");
 static_assert(TUICursor == 0x05 && TUIData == 0x08 && TUIButton == 0x0e, "ids used by UIWidget::SetProperty / UIPage::Link / SetEnabled");

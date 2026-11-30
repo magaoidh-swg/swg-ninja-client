@@ -53,7 +53,7 @@ void GameLanguageManager::install()
 
     s_gameLanguages.clear();
 
-    // 0x18d... column names: a b c d e f g h h j k l m n o p q r s t u v w x y z   (the second "h" is the binary's, see header)
+    // column names: a b c d e f g h h j k l m n o p q r s t u v w x y z   (the second "h" is the binary's, see header)
     static const char *const alphabetColumns[26] = {
         "a", "b", "c", "d", "e", "f", "g", "h", "h", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z"
     };
@@ -65,7 +65,7 @@ void GameLanguageManager::install()
         info.alphabet.reserve(26);
         for (int i = 0; i < 26; ++i)
             info.alphabet.push_back(table.getStringValue(alphabetColumns[i], row));
-        info.stringIdName = GameDataText::toLower(table.getStringValue("stringId", row));          // s_stringId_0187d1e4
+        info.stringIdName = GameDataText::toLower(table.getStringValue("stringId", row));          // "stringId"
         GameDataLocalization::localize("game_language", info.stringIdName, info.localizedName);
         info.id = languageId;
         info.audible = table.getIntValue("audible", row) != 0;

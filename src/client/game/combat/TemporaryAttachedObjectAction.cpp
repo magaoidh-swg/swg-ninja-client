@@ -88,6 +88,6 @@ void TemporaryAttachedObjectAction::destroyObject(PlaybackScript &script)
     if (!appearance)
         return;
     appearance->detach(m_temporaryObject.getPointer());
-    m_temporaryObject->kill();                                   // vtable slot 6
+    m_temporaryObject->kill();
     m_temporaryObject = nullptr;
 }

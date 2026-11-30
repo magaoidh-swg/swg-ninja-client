@@ -6,7 +6,7 @@ namespace
 {
     struct Values
     {
-        // order/defaults follow the assignments
+        // the order and the defaults follow the original's assignments
         bool  noExceptionHandling = false;
         bool  fpuExceptionPrecision = false;
         bool  fpuExceptionUnderflow = false;
@@ -18,12 +18,12 @@ namespace
         float frameRateLimit = 0.0f;                          // from Defaults, not from the config file
         float minFrameRate = 1.0f;
         bool  useRemoteDebug = false;
-        int   defaultRemoteDebugPort = 0x115d;
+        int   defaultRemoteDebugPort = 4445;
         bool  profilerExpandAllBranches = false;
         bool  memoryManagerReportAllocations = true;
         bool  memoryManagerReportOnOutOfMemory = true;
         bool  memoryBlockManagerDebugDumpOnRemove = false;
-        int   fatalCallStackDepth = 0x20;
+        int   fatalCallStackDepth = 32;
         int   warningCallStackDepth = -1;
         bool  lookUpCallStackNames = true;
         int   processPriority = 0;
@@ -51,12 +51,12 @@ void ConfigSharedFoundation::install(const ConfigFile &c, const Defaults &d)
     v.frameRateLimit = d.frameRateLimit;
     v.minFrameRate = c.getKeyFloat(kSection, "minFrameRate", 0, 1.0f);
     v.useRemoteDebug = c.getKeyBool(kSection, "useRemoteDebug", 0, false);
-    v.defaultRemoteDebugPort = c.getKeyInt(kSection, "defaultRemoteDebugPort", 0, 0x115d);
+    v.defaultRemoteDebugPort = c.getKeyInt(kSection, "defaultRemoteDebugPort", 0, 4445);
     v.profilerExpandAllBranches = c.getKeyBool(kSection, "profilerExpandAllBranches", 0, false);
     v.memoryManagerReportAllocations = c.getKeyBool(kSection, "memoryManagerReportAllocations", 0, true);
     v.memoryManagerReportOnOutOfMemory = c.getKeyBool(kSection, "memoryManagerReportOnOutOfMemory", 0, true);
     v.memoryBlockManagerDebugDumpOnRemove = c.getKeyBool(kSection, "memoryBlockManagerDebugDumpOnRemove", 0, false);
-    v.fatalCallStackDepth = c.getKeyInt(kSection, "fatalCallStackDepth", 0, 0x20);
+    v.fatalCallStackDepth = c.getKeyInt(kSection, "fatalCallStackDepth", 0, 32);
     v.warningCallStackDepth = c.getKeyInt(kSection, "warningCallStackDepth", 0, -1);
     v.lookUpCallStackNames = c.getKeyBool(kSection, "lookUpCallStackNames", 0, true);
     v.processPriority = c.getKeyInt(kSection, "processPriority", 0, 0);

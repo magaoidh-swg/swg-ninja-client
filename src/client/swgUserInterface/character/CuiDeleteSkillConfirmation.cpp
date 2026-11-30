@@ -93,14 +93,14 @@ void CuiDeleteSkillConfirmation::setSkill(const std::string &skillName)
     Unicode::String text;
     text += SwgCuiCharacterStringIds::skill_delete_you_requested().localize();
     text += SwgCuiCharacterStringIds::skill_delete_skill().localize() + localizedSkill + SwgCuiCharacterUtil::widen("\n\n");   // x2, the literal
-    text += SwgCuiCharacterStringIds::skill_delete_confirm().localize();            // ECX
+    text += SwgCuiCharacterStringIds::skill_delete_confirm().localize();
     m_textInstructions->SetLocalText(text);
     m_textBox->SetLocalText(UIString());                                            // the empty string
 }
 
 void CuiDeleteSkillConfirmation::confirm()
 {
-    const Unicode::String &typed = m_textBox->GetLocalText();                      // textbox +0x114
+    const Unicode::String &typed = m_textBox->GetLocalText();
     if (typed.empty())                                                              // nothing typed -- no message, no box, the page stays up
         return;
     // "y", "ye", "yes"
@@ -114,10 +114,10 @@ void CuiDeleteSkillConfirmation::confirm()
     }
 
     Unicode::String text;
-    text += SwgCuiCharacterStringIds::skill_delete_incorrect_text().localize();     // ECX
-    text += SwgCuiCharacterStringIds::skill_delete_you_entered().localize();        // ECX
-    text += typed;                                                                  // textbox +0x114
+    text += SwgCuiCharacterStringIds::skill_delete_incorrect_text().localize();
+    text += SwgCuiCharacterStringIds::skill_delete_you_entered().localize();
+    text += typed;
     text += SwgCuiCharacterUtil::widen("\n");
-    text += SwgCuiCharacterStringIds::skill_delete_required_yes().localize();       // ECX
+    text += SwgCuiCharacterStringIds::skill_delete_required_yes().localize();
     CuiMessageBox::createInfoBox(text, nullptr, false);
 }

@@ -53,10 +53,11 @@ void ClientTerrainArrayPools::install(bool warmCache)
     {
         std::lock_guard<std::mutex> guard(s_lock);
         for (int i = 0; i < PK_COUNT; ++i)
-            s_pool[i].reserve(0x800);
+            s_pool[i].reserve(2048);
     }
 }
 
+// runs garbageCollect, then clears the installed flag
 void ClientTerrainArrayPools::remove()
 {
     if (!s_installed)
@@ -65,9 +66,9 @@ void ClientTerrainArrayPools::remove()
     s_installed = false;
 }
 
-// Game's memory limit collection calls it too.  When installed, under the pool lock,
-// every pooled array of the seven free lists is destroyed and the lists are emptied (the vector erase keeps their
-// capacity).  The arrays in use by live chunks are not in the lists and stay.  The pools stay installed.
+// When the pools are installed, every pooled array of the seven free lists is destroyed and the lists are emptied under the pool lock
+// (the vector erase keeps their capacity).  The arrays in use by live chunks are not in the lists and stay.  The pools stay installed.
+// Game's memory limit collection calls it too.
 void ClientTerrainArrayPools::garbageCollect()
 {
     if (!s_installed)
@@ -101,7 +102,7 @@ template <class T> Array2d<T> *ClientTerrainArrayPools::acquire(PoolKind kind, i
     std::vector<void *> &pool = s_pool[kind];
     if (!pool.empty())
     {
-        // pop the last pooled array (no size check)
+        // pops the last pooled array (no size check)
         Array2d<T> *array = static_cast<Array2d<T> *>(pool.back());
         pool.pop_back();
         return array;

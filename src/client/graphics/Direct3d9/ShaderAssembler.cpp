@@ -1,4 +1,7 @@
-// ShaderAssembler.cpp -- a Direct3D 9 shader assembler replacing the D3DXAssembleShader statically linked into the original s207_r.dll.
+// Direct3D 9 shader assembler replacing the D3DXAssembleShader statically linked into the original s207_r.dll.
+//         Its output was compared byte for byte with the original's over every game "//asm"
+//         vertex program and a generated corpus.
+// ShaderAssembler.cpp
 //
 // Pipeline (the D3DX order): C preprocessor (macro array, #include through the handler, #if / #define ...) -> assembler lexer / parser ->
 // per-instruction checks (the D3DX assembler stage: D3DXERR_INVALIDDATA) -> end-of-program checks (D3DX's validator: E_FAIL) -> tokens.
@@ -1170,7 +1173,7 @@ namespace ShaderAssembler
         class Parser
         {
         public:
-            Parser(const std::vector<Token> &tokens, Diagnostics &d) : m_t(tokens), m_d(d) {}
+            Parser(const std::vector<Token> &tokens, Diagnostics &d) : m_tokens(tokens), m_diagnostics(d) {}
 
             bool parse(Program &program)
             {
@@ -1179,36 +1182,36 @@ namespace ShaderAssembler
                 m_program = &program;
                 while (cur().kind != TkEnd)
                 {
-                    const size_t before = m_i;
+                    const size_t before = m_position;
                     if (!parseInstruction(program))
                     {
                         // resynchronise at the next line
-                        const int line = m_t[before].line;
-                        if (m_i == before)
-                            ++m_i;
+                        const int line = m_tokens[before].line;
+                        if (m_position == before)
+                            ++m_position;
                         while (cur().kind != TkEnd && cur().line == line)
-                            ++m_i;
+                            ++m_position;
                     }
                 }
                 return true;
             }
 
         private:
-            const Token &cur() const { return m_t[m_i]; }
-            const Token &at(size_t k) const { return m_t[std::min(m_i + k, m_t.size() - 1)]; }
+            const Token &cur() const { return m_tokens[m_position]; }
+            const Token &at(size_t k) const { return m_tokens[std::min(m_position + k, m_tokens.size() - 1)]; }
             bool isPunct(const char *p) const { return cur().kind == TkPunctuator && cur().text == p; }
             bool acceptPunct(const char *p)
             {
                 if (isPunct(p))
                 {
-                    ++m_i;
+                    ++m_position;
                     return true;
                 }
                 return false;
             }
             void unexpected()
             {
-                m_d.error(cur().line, cur().kind == TkEnd ? std::string("syntax error : unexpected end of file") : "syntax error : unexpected token '" + cur().text + "'");
+                m_diagnostics.error(cur().line, cur().kind == TkEnd ? std::string("syntax error : unexpected end of file") : "syntax error : unexpected token '" + cur().text + "'");
             }
 
             bool parseVersion(Program &p)
@@ -1225,7 +1228,7 @@ namespace ShaderAssembler
                         major = t.text.substr(3, second - 3);
                         minor = t.text.substr(second + 1);
                     }
-                    ++m_i;
+                    ++m_position;
                 }
                 else if (t.kind == TkIdentifier && (t.text == "vs" || t.text == "ps") && at(1).kind == TkNumber && at(1).text.size() >= 2 &&
                          at(1).text[0] == '.')
@@ -1233,21 +1236,21 @@ namespace ShaderAssembler
                     // vs.1.1 (lexed as "vs" ".1" ".1") / vs.2.x (".2" "." "x")
                     kind = t.text;
                     major = at(1).text.substr(1);
-                    m_i += 2;
+                    m_position += 2;
                     if (cur().kind == TkNumber && cur().text.size() >= 2 && cur().text[0] == '.')
                     {
                         minor = cur().text.substr(1);
-                        ++m_i;
+                        ++m_position;
                     }
                     else if (isPunct(".") && at(1).kind == TkIdentifier)
                     {
                         minor = at(1).text;
-                        m_i += 2;
+                        m_position += 2;
                     }
                 }
                 if (kind.empty() || major.size() != 1 || minor.empty())
                 {
-                    m_d.error(t.line, "shader version expected");
+                    m_diagnostics.error(t.line, "shader version expected");
                     return false;
                 }
                 p.pixel = kind == "ps";
@@ -1260,7 +1263,7 @@ namespace ShaderAssembler
                     p.minor = minor[0] - '0';
                 else
                 {
-                    m_d.error(t.line, "shader version expected");
+                    m_diagnostics.error(t.line, "shader version expected");
                     return false;
                 }
                 // the versions D3DX knows (others: "shader version expected", X2001): vs_1_0 vs_1_1 vs_2_0 vs_2_x vs_2_sw vs_3_0 vs_3_sw,
@@ -1275,17 +1278,17 @@ namespace ShaderAssembler
                             (p.major == 2 && minor == "x");
                 if (!known)
                 {
-                    m_d.error(t.line, "shader version expected");
+                    m_diagnostics.error(t.line, "shader version expected");
                     return false;
                 }
                 if (p.pixel || p.major == 3)
                 {
-                    m_d.notImplemented(t.line, std::string(kind) + "_" + major + "_" + minor + " is not implemented by this assembler");
+                    m_diagnostics.notImplemented(t.line, std::string(kind) + "_" + major + "_" + minor + " is not implemented by this assembler");
                     return false;
                 }
                 if (p.major == 1 && p.minor == 0)
                 {
-                    m_d.add(t.line, "warning", "vs_1_0 is no longer supported; using vs_1_1");
+                    m_diagnostics.add(t.line, "warning", "vs_1_0 is no longer supported; using vs_1_1");
                     p.minor = 1;
                 }
                 p.version = static_cast<unsigned>(p.major << 8) | static_cast<unsigned>(p.minor);
@@ -1310,7 +1313,7 @@ namespace ShaderAssembler
                         unexpected();
                         return false;
                     }
-                    ++m_i;
+                    ++m_position;
                     Operand pr;
                     pr.line = cur().line;
                     if (acceptPunct("!"))
@@ -1318,7 +1321,7 @@ namespace ShaderAssembler
                     if (!parseRegister(pr, false) || pr.type != RtPredicate)
                     {
                         if (pr.type != RtPredicate && pr.type >= 0)
-                            m_d.error(pr.line, "predicate register expected");
+                            m_diagnostics.error(pr.line, "predicate register expected");
                         return false;
                     }
                     if (!parseSwizzle(pr))
@@ -1338,7 +1341,7 @@ namespace ShaderAssembler
                 }
                 const std::string mnemonic = cur().text;
                 const int mnemonicLine = cur().line;
-                ++m_i;
+                ++m_position;
 
                 // declarations
                 if (mnemonic == "def" || mnemonic == "defi" || mnemonic == "defb")
@@ -1367,9 +1370,9 @@ namespace ShaderAssembler
                     info = findOpcode(base);
                 if (!info || versionLevel() < static_cast<unsigned>(info->minimumVersion))
                 {
-                    m_d.error(mnemonicLine, "syntax error : unexpected token '" + mnemonic + "'");
+                    m_diagnostics.error(mnemonicLine, "syntax error : unexpected token '" + mnemonic + "'");
                     if (!suffix.empty() || info)
-                        m_d.error(mnemonicLine, "invalid instruction modifiers '" + mnemonic + "'");
+                        m_diagnostics.error(mnemonicLine, "invalid instruction modifiers '" + mnemonic + "'");
                     return false;
                 }
                 in.info = info;
@@ -1408,7 +1411,7 @@ namespace ShaderAssembler
                 in.opcode = mnemonic == "def" ? OpDef : mnemonic == "defi" ? OpDefi : OpDefb;
                 if (in.opcode != OpDef && versionLevel() < 0x200)
                 {
-                    m_d.error(in.line, "syntax error : unexpected token '" + mnemonic + "'");
+                    m_diagnostics.error(in.line, "syntax error : unexpected token '" + mnemonic + "'");
                     return false;
                 }
                 Operand o;
@@ -1419,7 +1422,7 @@ namespace ShaderAssembler
                 const bool constBank = o.type == RtConst || o.type == RtConst2 || o.type == RtConst3 || o.type == RtConst4;
                 if (!(in.opcode == OpDef ? constBank : o.type == wanted))
                 {
-                    m_d.error(o.line, "invalid register for " + mnemonic);
+                    m_diagnostics.error(o.line, "invalid register for " + mnemonic);
                     return false;
                 }
                 in.operands.push_back(o);
@@ -1436,7 +1439,7 @@ namespace ShaderAssembler
                         if (cur().kind == TkIdentifier && (cur().text == "true" || cur().text == "false"))
                         {
                             in.immediate.push_back(cur().text == "true" ? 1u : 0u);
-                            ++m_i;
+                            ++m_position;
                             continue;
                         }
                         unexpected();
@@ -1446,7 +1449,7 @@ namespace ShaderAssembler
                     if (isPunct("-") || isPunct("+"))      // one sign (observed: "- -1" is a syntax error)
                     {
                         negative = cur().text == "-";
-                        ++m_i;
+                        ++m_position;
                     }
                     if (cur().kind != TkNumber)
                     {
@@ -1472,7 +1475,7 @@ namespace ShaderAssembler
                         std::memcpy(&bits, &f, 4);
                         in.immediate.push_back(bits);
                     }
-                    ++m_i;
+                    ++m_position;
                 }
                 p.instructions.push_back(in);
                 return true;
@@ -1502,8 +1505,8 @@ namespace ShaderAssembler
                 }
                 if (usage < 0)
                 {
-                    m_d.error(line, "syntax error : unexpected token '" + mnemonic + "'");
-                    m_d.error(line, "invalid instruction modifiers '" + mnemonic + "'");
+                    m_diagnostics.error(line, "syntax error : unexpected token '" + mnemonic + "'");
+                    m_diagnostics.error(line, "invalid instruction modifiers '" + mnemonic + "'");
                     return false;
                 }
                 Operand o;
@@ -1528,10 +1531,10 @@ namespace ShaderAssembler
                 }
                 const std::string name = cur().text;
                 const int line = cur().line;
-                ++m_i;
+                ++m_position;
                 const unsigned level = versionLevel();
                 auto invalid = [&]() {
-                    m_d.error(line, "invalid register '" + name + "'");
+                    m_diagnostics.error(line, "invalid register '" + name + "'");
                     return false;
                 };
                 if (name[0] == 'c' && name.find_first_not_of("0123456789", 1) == std::string::npos)
@@ -1551,9 +1554,24 @@ namespace ShaderAssembler
                     o.index = index % 2048;
                     return true;
                 }
-                if (name == "oPos") { o.type = RtRastOut; o.index = 0; return true; }
-                if (name == "oFog") { o.type = RtRastOut; o.index = 1; return true; }
-                if (name == "oPts") { o.type = RtRastOut; o.index = 2; return true; }
+                if (name == "oPos")
+                {
+                    o.type = RtRastOut;
+                    o.index = 0;
+                    return true;
+                }
+                if (name == "oFog")
+                {
+                    o.type = RtRastOut;
+                    o.index = 1;
+                    return true;
+                }
+                if (name == "oPts")
+                {
+                    o.type = RtRastOut;
+                    o.index = 2;
+                    return true;
+                }
                 if (name == "aL")
                 {
                     if (level < 0x200)
@@ -1595,7 +1613,7 @@ namespace ShaderAssembler
             bool parseRelative(Operand &o, uint32_t base, const std::string &name)
             {
                 const int line = cur().line;
-                ++m_i;      // '['
+                ++m_position;      // '['
                 uint32_t offset = base == 0xffffffffu ? 0u : base;
                 bool haveRegister = false;
                 for (;;)
@@ -1605,30 +1623,30 @@ namespace ShaderAssembler
                         const uint32_t value = static_cast<uint32_t>(cur().value);
                         if (value == 0xffffffffu)
                         {
-                            m_d.error(line, "invalid register '" + name + "[...]'");
+                            m_diagnostics.error(line, "invalid register '" + name + "[...]'");
                             return false;
                         }
                         offset += value;      // c[a0.w + 4 + 3] = c7[a0.w] (observed)
-                        ++m_i;
+                        ++m_position;
                     }
                     else if (cur().kind == TkIdentifier && !haveRegister && (cur().text == "a0" || cur().text == "aL"))
                     {
                         if (cur().text == "aL" && versionLevel() < 0x200)
                         {
-                            m_d.error(cur().line, "invalid register 'aL'");
+                            m_diagnostics.error(cur().line, "invalid register 'aL'");
                             return false;
                         }
                         o.relativeType = cur().text == "a0" ? RtAddress : RtLoop;
                         haveRegister = true;
-                        ++m_i;
+                        ++m_position;
                         if (isPunct(".") && o.relativeType == RtLoop)
                         {
-                            m_d.error(cur().line, "scalar registers cannot be swizzled");      // c[aL.x] (X2022)
+                            m_diagnostics.error(cur().line, "scalar registers cannot be swizzled");      // c[aL.x] (X2022)
                             return false;
                         }
                         if (isPunct("."))
                         {
-                            ++m_i;
+                            ++m_position;
                             if (cur().kind != TkIdentifier || cur().text.size() != 1 || std::strchr("xyzwrgba", cur().text[0]) == nullptr)
                             {
                                 unexpected();
@@ -1637,7 +1655,7 @@ namespace ShaderAssembler
                             o.relativeComponent = static_cast<unsigned>(std::strchr("xyzw", cur().text[0]) ? std::strchr("xyzw", cur().text[0]) - "xyzw"
                                                                                                            : std::strchr("rgba", cur().text[0]) - "rgba");
                             o.relativeComponentGiven = true;
-                            ++m_i;
+                            ++m_position;
                         }
                     }
                     else
@@ -1658,7 +1676,7 @@ namespace ShaderAssembler
                     // c[n]: a plain constant register
                     if (offset >= 8192)
                     {
-                        m_d.error(line, "invalid register '" + name + "[" + std::to_string(offset) + "]'");
+                        m_diagnostics.error(line, "invalid register '" + name + "[" + std::to_string(offset) + "]'");
                         return false;
                     }
                     o.type = banks[offset / 2048];
@@ -1693,7 +1711,7 @@ namespace ShaderAssembler
             {
                 if (!isPunct("."))
                     return true;
-                ++m_i;
+                ++m_position;
                 if (cur().kind != TkIdentifier || cur().text.size() > 4)
                 {
                     unexpected();
@@ -1704,15 +1722,15 @@ namespace ShaderAssembler
                 for (size_t k = 0; k < s.size(); ++k)
                     if (!componentIndex(s[k], components[k]))
                     {
-                        m_d.error(cur().line, "invalid swizzle '" + s + "'");
-                        ++m_i;
+                        m_diagnostics.error(cur().line, "invalid swizzle '" + s + "'");
+                        ++m_position;
                         return false;
                     }
                 for (size_t k = s.size(); k < 4; ++k)
                     components[k] = components[s.size() - 1];
                 o.swizzle = components[0] | (components[1] << 2) | (components[2] << 4) | (components[3] << 6);
                 o.swizzleGiven = true;
-                ++m_i;
+                ++m_position;
                 return true;
             }
 
@@ -1722,7 +1740,7 @@ namespace ShaderAssembler
                     return false;
                 if (!isPunct("."))
                     return true;
-                ++m_i;
+                ++m_position;
                 if (cur().kind != TkIdentifier || cur().text.size() > 4)
                 {
                     unexpected();
@@ -1730,7 +1748,7 @@ namespace ShaderAssembler
                 }
                 const std::string s = cur().text;
                 const int line = cur().line;
-                ++m_i;
+                ++m_position;
                 unsigned mask = 0;
                 int last = -1;
                 for (size_t k = 0; k < s.size(); ++k)
@@ -1738,8 +1756,8 @@ namespace ShaderAssembler
                     unsigned c;
                     if (!componentIndex(s[k], c) || static_cast<int>(c) <= last)
                     {
-                        m_d.error(line, "invalid mask '" + s + "'");
-                        m_d.error(line, "Dest write mask cannot be empty.");
+                        m_diagnostics.error(line, "invalid mask '" + s + "'");
+                        m_diagnostics.error(line, "Dest write mask cannot be empty.");
                         o.mask = 0;
                         o.maskGiven = true;
                         return true;      // the instruction is kept (D3DX goes on validating with an empty mask)
@@ -1765,9 +1783,9 @@ namespace ShaderAssembler
                 return parseSwizzle(o);
             }
 
-            const std::vector<Token> &m_t;
-            Diagnostics &m_d;
-            size_t m_i = 0;
+            const std::vector<Token> &m_tokens;
+            Diagnostics &m_diagnostics;
+            size_t m_position = 0;
             Program *m_program = nullptr;
         };
 
@@ -1780,25 +1798,25 @@ namespace ShaderAssembler
         class Validator
         {
         public:
-            Validator(const Program &p, Diagnostics &d) : m_p(p), m_d(d) {}
+            Validator(const Program &p, Diagnostics &d) : m_program(p), m_diagnostics(d) {}
 
             void run()
             {
-                m_level = m_p.major == 1 ? 0x101u : m_p.minor == 0 ? 0x200u : 0x201u;
+                m_level = m_program.major == 1 ? 0x101u : m_program.minor == 0 ? 0x200u : 0x201u;
                 bool seenInstruction = false;
                 int slots = 0;
                 int lastLine = 0;
                 bool aborted = false;
-                for (size_t n = 0; n < m_p.instructions.size() && !aborted; ++n)
+                for (size_t n = 0; n < m_program.instructions.size() && !aborted; ++n)
                 {
-                    const Instruction &in = m_p.instructions[n];
+                    const Instruction &in = m_program.instructions[n];
                     lastLine = in.line;
                     if (in.declaration)
                     {
                         if (seenInstruction)
                         {
                             // X6020 (dcl) / X5337 (def) in vs_1_1, X5730 from vs_2_0 on
-                            m_d.error(in.line, "def or dcl instructions must appear before other instructions.");
+                            m_diagnostics.error(in.line, "def or dcl instructions must appear before other instructions.");
                         }
                         declaration(in);
                         continue;
@@ -1812,32 +1830,32 @@ namespace ShaderAssembler
                 if (aborted)
                     return;
                 if (!m_flow.empty())      // X5907 / X5908 (end-of-program: E_FAIL)
-                    m_d.validation(lastLine, "End of shader reached and a flow control construct ('if' / 'rep' / 'loop') was not completed.");
+                    m_diagnostics.validation(lastLine, "End of shader reached and a flow control construct ('if' / 'rep' / 'loop') was not completed.");
                 // ---- end-of-program checks (E_FAIL)
                 const int maximumSlots = m_level == 0x101 ? 128 : 256;
                 if (slots > maximumSlots)       // X5349
-                    m_d.validation(lastLine, "Number of instruction slots used too high: " + std::to_string(slots) + ". Max. allowed is " +
+                    m_diagnostics.validation(lastLine, "Number of instruction slots used too high: " + std::to_string(slots) + ". Max. allowed is " +
                                                  std::to_string(maximumSlots) + ".");
                 if (m_level == 0x101 && m_written[key(RtRastOut, 0)] != 0xf)     // X5351 / X5350 (vs_1_1 only: vs_2_0 / vs_2_x accept it, observed)
-                    m_d.validation(lastLine, m_written[key(RtRastOut, 0)] == 0 ? "Vertex shader must write all four components (xyzw) of oPos output register."
+                    m_diagnostics.validation(lastLine, m_written[key(RtRastOut, 0)] == 0 ? "Vertex shader must write all four components (xyzw) of oPos output register."
                                                                                : "Vertex shader must minimally write all four components (xyzw) of oPos output register.");
                 for (unsigned t = 0; t < 8 && m_level == 0x101; ++t)      // X5427 (vs_2_0 accepts gaps: observed)
                 {
                     const unsigned m = m_written[key(RtTexCrdOut, t)];
                     if (m != 0 && m != 1 && m != 3 && m != 7 && m != 15)
-                        m_d.validation(lastLine, "By the end of a vertex shader, any oTn register written must not have gaps in components, starting from x, in order xyzw. oT" +
+                        m_diagnostics.validation(lastLine, "By the end of a vertex shader, any oTn register written must not have gaps in components, starting from x, in order xyzw. oT" +
                                                      std::to_string(t));
                 }
                 for (std::set<unsigned>::const_iterator it = m_calledLabels.begin(); it != m_calledLabels.end(); ++it)
                     if (!m_labels.count(*it))      // X5885
-                        m_d.validation(lastLine, "Subroutine with label #" + std::to_string(*it) + " called, but never defined.");
+                        m_diagnostics.validation(lastLine, "Subroutine with label #" + std::to_string(*it) + " called, but never defined.");
                 for (std::map<unsigned, int>::const_iterator it = m_labels.begin(); it != m_labels.end(); ++it)
                     if (!m_calledLabels.count(it->first))      // X5888
-                        m_d.validation(lastLine, "Subroutine label #" + std::to_string(it->first) + " never referenced.");
+                        m_diagnostics.validation(lastLine, "Subroutine label #" + std::to_string(it->first) + " never referenced.");
                 if (m_inSubroutine && !m_lastWasRet)      // X5891
-                    m_d.validation(lastLine, "End of shader reached without 'ret' to terminate subroutine.");
+                    m_diagnostics.validation(lastLine, "End of shader reached without 'ret' to terminate subroutine.");
                 if (m_staticFlow > 16)      // X5520
-                    m_d.validation(lastLine, "Too may static flow control instructions (" + std::to_string(m_staticFlow) + ") for this shader model.  Maximum allowed is 16.");
+                    m_diagnostics.validation(lastLine, "Too may static flow control instructions (" + std::to_string(m_staticFlow) + ") for this shader model.  Maximum allowed is 16.");
                 loopRegisterInSubroutines();
             }
 
@@ -1858,30 +1876,30 @@ namespace ShaderAssembler
                 {
                     if (o.type != RtInput)
                     {
-                        m_d.error(in.line, "dcl: invalid register");
+                        m_diagnostics.error(in.line, "dcl: invalid register");
                         return;
                     }
                     const unsigned usage = in.control;
                     const unsigned usageIndex = in.immediate[1];
                     if (usage == 8)      // X5975
                     {
-                        m_d.error(in.line, "dcl usage 'tessfactor' is not permitted for vertex input shaders.");
+                        m_diagnostics.error(in.line, "dcl usage 'tessfactor' is not permitted for vertex input shaders.");
                         return;
                     }
                     if (usage == 9)      // X5976
                     {
-                        m_d.error(in.line, "Input cannot be dcl'd with usage+index positiont" + std::to_string(usageIndex) +
+                        m_diagnostics.error(in.line, "Input cannot be dcl'd with usage+index positiont" + std::to_string(usageIndex) +
                                                ", as vertex data containing this semantic has special meaning to the API: skip vertex processing altogether.");
                         return;
                     }
                     if (m_declaredInputs.count(o.index))      // X5632
                     {
-                        m_d.error(in.line, "Register v" + std::to_string(o.index) + " has already been declared.");
+                        m_diagnostics.error(in.line, "Register v" + std::to_string(o.index) + " has already been declared.");
                         return;
                     }
                     if (!m_usages.insert((usage << 8) | usageIndex).second)      // X5637
                     {
-                        m_d.error(in.line, std::string("dcl usage: ") + kUsages[usage] + std::to_string(usageIndex) + " has already been specified.");
+                        m_diagnostics.error(in.line, std::string("dcl usage: ") + kUsages[usage] + std::to_string(usageIndex) + " has already been specified.");
                         return;
                     }
                     m_declaredInputs.insert(o.index);
@@ -1889,26 +1907,26 @@ namespace ShaderAssembler
                     return;
                 }
                 if (in.opcode == OpDef && o.relative)
-                    m_d.error(in.line, "def: relative addressing is not allowed");
+                    m_diagnostics.error(in.line, "def: relative addressing is not allowed");
                 if (in.opcode == OpDefi)
                 {
                     const int x = static_cast<int>(in.immediate[0]), y = static_cast<int>(in.immediate[1]), z = static_cast<int>(in.immediate[2]),
                               w = static_cast<int>(in.immediate[3]);
                     if (!m_definedInts.insert(o.index).second)      // X5599
-                        m_d.error(in.line, "i" + std::to_string(o.index) + " already def'd in the shader.");
+                        m_diagnostics.error(in.line, "i" + std::to_string(o.index) + " already def'd in the shader.");
                     if (x < 0)                                     // X5991
-                        m_d.error(in.line, "loop or rep iteration count cannot be negative.");
+                        m_diagnostics.error(in.line, "loop or rep iteration count cannot be negative.");
                     else if (x > 255)                              // X5998
-                        m_d.error(in.line, "loop or rep iteration count cannot be greater than 255.");
+                        m_diagnostics.error(in.line, "loop or rep iteration count cannot be greater than 255.");
                     if (y < 0 || y > 255)                          // X6004
-                        m_d.error(in.line, "loop initial value must be in the range [0, 255].");
+                        m_diagnostics.error(in.line, "loop initial value must be in the range [0, 255].");
                     if (z < -128 || z > 127)                       // X6006
-                        m_d.error(in.line, "loop step value must be in the range [-128, 127].");
+                        m_diagnostics.error(in.line, "loop step value must be in the range [-128, 127].");
                     if (w != 0)                                    // X5999
-                        m_d.error(in.line, "i#.w has no meaning; it must simply be 0.");
+                        m_diagnostics.error(in.line, "i#.w has no meaning; it must simply be 0.");
                 }
                 if (in.opcode == OpDefb && !m_definedBools.insert(o.index).second)      // X5600
-                    m_d.error(in.line, "b" + std::to_string(o.index) + " already def'd in the shader.");
+                    m_diagnostics.error(in.line, "b" + std::to_string(o.index) + " already def'd in the shader.");
             }
 
             // components of source k the instruction reads (bit i = component i of the register)
@@ -1977,7 +1995,7 @@ namespace ShaderAssembler
             {
                 if (type == RtInput && m_level >= 0x200 && !m_declaredInputs.count(index))      // X5702
                 {
-                    m_d.error(line, "Input register v" + std::to_string(index) + " was not declared with a dcl statement.");
+                    m_diagnostics.error(line, "Input register v" + std::to_string(index) + " was not declared with a dcl statement.");
                     return;
                 }
                 if (m_level >= 0x200)
@@ -1990,7 +2008,7 @@ namespace ShaderAssembler
                     std::string text = "Read of uninitialized component(*) in " + registerName(type, index) + ":";
                     for (unsigned i = 0; i < 4; ++i)
                         text += std::string(" ") + ((missing & (1u << i)) ? "*" : "") + kComponentNames[i] + "/" + std::to_string(i);
-                    m_d.error(line, text);
+                    m_diagnostics.error(line, text);
                 }
             }
 
@@ -2002,7 +2020,7 @@ namespace ShaderAssembler
                     if (destMask & (1u << i))
                         reads |= 1u << ((swizzle >> (2 * i)) & 3u);
                 if (reads & ~m_predicate)      // X5368
-                    m_d.error(line, "Predicate register read, but uninitialized.");
+                    m_diagnostics.error(line, "Predicate register read, but uninitialized.");
             }
 
             bool inLoop(bool loopOnly) const
@@ -2024,17 +2042,17 @@ namespace ShaderAssembler
                 // ---- subroutine structure: 'ret' at the outermost level must be followed by a label or the end (X5882); a label only after a 'ret' (X5496)
                 if (m_lastWasRet && in.opcode != OpLabel)
                 {
-                    m_d.error(line, "A 'ret' instruction must be followed by either (1) the end of the shader or (2) a 'label' instruction. Aborting shader validation.");
+                    m_diagnostics.error(line, "A 'ret' instruction must be followed by either (1) the end of the shader or (2) a 'label' instruction. Aborting shader validation.");
                     return false;
                 }
                 if (in.opcode == OpLabel && !m_lastWasRet)
                 {
-                    m_d.error(line, "'label' is only permitted directly after a 'ret' instruction. Aborting shader validation.");
+                    m_diagnostics.error(line, "'label' is only permitted directly after a 'ret' instruction. Aborting shader validation.");
                     return false;
                 }
                 if (in.opcode == OpRet && !m_flow.empty())      // X5834
                 {
-                    m_d.error(line, "'ret' instruction not permitted from inside any flow control block. Aborting shader validation.");
+                    m_diagnostics.error(line, "'ret' instruction not permitted from inside any flow control block. Aborting shader validation.");
                     return false;
                 }
                 m_lastWasRet = in.opcode == OpRet;
@@ -2044,28 +2062,28 @@ namespace ShaderAssembler
                 for (size_t k = 0; k < in.operands.size(); ++k)
                     if (!operandAllowed(in, k, k < first))
                     {
-                        m_d.error(in.operands[k].line, "invalid register for this operand");
+                        m_diagnostics.error(in.operands[k].line, "invalid register for this operand");
                         return true;
                     }
                 for (size_t k = 0; k < in.operands.size(); ++k)
                     if (in.operands[k].type == RtLabel && in.operands[k].index > 15)      // X5682 / X5361
-                        m_d.error(line, "Invalid reg num: " + std::to_string(in.operands[k].index) + " for first source param. Max allowed for this type is 15.");
+                        m_diagnostics.error(line, "Invalid reg num: " + std::to_string(in.operands[k].index) + " for first source param. Max allowed for this type is 15.");
                 // ---- flow control operands: aL / b# / l# take no swizzle (X2022), i# the default one (X5953), no negate (X5694); a predicate source
                 //      takes a replicate swizzle or .xyzw (X5672) and only the not modifier (X5673)
                 for (size_t k = first; k < in.operands.size(); ++k)
                 {
                     const Operand &s = in.operands[k];
                     if ((s.type == RtLoop || s.type == RtConstBool || s.type == RtLabel) && s.swizzleGiven)
-                        m_d.error(line, "scalar registers cannot be swizzled");
+                        m_diagnostics.error(line, "scalar registers cannot be swizzled");
                     else if (s.type == RtConstInt && s.swizzleGiven && s.swizzle != 0xe4)
-                        m_d.error(line, "Parameter(s) for loop instruction must specify default swizzle (.xyzw, or none specified.)");
+                        m_diagnostics.error(line, "Parameter(s) for loop instruction must specify default swizzle (.xyzw, or none specified.)");
                     else if (s.type == RtPredicate && s.swizzle != 0xe4 && !replicate(s.swizzle))
-                        m_d.error(line, "Source predicate p0 must use one of the following swizzles: .x | .y | .z | .w | .xyzw (same as swizzle not present)");
+                        m_diagnostics.error(line, "Source predicate p0 must use one of the following swizzles: .x | .y | .z | .w | .xyzw (same as swizzle not present)");
                     if ((s.type == RtLoop || s.type == RtConstBool || s.type == RtLabel || s.type == RtConstInt || s.type == RtPredicate) && s.modifier == 1)
-                        m_d.error(line, std::string("Cannot use negate on source parameter(s) to ") + (info.name ? info.name : "this") + " instruction.");
+                        m_diagnostics.error(line, std::string("Cannot use negate on source parameter(s) to ") + (info.name ? info.name : "this") + " instruction.");
                 }
                 if (in.predicated && in.predicate.swizzle != 0xe4 && !replicate(in.predicate.swizzle))
-                    m_d.error(line, "Source predicate p0 must use one of the following swizzles: .x | .y | .z | .w | .xyzw (same as swizzle not present)");
+                    m_diagnostics.error(line, "Source predicate p0 must use one of the following swizzles: .x | .y | .z | .w | .xyzw (same as swizzle not present)");
 
                 // ---- flow control
                 switch (in.opcode)
@@ -2088,7 +2106,7 @@ namespace ShaderAssembler
                     const int limit = m_level >= 0x201 ? 4 : 1;
                     if (depth > limit)      // X5829
                     {
-                        m_d.error(line, "Depth of loop nesting exceeds limit of " + std::to_string(limit) + ". Aborting shader validation.");
+                        m_diagnostics.error(line, "Depth of loop nesting exceeds limit of " + std::to_string(limit) + ". Aborting shader validation.");
                         return false;
                     }
                     m_flow.push_back(in.opcode);
@@ -2098,7 +2116,7 @@ namespace ShaderAssembler
                 case OpElse:
                     if (m_flow.empty() || (m_flow.back() != OpIf && m_flow.back() != OpIfc && m_flow.back() != kStaticIf))      // X5898
                     {
-                        m_d.error(line, "'else' instruction does not match up to an 'if'. Aborting shader validation.");
+                        m_diagnostics.error(line, "'else' instruction does not match up to an 'if'. Aborting shader validation.");
                         return false;
                     }
                     if (m_flow.back() == kStaticIf)
@@ -2108,7 +2126,7 @@ namespace ShaderAssembler
                 case OpEndif:
                     if (m_flow.empty() || (std::abs(m_flow.back()) != OpIf && std::abs(m_flow.back()) != OpIfc && std::abs(m_flow.back()) != kStaticIf))      // X5841
                     {
-                        m_d.error(line, "'endif' instruction does not match up to an 'if' or 'else'. Aborting shader validation.");
+                        m_diagnostics.error(line, "'endif' instruction does not match up to an 'if' or 'else'. Aborting shader validation.");
                         return false;
                     }
                     m_flow.pop_back();
@@ -2116,7 +2134,7 @@ namespace ShaderAssembler
                 case OpEndloop:
                     if (m_flow.empty() || m_flow.back() != OpLoop)
                     {
-                        m_d.error(line, "'endloop' instruction does not match up to a 'loop'. Aborting shader validation.");
+                        m_diagnostics.error(line, "'endloop' instruction does not match up to a 'loop'. Aborting shader validation.");
                         return false;
                     }
                     m_flow.pop_back();
@@ -2124,7 +2142,7 @@ namespace ShaderAssembler
                 case OpEndrep:
                     if (m_flow.empty() || m_flow.back() != OpRep)      // X5838
                     {
-                        m_d.error(line, "'endrep' instruction does not match up to a 'rep'. Aborting shader validation.");
+                        m_diagnostics.error(line, "'endrep' instruction does not match up to a 'rep'. Aborting shader validation.");
                         return false;
                     }
                     m_flow.pop_back();
@@ -2132,7 +2150,7 @@ namespace ShaderAssembler
                 case OpBreak: case OpBreakc: case OpBreakp:
                     if (!inLoop(false))      // X5900
                     {
-                        m_d.error(line, "'break' instruction not within a local loop/rep construct. Aborting shader validation.");
+                        m_diagnostics.error(line, "'break' instruction not within a local loop/rep construct. Aborting shader validation.");
                         return false;
                     }
 
@@ -2141,7 +2159,7 @@ namespace ShaderAssembler
                     m_inSubroutine = true;
                     m_currentLabel = static_cast<int>(in.operands[0].index);
                     if (m_labels.count(in.operands[0].index))
-                        m_d.error(line, "label l" + std::to_string(in.operands[0].index) + " already defined");
+                        m_diagnostics.error(line, "label l" + std::to_string(in.operands[0].index) + " already defined");
                     m_labels[in.operands[0].index] = line;      // (the predicate stays initialized across labels: observed)
                     break;
                 case OpCall: case OpCallnz:
@@ -2149,7 +2167,7 @@ namespace ShaderAssembler
                     const unsigned target = in.operands[0].index;
                     if (m_labels.count(target))      // X5825
                     {
-                        m_d.error(line, "Cannot call subroutine label defined earlier in shader (label #" + std::to_string(target) +
+                        m_diagnostics.error(line, "Cannot call subroutine label defined earlier in shader (label #" + std::to_string(target) +
                                             " in this case).  Subroutine call must reference label defined later in shader. Aborting shader validation.");
                         return false;
                     }
@@ -2158,7 +2176,7 @@ namespace ShaderAssembler
                     const int limit = m_level >= 0x201 ? 4 : 1;
                     if (callerDepth + 1 > limit)
                     {
-                        m_d.error(line, "Depth of subroutine call nesting exceeds limit of " + std::to_string(limit) + ". Aborting shader validation.");
+                        m_diagnostics.error(line, "Depth of subroutine call nesting exceeds limit of " + std::to_string(limit) + ". Aborting shader validation.");
                         return false;
                     }
                     int &known = m_labelDepth[static_cast<int>(target)];
@@ -2182,20 +2200,20 @@ namespace ShaderAssembler
                     const Operand &d = in.operands[0];
                     const bool scalarOutput = d.type == RtRastOut && d.index != 0;
                     if (scalarOutput && d.maskGiven)      // X2022
-                        m_d.error(line, "scalar registers cannot be masked");
+                        m_diagnostics.error(line, "scalar registers cannot be masked");
                     if (d.type == RtAddress && m_level == 0x101 && (!d.maskGiven || d.mask != 1))      // X5328
-                        m_d.error(line, "Format for address register must be a0.x.");
+                        m_diagnostics.error(line, "Format for address register must be a0.x.");
                     if (destMask == 0)      // X5334
-                        m_d.error(line, "Dest write mask cannot be empty.");
+                        m_diagnostics.error(line, "Dest write mask cannot be empty.");
                     if (scalarOutput && (in.opcode == OpLit || in.opcode == OpDst))      // X5441 / X5436
-                        m_d.error(line, std::string(info.name) + " instruction cannot write to scalar output registers (oFog, oPts).");
+                        m_diagnostics.error(line, std::string(info.name) + " instruction cannot write to scalar output registers (oFog, oPts).");
                     if (scalarOutput && info.read == RkMatrix)      // X5482
-                        m_d.error(line, "M*x* matrix instructions cannot write to scalar output registers (oFog, oPts).");
+                        m_diagnostics.error(line, "M*x* matrix instructions cannot write to scalar output registers (oFog, oPts).");
                     if (scalarOutput && info.read == RkPerComponent)
                         for (size_t k = first; k < in.operands.size(); ++k)
                             if (!in.operands[k].swizzleGiven || !replicate(in.operands[k].swizzle))      // X5430 / X5398
                             {
-                                m_d.error(line, "When writing to scalar output register, " + std::string(info.name) +
+                                m_diagnostics.error(line, "When writing to scalar output register, " + std::string(info.name) +
                                                     " instruction must use replicate swizzle on source parameter(s), in order to select single component.");
                                 break;
                             }
@@ -2204,43 +2222,43 @@ namespace ShaderAssembler
                     {
                     case OpFrc:
                         if (m_level == 0x101 && !(d.maskGiven && (d.mask == 0x2 || d.mask == 0x3)))      // X5340
-                            m_d.error(line, "The only valid write masks for the FRC instruction are .xy and .y.");
+                            m_diagnostics.error(line, "The only valid write masks for the FRC instruction are .xy and .y.");
                         break;
                     case OpM4x4: case OpM3x4:
                         if (d.mask != 0xf)      // X5477 / X5478
-                            m_d.error(line, std::string(in.opcode == OpM4x4 ? "M4x4" : "M3x4") + " instruction must use destination writemask: .xyzw (same as not specifying mask)");
+                            m_diagnostics.error(line, std::string(in.opcode == OpM4x4 ? "M4x4" : "M3x4") + " instruction must use destination writemask: .xyzw (same as not specifying mask)");
                         break;
                     case OpM3x2:
                         if (d.mask != 0x3 || (m_level >= 0x200 && !d.maskGiven))      // X5477 / X5478 (vs_2_0 wants the mask written out)
-                            m_d.error(line, "M3x2 instruction must use destination writemask: .xy");
+                            m_diagnostics.error(line, "M3x2 instruction must use destination writemask: .xy");
                         break;
                     case OpM3x3: case OpM4x3:
                         if (d.mask != 0x7 || (m_level >= 0x200 && !d.maskGiven))
-                            m_d.error(line, std::string(in.opcode == OpM3x3 ? "M3x3" : "M4x3") + " instruction must use destination writemask: .xyz");
+                            m_diagnostics.error(line, std::string(in.opcode == OpM3x3 ? "M3x3" : "M4x3") + " instruction must use destination writemask: .xyz");
                         break;
                     case OpCrs:
                         if (d.mask == 0 || (d.mask & 0x8) || !d.maskGiven)      // X5454
-                            m_d.error(line, "Write mask for CRS must be one of: .x | .y | .z | .xy | .xz | .yz | .xyz (or rgba equivalent)");
+                            m_diagnostics.error(line, "Write mask for CRS must be one of: .x | .y | .z | .xy | .xz | .yz | .xyz (or rgba equivalent)");
                         break;
                     case OpNrm:
                         if (d.type != RtTemp)      // X5464
-                            m_d.error(line, "Dest register type for NRM must be temp (r#).");
+                            m_diagnostics.error(line, "Dest register type for NRM must be temp (r#).");
                         else if (d.mask != 0xf && d.mask != 0x7)      // X5450
-                            m_d.error(line, "Dest writemask for NRM must be .xyzw (default) or .xyz (or equivalent rgba notation)");
+                            m_diagnostics.error(line, "Dest writemask for NRM must be .xyzw (default) or .xyz (or equivalent rgba notation)");
                         break;
                     case OpPow:
                         if (d.type != RtTemp)      // X5465
-                            m_d.error(line, "Dest register type for POW must be temp (r#).");
+                            m_diagnostics.error(line, "Dest register type for POW must be temp (r#).");
                         break;
                     case OpLrp:
                         if (d.type != RtTemp)      // X5467
-                            m_d.error(line, "Dest register type for LRP must be temp (r#).");
+                            m_diagnostics.error(line, "Dest register type for LRP must be temp (r#).");
                         break;
                     case OpSincos:
                         if (d.type != RtTemp)      // X5469
-                            m_d.error(line, "Dest register type for SINCOS must be temp (r#).");
+                            m_diagnostics.error(line, "Dest register type for SINCOS must be temp (r#).");
                         else if (!d.maskGiven || (d.mask != 0x1 && d.mask != 0x2 && d.mask != 0x3))      // X5545
-                            m_d.error(line, "Dest mask for SINCOS must be one of: .x | .y | .xy");
+                            m_diagnostics.error(line, "Dest mask for SINCOS must be one of: .x | .y | .xy");
                         break;
 
                     default:
@@ -2262,14 +2280,14 @@ namespace ShaderAssembler
                         if (!s.swizzleGiven && m_level == 0x101)
                             ;      // .w is selected (encoded below)
                         else if (!s.swizzleGiven || !replicate(s.swizzle))      // X5485 (vs_1_1) / X5794
-                            m_d.error(line, std::string(info.name) + " requires replicate swizzle for the source parameter");
+                            m_diagnostics.error(line, std::string(info.name) + " requires replicate swizzle for the source parameter");
                     }
                     if (s.relative)
                     {
                         if (m_level == 0x101 && (s.relativeType != RtAddress || !s.relativeComponentGiven || s.relativeComponent != 0))      // X2007
-                            m_d.error(line, "only a0.x is allowed as a relative address register in vs_1_1");
+                            m_diagnostics.error(line, "only a0.x is allowed as a relative address register in vs_1_1");
                         if (m_level >= 0x200 && s.relativeType == RtAddress && !s.relativeComponentGiven)
-                            m_d.error(line, "relative address register a0 needs a component");
+                            m_diagnostics.error(line, "relative address register a0 needs a component");
                         if (s.relativeType == RtAddress)
                             checkRead(line, RtAddress, 0, 1u << (m_level == 0x101 ? 0 : s.relativeComponent));
                         else if (!inLoop(true))
@@ -2277,7 +2295,7 @@ namespace ShaderAssembler
                             if (m_currentLabel >= 0)
                                 m_labelsUsingAl.insert(m_currentLabel);      // decided by the call sites (X5705)
                             else
-                                m_d.error(line, "aL can only be referenced inside a loop/endloop block, or in a subroutine always called from one.");
+                                m_diagnostics.error(line, "aL can only be referenced inside a loop/endloop block, or in a subroutine always called from one.");
                         }
                         relativeForms.insert((static_cast<unsigned>(s.relativeType) << 24) | (s.relativeComponent << 16) | (static_cast<unsigned>(s.type) << 12) | s.index);
                     }
@@ -2296,16 +2314,16 @@ namespace ShaderAssembler
                 if (in.opcode != OpSincos)
                 {
                     if (relativeForms.size() > 1)      // X5342 / X5743
-                        m_d.error(line, "Different relative addressing of constant registers cannot be combined in one instruction.");
+                        m_diagnostics.error(line, "Different relative addressing of constant registers cannot be combined in one instruction.");
                     if (!relativeForms.empty() && absoluteConstant)      // X5343 / X5747
-                        m_d.error(line, "Absolute and relative addressing of constant registers cannot be combined in one instruction.");
+                        m_diagnostics.error(line, "Absolute and relative addressing of constant registers cannot be combined in one instruction.");
                     if (constants.size() > 1)      // X5346 / X5393
-                        m_d.error(line, std::to_string(constants.size()) + " different constant registers (c#) read by instruction.");
+                        m_diagnostics.error(line, std::to_string(constants.size()) + " different constant registers (c#) read by instruction.");
                     if (m_level >= 0x200 && constantReads > 2)      // X5366
-                        m_d.error(line, "More than 2 constants (even identical ones) cannot be read by an instruction.");
+                        m_diagnostics.error(line, "More than 2 constants (even identical ones) cannot be read by an instruction.");
                 }
                 if (inputs.size() > 1)      // X5345 / X5392
-                    m_d.error(line, std::to_string(inputs.size()) + " different input registers (v#) read by instruction.");
+                    m_diagnostics.error(line, std::to_string(inputs.size()) + " different input registers (v#) read by instruction.");
 
                 // instruction specific source rules
                 switch (in.opcode)
@@ -2314,13 +2332,13 @@ namespace ShaderAssembler
                 {
                     const Operand &d = in.operands[0], &s0 = in.operands[1], &s1 = in.operands[2];
                     if (sameRegister(d, s0))      // X5335
-                        m_d.error(line, "Dest register cannot be the same as first source register for m*x* instructions.");
+                        m_diagnostics.error(line, "Dest register cannot be the same as first source register for m*x* instructions.");
                     if (s1.modifier != 0)      // X5321
-                        m_d.error(line, "Cannot negate second source parameter to vector*matrix instructions.");
+                        m_diagnostics.error(line, "Cannot negate second source parameter to vector*matrix instructions.");
                     if (s1.swizzleGiven && s1.swizzle != 0xe4)      // X5367
-                        m_d.error(line, "Cannot swizzle second source parameter to vector*matrix instructions.");
+                        m_diagnostics.error(line, "Cannot swizzle second source parameter to vector*matrix instructions.");
                     if (isConstant(s0.type) && isConstant(s1.type))      // X5347
-                        m_d.error(line, "Multiple constant registers cannot be read by a matrix op.");
+                        m_diagnostics.error(line, "Multiple constant registers cannot be read by a matrix op.");
                     break;
                 }
                 case OpCrs:
@@ -2328,40 +2346,40 @@ namespace ShaderAssembler
                     const Operand &d = in.operands[0];
                     for (size_t k = 1; k < 3; ++k)
                         if (in.operands[k].swizzleGiven && in.operands[k].swizzle != 0xe4)      // X5453
-                            m_d.error(line, "Swizzle not permitted on source paramters to CRS.");
+                            m_diagnostics.error(line, "Swizzle not permitted on source paramters to CRS.");
                     if (sameRegister(d, in.operands[1]) || sameRegister(d, in.operands[2]))      // X5452
-                        m_d.error(line, "Dest register for CRS cannot be the same as a source register.");
+                        m_diagnostics.error(line, "Dest register for CRS cannot be the same as a source register.");
                     break;
                 }
                 case OpNrm:
                     if (sameRegister(in.operands[0], in.operands[1]))      // X5449
-                        m_d.error(line, "Src and dest registers for NRM cannot be the same.");
+                        m_diagnostics.error(line, "Src and dest registers for NRM cannot be the same.");
                     break;
                 case OpPow:
                     if (sameRegister(in.operands[0], in.operands[2]))      // X5455
-                        m_d.error(line, "Dest register for POW cannot be the same as second source register.");
+                        m_diagnostics.error(line, "Dest register for POW cannot be the same as second source register.");
                     break;
                 case OpLrp:
                     if (sameRegister(in.operands[0], in.operands[1]) || sameRegister(in.operands[0], in.operands[3]))      // X5456
-                        m_d.error(line, "Dest register for LRP cannot be the same as first or third source register.");
+                        m_diagnostics.error(line, "Dest register for LRP cannot be the same as first or third source register.");
                     break;
                 case OpSincos:
                     if (sameRegister(in.operands[0], in.operands[1]))      // X5457
-                        m_d.error(line, "Dest register for SINCOS cannot be the same as first source register.");
+                        m_diagnostics.error(line, "Dest register for SINCOS cannot be the same as first source register.");
                     if (!isConstant(in.operands[2].type) || !isConstant(in.operands[3].type))      // X5458
-                        m_d.error(line, "Second source paramter for SINCOS must be a constant register.");
+                        m_diagnostics.error(line, "Second source paramter for SINCOS must be a constant register.");
                     else if (sameRegister(in.operands[2], in.operands[3]))      // X5460
-                        m_d.error(line, "Second and third source parameters for SINCOS cannot be the same constant register.");
+                        m_diagnostics.error(line, "Second and third source parameters for SINCOS cannot be the same constant register.");
                     if ((in.operands[2].swizzleGiven && in.operands[2].swizzle != 0xe4) || (in.operands[3].swizzleGiven && in.operands[3].swizzle != 0xe4))      // X5463
-                        m_d.error(line, "Second and third source parameters for SINCOS must use default swizzle.");
+                        m_diagnostics.error(line, "Second and third source parameters for SINCOS must use default swizzle.");
                     break;
                 case OpSgn:
                 {
                     const Operand &s0 = in.operands[1], &s1 = in.operands[2], &s2 = in.operands[3];
                     if (s1.type != RtTemp || s2.type != RtTemp || sameRegister(s1, s2))      // X5470
-                        m_d.error(line, "Second and third source params for SGN must both be different temp (r#) registers.");
+                        m_diagnostics.error(line, "Second and third source params for SGN must both be different temp (r#) registers.");
                     else if (sameRegister(s0, s1) || sameRegister(s0, s2))      // X5471
-                        m_d.error(line, "First source param for SGN cannot be the same register as the second or third params.");
+                        m_diagnostics.error(line, "First source param for SGN cannot be the same register as the second or third params.");
                     break;
                 }
                 case OpSetp:
@@ -2444,15 +2462,15 @@ namespace ShaderAssembler
                 for (size_t c = 0; c < m_calls.size(); ++c)
                     if (m_calls[c].first < 0 && !m_callInLoop[c] && needsLoop.count(static_cast<int>(m_calls[c].second)))
                     {
-                        m_d.error(m_callLines[c], "aL can only be referenced inside a loop/endloop block, or in a subroutine always called from one.");
+                        m_diagnostics.error(m_callLines[c], "aL can only be referenced inside a loop/endloop block, or in a subroutine always called from one.");
                         return;
                     }
             }
 
             static const int kStaticIf = 1000;      // m_flow entry of an "if b#"
 
-            const Program &m_p;
-            Diagnostics &m_d;
+            const Program &m_program;
+            Diagnostics &m_diagnostics;
             unsigned m_level = 0x101;
             int m_staticFlow = 0;
             std::map<int, int> m_labelDepth;

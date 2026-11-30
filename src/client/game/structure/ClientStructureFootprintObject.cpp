@@ -62,7 +62,7 @@ void ClientStructureFootprintObject::addEdge(std::vector<Edge> &edges, const Edg
 // the edge x / z values are (cell - pivot) * chunk - chunk / 2 (float, as the x87 code at precision 24) truncated to whole meters
 void ClientStructureFootprintObject::addBorderEdges(std::vector<Edge> &edges, const StructureFootprint &footprint, const int x, const int z, const float chunkWidth)
 {
-    const float half = chunkWidth * 0.5f;                 // fmul
+    const float half = chunkWidth * 0.5f;                 // the constant 0.5
     const int a = x - footprint.getPivotX();
     const int b = z - footprint.getPivotZ();
     const float vA = static_cast<float>(a) * chunkWidth - half;
@@ -73,7 +73,7 @@ void ClientStructureFootprintObject::addBorderEdges(std::vector<Edge> &edges, co
     bool top = false, bottom = false, left = false, right = false;
     footprint.getBorder(x, z, top, bottom, left, right);
 
-    const int x0 = static_cast<int>(vA), x1 = static_cast<int>(vA1);   // __ftol
+    const int x0 = static_cast<int>(vA), x1 = static_cast<int>(vA1);   // truncated toward zero
     const int z0 = static_cast<int>(vB), z1 = static_cast<int>(vB1);
 
     if (top)

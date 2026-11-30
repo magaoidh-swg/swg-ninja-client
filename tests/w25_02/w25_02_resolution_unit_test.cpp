@@ -191,7 +191,7 @@ int main()
         installHooks();
         CuiChatParserStrategy *const strategy = makeStrategy();
         std::string text;
-        // "t" is a row of the command table, "TMI" a social: the table wins ("/t" must not run /tmi)
+        // "t" is a row of the command table, "TMI" a social: the table wins ("/t" was /tmi)
         CHECK_STR(parseHandled(*strategy, "/t hello", &text).c_str(), "commands/t");
         CHECK_STR(text.c_str(), "[commands:t:t,hello]");                                   // the leaf gets its own name and the typed arguments
         CHECK_STR(parseHandled(*strategy, "/T hello").c_str(), "commands/t");              // ASCII case does not matter

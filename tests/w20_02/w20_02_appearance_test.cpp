@@ -1,4 +1,4 @@
-// w20_02_appearance_test -- the two bindings that need the skeletal appearance library, on SYNTHETIC files:
+// w20_02_appearance_test -- the two bindings of the skeletal animation library that need the skeletal appearance library, on SYNTHETIC files:
 //   * BasicSkeletonTemplate::createSkeleton(TransformAnimationResolver &) ("return new Skeleton(*this, resolver)", defined next to the Skeleton class),
 //   * SkeletalMeshGeneratorTemplate::createAppearance and the mesh generator's vtable slot 4: a SkeletalAppearanceTemplate that shows the .mgn on
 //     its first referenced skeleton, its SkeletalAppearance2 built at once; the mesh library reaches the appearance library through MeshAssetServices::createAppearance,
@@ -191,13 +191,13 @@ static void testCreateAppearance()
         CHECK(t != nullptr);
         if (t)
         {
-            MeshAssetServices::createAppearance = [](const SkeletalMeshGeneratorTemplate &) -> Appearance * { throw FatalException("w20_02 test fatal"); };
+            MeshAssetServices::createAppearance = [](const SkeletalMeshGeneratorTemplate &) -> Appearance * { throw FatalException("test fatal"); };
             bool escaped = false;
             Appearance *result = nullptr;
             try { result = t->createAppearance(); } catch (...) { escaped = true; }
             CHECK(!escaped && result == nullptr);
 
-            MeshAssetServices::createAppearance = [](const SkeletalMeshGeneratorTemplate &) -> Appearance * { throw std::logic_error("w20_02 test other"); };
+            MeshAssetServices::createAppearance = [](const SkeletalMeshGeneratorTemplate &) -> Appearance * { throw std::logic_error("test other"); };
             bool propagated = false;
             try { (void)t->createAppearance(); } catch (const std::logic_error &) { propagated = true; } catch (...) {}
             CHECK(propagated);

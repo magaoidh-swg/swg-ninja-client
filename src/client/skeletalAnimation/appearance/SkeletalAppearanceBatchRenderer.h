@@ -1,8 +1,9 @@
-// SkeletalAppearanceBatchRenderer.h -- the interface SkeletalAppearance2::render hands a batched appearance to: FullGeometrySkeletalAppearanceBatchRenderer
-// returns the one instance, then render calls its addAppearance (vtable slot 1).
+// SkeletalAppearanceBatchRenderer.h -- the interface SkeletalAppearance2::render hands a batched appearance to.  FullGeometrySkeletalAppearanceBatchRenderer::getInstance
+// returns the one instance; render then calls its addAppearance (vtable slot 1).
 //
 #ifndef SWG_CLIENT_SKELETALANIMATION_APPEARANCE_SKELETALAPPEARANCEBATCHRENDERER_H
 #define SWG_CLIENT_SKELETALANIMATION_APPEARANCE_SKELETALAPPEARANCEBATCHRENDERER_H
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SkeletalAppearance2;
 
@@ -18,8 +19,6 @@ private:
     SkeletalAppearanceBatchRenderer &operator=(const SkeletalAppearanceBatchRenderer &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SkeletalAppearanceBatchRenderer) == 4, "SkeletalAppearanceBatchRenderer is the vptr only");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SkeletalAppearanceBatchRenderer) == 4, "SkeletalAppearanceBatchRenderer is the vptr only");
 
 #endif

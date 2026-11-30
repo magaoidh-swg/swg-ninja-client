@@ -18,6 +18,7 @@
 #include "ExitChain.h"
 #include "Fatal.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "PortalProperty.h"
 #include "ShipChassis.h"
 #include "ShipComponentFlags.h"
@@ -48,7 +49,7 @@ namespace
     typedef std::map<uint16_t, ShipObject *> ShipIdMap;
     ShipIdMap s_shipsByShipId;                      // the node count
 
-    ShipObject::ShipVector s_shipsTargetingPlayer;  // 01912fe8 / 01912fec
+    ShipObject::ShipVector s_shipsTargetingPlayer;
 
     // the transceivers of the messages the ship emits (process wide statics of the original, constructed lazily here)
     template <class Message>
@@ -70,7 +71,7 @@ namespace
     // Object::setActive on the object and every child object
     void setObjectAndChildrenActive(Object &object, bool active)
     {
-        object.setActive(active);   // vtable slot 12
+        object.setActive(active);
         const int count = object.getNumberOfChildObjects();
         for (int i = 0; i < count; ++i)
         {
@@ -106,7 +107,7 @@ namespace
     // the sphere of the "turretpitch1" hardpoint test of getShipTurretMuzzle (ConstCharCrcString, "turretpitch1")
     const char *const cs_turretPitchHardpoint = "turretpitch1";
 
-    const float cms_oneOverTurretInterpolateTimeSeconds = 0.5f;   // not in the 2005 code: the interpolation constants are inline there (see alter)
+    const float cms_oneOverTurretInterpolateTimeSeconds = 0.5f;   // not in the 2005 code: the interpolation constants are inline in (see alter)
 
     // the Transform of the identity (the stack initialisation 1,0,0,0 / 0,1,0,0 / 0,0,1,0 of the original)
     Transform identityTransform() { return Transform(); }
@@ -245,9 +246,16 @@ ShipObject::ShipObject(const SharedObjectTemplate *newTemplate)
       m_lastPositionAtDestruction_w(0.0f, 0.0f, 0.0f),
       m_timerShieldHitClient(1.5f),
       m_timerShieldHitServer(0.5f),
-      m_timerShieldEventServer(10.0f)
+      m_timerShieldEventServer(10.0f),
+      m_refireFrames()
 {
     ++s_numberOfInstances;
+    // New code, no counterpart in the original: the refire timers' pacing counts the frames of the original's pacing from here, so the first alter steps as the
+    // original's code path does (OriginalSchedulerFrames' first step only takes the scheduler's count; on the original's code path this changes nothing)
+    {
+        bool ended = true;
+        static_cast<void>(m_refireFrames.step(0.0f, ended));
+    }
 
     // pre-expire the shield effect throttles (Timer::setElapsedTime)
     m_timerShieldHitClient.setElapsedTime(1.5f);
@@ -349,7 +357,8 @@ ShipObject::ShipObject(const SharedObjectTemplate *newTemplate)
         setBaselineDefaultsForSinglePlayer();
 }
 
-// the tail of after `if return`: an X-Wing with a generic engine, two disruptors, a booster and a generic shield
+// the tail, reached only in single player mode (Game::getSinglePlayer): an X-Wing with a generic engine, two disruptors, a booster
+// and a generic shield
 void ShipObject::setBaselineDefaultsForSinglePlayer()
 {
     if (m_slideDampener.get() != 1.85f)
@@ -533,7 +542,7 @@ const Object &ShipObject::getShipTurretMuzzle(const Object &turret) { return get
 ShipObject *ShipObject::asShipObject() { return this; }
 const ShipObject *ShipObject::asShipObject() const { return this; }
 
-// Returns the InteriorLayoutReaderWriter of the ship's ClientShipObjectTemplate (+0x470; NULL when the template has no
+// forwards to -- the InteriorLayoutReaderWriter of the ship's ClientShipObjectTemplate (+0x470; NULL when the template has no
 // interior layout file).  ClientInteriorLayoutManager::update (the default lazy mode) reads it through slot 42 for the visible cells of a POB ship.
 // The original dereferences the template unchecked; the cast only guards objects built over a non client template (unit tests).
 const void *ShipObject::getInteriorLayout() const
@@ -560,7 +569,7 @@ void ShipObject::endBaselines()
     {
         Appearance *const appearance = getAppearance();
         if (appearance)
-            appearance->setCustomizationData(data);   // vtable slot 0x2c
+            appearance->setCustomizationData(data);
         data->release();
     }
 
@@ -700,7 +709,7 @@ void ShipObject::onShipPilotDismounted()
         {
             Controller *const controller = h.createRemoteShipController(*this);
             if (controller && h.controllerSetAuthoritative)
-                h.controllerSetAuthoritative(*controller, false);   // vtable +0x1c(0)
+                h.controllerSetAuthoritative(*controller, false);
             if (controller)
             {
                 if (isInitialized())
@@ -766,8 +775,8 @@ void ShipObject::onLeaveByHyperspace()
 // game object types 0x20000002 / 0x20000003 (ship_capital, ship_station)
 bool ShipObject::isCapitalShip() const
 {
-    const int got = getGameObjectType();
-    return got == 0x20000002 || got == 0x20000003;
+    const int gameObjectType = getGameObjectType();
+    return gameObjectType == GameObjectTypes::GOT_ship_capital || gameObjectType == GameObjectTypes::GOT_ship_station;
 }
 
 bool ShipObject::isPobShip() const { return getPortalProperty() != 0; }
@@ -815,10 +824,10 @@ float ShipObject::getCurrentSpeed() const
     return 0.0f;
 }
 
-void ShipObject::setChassisSpeedMaximumModifier(float f)
+void ShipObject::setChassisSpeedMaximumModifier(float modifier)
 {
-    if (f != m_chassisSpeedMaximumModifier.get())
-        m_chassisSpeedMaximumModifier.set(f);
+    if (modifier != m_chassisSpeedMaximumModifier.get())
+        m_chassisSpeedMaximumModifier.set(modifier);
 }
 
 void ShipObject::clientSetChassisHitPoints(float cur, float max)
@@ -873,7 +882,7 @@ void ShipObject::conditionModified(int oldCondition, int newCondition)
             const int seat = m_pilot.getPointer()->getSeatType();
             if (seat == 1 || seat == 3)
                 camera = 0;
-            else if (3 < seat && seat < 0xc)
+            else if (3 < seat && seat < 12)
             {
                 if (h.setCurrentCamera)
                     h.setCurrentCamera(1);

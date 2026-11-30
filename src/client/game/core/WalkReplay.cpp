@@ -27,8 +27,10 @@
 #include "PortalPropertyTemplate.h"
 #include "MessageQueue.h"
 #include "Log.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "PlayerCreatureController.h"
+#include "Random.h"
 #include "ShapeTests.h"
 #include "clientGraphics/Camera.h"
 #include "SimpleExtent.h"
@@ -42,6 +44,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <thread>
 #include <typeinfo>
@@ -85,14 +88,13 @@ void WalkReport::clear()
 
 namespace
 {
-    const float kPi = 3.14159265f;
     // the frame cap of the timed phases (ground walk 4 s, obstacle passes 8 s, interior walk 5 s): a safety net only, the game time ends a phase.  The client sets no
     // frame rate limit (as the original), so the frame rate is whatever the display / driver allow (about 240 fps on the reference machine).
     const int kMaxPhaseFrames = 6000;
 
-    // the walk runs on a FIXED frame time, so every run of a capture takes the same steps.  Before, each frame lasted whatever the machine gave it (4 ms
-    // alone, 30+ ms under a loaded ctest -j8), which changed the player's steps over the steps of a building (the floor samples), the chase camera's settling
-    // before the interior shot and the place the obstacle search started from: w8_23_walk_replay passed and failed with identical code.  The clock's own clamp
+    // the walk runs on a FIXED frame time, so every run of a capture takes the same steps.  A frame that lasts whatever the machine gives it (4 ms
+    // alone, 30+ ms under load) changes the player's steps over the steps of a building (the floor samples), the chase camera's settling
+    // before the interior shot and the place the obstacle search starts from.  The clock's own clamp
     // does it (Clock::update: frameTime = min(dt, maxFrameTime)): the walk sets the minimum frame rate to kWalkFrameRate (maxFrameTime 1/60 s
     // Clock::setMinFrameRate) and makes every frame last at least kMinFrameMs of the clock's time (sleeping in beforeFrame), so every dt is above the
     // maximum and the frame time is exactly 1/60 s.  The terrain chunks are built in the frame (Options::useWorkerThread is off) and the asynchronous loader is
@@ -417,10 +419,10 @@ struct WalkReplay::Impl
         if (!chase || !map || !map->getMessageQueue())
             return true;
         float error = std::atan2(approachDx, approachDz) - chase->getYaw();
-        while (error > kPi)
-            error -= 2.0f * kPi;
-        while (error < -kPi)
-            error += 2.0f * kPi;
+        while (error > SharedMath::PI)
+            error -= 2.0f * SharedMath::PI;
+        while (error < -SharedMath::PI)
+            error += 2.0f * SharedMath::PI;
         if (std::fabs(error) <= 0.02f)
             return true;
         map->getMessageQueue()->appendMessage(0x5a, error, 0u);   // FreeChaseCamera::MSG_yaw: what the mouse look queues
@@ -599,9 +601,15 @@ void WalkReplay::endFixedFrameTime(float formerMaxFrameTime)
     Clock::setMinFrameRate(formerMaxFrameTime >= FLT_MAX ? 0.0f : 1.0f / formerMaxFrameTime);
 }
 
+bool WalkReplay::fixedStepRequested()
+{
+    const char *const value = std::getenv("SWG_REPLAY_FIXED_STEP");
+    return value && value[0] == '1';
+}
+
 void WalkReplay::waitForFixedFrame()
 {
-    // the asynchronous loader (installed by Game::install since) reads on its own thread; for the walk to stay independent of that thread's
+    // the asynchronous loader (installed by Game::install) reads on its own thread; for the walk to stay independent of that thread's
     // timing, every request made so far is completed (its callback run) before the next frame, so an appearance is always ready the frame after it asked
     for (int i = 0; i < 10000 && !AsynchronousLoader::isIdle(); ++i)
     {
@@ -611,6 +619,16 @@ void WalkReplay::waitForFixedFrame()
     const int64_t last = Clock::lastFrameTimeMs();
     for (int i = 0; i < 1000 && Clock::timeMs() - last < kMinFrameMs; ++i)
         std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    // SWG_REPLAY_FIXED_STEP=1 only: the shared random generator is seeded from the frame's number, so a difference in the draws of one frame does not carry
+    // into the next (every draw of two interior walks was traced: all on the main thread, none from the loader or worker threads); the loader is idle here
+    if (fixedStepRequested() && Random::isInstalled())
+    {
+        static uint32_t s_fixedFrames = 0;
+        static const bool s_logSeeds = std::getenv("SWG_REPLAY_FIXED_STEP_LOG") != nullptr;    // diagnostics: the generator's state at the end of every frame
+        if (s_logSeeds)
+            Log::write("FixedStep: frame %u ended with random state %d", s_fixedFrames, static_cast<int>(Random::getSeed()));
+        Random::setSeed(20261115u + ++s_fixedFrames);
+    }
 }
 
 WalkReplay::WalkReplay(GroundScene &scene, WalkReport &report) : m_impl(new Impl(scene, report))
@@ -683,7 +701,7 @@ void WalkReplay::beforeFrame()
         break;
     }
     case Impl::S_settle:
-        // 2 s of the fixed frame time (was 12 frames of whatever length), a precaution for the creatures standing by the path (the Theed capture has a
+        // 2 s of the fixed frame time, a precaution for the creatures standing by the path (the Theed capture has a
         // commoner 0.8 m beside it): one still gliding to its last server position when the stream ended has arrived before the walk
         if (++s.counter >= kSettleFrames)
         {
@@ -800,8 +818,8 @@ void WalkReplay::afterFrame()
         }
         ++s.counter;
         s.lastElapsed = Game::getElapsedTime();
-        // the game time decides (4 s); the frame count is only a safety net.  It was 240 frames, which assumed about 60 fps: with an uncapped frame rate
-        // (the reconstructed client sets no frame rate limit; about 240 fps here) the walk stopped after 1 s and 4 m
+        // the game time decides (4 s); the frame count is only a safety net, because the frame rate is not capped
+        // (the reconstructed client sets no frame rate limit)
         if (s.counter >= kMaxPhaseFrames || (s.counter >= 20 && s.lastElapsed - s.startElapsed >= 4.0f))
         {
             s.report.groundFrames = s.counter;
@@ -872,7 +890,7 @@ void WalkReplay::afterFrame()
         s.keyPress(false);
         break;
     case Impl::S_freeSetup:
-        s.setFamilyCollidable(false);   // the attached objects too (they kept blocking the control pass)
+        s.setFamilyCollidable(false);   // the attached objects too (they would block the control pass)
         s.beginPass();
         s.state = Impl::S_freeHold;
         s.counter = -60;

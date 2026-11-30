@@ -43,7 +43,7 @@ public:
     virtual void update(float deltaTimeSecs);
 
     void onBiographyRetrieved(const std::pair<int64_t, const void *> &msg);
-    // the emit of PlayerCreatureController::Messages::BiographyRetrieved to this tag (the transceiver of the original has the editor, the examine page, the character sheet and
+    // The emit of PlayerCreatureController::Messages::BiographyRetrieved to this tag (the transceiver of the original has the editor, the examine page, the character sheet and
     // the community character page as receivers; PlayerMessageBindings::biographyRetrieved emits the other three tags)
     static void emitBiographyRetrieved(int64_t ownerId, const void *player);
     bool requestBiography(int64_t playerId);

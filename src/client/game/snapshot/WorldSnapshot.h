@@ -13,7 +13,7 @@
 //   * the creates are limited by maximumNumberOfCreatesPerFrame / ...DeletesPerFrame (both 1000 by default), updateDistance defaults to 4 m;
 //   * the pob check is skipped only when single player AND worldSnapshotIgnorePobChanges.
 // Engine seam: every operation on Objects, ObjectTemplates and the renderer goes through WorldSnapshot::Engine so that the decision logic can be run
-// with recording doubles; the default engine binds the real classes.
+// with recording doubles (tests/snapshot); the default engine binds the real classes.
 #ifndef SWG_CLIENT_GAME_SNAPSHOT_WORLDSNAPSHOT_H
 #define SWG_CLIENT_GAME_SNAPSHOT_WORLDSNAPSHOT_H
 
@@ -65,36 +65,36 @@ public:
         // NetworkIdManager::getObjectById for NetworkId(lo = id, hi = id >> 31)
         virtual Object *findObject(int networkIdInt) = 0;
         virtual bool isInWorld(const Object *object) = 0;
-        virtual void addToWorld(Object *object) = 0;                         // vtable slot 2 (+8)
-        virtual void removeFromWorld(Object *object) = 0;                    // vtable slot 3 (+0xc)
-        virtual void destroyObject(Object *object) = 0;                      // deleting destructor, vtable slot 0 with 1
+        virtual void addToWorld(Object *object) = 0;                         // Object::addToWorld
+        virtual void removeFromWorld(Object *object) = 0;                    // Object::removeFromWorld
+        virtual void destroyObject(Object *object) = 0;                      // deletes the object
         virtual bool isClientCachedOnly(Object *object) = 0;                 // ContainerInterface::isClientCachedOnly
         // object templates
         virtual const ObjectTemplate *fetchTemplate(const char *objectTemplateName) = 0;    // null when the file does not load
-        virtual uint32_t fetchTemplateTag(uint32_t crc) = 0;                 // vtable slot 11 (getId) + release; 0 when the crc is unknown
+        virtual uint32_t fetchTemplateTag(uint32_t crc) = 0;                 // the template's getId, then release; 0 when the crc is unknown
         virtual bool lookUpTemplateName(uint32_t crc, std::string &name) = 0;   // ObjectTemplateList::lookUp(crc) (the file name of the crc; false = unknown)
-        virtual void preloadTemplate(const ObjectTemplate *objectTemplate) = 0;             // vtable slot 3 (preloadAssets)
-        virtual void releaseTemplate(const ObjectTemplate *objectTemplate) = 0;             // vtable slot 2 (+8, releaseReference)
+        virtual void preloadTemplate(const ObjectTemplate *objectTemplate) = 0;             // ObjectTemplate::preloadAssets
+        virtual void releaseTemplate(const ObjectTemplate *objectTemplate) = 0;             // ObjectTemplate::releaseReference
         virtual const char *getPortalLayoutFileName(const ObjectTemplate *objectTemplate) = 0;   // the string's characters
         virtual bool extractPortalLayoutCrc(const char *fileName, uint32_t &portalLayoutCrc) = 0;
-        virtual Object *createObjectFromTemplate(const ObjectTemplate *objectTemplate) = 0;  // vtable slot 6 (+0x18)
-        // the steps of the creation sequence of (see createObject)
+        virtual Object *createObjectFromTemplate(const ObjectTemplate *objectTemplate) = 0;  // ObjectTemplate::createObject
+        // the steps of the creation sequence (see createObject)
         virtual void setClientCached(Object *object) = 0;
-        virtual void setTransform(Object *object, const Transform &transform_p) = 0;        // copy into +0x50, vtable +0x58 (positionAndRotationChanged)
+        virtual void setTransform(Object *object, const Transform &transform_p) = 0;        // copies the transform and notifies positionAndRotationChanged
         virtual void setNetworkId(Object *object, int networkIdInt) = 0;
-        virtual void createDefaultController(Object *object) = 0;            // vtable slot 32 (+0x80)
+        virtual void createDefaultController(Object *object) = 0;            // ClientObject::createDefaultController
         virtual void addObjectNotifications(Object *object) = 0;             // RenderWorld::addObjectNotifications
         virtual void beginBaselines(Object *object) = 0;
         virtual void setContainedBy(Object *object, int containerIdInt) = 0; // ContainedByProperty::setContainedBy (local = true)
         virtual bool hasPortalProperty(Object *object) = 0;                  // Object::getPortalProperty != 0
         virtual bool setCellIfCellObject(Object *object, int cellIndex) = 0; // dynamic_cast<CellObject *>; sets the cell number when it differs; true = was a cell
         virtual void addPortalCrossingNotification(Object *object) = 0;      // CellProperty::addPortalCrossingNotification
-        virtual void endBaselines(Object *object) = 0;                       // vtable slot 31 (+0x7c)
+        virtual void endBaselines(Object *object) = 0;                       // ClientObject::endBaselines
         // cells
         virtual const std::vector<const CellProperty *> &getVisibleCells() = 0;             // RenderWorld::getVisibleCells
         virtual const CellProperty *getWorldCellProperty() = 0;
-        virtual Object *getCellOwner(const CellProperty *cell) = 0;          // *(cell + 4)
-        virtual int getNetworkIdInt(const Object *object) = 0;               // low dword of Object::getNetworkId
+        virtual Object *getCellOwner(const CellProperty *cell) = 0;          // the owner object of the cell property
+        virtual int getNetworkIdInt(const Object *object) = 0;               // low 32 bits of Object::getNetworkId
         // Game::getSinglePlayer and ConfigClientGame::getWorldSnapshotIgnorePobChanges
         virtual bool getSinglePlayer() = 0;
         virtual bool getIgnorePobChanges() = 0;
@@ -108,7 +108,7 @@ public:
     // the default engine: the real Object / ObjectTemplate / RenderWorld classes
     static Engine &getDefaultEngine();
     // replaces the engine (tests); null restores the default.  Returns the previous one.
-    static Engine *setEngine(Engine *engine);
+    static Engine *setEngine(Engine *newEngine);
     static Engine &getEngine();
 
     // ---- the original interface ---------------------------------------------------------------------------------------------------------------
@@ -152,16 +152,26 @@ public:
     static int getMaximumNumberOfCreatesPerFrame();
     static int getMaximumNumberOfDeletesPerFrame();
     static void setLimits(float updateDistanceSquared, int maximumCreatesPerFrame, int maximumDeletesPerFrame);   // tests
+    // Test harness only, no original counterpart: the creates of an update in the order of the nodes' network ids instead of their addresses.
+    // The pointer order (above) follows where the node pool's blocks landed in the heap, which differs from process to process; the objects of a frame are then
+    // made, and draw from the shared random generator (particle emitters, the flags' unload timers), in another order, and the fountain's spray differs between
+    // two runs of the same frame-locked replay.  Set by runWorldReplay under SWG_REPLAY_FIXED_STEP=1; off (the default) changes nothing.
+    static void setStableCreateOrderForTesting(bool on);
 
     // the three switches the default engine answers (they are ConfigClientGame / Game values of the original): Game::getSinglePlayer
     // ConfigClientGame worldSnapshotIgnorePobChanges and preloadWorldSnapshot (true: the original defaults it to "the memory limit is
     // above 374 MB").  install(config) reads the two config keys from section [ClientGame].
     static void setEnvironment(bool singlePlayer, bool ignorePobChanges, bool preloadWorldSnapshot);
+
+    // New code, not in the original: called by load with the reader once the snapshot and the buildout are read, right before the first preload
+    // slice, so that the faster loading can read the object templates ahead while the slice runs.  Null (the default): nothing.
+    typedef void (*TemplateNamesReadyHook)(const WorldSnapshotReaderWriter &reader);
+    static void setTemplateNamesReadyHook(TemplateNamesReadyHook hook);
     static bool getSinglePlayerSwitch();
     static bool getIgnorePobChangesSwitch();
     static bool getPreloadWorldSnapshotSwitch();
 
-    // statistics the stand-in used to report (the real one has none; kept so the world render report can keep printing them)
+    // statistics of this reconstruction (the original has none; the world render report prints them)
     struct Counters
     {
         int created;        // objects made by update / loadIfClientCached

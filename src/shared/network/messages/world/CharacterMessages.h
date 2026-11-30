@@ -1,5 +1,5 @@
 // CharacterMessages.h -- login-phase character creation / deletion / random name messages.
-// Wire layout conventions as in ShipMessages.h.
+// Wire layout and offset conventions as in ShipMessages.h.
 //
 //   ClientCreateCharacter
 //                            std::string appearanceData (+0x38), Unicode name (+0x48), std::string raceTemplate (+0x58), std::string startingLocation (+0x68),
@@ -45,8 +45,17 @@ public:
 private:
     void init()
     {
-        addVariable(m_appearanceData); addVariable(m_name); addVariable(m_raceTemplate); addVariable(m_startingLocation); addVariable(m_hairTemplate);
-        addVariable(m_hairData); addVariable(m_profession); addVariable(m_jedi); addVariable(m_height); addVariable(m_biography); addVariable(m_useNewbieTutorial);
+        addVariable(m_appearanceData);
+        addVariable(m_name);
+        addVariable(m_raceTemplate);
+        addVariable(m_startingLocation);
+        addVariable(m_hairTemplate);
+        addVariable(m_hairData);
+        addVariable(m_profession);
+        addVariable(m_jedi);
+        addVariable(m_height);
+        addVariable(m_biography);
+        addVariable(m_useNewbieTutorial);
     }
     Archive::AutoVariable<std::string> m_appearanceData;
     Archive::AutoVariable<std::u16string> m_name;
@@ -79,7 +88,11 @@ public:
     const StringIdWire &getErrorMessage() const { return m_errorMessage.get(); }
 
 private:
-    void init() { addVariable(m_name); addVariable(m_errorMessage); }
+    void init()
+    {
+        addVariable(m_name);
+        addVariable(m_errorMessage);
+    }
     Archive::AutoVariable<std::u16string> m_name;
     Archive::AutoVariable<StringIdWire> m_errorMessage;
 };
@@ -107,7 +120,12 @@ public:
     const StringIdWire &getApproval() const { return m_approval.get(); }
 
 private:
-    void init() { addVariable(m_raceTemplate); addVariable(m_name); addVariable(m_approval); }
+    void init()
+    {
+        addVariable(m_raceTemplate);
+        addVariable(m_name);
+        addVariable(m_approval);
+    }
     Archive::AutoVariable<std::string> m_raceTemplate;
     Archive::AutoVariable<std::u16string> m_name;
     Archive::AutoVariable<StringIdWire> m_approval;
@@ -130,7 +148,11 @@ public:
     int64_t getCharacterId() const { return m_characterId.get(); }
 
 private:
-    void init() { addVariable(m_clusterId); addVariable(m_characterId); }
+    void init()
+    {
+        addVariable(m_clusterId);
+        addVariable(m_characterId);
+    }
     Archive::AutoVariable<uint32_t> m_clusterId;
     Archive::AutoVariable<int64_t> m_characterId;
 };

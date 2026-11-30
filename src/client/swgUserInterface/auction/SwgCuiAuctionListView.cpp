@@ -16,6 +16,7 @@
 #include "UnicodeUtils.h"
 
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -26,7 +27,7 @@ namespace
         return s_property;
     }
 
-    const Unicode::unicode_char_t *const s_whiteSpace = u" \n\r\t";    // L" \n\r\t" of the two getTrim calls
+    const Unicode::unicode_char_t *const s_whiteSpace = u" \n\r\t";    // the characters the two getTrim calls strip
 }
 
 SwgCuiAuctionListView::SwgCuiAuctionListView(SwgCuiAuctionListPane &pane, UITable &table, SwgCuiAuctionFilter *filter, int type)
@@ -43,9 +44,9 @@ SwgCuiAuctionListView::SwgCuiAuctionListView(SwgCuiAuctionListPane &pane, UITabl
   m_elapsedTime(0.0f),
   m_pane(&pane)
 {
-    m_table->Attach(nullptr);                                                   // vtable +0x10 (the original's slot numbering: Attach)
+    m_table->Attach(nullptr);
     m_model->Attach(nullptr);
-    m_table->GetParent()->AddChild(m_model);                                    // vtable +0x40
+    m_table->GetParent()->AddChild(m_model);
     m_table->SetTableModel(m_model);
     if (m_filter)
         m_filter->fetch();
@@ -247,26 +248,26 @@ void SwgCuiAuctionListView::setActive(bool b)
         return;
     m_active = b;
 
-    typedef AuctionManagerClient::Messages AMC;
+    typedef AuctionManagerClient::Messages AuctionMessages;
 
     if (!b)
     {
         m_table->RemoveCallback(this);
 
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListAllChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListSalesChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListBidsChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListAvailableChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorSellingChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorOffersChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorStockroomChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListAllChanged *>(nullptr));                // the same removal a second time
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorLocationChanged *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CreateAuctionResponse *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::BidResponse *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CancelLiveAuctionResponse *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::AcceptBidResponse *>(nullptr));
-        m_callback->disconnect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AMC::Retrieved *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListAllChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListSalesChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListBidsChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListAvailableChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorSellingChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorOffersChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorStockroomChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListAllChanged *>(nullptr));                  // the same removal a second time
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorLocationChanged *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CreateAuctionResponse *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::BidResponse *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CancelLiveAuctionResponse *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::AcceptBidResponse *>(nullptr));
+        m_callback->disconnect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AuctionMessages::Retrieved *>(nullptr));
         if (m_filter)
             m_callback->disconnect(m_filter->getTransceiverChanged(), *this, &SwgCuiAuctionListView::onFilterChanged);
         return;
@@ -275,43 +276,43 @@ void SwgCuiAuctionListView::setActive(bool b)
     switch (m_type)
     {
     case SwgCuiAuctionPaneTypes::T_all:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListAllChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CreateAuctionResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListAllChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CreateAuctionResponse *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_mySales:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListSalesChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CreateAuctionResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListSalesChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CreateAuctionResponse *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_myBids:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListBidsChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::BidResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListBidsChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::BidResponse *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_available:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListAvailableChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::BidResponse *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CancelLiveAuctionResponse *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AMC::Retrieved *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListAvailableChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::BidResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CancelLiveAuctionResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AuctionMessages::Retrieved *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_vendorSellerSelling:
     case SwgCuiAuctionPaneTypes::T_vendorBuyerSelling:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorSellingChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CreateAuctionResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorSellingChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CreateAuctionResponse *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_vendorSellerOffers:
     case SwgCuiAuctionPaneTypes::T_vendorBuyerOffers:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorOffersChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AMC::Retrieved *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::BidResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorOffersChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AuctionMessages::Retrieved *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::BidResponse *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_vendorSellerStockroom:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorStockroomChanged *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CreateAuctionResponse *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::CancelLiveAuctionResponse *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AMC::Retrieved *>(nullptr));
-        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AMC::BidResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorStockroomChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CreateAuctionResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::CancelLiveAuctionResponse *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onItemRetrieve, static_cast<AuctionMessages::Retrieved *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onGenericResponse, static_cast<AuctionMessages::BidResponse *>(nullptr));
         break;
     case SwgCuiAuctionPaneTypes::T_location:
-        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AMC::ListVendorLocationChanged *>(nullptr));
+        m_callback->connect(*this, &SwgCuiAuctionListView::onListChanged, static_cast<AuctionMessages::ListVendorLocationChanged *>(nullptr));
         break;
     default:
         break;
@@ -448,18 +449,16 @@ void SwgCuiAuctionListView::update(float deltaTimeSecs)
 
 void SwgCuiAuctionListView::checkLayout()
 {
-#if defined(_M_IX86)
-    static_assert(offsetof(SwgCuiAuctionListView, m_table) == 0x04, "m_table");
-    static_assert(offsetof(SwgCuiAuctionListView, m_filter) == 0x08, "m_filter");
-    static_assert(offsetof(SwgCuiAuctionListView, m_type) == 0x0c, "m_type");
-    static_assert(offsetof(SwgCuiAuctionListView, m_model) == 0x10, "m_model");
-    static_assert(offsetof(SwgCuiAuctionListView, m_transceiverDoubleClick) == 0x14, "m_transceiverDoubleClick");
-    static_assert(offsetof(SwgCuiAuctionListView, m_transceiverSelectionChanged) == 0x18, "m_transceiverSelectionChanged");
-    static_assert(offsetof(SwgCuiAuctionListView, m_transceiverContextRequest) == 0x1c, "m_transceiverContextRequest");
-    static_assert(offsetof(SwgCuiAuctionListView, m_active) == 0x20, "m_active");
-    static_assert(offsetof(SwgCuiAuctionListView, m_callback) == 0x24, "m_callback");
-    static_assert(offsetof(SwgCuiAuctionListView, m_elapsedTime) == 0x28, "m_elapsedTime");
-    static_assert(offsetof(SwgCuiAuctionListView, m_pane) == 0x2c, "m_pane");
-    static_assert(sizeof(SwgCuiAuctionListView) == 0x30, "sizeof(SwgCuiAuctionListView)");
-#endif
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_table) == 0x04, "m_table");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_filter) == 0x08, "m_filter");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_type) == 0x0c, "m_type");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_model) == 0x10, "m_model");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_transceiverDoubleClick) == 0x14, "m_transceiverDoubleClick");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_transceiverSelectionChanged) == 0x18, "m_transceiverSelectionChanged");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_transceiverContextRequest) == 0x1c, "m_transceiverContextRequest");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_active) == 0x20, "m_active");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_callback) == 0x24, "m_callback");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_elapsedTime) == 0x28, "m_elapsedTime");
+    SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListView, m_pane) == 0x2c, "m_pane");
+    SWG_ORIGINAL_LAYOUT(sizeof(SwgCuiAuctionListView) == 0x30, "sizeof(SwgCuiAuctionListView)");
 }

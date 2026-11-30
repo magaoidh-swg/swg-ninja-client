@@ -1,5 +1,4 @@
-// CommandHandlers.cpp -- see CommandHandlers.h.
-// The administrator / debug commands are in CommandHandlersAdmin.cpp.
+// CommandHandlers.cpp -- see CommandHandlers.h.  The administrator / debug commands are in CommandHandlersAdmin.cpp.
 #include "CommandHandlers.h"
 
 #include "CachedNetworkId.h"
@@ -141,12 +140,12 @@ namespace CommandHandlers
         Object *const object = NetworkIdManager::getObjectById(id);
         if (!object)
             return nullptr;
-        ClientObject *const client = object->asClientObject();                   // Object vtable +0x40
+        ClientObject *const client = object->asClientObject();
         if (!client)
             return nullptr;
-        if (CreatureObject *const creature = client->asCreatureObject())         // ClientObject vtable +0x5c
+        if (CreatureObject *const creature = client->asCreatureObject())
             return creature;
-        if (ShipObject *const ship = client->asShipObject())                      // ClientObject vtable +0x74
+        if (ShipObject *const ship = client->asShipObject())
             return const_cast<CreatureObject *>(ship->getPilot());
         return nullptr;
     }
@@ -271,7 +270,7 @@ namespace CommandHandlers
     }
 
     // ---- groups --------------------------------------------------------------------------------------------------------------------------------------------------
-    // push 1 / push 0; call (GroupManager::handleInviteResponse)
+    // GroupManager::handleInviteResponse with true / false
     void __cdecl join(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &) { GroupInviteManager::handleInviteResponse(true); }
     void __cdecl decline(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &) { GroupInviteManager::handleInviteResponse(false); }
 
@@ -283,7 +282,7 @@ namespace CommandHandlers
         const std::string planetName = nextStringParm(params, pos);
         const NetworkId locationId(nextStringParm(params, pos));
         const std::string locationName = nextStringParm(params, pos);
-        const float x = static_cast<float>(nextIntParm(params, pos));                     // fild / fstp
+        const float x = static_cast<float>(nextIntParm(params, pos));
         const float y = static_cast<float>(nextIntParm(params, pos));
         const uint8_t category = PlanetMapManager::findCategory(nextStringParm(params, pos));
         const uint8_t subCategory = PlanetMapManager::findCategory(nextStringParm(params, pos));
@@ -546,7 +545,7 @@ namespace CommandHandlers
     void __cdecl ignoreList(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &) { CommunityManager::showIgnoreList(); }
 
     // ---- mail ----------------------------------------------------------------------------------------------------------------------------------------------------
-    void __cdecl emptyMail(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &) { CuiPersistentMessageManager::emptyMail(false); }          // push 0
+    void __cdecl emptyMail(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &) { CuiPersistentMessageManager::emptyMail(false); }
     void __cdecl mailSave(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &) { CuiPersistentMessageManager::startWritingEmailsToDisk(); }
 
     // ---- /sysgroup -----------------------------------------------------------------------------------------------------------------------------------------------
@@ -560,7 +559,7 @@ namespace CommandHandlers
         if (!player)
             return;
         ClientObject *const other = clientObjectOf(target);
-        ClientObject *const lookAt = dynamic_cast<ClientObject *>(player->getLookAtTarget().getObject());       // +0x598
+        ClientObject *const lookAt = dynamic_cast<ClientObject *>(player->getLookAtTarget().getObject());
         data.source = static_cast<ClientObject *>(player);
         data.target = lookAt;
         data.other = other;

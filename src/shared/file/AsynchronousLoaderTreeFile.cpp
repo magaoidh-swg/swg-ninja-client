@@ -5,6 +5,7 @@
 #include "../sharedFile/ConfigSharedFile.h"
 #include "../config/ConfigFile.h"
 #include "TreeFileName.h"
+#include "ParallelLoadingOptions.h"   // [ClientImprovements] parallelLoading
 
 #include <deque>
 #include <exception>
@@ -89,6 +90,9 @@ namespace
         if (!s_files->readCachedFile(fileName, *file))
             return nullptr;
         bytes = file->getStoredLength();
+        // faster loading (an improvement): a worker inflates the file now, the main thread's open after the hand over takes the result; nothing on
+        // the v1.0 path (the TreeFile has no parallel loading)
+        s_files->expandAhead(*file);
         return file.release();
     }
 
@@ -145,6 +149,10 @@ const AsynchronousLoader::FileSystem &AsynchronousLoaderTreeFile::getFileSystem(
 
 void AsynchronousLoaderTreeFile::install(const TreeFile *files, const ConfigFile *config)
 {
+    // Not in the original: [ClientImprovements] parallelLoading (default on; parallelLoading=0 or enabled=0 keep the v1.0 TreeFile).
+    // Here because the client hands its ConfigFile and its TreeFile to this install right after the archives are mounted, before any other thread reads.
+    if (files && config)
+        files->setParallelLoading(ParallelLoadingOptions::fromConfig(*config));
     setTreeFile(files);
     AsynchronousLoader::setFileSystem(&s_fileSystem);
     if (config)

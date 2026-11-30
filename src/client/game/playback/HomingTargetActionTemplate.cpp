@@ -51,7 +51,7 @@ HomingTargetActionTemplate::~HomingTargetActionTemplate() {}
 
 PlaybackAction *HomingTargetActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_homingTarget, *this, "HomingTargetAction", 0x6f9ba0);   // original: new HomingTargetAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_homingTarget, *this, "HomingTargetAction", 0x6f9ba0);   // original: new HomingTargetAction; here the factory creates the runtime class
 }
 
 void HomingTargetActionTemplate::load_0000(Iff &iff)

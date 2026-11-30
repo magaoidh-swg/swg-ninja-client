@@ -1,4 +1,4 @@
-// AuctionTokenArchive.h -- Archive::put / Archive::get for AuctionToken.
+// AuctionTokenArchive.h -- Archive::put / Archive::get for AuctionToken; see AuctionToken.h.
 #ifndef SWG_SHARED_GAME_PACKAGING_AUCTIONTOKENARCHIVE_H
 #define SWG_SHARED_GAME_PACKAGING_AUCTIONTOKENARCHIVE_H
 

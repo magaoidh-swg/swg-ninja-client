@@ -1,4 +1,4 @@
-// SharedManufactureSchematicObjectTemplate.cpp -- generated from the object template specification; see SharedManufactureSchematicObjectTemplate.h.
+// SharedManufactureSchematicObjectTemplate.cpp -- generated code (see SharedManufactureSchematicObjectTemplate.h).
 #include "SharedManufactureSchematicObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

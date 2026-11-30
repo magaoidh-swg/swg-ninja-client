@@ -132,7 +132,7 @@ void ClientRegionManager::install()
     clearSphereTree();
     s_lastCurrentRegion.m_name.clear();
     s_listener = new Listener;
-    // DebugFlags::registerFlag(s_drawRegions, "ClientGame", "drawClientRegions"): the debug flag registry is not part of this package; setDrawRegions() stands in.
+    // DebugFlags::registerFlag(s_drawRegions, "ClientGame", "drawClientRegions"): the debug flag registry is not part of this library; setDrawRegions() stands in.
 }
 
 void ClientRegionManager::remove()

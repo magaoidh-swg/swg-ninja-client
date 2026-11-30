@@ -2,10 +2,10 @@
 // linked into this executable), the real limit and the real collectors:
 //   * below 9/10 of the limit nothing is collected; above it (or with the debug flag garbageCollectNextFrame, or forced as by the "garbageCollect" chat
 //     command) the collection runs and clears the flag;
-//   * the collection reaches the terrain array pools: every pooled (unused) Array2d is freed and the pools stay installed -- ClientTerrainArrayPools::remove
-//     is that plus the installed flag;
+//   * the collection reaches the terrain array pools: every pooled (unused) Array2d is freed and the pools stay installed (ClientTerrainArrayPools::remove
+//     is that plus the installed flag);
 //   * the other three collectors (ObjectTemplateList, AppearanceTemplateList, LogicalAnimationTableTemplateList) run on empty / uninstalled
-//     lists without harm (their effect on loaded templates is covered by the tests of those lists).
+//     lists without harm (their effect on loaded templates is covered by their own tests).
 #include "ClientTerrainArrayPools.h"
 #include "Game.h"
 #include "MemoryManager.h"

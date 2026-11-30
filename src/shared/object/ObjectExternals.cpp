@@ -48,8 +48,8 @@ namespace
     {
         unimplemented("AlterScheduler schedule-time-map iterator initialisation");
     }
-    bool defaultAlterSchedulerIsInstalled() { return false; }   // false until AlterScheduler::install has run
-    bool defaultAlterSchedulerContainsObject(const Object *) { return false; }
+    bool defaultWorldIsInstalled() { return false; }   // World::ms_installed is false until World::install has run
+    bool defaultWorldExistsInWorld(const Object *) { return false; }
     Object *defaultContainedByGetContainedBy(const ContainedByProperty *)
     {
         unimplemented("ContainedByProperty::getContainedBy");
@@ -134,9 +134,9 @@ namespace
     }
     void defaultLotManagerDestroy(void *) {}
     bool defaultAsynchronousLoaderIsEnabled() { return false; }   // AsynchronousLoader is not installed in this reconstruction
-    // CrashReportInformation::addDynamicText, reconstructed: the buffer's pointer joins the crash report lines
+    // CrashReportInformation::addDynamicText: the buffer's pointer joins the crash report lines
     // AppearanceTemplate, MeshAppearanceTemplate, ShadowVolume register their static "last created" buffers this way
-    void defaultCrashReportAddStaticText(const char *text)
+    void defaultCrashReportAddDynamicText(const char *text)
     {
         CrashReportInformation::addDynamicText(text);
     }
@@ -155,8 +155,8 @@ namespace
         h.alterSchedulerSchedule = &defaultAlterSchedulerSchedule;
         h.alterSchedulerSyncChild = &defaultAlterSchedulerSyncChild;
         h.alterSchedulerInitializeScheduleData = &defaultAlterSchedulerInitializeScheduleData;
-        h.alterSchedulerIsInstalled = &defaultAlterSchedulerIsInstalled;
-        h.alterSchedulerContainsObject = &defaultAlterSchedulerContainsObject;
+        h.worldIsInstalled = &defaultWorldIsInstalled;
+        h.worldExistsInWorld = &defaultWorldExistsInWorld;
         h.containedByPropertyGetContainedBy = &defaultContainedByGetContainedBy;
         h.containerPropertyAlter = &defaultContainerPropertyAlter;
         h.fetchCustomizationDataFromProperty = &defaultFetchCustomizationDataFromProperty;
@@ -183,7 +183,7 @@ namespace
         h.lotManagerCreate = &defaultLotManagerCreate;
         h.lotManagerDestroy = &defaultLotManagerDestroy;
         h.asynchronousLoaderIsEnabled = &defaultAsynchronousLoaderIsEnabled;
-        h.crashReportAddStaticText = &defaultCrashReportAddStaticText;
+        h.crashReportAddDynamicText = &defaultCrashReportAddDynamicText;
         return h;
     }
 

@@ -1,14 +1,13 @@
-// ShaderPrimitiveSorter.h -- ShaderPrimitiveSorter and its Phase class.
+// ShaderPrimitiveSorter and its Phase class
+// ShaderPrimitiveSorter.h
 //
-// A static class: the appearances hand it ShaderPrimitives (add*), it files each one into a Phase by the phase index of the primitive's
-// StaticShader, and at popCell (or at the next pushCell for early phases) every phase is sorted, drawn and cleared.  Drawing means:
-// Graphics::setLights, ShaderPrimitive::prepareToDraw, Graphics::setAlphaFadeOpacity, then for every pass of the shader
-// Graphics::setStaticShader(shader, pass) + ShaderPrimitive::draw.
-//
-// A Phase (0x24 bytes, vector element of ms_phase) sorts by performance (introsort) or as a painter (stable_sort, descending depth).  Two
-// further introsort instantiations of the original that nothing references (dead code) are not included.  The phase draw times are
-// D_beforeNextPush / D_beforeCurrentPop; the sorter keeps its own reference on the default environment texture.
-// Seams: Light (the sorter reads three fields at their original offsets, see LightSortFields below) and
+// A static class: the appearances hand it ShaderPrimitives (add*), it files each one into a Phase by the phase index of the primitive's StaticShader,
+// and at popCell (or at the next pushCell for early phases) every phase is sorted, drawn and cleared.  Drawing means: Graphics::setLights,
+// ShaderPrimitive::prepareToDraw, Graphics::setAlphaFadeOpacity, then for every pass of the shader Graphics::setStaticShader(shader, pass) +
+// ShaderPrimitive::draw.  A Phase (0x24 bytes, the vector element of ms_phase) sorts by performance key (introsort) or as a painter (stable_sort,
+// descending depth).  The phase draw times are D_beforeNextPush / D_beforeCurrentPop; the sorter keeps its own reference on the default environment
+// texture.
+// Seams (classes defined in other libraries): Light (the sorter reads three fields at their original offsets, see LightSortFields below) and
 // CellProperty (environment texture, fog and three enter / leave callbacks, CellPropertyHooks).
 #ifndef SWG_CLIENT_GRAPHICS_CORE_SHADERPRIMITIVESORTER_H
 #define SWG_CLIENT_GRAPHICS_CORE_SHADERPRIMITIVESORTER_H
@@ -19,6 +18,7 @@
 #include <bitset>
 #include <cstdint>
 #include <vector>
+#include "../../ClientGraphics/EngineObjectLayout.h"   // the Light fields the sorter reads, per architecture
 
 class Camera;
 class CellProperty;
@@ -28,14 +28,15 @@ class ShaderPrimitive;
 class StaticShader;
 class Texture;
 
-// The sorter touches exactly three fields of the Light class (original offsets from enableLight /
+// Light is defined in renderWorld (Light.h).  The sorter touches exactly three of its fields (original offsets from enableLight
 // disableLight): +0x11c "affects shaders without precalculated vertex lighting", +0x11d "affects shaders with precalculated vertex
-// lighting", +0x120 the index inside the sorter's light list (-1 when not enabled).
+// lighting", +0x120 the index inside the sorter's light list (-1 when not enabled).  The constants are the values of EngineObjectLayout.h (those on x86, the
+// x64 layout's on x64; Light.cpp ties them to the members on both).
 struct LightSortFields
 {
-    static const int OffsetAffectsWithoutPrecalculated = 0x11c;
-    static const int OffsetAffectsWithPrecalculated = 0x11d;
-    static const int OffsetListIndex = 0x120;
+    static const int OffsetAffectsWithoutPrecalculated = EngineObjectLayout::Light::affectsWithoutPrecalculated;
+    static const int OffsetAffectsWithPrecalculated = EngineObjectLayout::Light::affectsWithPrecalculated;
+    static const int OffsetListIndex = EngineObjectLayout::Light::sorterListIndex;
     static bool affectsWithoutPrecalculated(const Light &light);
     static bool affectsWithPrecalculated(const Light &light);
     static int &listIndex(const Light &light);
@@ -73,7 +74,7 @@ public:
     // Access to the sharedObject CellProperty: environment texture, fog and the three callbacks the sorter fires.
     struct CellPropertyHooks
     {
-        const Texture *(*getEnvironmentTexture)(const CellProperty &cell);          // *(cell + 0x40)
+        const Texture *(*getEnvironmentTexture)(const CellProperty &cell);          // a direct read of the field at +0x40 in the original
         bool           (*isFogEnabled)(const CellProperty &cell);
         const PackedArgb &(*getFogColor)(const CellProperty &cell);
         float          (*getFogDensity)(const CellProperty &cell);
@@ -84,7 +85,7 @@ public:
 
 public:
     static void install(int numberOfPhases);
-    // install with the default environment texture (a counted reference the sorter releases in remove) supplied by the caller
+    // the same, with the default environment texture (a counted reference the sorter releases in remove) supplied by the caller
     static void install(int numberOfPhases, const Texture *defaultEnvironmentTexture);
     static bool isInstalled();
 
@@ -115,10 +116,11 @@ public:
     static void popCell();
 
     static void setPrepareToViewOverrideFunction(PrepareToViewOverrideFunction function);
+    static bool hasPrepareToViewOverride();                                         // new code, no original counterpart
     static void setBelowTransparentWaterFunctionAndPhases(BelowTransparentWaterFunction function, int belowTransparentWaterTestPhase,
                                                           int belowTransparentWaterPhase, int aboveWaterPhase);
 
-    static void setCellPropertyHooks(const CellPropertyHooks *hooks);               // seam
+    static void setCellPropertyHooks(const CellPropertyHooks *hooks);
 
     // ---- test / diagnostics support (observe the sorter without touching the plugin) ----
     static int  getNumberOfPhases();

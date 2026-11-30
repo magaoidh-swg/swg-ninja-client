@@ -53,9 +53,8 @@ bool SwgCuiTravelSetup::handleEnterTicketPurchaseMode(const MessageDispatch::Mes
     const EnterTicketPurchaseModeMessage enter(ri);
     // The original calls setTravelType / setData on the RESULT of CuiMediatorFactory::activateInWorkspace that the window manager's branch just made.  That window is
     // new the first time a terminal is used in a session and is not in the workspace yet (it joins at the next frame, openNextFrame), so a lookup by type
-    // (CuiMediatorFactory::get -> getInWorkspace(create = false)) finds nothing and the follow-up was lost: the first ticket window of a session kept the constructor's departure
-    // "tatooine" / "point1", priced the trip from there, and "Purchase" asked the server for a ticket from the wrong travel point.  A second activateInWorkspace in the same
-    // frame returns the instance the first one made (the factory's activated-this-frame map), without opening anything again.
+    // (CuiMediatorFactory::get -> getInWorkspace(create = false)) alone would find nothing and the window would keep the constructor's departure "tatooine" / "point1".
+    // A second activateInWorkspace in the same frame returns the instance the first one made (the factory's activated-this-frame map), without opening anything again.
     CuiMediator *mediator = CuiMediatorFactory::get(SwgCuiTicketPurchase::MediatorName, false);
     if (!mediator)
         mediator = CuiMediatorFactory::activateInWorkspace(SwgCuiTicketPurchase::MediatorName, false, true);                                                // result

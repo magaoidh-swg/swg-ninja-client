@@ -1,4 +1,4 @@
-// AnimationVariantsCommon.h -- helpers shared by the animation template / animation types of the animation variants library.
+// AnimationVariantsCommon.h -- helpers shared by the animation template / animation types of this directory (the animation variants).
 //
 #ifndef SWG_CLIENT_SKELETALANIMATION_ANIMATIONVARIANTSCOMMON_H
 #define SWG_CLIENT_SKELETALANIMATION_ANIMATIONVARIANTSCOMMON_H

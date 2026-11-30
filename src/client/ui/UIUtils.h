@@ -63,12 +63,12 @@ namespace UIUtils
     bool MovePointLeftOneWord(const UIString &str, int startpos, int &newpos);
     bool MovePointRightOneWord(const UIString &str, int startpos, int &newpos);
 
-    // Palette seam: UIPalette is outside this package. ParseColorOrPalette first tries ParseColor, then the registered palette
-    // lookup (key = the string, case-insensitive). Returns false when no lookup is registered.
+    // Palette colours: ParseColorOrPalette first tries ParseColor, then FindPaletteColor: the lookup registered with SetPaletteLookup when there
+    // is one (key = the string), else the default UIPalette's colour of that name.
     typedef bool (*PaletteLookup)(const UINarrowString &name, UIColor &out);
     void SetPaletteLookup(PaletteLookup lookup);
     bool ParseColorOrPalette(const UIString &, UIColor &);
-    bool FindPaletteColor(const UINarrowString &name, UIColor &out);   // registered palette lookup (false when none)
+    bool FindPaletteColor(const UINarrowString &name, UIColor &out);   // the registered lookup, else the default palette (false when neither knows the name)
 
     // Diagnostic dump: writes "Error: '<path>':<message>" and optionally the object's properties to the UI output stream.
     void RunTimeDiagnosticDump(const UIBaseObject *dumpingObject, const char *message, const UIBaseObject *contextObject = nullptr);
@@ -76,6 +76,16 @@ namespace UIUtils
     // 32-bit wrapping atoi/atol as in the client's static CRT: no saturation on overflow.
     int CrtAtoi(const char *s);
     double CrtAtof(const char *s);   // value returned in st0 as a double
+
+    // New code, no original counterpart ([ClientImprovements] smoothPlay): the property strings' conversions remember their answers.  The
+    // UI copies and links its widgets through their properties as strings (UIBaseObject::CopyPropertiesFrom, Link): every GetProperty
+    // formats a value (FormatFloat's "%0.2f" as the 2005 CRT prints it, the "%d" / "#%02X%02X%02X" formats) and every SetProperty parses it again, the
+    // same few values over and over.  On, FormatFloat / FormatLong / FormatPoint /
+    // FormatColor and ParseFloat / ParseLong / ParsePoint / ParseColor answer a value or a string they converted before (on the calling thread) from a
+    // small cache of their results: each of them is a pure function of its argument (the value's bits, the string's characters), so a remembered answer is
+    // exactly the one the conversion gives, the failure of a parse (and the untouched output) included.  Off (the default): every call converts, as in the original.
+    void SetFastConversions(bool enabled);
+    bool GetFastConversions();
 }
 
 #endif

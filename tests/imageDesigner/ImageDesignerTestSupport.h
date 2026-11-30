@@ -346,7 +346,7 @@ namespace IdTest
     }
 
     // ---- the page documents of the two windows.  The recipient's CodeData is empty (the mediator finds its widgets by name); the designer's has the holo emote check boxes, the stat
-    // migration check box and, since, the widgets of the REAL base class (SwgCuiAvatarCustomizationBase): the group tabs, the hair styles, the morph sliders (three
+    // migration check box and the widgets of the REAL base class (SwgCuiAvatarCustomizationBase): the group tabs, the hair styles, the morph sliders (three
     // pages per direction, the horizontal ones with the designer's "Overlay" black out), the two colour pickers and the 3D view.
     inline std::string recipientPageXml(const char *name)
     {

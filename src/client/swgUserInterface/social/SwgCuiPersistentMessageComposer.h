@@ -1,7 +1,6 @@
 // SwgCuiPersistentMessageComposer.h -- the mail composition window: recipient and subject text boxes, a body text, the attachment strip (waypoints dragged onto it) and
 // the Send / Cancel buttons.
 //
-//
 // Original layout (sizeof 0xa8): CuiMediator 0x84 | +0x84 UIEventCallback | +0x88 buttonOk (Send) | +0x8c buttonCancel | +0x90 UITextbox *textboxRecepient (sic) | +0x94 UITextbox
 //   *textboxSubject | +0x98 UIText *textBody (editable, at most 4000 characters) | +0x9c UIText *textmaxreached | +0xa0 UIPage *volumeAttach | +0xa4 attachment list.
 // Process-wide state (not members): the open composers (a vector, in activation order), the AttachObject callback (alive while a
@@ -31,7 +30,7 @@ class SwgCuiPersistentMessageComposer : public CuiMediator, public UIEventCallba
 public:
     explicit SwgCuiPersistentMessageComposer(UIPage &page);
 
-    // UIEventCallback -
+    // UIEventCallback
     virtual bool OnMessage(UIWidget *context, const UIMessage &msg);
     virtual void OnButtonPressed(UIWidget *context);
     virtual void OnPopupMenuSelection(UIWidget *context);

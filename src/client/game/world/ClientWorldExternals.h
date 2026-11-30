@@ -1,9 +1,10 @@
-// ClientWorldExternals.h -- the seams between ClientWorld (this package) and the neighbouring packages that are not part of it.
+// ClientWorldExternals.h -- the seams between ClientWorld (this library) and the neighbouring libraries it calls into.
 //
 #ifndef SWG_CLIENT_GAME_WORLD_CLIENTWORLDEXTERNALS_H
 #define SWG_CLIENT_GAME_WORLD_CLIENTWORLDEXTERNALS_H
 
 class Camera;
+class CollisionInfo;
 class Object;
 class Vector;
 
@@ -16,15 +17,15 @@ namespace ClientWorldExternals
         // ClientCommandQueue::executeClientCommands (first step of ClientWorld::update).  Default: UNIMPLEMENTED, nothing executed.
         void (*executeClientCommands)();
         // DebugFlags::registerFlag(bool &flag, section, name, callback) / unregisterFlag(bool &flag).  Default: the flag is only remembered (see
-        // getRegisteredFlags), the DebugFlags library is not reconstructed.
+        // getRegisteredFlags); it is not registered with DebugFlags.
         void (*registerDebugFlag)(bool *flag, const char *section, const char *name, void (*callback)());
         void (*unregisterDebugFlag)(bool *flag);
         // TerrainObject::getInstance->collide(start, end, info) / collideObjects reached through the terrain object
         // (TerrainObject::getConstInstance); the world cell part of ClientWorld::collide.  Default: no terrain (nothing is hit).
         bool (*hasTerrain)();
-        bool (*terrainCollide)(const float start[3], const float end[3], float *collisionInfo /* 8 floats */);
-        bool (*terrainCollideObjects)(const float start[3], const float end[3], float *collisionInfo /* 8 floats */);
-        // SharedObjectTemplate::getScaleThresholdBeforeExtentTest of the object's template (through template slot 9); false when the object has no shared
+        bool (*terrainCollide)(const float start[3], const float end[3], CollisionInfo *collisionInfo);   // the result is a typed record (0x20 bytes on x86, 40 on x64), not "8 floats"
+        bool (*terrainCollideObjects)(const float start[3], const float end[3], CollisionInfo *collisionInfo);
+        // SharedObjectTemplate::getScaleThresholdBeforeExtentTest of the object's template (through the template's asSharedObjectTemplate); false when the object has no shared
         // template.  Used by ClientWorld::collide with CF_useScaleThreshold.  Default: the real
         // lookup (ObjectTemplate::asSharedObjectTemplate, SharedObjectTemplate::getScaleThresholdBeforeExtentTest).
         bool (*getScaleThresholdBeforeExtentTest)(const Object *object, float *outThreshold);

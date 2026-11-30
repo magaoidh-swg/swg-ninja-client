@@ -2,8 +2,8 @@
 //
 // "WS_DroidCommand" -> "/PDA.droidcommand" (SwgCuiDroidCommand, a workspace window: Constructor vtable, duplicateOnly true) is the 88th addConstructor call of the
 // install.  The HUD window manager opens the window from the "droidCommand" action of the HUD router (SwgCuiHudWindowManagerGround::spawnDroidCommand: the droid
-// control device of the id is looked up, the window is activated in the workspace and handed the droid); in this reconstruction the toolbar package reaches it through
-// SwgCuiToolbarHost::services().windowAction("droidCommand", window, droidId, invalid), which this package chains in front of whatever is installed.
+// control device of the id is looked up, the window is activated in the workspace and handed the droid); in this reconstruction the toolbar library reaches it through
+// SwgCuiToolbarHost::services().windowAction("droidCommand", window, droidId, invalid), which this library chains in front of whatever is installed.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_MISC_DROIDCOMMAND_SWGCUIDROIDCOMMANDSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_MISC_DROIDCOMMAND_SWGCUIDROIDCOMMANDSETUP_H
 

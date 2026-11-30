@@ -2,6 +2,7 @@
 //
 #ifndef SWG_SHARED_CONTAINER_SLOTID_H
 #define SWG_SHARED_CONTAINER_SLOTID_H
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SlotId
 {
@@ -21,6 +22,6 @@ private:
     int m_slot;
 };
 
-static_assert(sizeof(SlotId) == 4, "original SlotId is a bare int");
+SWG_ORIGINAL_LAYOUT(sizeof(SlotId) == 4, "original SlotId is a bare int");
 
 #endif

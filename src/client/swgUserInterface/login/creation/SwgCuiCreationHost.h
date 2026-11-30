@@ -1,5 +1,5 @@
 // SwgCuiCreationHost.h -- the seams between the character creation flow (SwgCuiAvatarCreationHelper and the SetupProf / Location2 / Summary / BiographyEdit
-// screens) and the packages that own the classes it calls into.
+// screens) and the libraries that own the classes it calls into.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CREATION_SWGCUICREATIONHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CREATION_SWGCUICREATIONHOST_H
 
@@ -51,7 +51,7 @@ namespace SwgCuiCreationHost
         // every detail level of the creature's (and its worn items') skeletal appearance is available (rebuilds the appearance when dirty)
         std::function<bool(void *creature)> areAllDetailLevelsAvailable;
         std::function<void(void *creature)> destroyCreature;                                           // vtable +0 (deleting destructor)
-        // keeps the active creature in a Watcher<CreatureObject>, while the
+        // The original keeps the active creature in a Watcher<CreatureObject>, while the
         // duplicate pool is an ordinary pointer vector. Opaque handles preserve that
         // ownership distinction without imposing engine objects on UI-only hosts.
         std::function<void *(void *creature)> createCreatureWatcher;
@@ -60,7 +60,7 @@ namespace SwgCuiCreationHost
         std::function<void(void *dst, const void *src)> copyObjectScale;                               // Object::setScale(src +0x44)
         std::function<void(void *creature)> resetRotateTranslate;                                      // vtable +0x58: identity transform
         std::function<float(const void *creature)> getAppearanceSphereRadius;
-        std::function<void *(const std::string &sharedTemplateName)> createCreature;                   // ObjectTemplate::createObject by name; null on failure
+        std::function<void *(const std::string &sharedTemplateName)> createCreature;                   // ObjectTemplate::createObject by name, null on failure
         std::function<void(void *creature, const std::string &profession)> setupPlayer;                // PlayerCreationManagerClient::setupPlayer
         std::function<std::vector<std::string>(const void *creature)> getSkillNames;                   // creature +0x604 skill set, in set order
         std::function<int(const void *creature, int attribute)> getAttribute;                          // creature +0x410 + 4 * attribute

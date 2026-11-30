@@ -1,21 +1,22 @@
 // CommerceTypes.h -- wire value types of the commerce / customer-service / survey / consent messages, with their
 // Archive::put / Archive::get (the element functions that AutoArray<T> / AutoVariable<T> call).
 //
-// The element sizes given below are the in-memory sizes of the original.
-//
-//   NetMapLocation                 element 0x20 bytes.  NetworkId, Unicode, f32 x, f32 y, u8 category,
+// The types, with the element size of the original where it is known and the wire fields in order:
+//   NetMapLocation                 AutoArray element, 0x20 bytes.  NetworkId, Unicode, f32 x, f32 y, u8 category,
 //                                  u8 subCategory, u8 flags.
-//   NetAuctionItemDataDetails      NetworkId, Unicode description, u32 count + {std::string, Unicode}*,
+//   NetAuctionItemDataDetails      AutoVariable value.  NetworkId, Unicode description, u32 count + {std::string, Unicode}*,
 //                                  std::string templateName, std::string appearanceString.
-//   NetAuctionPalettizedHeader     element 0x48 bytes.
+//   NetAuctionPalettizedHeader     AutoArray element, 0x48 bytes.
 //   NetAuctionItemDataHeader       in-memory (0x70 bytes), never on the wire: AuctionQueryHeadersResponseMessage
 //                                  palettizeAuctionData / decodeAuctionData convert it.
-//   NetCsTicket                    element 0x40 bytes.
-//   NetCsComment, NetCsSearchResult, NetSurveyDataItem, NetResourceListDataItem
-//                                  elements of an AutoArray.
+//   NetCsTicket                    AutoArray element, 0x40 bytes.
+//   NetCsComment                   AutoArray element.
+//   NetCsSearchResult              AutoArray element.
+//   NetSurveyDataItem              AutoArray element.
+//   NetResourceListDataItem        AutoArray element.
 //   NetStringId                    std::string table, u32 textIndex, std::string text.
 //   NetProseParticipant            NetworkId, StringId, Unicode.
-//   NetProsePackage                StringId, 3 x Participant (actor, target, other), i32, i32/f32, u8.
+//   NetProsePackage                AutoVariable value.  StringId, 3 x Participant (actor, target, other), i32, i32/f32, u8.
 #ifndef SWG_NETWORK_MESSAGES_COMMERCE_COMMERCETYPES_H
 #define SWG_NETWORK_MESSAGES_COMMERCE_COMMERCETYPES_H
 
@@ -75,9 +76,9 @@ struct NetAuctionPalettizedHeader
 {
     int64_t itemId = 0;                    // +0x00
     uint8_t itemNameKey = 0;               // +0x08 index into the wide-string palette
-    int32_t highBid = 0;
+    int32_t highBid = 0;                   // +0x0C
     int32_t timer = 0;                     // +0x10
-    uint8_t byte14 = 0;                    // +0x14: a u8 here
+    uint8_t byte14 = 0;                    // +0x14 a u8 whose meaning is not known
     uint16_t locationKey = 0;              // +0x16 index into the narrow-string palette
     int64_t ownerId = 0;                   // +0x18
     uint16_t ownerNameKey = 0;             // +0x20
@@ -98,7 +99,7 @@ struct NetAuctionItemDataHeader
 {
     int64_t itemId = 0;                    // +0x00
     std::u16string itemName;               // +0x08
-    int32_t minBid = 0;
+    int32_t minBid = 0;                    // +0x14 (neither palettized nor decoded: stays 0 after decode)
     int32_t highBid = 0;                   // +0x18
     int32_t timer = 0;                     // +0x1C
     uint8_t byte20 = 0;                    // +0x20

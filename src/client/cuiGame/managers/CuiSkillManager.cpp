@@ -38,7 +38,7 @@ namespace
     std::string s_selectedSkill;
     std::string s_selectedProfession;
     std::string s_expMonitorSkills[CuiSkillManager::cs_expMonitorSkillCount];
-    char s_expMonitorOptionNames[CuiSkillManager::cs_expMonitorSkillCount][0x40]; // 10 x 0x40: "expMonitorSkill_%d"
+    char s_expMonitorOptionNames[CuiSkillManager::cs_expMonitorSkillCount][64];   // 10 x 0x40: "expMonitorSkill_%d"
     std::vector<const SkillObject *> s_notifiedSkills;
     std::vector<const SkillObject *> s_acquirableSkills;
     const std::string s_emptyString;
@@ -235,7 +235,7 @@ void CuiSkillManager::updateExperience(bool showMessage)
         // every experience requirement must be met ...
         bool qualifies = true;
         const SkillObject::ExperienceVector &requirements = skill->getPrerequisiteExperienceVector();
-        if (requirements.empty())                                                                            // cmp esi,[edi+4] / je: a skill without an
+        if (requirements.empty())                                                                            // a skill without an
             continue;                                                                                        // experience requirement is never announced
         for (SkillObject::ExperienceVector::const_iterator r = requirements.begin(); r != requirements.end(); ++r)
         {
@@ -587,7 +587,7 @@ const std::vector<const SkillObject *> &CuiSkillManager::getAcquirableSkills()
     return s_acquirableSkills;
 }
 
-// public since the skills screens call it too
+// public: the skills screens call it too
 bool CuiSkillManager::arePrerequisiteSkillsOwned(const SkillObject &skill) { return prerequisiteSkillsOwned(skill); }
 
 void CuiSkillManager::getSkillsRequiring(const SkillObject *skill, std::vector<const SkillObject *> &out)

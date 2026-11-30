@@ -33,8 +33,9 @@ if(NOT TARGET swg_client_skeletal_appearance)
                           swg_client_animation swg_client_object swg_client_graphics_core swg_client_graphics_render swg_client_shader swg_client_shader_primitive_set swg_shared_object
                           swg_shared_customization_data swg_shared_utility_services swg_shared_random swg_shared_collision swg_shared_math swg_shared_file swg_shared_foundation
                           swg_shared_foundation_core swg_shared_config
+                          swg_shared_client_improvements   # final (improved): [ClientImprovements] gpuSkinning through the shared reader
                           swg_client_customizable_shader   # the representative colour of a batched primitive (asks the CustomizableShader)
-                          swg_client_texture_renderer)   # the texture renderers of (TextureRendererList / TextureRendererShaderPrimitive)
+                          swg_client_texture_renderer)   # the texture renderers (TextureRendererList / TextureRendererShaderPrimitive)
     target_compile_features(swg_client_skeletal_appearance PUBLIC cxx_std_17)
     if(MSVC)
         target_compile_options(swg_client_skeletal_appearance PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)

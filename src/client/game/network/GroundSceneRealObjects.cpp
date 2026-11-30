@@ -7,6 +7,7 @@
 #include "ClientObjectExternals.h"
 #include "ContainedByProperty.h"
 #include "Fatal.h"
+#include "FrameStutter.h"
 #include "NetworkController.h"
 #include "NetworkId.h"
 #include "NetworkIdManager.h"
@@ -219,6 +220,7 @@ void GroundSceneMessages::createRealObject(WorldObjectRecord &record, const char
     }
 
     // ObjectTemplate::createObject(name)
+    FrameStutter::Scope stutterScope("objectCreate");               // diagnostics: the server's objects created in a long frame
     Object *const object = hooks().createObject(templateName);
     if (!object)
     {
@@ -252,10 +254,11 @@ void GroundSceneMessages::createRealObject(WorldObjectRecord &record, const char
 void GroundSceneMessages::handleEndBaselines(ClientObject &object)
 {
     using namespace GroundSceneExternals;
+    FrameStutter::Scope stutterScope("endBaselines");               // diagnostics: the end of baselines (appearances, wearables) in a long frame
     if (!object.isInitialized())
     {
-        object.endBaselines();   // vtable +0x7c
-        // removes the object from the list of objects that wait for their baselines (owned by the UI package): nothing to do here
+        object.endBaselines();
+        // removes the object from the list of objects that wait for their baselines (owned by the UI library): nothing to do here
     }
 
     ClientObject *const containedBy = object.getContainedBy();
@@ -276,7 +279,7 @@ void GroundSceneMessages::handleEndBaselines(ClientObject &object)
         if (!container || !ClientObjectExternals::hooks().containerExposesItem(container, object))
             return;
     }
-    object.addToWorld();   // vtable +8
+    object.addToWorld();
     ++m_realAddedToWorld;
 }
 
@@ -347,8 +350,8 @@ void GroundSceneMessages::updateRealContainment(int64_t id, int64_t containerId,
         {
             Warning("UpdateContainmentMessage: object id=[%s] received containment update with bad o2p position info x=[%0.2f], y=[%0.2f], z=[%0.2f], setting to origin of parent.",
                     target->getNetworkId().getValueString().c_str(), position.x, position.y, position.z);
-            // the inlined Object::setPosition_p - only the position of m_objectToParent is replaced and positionChanged (vtable
-            // +0x50) is notified, not positionAndRotationChanged
+            // the inlined Object::setPosition_p - only the position of m_objectToParent is replaced and positionChanged
+            // is notified, not positionAndRotationChanged
             CellProperty::setPortalTransitionsEnabled(false);
             target->setPosition_p(Vector::zero);
             CellProperty::setPortalTransitionsEnabled(true);

@@ -1,6 +1,7 @@
 // TestHosts.h -- TEST-ONLY recording Hosts for the community managers, used by communitymanagers_unit_test.
 //
-// Every service a manager reaches through its Host is a plain, deterministic function of its arguments:
+// Every service a manager reaches through its Host is a plain, deterministic function of its arguments, so the expected output of a scenario can be
+// written down by hand:
 //   process(stringId, variables)  -> "P(<table>:<text>|src=..|tgt=..|oth=..|di=..|df=<bits>|sn=..|tn=..|on=..)"
 //   process(raw, variables)       -> "R(<raw>|<same variables>)"
 //   StringId::localize (library)  -> "[<table>]:<text>"   (a LocalizationManager whose file factory finds no table)

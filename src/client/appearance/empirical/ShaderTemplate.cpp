@@ -46,7 +46,10 @@ namespace
         f.lightingSpecularEnable = iff.read_uint8() != 0;
         f.lightingColorVertex = iff.read_uint8() != 0;
         if (f.version == 0) f.deprecatedLightingMaterialTag = readTag(iff);
-        f.ambientSource = iff.read_uint8(); f.diffuseSource = iff.read_uint8(); f.specularSource = iff.read_uint8(); f.emissiveSource = iff.read_uint8();
+        f.ambientSource = iff.read_uint8();
+        f.diffuseSource = iff.read_uint8();
+        f.specularSource = iff.read_uint8();
+        f.emissiveSource = iff.read_uint8();
         exitChunk(iff);
         exitForm(iff);
         return f;
@@ -74,8 +77,12 @@ namespace
         s.resultArgument = iff.read_uint8();
         s.textureTag = readTag(iff);
         s.textureCoordinateSetTag = readTag(iff);
-        s.addressU = iff.read_uint8(); s.addressV = iff.read_uint8(); s.addressW = iff.read_uint8();
-        s.mipFilter = iff.read_uint8(); s.minFilter = iff.read_uint8(); s.magFilter = iff.read_uint8();
+        s.addressU = iff.read_uint8();
+        s.addressV = iff.read_uint8();
+        s.addressW = iff.read_uint8();
+        s.mipFilter = iff.read_uint8();
+        s.minFilter = iff.read_uint8();
+        s.magFilter = iff.read_uint8();
         s.coordinateGeneration = iff.read_uint8();
         exitChunk(iff);
         exitForm(iff);
@@ -99,18 +106,24 @@ namespace
             if (iff.enterChunk(TAG_0000))
             {
                 s.version = 0;
-                s.textureIndex = iff.read_int8(); s.textureTag = readTag(iff); readTag(iff);
+                s.textureIndex = iff.read_int8();
+                s.textureTag = readTag(iff);
+                readTag(iff);
                 for (int k = 0; k < 7; ++k) iff.read_uint8();
             }
             else if (iff.enterChunk(TAG_0001))
             {
                 s.version = 1;
-                s.textureIndex = iff.read_int8(); s.textureTag = readTag(iff); readTag(iff); iff.read_uint8();
+                s.textureIndex = iff.read_int8();
+                s.textureTag = readTag(iff);
+                readTag(iff);
+                iff.read_uint8();
             }
             else if (iff.enterChunk(TAG_0002))
             {
                 s.version = 2;
-                s.textureIndex = iff.read_int8(); s.textureTag = readTag(iff);
+                s.textureIndex = iff.read_int8();
+                s.textureTag = readTag(iff);
             }
             else throw AppearanceError("PTXM: unknown version");
             exitChunk(iff);
@@ -141,10 +154,16 @@ ShaderImplementationPass ShaderImplementationPass::load(Iff &iff)
     if (ver >= 2) p.fogMode = iff.read_uint8();
     p.ditherEnable = iff.read_uint8() != 0;
     if (ver == 10) p.heat = iff.read_uint8() != 0;
-    p.zEnable = iff.read_uint8() != 0; p.zWrite = iff.read_uint8() != 0; p.zCompare = iff.read_uint8();
-    p.alphaBlendEnable = iff.read_uint8() != 0; p.alphaBlendOperation = iff.read_uint8();
-    p.alphaBlendSource = iff.read_uint8(); p.alphaBlendDestination = iff.read_uint8();
-    p.alphaTestEnable = iff.read_uint8() != 0; p.alphaTestReferenceValueTag = readTag(iff); p.alphaTestFunction = iff.read_uint8();
+    p.zEnable = iff.read_uint8() != 0;
+    p.zWrite = iff.read_uint8() != 0;
+    p.zCompare = iff.read_uint8();
+    p.alphaBlendEnable = iff.read_uint8() != 0;
+    p.alphaBlendOperation = iff.read_uint8();
+    p.alphaBlendSource = iff.read_uint8();
+    p.alphaBlendDestination = iff.read_uint8();
+    p.alphaTestEnable = iff.read_uint8() != 0;
+    p.alphaTestReferenceValueTag = readTag(iff);
+    p.alphaTestFunction = iff.read_uint8();
     p.writeEnable = iff.read_uint8();
     p.textureFactorTag = readTag(iff);
     if (ver >= 7) p.textureFactorTag2 = readTag(iff);
@@ -155,22 +174,32 @@ ShaderImplementationPass ShaderImplementationPass::load(Iff &iff)
         ShaderImplementationPassFixedFunctionPipeline &f = p.fixedFunctionPipeline;
         p.hasFixedFunctionPipeline = true;
         f.version = 0;
-        f.lighting = iff.read_uint8() != 0; f.lightingSpecularEnable = iff.read_uint8() != 0; f.lightingColorVertex = iff.read_uint8() != 0;
+        f.lighting = iff.read_uint8() != 0;
+        f.lightingSpecularEnable = iff.read_uint8() != 0;
+        f.lightingColorVertex = iff.read_uint8() != 0;
         f.deprecatedLightingMaterialTag = readTag(iff);
-        f.ambientSource = iff.read_uint8(); f.diffuseSource = iff.read_uint8(); f.specularSource = iff.read_uint8(); f.emissiveSource = iff.read_uint8();
+        f.ambientSource = iff.read_uint8();
+        f.diffuseSource = iff.read_uint8();
+        f.specularSource = iff.read_uint8();
+        f.emissiveSource = iff.read_uint8();
         p.materialTag = f.deprecatedLightingMaterialTag;
     }
     p.stencilEnable = iff.read_uint8() != 0;
     if (ver >= 9) p.stencilTwoSidedMode = iff.read_uint8() != 0;
     p.stencilReferenceValueTag = readTag(iff);
-    p.stencilCompareFunction = iff.read_uint8(); p.stencilPassOperation = iff.read_uint8();
-    p.stencilZFailOperation = iff.read_uint8(); p.stencilFailOperation = iff.read_uint8();
+    p.stencilCompareFunction = iff.read_uint8();
+    p.stencilPassOperation = iff.read_uint8();
+    p.stencilZFailOperation = iff.read_uint8();
+    p.stencilFailOperation = iff.read_uint8();
     if (ver >= 9)
     {
-        p.stencilCcwCompareFunction = iff.read_uint8(); p.stencilCcwPassOperation = iff.read_uint8();
-        p.stencilCcwZFailOperation = iff.read_uint8(); p.stencilCcwFailOperation = iff.read_uint8();
+        p.stencilCcwCompareFunction = iff.read_uint8();
+        p.stencilCcwPassOperation = iff.read_uint8();
+        p.stencilCcwZFailOperation = iff.read_uint8();
+        p.stencilCcwFailOperation = iff.read_uint8();
     }
-    p.stencilWriteMask = iff.read_uint32(); p.stencilMask = iff.read_uint32();
+    p.stencilWriteMask = iff.read_uint32();
+    p.stencilMask = iff.read_uint32();
     if (ver >= 7) p.materialTag = readTag(iff);
     exitChunk(iff);
 
@@ -311,7 +340,11 @@ namespace
     {
         bool seen[16] = {false};
         enum { S_EFFECT, S_MATS, S_TXMS, S_TCSS, S_TFNS, S_TSNS, S_ARVS, S_SRVS };
-        auto once = [&](int k, const char *n) { if (seen[k]) throw AppearanceError(std::string("duplicate ") + n + " in SSHT"); seen[k] = true; };
+        auto once = [&](int k, const char *n)
+        {
+            if (seen[k]) throw AppearanceError(std::string("duplicate ") + n + " in SSHT");
+            seen[k] = true;
+        };
         while (!iff.atEndOfForm())
         {
             const Tag t = iff.getCurrentName();
@@ -330,7 +363,9 @@ namespace
                 while (!iff.atEndOfForm())
                 {
                     ShaderMaterial m;
-                    enterChunk(iff, TAG_STR("TAG ")); m.tag = readTag(iff); exitChunk(iff);
+                    enterChunk(iff, TAG_STR("TAG "));
+                    m.tag = readTag(iff);
+                    exitChunk(iff);
                     enterChunk(iff, TAG(M, A, T, L));
                     for (int i = 0; i < 4; ++i) m.ambient[i] = iff.read_float();
                     for (int i = 0; i < 4; ++i) m.diffuse[i] = iff.read_float();
@@ -340,7 +375,8 @@ namespace
                     exitChunk(iff);
                     s.materials.push_back(m);
                 }
-                exitForm(iff); exitForm(iff);
+                exitForm(iff);
+                exitForm(iff);
             }
             else if (form && t == TAG(T, X, M, S))
             {
@@ -361,14 +397,19 @@ namespace
                     {
                         d.tag = readTag(iff);
                         d.placeholder = iff.read_uint8() != 0;
-                        d.addressU = iff.read_uint8(); d.addressV = iff.read_uint8(); d.addressW = iff.read_uint8();
-                        d.mipFilter = iff.read_uint8(); d.minFilter = iff.read_uint8(); d.magFilter = iff.read_uint8();
+                        d.addressU = iff.read_uint8();
+                        d.addressV = iff.read_uint8();
+                        d.addressW = iff.read_uint8();
+                        d.mipFilter = iff.read_uint8();
+                        d.minFilter = iff.read_uint8();
+                        d.magFilter = iff.read_uint8();
                         if (d.version == 2) d.maxAnisotropy = iff.read_uint8();
                     }
                     else throw AppearanceError("TXM version " + std::to_string(d.version));
                     exitChunk(iff);
                     if (nextIsChunk(iff, TAG_NAME)) d.name = readNameChunk(iff);
-                    exitForm(iff); exitForm(iff);
+                    exitForm(iff);
+                    exitForm(iff);
                     s.textures.push_back(d);
                 }
                 exitForm(iff);
@@ -376,42 +417,73 @@ namespace
             else if (form && t == TAG(T, C, S, S))
             {
                 once(S_TCSS, "TCSS");
-                enterForm(iff, t); enterChunk(iff, TAG_0000);
-                while (iff.getChunkLengthLeft()) { Tag g = readTag(iff); uint8_t v = iff.read_uint8(); s.textureCoordinateSets.push_back({g, v}); }
-                exitChunk(iff); exitForm(iff);
+                enterForm(iff, t);
+                enterChunk(iff, TAG_0000);
+                while (iff.getChunkLengthLeft())
+                {
+                    Tag g = readTag(iff);
+                    uint8_t v = iff.read_uint8();
+                    s.textureCoordinateSets.push_back({g, v});
+                }
+                exitChunk(iff);
+                exitForm(iff);
             }
             else if (form && t == TAG(T, F, N, S))
             {
                 once(S_TFNS, "TFNS");
-                enterForm(iff, t); enterChunk(iff, TAG_0000);
-                while (iff.getChunkLengthLeft()) { Tag g = readTag(iff); uint32_t v = iff.read_uint32(); s.textureFactors.push_back({g, v}); }
-                exitChunk(iff); exitForm(iff);
+                enterForm(iff, t);
+                enterChunk(iff, TAG_0000);
+                while (iff.getChunkLengthLeft())
+                {
+                    Tag g = readTag(iff);
+                    uint32_t v = iff.read_uint32();
+                    s.textureFactors.push_back({g, v});
+                }
+                exitChunk(iff);
+                exitForm(iff);
             }
             else if (form && t == TAG(T, S, N, S))
             {
                 once(S_TSNS, "TSNS");
-                enterForm(iff, t); enterChunk(iff, TAG_0000);
+                enterForm(iff, t);
+                enterChunk(iff, TAG_0000);
                 while (iff.getChunkLengthLeft())
                 {
-                    Tag g = readTag(iff); std::vector<float> v;
+                    Tag g = readTag(iff);
+                    std::vector<float> v;
                     for (int i = 0; i < 4; ++i) v.push_back(iff.read_float());
                     s.textureScrolls.push_back({g, v});
                 }
-                exitChunk(iff); exitForm(iff);
+                exitChunk(iff);
+                exitForm(iff);
             }
             else if (form && t == TAG(A, R, V, S))
             {
                 once(S_ARVS, "ARVS");
-                enterForm(iff, t); enterChunk(iff, TAG_0000);
-                while (iff.getChunkLengthLeft()) { Tag g = readTag(iff); uint8_t v = iff.read_uint8(); s.alphaReferenceValues.push_back({g, v}); }
-                exitChunk(iff); exitForm(iff);
+                enterForm(iff, t);
+                enterChunk(iff, TAG_0000);
+                while (iff.getChunkLengthLeft())
+                {
+                    Tag g = readTag(iff);
+                    uint8_t v = iff.read_uint8();
+                    s.alphaReferenceValues.push_back({g, v});
+                }
+                exitChunk(iff);
+                exitForm(iff);
             }
             else if (form && t == TAG(S, R, V, S))
             {
                 once(S_SRVS, "SRVS");
-                enterForm(iff, t); enterChunk(iff, TAG_0000);
-                while (iff.getChunkLengthLeft()) { Tag g = readTag(iff); uint32_t v = iff.read_uint32(); s.stencilReferenceValues.push_back({g, v}); }
-                exitChunk(iff); exitForm(iff);
+                enterForm(iff, t);
+                enterChunk(iff, TAG_0000);
+                while (iff.getChunkLengthLeft())
+                {
+                    Tag g = readTag(iff);
+                    uint32_t v = iff.read_uint32();
+                    s.stencilReferenceValues.push_back({g, v});
+                }
+                exitChunk(iff);
+                exitForm(iff);
             }
             else throw AppearanceError("unexpected " + tagToString(t) + " in SSHT");
         }
@@ -435,7 +507,8 @@ namespace
                     Tag op = iff.getCurrentName();
                     if (op != TAG(A, M, C, L) && op != TAG(D, F, C, L) && op != TAG(E, M, C, L)) throw AppearanceError("CSHD material op " + tagToString(op));
                     ShaderTemplate::CustomizationVariable v;
-                    v.op = tagToString(op); v.tag = material;
+                    v.op = tagToString(op);
+                    v.tag = material;
                     enterChunk(iff, op);
                     v.name = readString(iff);
                     v.isPrivate = iff.read_int8() != 0;
@@ -459,8 +532,12 @@ namespace
             {
                 ShaderTemplate::TextureOperation o;
                 enterChunk(iff, TAG(T, X, 1, D));
-                o.tag = readTag(iff); o.baseIndex = iff.read_int16(); o.count = iff.read_int16();
-                o.variableName = readString(iff); o.isPrivate = iff.read_int8() != 0; o.defaultIndex = iff.read_int16();
+                o.tag = readTag(iff);
+                o.baseIndex = iff.read_int16();
+                o.count = iff.read_int16();
+                o.variableName = readString(iff);
+                o.isPrivate = iff.read_int8() != 0;
+                o.defaultIndex = iff.read_int16();
                 exitChunk(iff);
                 s.textureOperations.push_back(o);
             }

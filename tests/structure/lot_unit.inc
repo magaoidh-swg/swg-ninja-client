@@ -1,5 +1,5 @@
 // lot_unit.inc -- behaviour tests of StructureFootprint, LotManager and the two lot notifications (part of structure_unit_test.cpp).  Expectations derive from
-// the behaviour of the original (see the headers) and from two real footprint files of the client install (their bytes are quoted below).
+// the behaviour of the original (see the headers) and from two real footprint files of the game (their bytes are quoted below).
 
 namespace lotunit
 {
@@ -95,7 +95,7 @@ namespace lotunit
         for (int z = 0; z < 3; ++z)
             for (int x = 0; x < 3; ++x)
                 CHECK_EQ(base.getLotType(x, z), (x == 1 && z == 1) ? LT_structure : LT_hard);
-        CHECK_EQ(base.getLotType(3, 0), LT_illegal);   // outside: this implementation answers illegal
+        CHECK_EQ(base.getLotType(3, 0), LT_illegal);   // outside: the answer is illegal
         CHECK_EQ(base.getLotType(0, -1), LT_illegal);
         // borders: only structure cells have any; the centre of the base is surrounded by hard cells
         bool t = false, b = false, l = false, r = false;

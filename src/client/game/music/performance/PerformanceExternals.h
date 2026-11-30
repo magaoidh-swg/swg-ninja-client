@@ -1,5 +1,5 @@
 // PerformanceExternals.h -- the seams of the player performance classes (PlayerMusicManager::Musician, PlayerMusicManager::ParticleSystem and the performance part
-// of PlayerMusicManager) to the neighbouring packages: clientAudio, the particle runtime, the object appearance list, the render world, the skeletal animation
+// of PlayerMusicManager) to the neighbouring libraries: clientAudio, the particle runtime, the object appearance list, the render world, the skeletal animation
 // resolver and Game.
 //
 #ifndef SWG_CLIENT_GAME_MUSIC_PERFORMANCE_PERFORMANCEEXTERNALS_H

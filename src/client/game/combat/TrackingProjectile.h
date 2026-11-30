@@ -5,6 +5,7 @@
 #define SWG_CLIENT_GAME_COMBAT_TRACKINGPROJECTILE_H
 
 #include "Projectile.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class TrackingProjectile : public Projectile
 {
@@ -33,8 +34,6 @@ private:
     Vector                      m_startPosition;                    // +0xf8
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TrackingProjectile) == 0x104, "TrackingProjectile ends at +0x104 (the constructor writes up to +0x100)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TrackingProjectile) == 0x104, "TrackingProjectile ends at +0x104 (the constructor writes up to +0x100)");
 
 #endif

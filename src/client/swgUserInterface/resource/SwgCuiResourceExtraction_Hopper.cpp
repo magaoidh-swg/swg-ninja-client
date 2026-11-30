@@ -62,12 +62,12 @@ SwgCuiResourceExtraction_Hopper::SwgCuiResourceExtraction_Hopper(UIPage &page)
     getCodeDataObject(TUIButton, m_buttonDumpAll, "buttonDumpAll", false);
 
     m_resourceTableModel = new TableModel(*this);
-    m_resourceTableModel->Attach(nullptr);                                            // vtable +0x10
+    m_resourceTableModel->Attach(nullptr);
     m_resourceTableModel->SetName("HopperTableModel");
-    getPage().AddChild(m_resourceTableModel);                                         // vtable +0x40 on the mediator's page
+    getPage().AddChild(m_resourceTableModel);
     m_hopperTable->SetTableModel(m_resourceTableModel);
     m_resourceTableModel->updateTableColumnSizes(*m_hopperTable);
-    m_hopperTable->SetCellHeight(0x30);
+    m_hopperTable->SetCellHeight(48);
     m_resourceTableModel->fireDataChanged();
     m_resourceTableModel->fireColumnsChanged();
 
@@ -84,7 +84,7 @@ SwgCuiResourceExtraction_Hopper::~SwgCuiResourceExtraction_Hopper()
     m_hopperContents = nullptr;
 
     if (m_resourceTableModel)
-        m_resourceTableModel->Detach(nullptr);                                        // vtable +0x14
+        m_resourceTableModel->Detach(nullptr);
     m_resourceTableModel = nullptr;
 
     m_buttonOk = nullptr;
@@ -142,7 +142,7 @@ void SwgCuiResourceExtraction_Hopper::onEmptyCompleted(const bool &)
 
 void SwgCuiResourceExtraction_Hopper::onDumpAllBoxCompleted(const CuiMessageBox &box)
 {
-    if (box.getCompletedButtonType() == CuiMessageBox::GBT_Yes || box.getCompletedButtonType() == CuiMessageBox::GBT_Ok)       // +0x2c == 4 || == 1
+    if (box.getCompletedButtonType() == CuiMessageBox::GBT_Yes || box.getCompletedButtonType() == CuiMessageBox::GBT_Ok)
         CuiResourceManager::dumpAll();
 }
 
@@ -177,7 +177,7 @@ void SwgCuiResourceExtraction_Hopper::OnButtonPressed(UIWidget *context)
         {
             int retrievable = static_cast<int>(c_maxRetrievable);                     // 100000
             if (elem.second < c_maxRetrievable)
-                retrievable = static_cast<int>(std::floor(static_cast<double>(elem.second)));    // __ftol
+                retrievable = static_cast<int>(std::floor(static_cast<double>(elem.second)));    // floor
             amount = static_cast<float>(retrievable);
         }
 
@@ -221,7 +221,7 @@ void SwgCuiResourceExtraction_Hopper::updateHopperContentBarPage(const std::pair
     if (bar)
     {
         if (maxContents != 0)
-            bar->SetWidth(static_cast<int>(elem.second) * totalLength / maxContents);  // vtable +0x7c
+            bar->SetWidth(static_cast<int>(elem.second) * totalLength / maxContents);
         else
             bar->SetWidth(0);
     }
@@ -252,14 +252,14 @@ void SwgCuiResourceExtraction_Hopper::update()
                     viewer->widget().SetDragable(false);
                     viewer->widget().SetContextCapable(false, false);
                     viewer->setRotateSpeed(0.0f);
-                    viewer->widget().Attach(nullptr);                                  // vtable +0x10
+                    viewer->widget().Attach(nullptr);
                     icon = &viewer->widget();
                 }
             }
             m_resourceIcons.push_back(icon);
             m_resources.push_back(it->first);
 
-            const std::pair<NetworkId, unsigned short> bar(it->first, static_cast<unsigned short>(static_cast<int>(it->second)));     // __ftol into a uint16
+            const std::pair<NetworkId, unsigned short> bar(it->first, static_cast<unsigned short>(static_cast<int>(it->second)));     // truncated into a uint16
             updateHopperContentBarPage(bar, sync->getHopperContentsCur(), sync->getHopperContentsMax(), nullptr);
         }
 
@@ -278,7 +278,7 @@ void SwgCuiResourceExtraction_Hopper::clearResources()
     for (std::vector<UIWidget *>::iterator it = m_resourceIcons.begin(); it != m_resourceIcons.end(); ++it)
     {
         if (*it)
-            (*it)->Detach(nullptr);                                                    // vtable +0x14
+            (*it)->Detach(nullptr);
     }
     m_resourceIcons.clear();
     m_resourceHoppers.clear();

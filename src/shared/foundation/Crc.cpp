@@ -18,7 +18,11 @@ namespace
             }
         }
     };
-    const Table &table() { static const Table instance; return instance; }
+    const Table &table()
+    {
+        static const Table instance;
+        return instance;
+    }
 }
 
 uint32_t Crc::calculate(const void *data, size_t length, uint32_t init)

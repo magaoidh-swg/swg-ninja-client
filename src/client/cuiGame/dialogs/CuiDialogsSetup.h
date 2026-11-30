@@ -1,4 +1,4 @@
-// CuiDialogsSetup.h -- the mediator factory registrations of this library, in the order SwgCuiMediatorFactorySetup::install makes them.
+// CuiDialogsSetup.h -- the mediator factory registrations of the generic dialogs, in the order SwgCuiMediatorFactorySetup::install makes them.
 #ifndef SWG_CLIENT_CUIGAME_DIALOGS_CUIDIALOGSSETUP_H
 #define SWG_CLIENT_CUIGAME_DIALOGS_CUIDIALOGSSETUP_H
 

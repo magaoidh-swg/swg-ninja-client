@@ -37,7 +37,7 @@ namespace
         return *s_sampleFinishedTime;
     }
 
-    // PerformanceTimer::getSplitTime: the seconds since start without stopping the timer, compared unrounded (float10 in ST0) with 5.0 / 10.0
+    // PerformanceTimer::getSplitTime: the seconds since start without stopping the timer, compared unrounded (as an x87 extended value) with 5.0 / 10.0
     double splitTime()
     {
         return timer().getSplitTime();
@@ -255,8 +255,8 @@ void PlayerMusicManager::alter(float deltaTime)
             {
                 if (bandIsStartingPerformance)
                 {
-                    // two seconds for all the clients to get in sync.  The original does fld timer; fadd dt; fst timer; fcomp 2.0 -- the register sum (rounded to the
-                    // precision control: 24 bits in the retail client, 53 in the unit tests) is compared, the float is only what is stored
+                    // two seconds for all the clients to get in sync.  The x87 sum of the timer and the elapsed time (rounded to the precision
+                    // control: 24 bits in the retail client, 53 in the unit tests) is compared with 2.0, the float is only what is stored
                     const X87::Rounder q;
                     const double sum = q(static_cast<double>(s_startPerformanceTimer) + static_cast<double>(deltaTime));
                     s_startPerformanceTimer = static_cast<float>(sum);

@@ -81,8 +81,8 @@ public:
     // the page above `widget` the original uses as the owning page of a sub menu (see the .cpp: it tests the widget itself, not its ancestors)
     static UIBaseObject *findRootPage(const UIBaseObject *widget);
 
-    // a new menu owned by findRootPage(widget) and styled with the PopupStyle of the widget or of
-    // its nearest parent widget that has one (UIWidget::FindPopupStyle); null, and nothing allocated, when no widget on the way names one
+    // Creates a new menu owned by findRootPage(widget) and styled with the PopupStyle of the widget or of
+    // its nearest parent widget that has one (UIWidget::FindPopupStyle); null, and nothing allocated, when no widget on the way names one.
     static UIPopupMenu *CreatePopupMenu(UIWidget &widget);
 
 protected:

@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_RECTANGLE2D_H
 
 #include "Vector2d.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Line2d;
 
@@ -46,6 +47,6 @@ public:
     bool operator!=(const Rectangle2d &r) const { return !(*this == r); }
 };
 
-static_assert(sizeof(Rectangle2d) == 16, "Rectangle2d is four floats");
+SWG_PORTABLE_LAYOUT(sizeof(Rectangle2d) == 16, "Rectangle2d is four floats");
 
 #endif

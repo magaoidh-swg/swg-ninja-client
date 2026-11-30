@@ -4,6 +4,7 @@
 
 #include "Vector.h"
 #include "Range.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Sphere
 {
@@ -62,6 +63,6 @@ private:
     float  m_radius;
 };
 
-static_assert(sizeof(Sphere) == 16, "Sphere is {Vector center; float radius}");
+SWG_PORTABLE_LAYOUT(sizeof(Sphere) == 16, "Sphere is {Vector center; float radius}");
 
 #endif

@@ -6,7 +6,7 @@ namespace CuiWidgets3dSetup
 {
     void install();
 
-    // the four tags of this package in the order (ObjectViewer, Paperdoll, ObjectListViewer, GenericRenderer)
+    // the four tags of this library in the order (ObjectViewer, Paperdoll, ObjectListViewer, GenericRenderer)
     enum { TagCount = 4 };
     const char *getTagName(int index);
 

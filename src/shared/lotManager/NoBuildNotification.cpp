@@ -18,7 +18,7 @@ void NoBuildNotification::removeFromWorld(Object &object) const
 
 bool NoBuildNotification::positionChanged(Object &object, bool, const Vector &) const
 {
-    rotationChanged(object, false);   // vtable slot 4
+    rotationChanged(object, false);   // a virtual call
     return true;
 }
 
@@ -26,8 +26,8 @@ void NoBuildNotification::rotationChanged(Object &object, bool) const
 {
     if (object.isInWorld())
     {
-        removeFromWorld(object);   // vtable slot 2
-        addToWorld(object);        // vtable slot 1
+        removeFromWorld(object);   // both virtual calls
+        addToWorld(object);
     }
 }
 

@@ -141,7 +141,7 @@ public:
     }
 };
 
-// Records only the quads: BltFrom / BltFromNoScaleOrRotate / ClearTo run the UICanvas code, so the primitive bodies themselves are recorded.
+// Records only the quads: BltFrom / BltFromNoScaleOrRotate / ClearTo run the real UICanvas code, so the primitive bodies themselves are recorded.
 class QuadRecordingCanvas : public RecordingCanvas
 {
 public:

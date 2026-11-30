@@ -1,5 +1,5 @@
-// CraftingHost.h -- the seams between the crafting pages of this package (SwgCuiCraftDraft, SwgCuiCraftAssembly, SwgCuiCraftAssemblyDialogOption, SwgCuiContainerProviderDraft) and the
-// parts of the client other libraries own.
+// CraftingHost.h -- the seams between the crafting pages of this library (SwgCuiCraftDraft, SwgCuiCraftAssembly, SwgCuiCraftAssemblyDialogOption, SwgCuiContainerProviderDraft) and the
+// parts of the client that live in other libraries.
 //
 //
 // The CuiCraftManager state the pages read (the original keeps it in file statics: tool, station hopper, manufacture schematic, prototype, slot
@@ -29,8 +29,8 @@ class UIPage;
 class UIWidget;
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
-// The part of CuiWidget3dObjectListViewer the crafting pages call on top of CuiIconViewer / InventoryObjectViewer.  The 3D widget class implements it;
-// found with dynamic_cast from the widget, like the other viewer faces.
+// The part of CuiWidget3dObjectListViewer the crafting pages call on top of CuiIconViewer / InventoryObjectViewer.  The 3D widget class implements it
+// found with dynamic_cast from the widget, like the other viewer faces.  Original functions
 class CraftObjectViewer
 {
 public:
@@ -43,7 +43,7 @@ public:
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
-// The part of UITreeView (type 0x25) the draft page uses; the data it shows (UIDataSourceContainer) lives in src/client/uiData.
+// The part of UITreeView (type 0x25) the draft page uses; the data it shows (UIDataSourceContainer) is implemented in src/client/uiData.
 class CraftTreeView
 {
 public:
@@ -76,7 +76,7 @@ public:
     virtual int findCurrentStage();
     bool isCrafting() { return findCurrentStage() != 0; }
     virtual ClientObject *getCraftingTool();
-    virtual ClientObject *getCraftingStationHopperInput();                 // "ingredient_hopper" slot object of the station
+    virtual ClientObject *getCraftingStationHopperInput();                 // the "ingredient_hopper" slot object of the station
     virtual ManufactureSchematicObject *getManufactureSchematic();         // CachedNetworkId, dynamic_cast
     virtual ClientObject *getSchematicPrototype();
     virtual const std::vector<DraftSlot> &getSlots();
@@ -94,17 +94,17 @@ public:
     virtual void removeFromSlot(int slot, const NetworkId &targetContainer);
     virtual void assemble(bool confirmed);
 
-    // message boxes (CuiMessageBox)
-    // the info boxes are CuiMessageBox::createInfoBox (src/client/userInterface)
+    // ---- message boxes (CuiMessageBox) ---------------------------------------------------------------------------------------------------------------------------
+    // the info boxes are CuiMessageBox::createInfoBox, implemented in src/client/userInterface
     virtual void createMessageBox(const Unicode::String &text);            // text, 0, true, false
 
-    // SwgCuiInventoryInfo
-    virtual CuiMediator *createInfoMediator(UIPage &page, bool flag);      // new SwgCuiInventoryInfo(page, flag)
-    virtual void infoSetObject(CuiMediator &info, ClientObject *object, bool flag);
+    // ---- SwgCuiInventoryInfo -----------------------------------------------------------------------------------------------------------------------------
+    virtual CuiMediator *createInfoMediator(UIPage &page, bool alterObjects);   // new SwgCuiInventoryInfo(page, alterObjects)
+    virtual void infoSetObject(CuiMediator &info, ClientObject *object, bool requestUpdate);
     virtual void infoConnectSelection(CuiMediator &info, CuiContainerSelectionChanged::TransceiverType &transceiver);
     virtual void infoDisconnectSelection(CuiMediator &info, CuiContainerSelectionChanged::TransceiverType &transceiver);
 
-    // ---- DraftSchematicInfo / DraftSchematicManager text and rating builders (not reconstructed) -------------------------------------------------------------------
+    // ---- DraftSchematicInfo / DraftSchematicManager text and rating builders ----------------------------------------------------------------------------------------
     virtual float calculateResourceMatch(const DraftSchematicInfo &info, const NetworkId &resourceType);
     // DraftSchematicManager::formatDescriptionIfNewer(draftObject, header, desc, attribs, false, frame, resource): false when nothing changed
     virtual bool formatDraftDescription(const ClientObject &draftObject, Unicode::String &header, Unicode::String &desc, Unicode::String &attribs,
@@ -117,7 +117,7 @@ public:
     // DraftSchematicInfo::createOptionDescription(slot, manufactureSchematic, optionIndex, desc, true, true): true when a description was produced
     virtual bool createOptionDescription(const DraftSlot &slot, const ManufactureSchematicObject *manufactureSchematic, int optionIndex, Unicode::String &desc);
 
-    // GameObjectTypes::getLocalizedName(type): the localized name of a game object type (the name tables are not reconstructed)
+    // GameObjectTypes::getLocalizedName(type): the localized name of a game object type
     virtual Unicode::String getGameObjectTypeLocalizedName(int gameObjectType);
 
     // ---- objects ---------------------------------------------------------------------------------------------------------------------------------------------

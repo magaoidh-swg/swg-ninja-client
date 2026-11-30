@@ -1,9 +1,10 @@
-// swgcui_mission_unit_test -- behaviour tests of the mission terminal (CuiMissionManager, SwgCuiMissionBrowser, SwgCuiMissionBrowser::TableModel, SwgCuiMissionDetails,
-// the mission messages and formatters).  Expectations are derived by hand from the behaviour of the original client, never from the implementation itself:
-//   * the sequence ids: advance one counter each, the requests advance it once more, so a request leaves the counter 2 ahead
+// swgcui_mission_unit_test -- behaviour tests of the mission terminal library (CuiMissionManager, SwgCuiMissionBrowser, SwgCuiMissionBrowser::TableModel, SwgCuiMissionDetails, the mission
+// messages and formatters).  Expectations are derived by hand, never from the
+// implementation itself:
+//   * the sequence ids: the id functions advance one counter each, the requests advance it once more, so a request leaves the counter 2 ahead;
 //   * the wire of the requests from the pack functions registered in ControllerMessageFactory (ControllerPayloads.h) -- compared with an independent byte image;
-//   * the table model columns from the original's column arrays and column table; the formatters;
-//   * the compass thresholds / distance from the original's x87 arithmetic (computed here with doubles and exact multiples of PI/8).
+//   * the table model columns from the original's column arrays and column table, and the formatters;
+//   * the compass thresholds / distance (computed here with doubles and exact multiples of PI/8).
 // Everything that talks to another library goes through CuiMissionHost (here a recording fake).
 #include "TestHarness.h"
 
@@ -1085,7 +1086,7 @@ namespace
         CuiMissionManager::resetForTest();
         CuiMissionManager::install();
 
-        // the type id function (unreferenced in the image)
+        // the type id function (nothing in the original calls it)
         CHECK_EQ(SwgCuiMissionDetails::findMissionTypeId("Destroy"), 1);
         CHECK_EQ(SwgCuiMissionDetails::findMissionTypeId("deliver"), 2);
         CHECK_EQ(SwgCuiMissionDetails::findMissionTypeId("BOUNTY"), 3);
@@ -1304,7 +1305,7 @@ namespace
         CuiMissionHost::setHost(nullptr);
     }
 
-    // the registrations and createInto
+    // the registrations and the createInto
     void testSetup()
     {
         std::printf("-- SwgCuiMissionSetup / createInto\n");

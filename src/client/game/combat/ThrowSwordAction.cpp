@@ -10,6 +10,7 @@
 #include "CustomizationData.h"
 #include "CustomizationDataProperty.h"
 #include "HardpointObject.h"
+#include "MathCommon.h"
 #include "MemoryBlockManagedObject.h"
 #include "Object.h"
 #include "PlaySkeletalAnimationActionTemplate.h"
@@ -28,9 +29,8 @@
 
 namespace
 {
-    const float cs_pi = 3.1415927f;
-    const float cs_throwPitch = cs_pi * 0.5f;
-    const float cs_degreesToRadians = cs_pi * 0.0055555556900799274f;
+    const float cs_throwPitch = SharedMath::PI * 0.5f;
+    const float cs_degreesToRadians = SharedMath::PI * 0.0055555556900799274f;   // pi * (1/180) in float
     const Tag   TAG_DHAC = TAG(D, H, A, C);                              // 0x44484143
     const Tag   TAG_DEPS = TAG(D, E, P, S);                              // 0x44455053
 
@@ -75,7 +75,7 @@ namespace
         if (Object *const object = watcher.getPointer())
         {
             watcher = nullptr;
-            object->kill();                                                                // vtable slot 6
+            object->kill();
         }
     }
 }
@@ -127,7 +127,7 @@ bool ThrowSwordAction::update(float, PlaybackScript &script)
         }
         if (isCloseEnough(m_finishDistanceSquared))
         {
-            cleanup(script);                                             // vtable slot 3
+            cleanup(script);
             return false;
         }
     }
@@ -241,7 +241,7 @@ bool ThrowSwordAction::initialize(PlaybackScript &script)
     const AppearanceTemplate *const swordAppearanceTemplate = sword->getAppearance() ? sword->getAppearance()->getAppearanceTemplate() : nullptr;
     if (!swordAppearanceTemplate)
         return false;
-    Appearance *const copyAppearance = swordAppearanceTemplate->createAppearance();                   // vtable +4
+    Appearance *const copyAppearance = swordAppearanceTemplate->createAppearance();
 
     Object *const thrown = new MemoryBlockManagedObject;
     m_swordObject = thrown;
@@ -250,7 +250,7 @@ bool ThrowSwordAction::initialize(PlaybackScript &script)
     {
         Transform transform = spinner->getTransform_o2p();
         transform.pitch_l(cs_throwPitch);                                                             // the blade points along the flight direction
-        spinner->setTransform_o2p(transform);                                                         // vtable +0x54
+        spinner->setTransform_o2p(transform);
     }
     spinner->setAppearance(copyAppearance);
     thrown->addChildObject_o(spinner);
@@ -262,24 +262,24 @@ bool ThrowSwordAction::initialize(PlaybackScript &script)
     if (Property *const property = sword->getProperty(CustomizationDataProperty::getClassPropertyId()))
         if (CustomizationData *const customizationData = static_cast<CustomizationDataProperty *>(property)->getCustomizationData())
         {
-            copyAppearance->setCustomizationData(customizationData);                                  // vtable +0x2c
+            copyAppearance->setCustomizationData(customizationData);
             customizationData->release();
         }
-    copyAppearance->onEvent(ClientGameAppearanceEvents::getOnInitializeCopyEquippedInCombatStateEventId());       // vtable +0xa4
+    copyAppearance->onEvent(ClientGameAppearanceEvents::getOnInitializeCopyEquippedInCombatStateEventId());
 
     // the copy starts at the hardpoint of the sword in the attacker's hand
     Transform hardpointTransform;
-    if (!attackerSkeletal->findHardpoint(m_hardpointName, hardpointTransform))                        // vtable +0x38
+    if (!attackerSkeletal->findHardpoint(m_hardpointName, hardpointTransform))
         return false;
     const Vector start_w = attacker->rotateTranslate_o2w(hardpointTransform.getPosition_p());
-    thrown->setParentCell(attacker->getParentCell());                                                  // vtable +0x34
+    thrown->setParentCell(attacker->getParentCell());
     // the inline setPosition_w: inside a building cell the object is attached to the cell, so the world position goes through the parent's transform (rotateTranslate_w2p)
     thrown->setPosition_w(start_w);
 
     thrown->addNotification(ClientWorld::getIntangibleNotification());
     RenderWorld::addObjectNotifications(*thrown);
     RenderWorld::addObjectNotifications(*spinner);
-    thrown->addToWorld();                                                                              // vtable +8
+    thrown->addToWorld();
 
     // the flight: a TrackingDynamics toward the defender's root object at the script's throw speed, spinning around the y axis at the yaw rate
     float throwSpeed = 10.0f;

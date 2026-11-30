@@ -344,8 +344,8 @@ namespace
         // the player's controller and the chase camera read the CUI state: the pointer is visible, the mouse look state
         PlayerControlExternals::hooks().gameCursorVisible = []() { return CuiManager::getPointerInputActive(); };
         CameraExternals::hooks().gameGetCursorMode = []() { return static_cast<int>(CuiIoWin::getMouseLookState()); };
-        CameraExternals::hooks().gameIsMouseLookActive = []() { return CuiPreferences::isTurnStrafe(); };
-        CameraExternals::hooks().gameIsGroundSceneWithAutoTurn = []() { return CuiPreferences::getUseModelessInterface(); };
+        CameraExternals::hooks().preferencesIsTurnStrafe = []() { return CuiPreferences::isTurnStrafe(); };
+        CameraExternals::hooks().preferencesGetUseModelessInterface = []() { return CuiPreferences::getUseModelessInterface(); };
         // FreeChaseCamera::setCameraMode tells the player which camera mode is on: ui:chase_camera_on / ui:chase_camera_off as a system
         // message, CuiSystemMessageManager::sendFakeSystemMessage(text, false)
         CameraExternals::hooks().announceCameraMode = [](int mode) { CuiSystemMessageManager::sendFakeSystemMessage(StringId("ui", mode ? "chase_camera_on" : "chase_camera_off").localize(), false); };
@@ -417,7 +417,10 @@ namespace
         CuiAvatarViewerBindings::setFiles(r.files);
         CuiAvatarViewerBindings::bindLoginHost();
         CreationFlowBindings::install(*r.config, r.files);
-        h.setCharacterSelectedFlag = [](bool b) { s_runtime->characterSelected = b; GameNetwork::setAcceptSceneCommand(b); };   // GameNetwork +0x54 (accept the scene command)
+        h.setCharacterSelectedFlag = [](bool b) {
+            s_runtime->characterSelected = b;
+            GameNetwork::setAcceptSceneCommand(b);                                                             // GameNetwork +0x54 (accept the scene command)
+        };
         h.send = [](const GameNetworkMessage &message, bool reliable) { s_runtime->network->send(message, reliable); };
 
         // ---- Game statics -------------------------------------------------------------------------------------------------------------------------------
@@ -442,7 +445,7 @@ namespace
         h.getLocalTimeZoneOffset = []() { return Clock::getTimeZoneSeconds(); };
         h.isLoginConnection = [](const MessageDispatch::Emitter &emitter) { return dynamic_cast<const LoginConnection *>(&emitter) != nullptr; };
 
-        // transitions (CuiTransition: activate the target, then deactivate the source)
+        // transitions (CuiTransition: activate the target, then deactivate the source) -
         h.startTransition = [](const std::string &from, const std::string &to) {
             CreationFlowBindings::transition(from, to);
             s_runtime->currentScreen = to;
@@ -456,10 +459,10 @@ namespace
         h.createInfoBox = [](const Unicode::String &text) -> void * { return CuiMessageBox::createInfoBox(ui(text)); };
         h.createCancelBox = [](const Unicode::String &text) -> void * { return CuiMessageBox::createMessageBox(ui(text), CuiMessageBox::GBT_Cancel); };
         h.createPlainBox = [](const Unicode::String &text) -> void * { return CuiMessageBox::createMessageBox(ui(text)); };
-        h.createOkCancelBox = [](const Unicode::String &text) -> void * { return CuiMessageBox::createWaitingBox(ui(text)); };
+        h.createWaitingBox = [](const Unicode::String &text) -> void * { return CuiMessageBox::createWaitingBox(ui(text)); };
         h.killBox = [](void *handle) { if (handle) box(handle)->closeMessageBox(); };
         h.setBoxText = [](void *handle, const Unicode::String &text) { if (handle) box(handle)->setText(ui(text), true); };
-        h.setBoxButtonsEnabled = [](void *handle, bool enabled) { if (handle) box(handle)->setRunner(enabled, true); };
+        h.setBoxRunner = [](void *handle, bool enabled) { if (handle) box(handle)->setRunner(enabled, true); };
         h.connectBoxMessages = [](void *handle, MessageDispatch::Receiver &receiver) { if (handle) box(handle)->connectToMessages(receiver); };
         h.boxOfMessage = [](const MessageDispatch::MessageBase &message) -> void * {
             const CuiMessageBox::BoxMessage *const boxMessage = dynamic_cast<const CuiMessageBox::BoxMessage *>(&message);
@@ -474,7 +477,7 @@ namespace
         };
         h.boxResultIsOk = [](void *handle) { return handle && box(handle)->completedAffirmative(); };
 
-        // UITable / UIListbox
+        // ---- UITable / UIListbox -----------------------------------------------------------------------------------------------------------------------
         h.tableGetModel = [](UIWidget &w) -> UITableModelDefault * {
             UITable *const table = dynamic_cast<UITable *>(&w);
             return table ? dynamic_cast<UITableModelDefault *>(table->GetTableModel()) : nullptr;             // *(table + 0x120)
@@ -505,10 +508,10 @@ namespace
         h.logWarning = [](const std::string &text) { Log::write("SwgCuiLogin: %s", text.c_str()); };
     }
 
-    // what the image designer windows (SwgCuiImageDesignerDesigner / Recipient) read from Game and the paper doll factory.  The info box (CuiMessageBox
+    // What the image designer windows (SwgCuiImageDesignerDesigner / Recipient) read from Game and the paper doll factory.  The info box (CuiMessageBox
     // the system message (CuiSystemMessageManager), the money and skill (SkillManager) queries are the default host's.
-    // the paper dolls, the combat test (both windows' update call on the player's creature and then on the other player's) and the doll's detail level are the
-    // default host's now (the library links the creation screens, CuiCombatManager and the skeletal appearance).
+    // The paper dolls, the combat test (both windows' update call on the player's creature and then on the other player's) and the doll's detail level are the
+    // default host's too (the library links the creation screens, CuiCombatManager and the skeletal appearance).
     class ImageDesignerHost : public SwgCuiImageDesignerHost
     {
     public:
@@ -518,9 +521,9 @@ namespace
     };
     ImageDesignerHost s_imageDesignerHost;
 
-    // the empty hopper request of CuiResourceManager::emptyHopper: a new MessageQueueResourceEmptyHopper
+    // The empty hopper request of CuiResourceManager::emptyHopper: a new MessageQueueResourceEmptyHopper is
     // appended to the player's controller (Object +0x2c) as message 0xED (CM_clientResourceHarvesterEmptyHopper), value 0, flags 0x83 (SEND | RELIABLE | DEST_SERVER)
-    // through Controller::appendMessage; NetworkController::conclude sends it (ControllerWireBridge packs the wire value).
+    // through Controller::appendMessage; NetworkController::conclude sends it (ControllerWireBridge packs the wire value with the original's layout).
     class ResourceHost : public SwgCuiResourceHost
     {
     public:
@@ -584,10 +587,10 @@ namespace
     }
 
     // GameNetwork::startScene, first half (hooks.leaveGroundScene): when the current scene is a GroundScene it is left.  The original tears the IoWin down
-    // and deletes the scene on the spot (GameNetworkBindings::leaveGroundScene).  Only telling the scene to quit (Game::cleanupScene) is not enough:
-    // the IoWinManager would drop it in the next processEvents -- AFTER the new scene had been built, so the old scene's destructor would then destroy the new
-    // scene's terrain, music and (since the world is the scene's) objects: a planet change by shuttle would leave an empty world.  True when there was one: GameNetwork then
-    // accepts the next scene command again.
+    // and deletes the scene on the spot (GameNetworkBindings::leaveGroundScene).  Only telling the scene to quit (Game::cleanupScene) is not
+    // enough: the IoWinManager would drop it in the next processEvents -- AFTER the new scene has been built, and the old scene's destructor would then destroy the new
+    // scene's terrain, music and (since the world is the scene's) objects, so a planet change by shuttle would leave an empty world.  True when there was one:
+    // GameNetwork then accepts the next scene command again.
     bool leaveGroundScene()
     {
         if (!GameNetworkBindings::leaveGroundScene())
@@ -643,20 +646,19 @@ namespace
         return true;
     }
 
-    // Intro::leaveIntro, the way out of the Intro IoWin ("Intro") that SwgCuiSplash::finish opens.  The Intro IoWin itself
+    // Intro::leaveIntro, the way out of the Intro IoWin (class, "Intro") that SwgCuiSplash::finish opens.  The Intro IoWin itself
     // (the scene/intro.iff cinematic with its own camera, objects and sound) is not implemented: the client leaves it at once, which is what the original does with
-    // [ClientGame] skipIntro (the constructor puts the IoWin straight into its last state 0xd).  What the original's leaveIntro does:
+    // [ClientGame] skipIntro (the constructor puts the IoWin straight into its last state 0xd).  What leaveIntro does in the original:
     //   Report "Intro::leaveIntro()"                 (a report line only)
-    //   the intro flag of CreatureObject is cleared  (read by CreatureObject::alter); the Intro constructor set it, nothing here does
-    //   the intro's sound fades out (0.5)            there is none here
-    //   the viewport is set                          it covers the render target again
-    //   the "Backdrop" mediator (a CuiBackdrop)      is given no scene
-    //   activate("Backdrop", 0, 1)                   the backdrop page comes up (black background + the 'station' picture of /Back) ...
-    //   activate("LoginScreen", 0, 1)                ... with the login screen over it
+    //   clears CreatureObject's intro flag (read by CreatureObject::alter); the Intro constructor set it, nothing here does
+    //   fades the intro's sound out; there is none here
+    //   sets the viewport to cover the render target again
+    //   clears the scene of the CuiBackdrop mediator (dynamic_cast): the backdrop has no scene
+    //   activates "Backdrop": the backdrop page comes up (black background + the 'station' picture of /Back) ...
+    //   activates "LoginScreen": ... with the login screen over it
     //   CuiManager::restartMusic(false)
     // CuiManager::install hides every widget child of the root page, as the original does, so the /Back page is drawn only while its mediator is active.
-    // Without it nothing covers the frame between the login screens: the login screen would show black and the character select page would smear
-    // its old frames.
+    // Without the backdrop nothing covers the frame between the login screens: the login screen shows black and the character select page smears its old frames.
     void leaveIntro()
     {
         static bool s_reported = false;
@@ -685,8 +687,8 @@ bool CuiRuntime::install(const Options &options)
     GroundScene::setHostEscapeQuits(false);        // with the CUI Escape is the UI's (and the input map's), not the replay host's quit key
     r.files = options.files;
     r.config = options.config;
-    // the production CuiManagersHost (ClientGameHosts.h): the managers and screens that reach Game, the command queue, CuiSettings, the info box
-    // and the object lookups through it see the real player from here on (before, the logging default answered "no player" to all of them)
+    // The production CuiManagersHost (ClientGameHosts.h): the managers and screens that reach Game, the command queue, CuiSettings, the info box
+    // and the object lookups through it see the real player from here on (the library's logging default answers "no player" to all of them)
     ClientGameHosts::installManagersHost();
     SwgCuiLoginConfig::get().load(*options.config);      // the [ClientGame] / [ClientUserInterface] / [Station] keys of the login screens
     // GameNetwork (NetworkHandler, the connection classes, the MessageDispatch router of the object stream) is the transport; the CUI's network layer forwards to it
@@ -718,9 +720,8 @@ bool CuiRuntime::install(const Options &options)
         login.sessionId.clear();
         login.autoConnectToLoginServer = false;
         // the preview creature's cached avatar file (profiles/<account>/<cluster>/<id>.ca) and the character list go to a directory of this run, not the client directory:
-        // the profile root when the run has one (every relative path is its own then), else the temp directory under the process id.  A fixed name
-        // would be shared by w10i_04_preview_creature_selftest, w11_01_preview_wearables_selftest and cui_runtime_login_selftest, which
-        // ctest runs at the same time: one run would delete the cached avatar another is about to read, or write it while it is read.
+        // the profile root when the run has one (every relative path is its own then), else the temp directory under the process id.  ctest runs several
+        // self tests at the same time: with one shared directory a run would delete the cached avatar another is about to read, or write it while it is read.
         std::string root = ProfileRoot::activeRoot();
         if (root.empty())
         {
@@ -751,9 +752,9 @@ bool CuiRuntime::install(const Options &options)
 
     UIMenuSetup::install();                              // UILoaderSetup extensions of the menu / tab classes
     UIMenuSetup::installDependencyStandIns();            // UIDataLoaders::registerAll: Data*, List, Table, Scrollbar, Sliderbar
-    // the CuiManager loader constructor adds the "CuiWidgetGroundRadar" token (UIStandardLoader) before ui_root is read, so the
+    // The CuiManager loader constructor adds the "CuiWidgetGroundRadar" token (UIStandardLoader) before ui_root is read, so the
     // HUD's RadarPage holds the radar widget; its terrain texture comes from the real ClientProceduralTerrainAppearance::generateRadarMap
-    // the other four loader tokens (CuiWidget3dObjectViewer, CuiWidget3dPaperdoll, CuiWidget3dObjectListViewer, CuiGenericRenderer), registered with the
+    // The other four tokens (CuiWidget3dObjectViewer, CuiWidget3dPaperdoll, CuiWidget3dObjectListViewer, CuiGenericRenderer), registered with the
     // widget classes that implement the screens' viewer interfaces; also binds the icon / container provider / scene change seams of the 3D widgets
     CuiWidgets3dBindings::install();
     CuiWidgetGroundRadarSetup::install();
@@ -779,12 +780,12 @@ bool CuiRuntime::install(const Options &options)
     CuiServiceBindings::setConfigFile(options.config);
     CuiServiceBindings::bindManagerManagerSteps();
     // CuiCraftManager::install / remove at their places in the CuiManagerManager lists, and the crafting pages (draft / assembly
-    // experiment / customize / option / summary) call the reconstructed CuiCraftManager through their hosts
+    // experiment / customize / option / summary) call CuiCraftManager through their hosts
     CuiManagerManager::setHandler(CuiManagerManager::Install, 0x989320, [](const CuiManagerManager::StepArgs &) { CuiCraftManager::install(); });
     CuiManagerManager::setHandler(CuiManagerManager::Remove, 0x989da0, [](const CuiManagerManager::StepArgs &) { CuiCraftManager::remove(); });
     CraftingManagerHost::install();
     CraftResultManagerHost::install();
-    // the image designer windows' host, and the controller messages they send (ImageDesignChange 0x238 / ImageDesignReject 0x239, flags 0x23 = reliable) go
+    // The image designer windows' host, and the controller messages they send (ImageDesignChange 0x238 / ImageDesignReject 0x239, flags 0x23 = reliable) go
     // through GameNetwork::send (Controller::appendMessage in the original).  Their mediators are registered by SwgCuiMediatorFactorySetup::install.
     SwgCuiImageDesignerHost::setHost(&s_imageDesignerHost);
     SwgCuiImageDesignerHost::setSendSink([](const ObjControllerMessage &message) { GameNetwork::send(message, true); });
@@ -798,17 +799,17 @@ bool CuiRuntime::install(const Options &options)
     SwgCuiResourceHost::setHost(&s_resourceHost);
     SwgCuiResourceSetup::setTerrainSource(&getProceduralTerrainAppearance);
     SwgCuiToolbarHost::services().doSurvey = &CuiSurveyManager::doSurvey;
-    // the chat rooms through the retail listener of CuiChatRoomManager::install / remove at their places in
+    // The chat rooms through the retail listener: CuiChatRoomManager::install / remove at their places in
     // the CuiManagerManager lists; the install gives the manager its game host (GameNetwork::send, the scene id, the system message line, the auto join option),
     // whose installListener connects CuiChatRoomManagerListener to the 19 message names with the manager as its RoomManager.  The alternative path
     // (CuiChatRoomBindings::registerNetworkHandlers through GroundSceneMessages) stays off: only one of the two may run.
     CuiChatRoomBindings::bindManagerManagerSteps();
-    // the bazaar: AuctionManagerClient's host is AuctionManagerClientBinding (Game, GameNetwork::send, TextManager, CuiStringVariablesManager
+    // The bazaar: AuctionManagerClient's host is AuctionManagerClientBinding (Game, GameNetwork::send, TextManager, CuiStringVariablesManager,
     // CuiAuctionManager); CuiAuctionManager::install / remove at their places in the CuiManagerManager lists; AuctionManagerClient::install
     // runs after Game::install (CuiRuntime::run)
     AuctionManagerClient::setHost(&AuctionManagerClientBinding::get());
     // the bazaar / vendor windows' host (SwgCuiAuctionHost) is installed by ClientScreenHosts::installAll below
-    // the structure placement window's GroundScene / Game services (the placement camera, getCurrentCameraIndex
+    // The structure placement window's GroundScene / Game services (the placement camera, getCurrentCameraIndex
     // setCurrentCamera, the single player flag) and the game workspace; the portal property initialisation (single
     // player only) stays on the host's UNIMPLEMENTED default
     SwgCuiStructureBindings::install();
@@ -817,28 +818,28 @@ bool CuiRuntime::install(const Options &options)
         SwgCuiStructureHost::services().treeFileExists = [](const char *fileName) { return fileName && s_runtime && s_runtime->files && s_runtime->files->exists(fileName); };
     CuiManagerManager::setHandler(CuiManagerManager::Install, 0x929610, [](const CuiManagerManager::StepArgs &) { CuiAuctionManager::install(); });
     CuiManagerManager::setHandler(CuiManagerManager::Remove, 0x929970, [](const CuiManagerManager::StepArgs &) { CuiAuctionManager::remove(); });
-    // the update step that nothing bound -- CuiCachedAvatarManager::update (saves the played character's cached avatar once after a change).  The other
-    // one, AuctionManagerClient::update (the time left of every listed auction counts down once a second), is bound by ScreenHostsInternal::installCommerceFlow
+    // The update step CuiCachedAvatarManager::update (saves the played character's cached avatar once after a change).  The other
+    // update step, AuctionManagerClient::update (the time left of every listed auction counts down once a second), is bound by ScreenHostsInternal::installCommerceFlow
     // (CommerceFlowBindings.cpp, run by ClientScreenHosts::installAll below); setHandler replaces, so it is bound there only.
     CuiManagerManager::setHandler(CuiManagerManager::Update, 0x940ce0, [](const CuiManagerManager::StepArgs &) { CuiCachedAvatarManager::update(); });
-    // the two collaborators of GroundScene that live above the game library: ~GroundScene starts with CuiCachedAvatarManager::saveCurrentPlayer, and the
+    // The two collaborators of GroundScene that live above the game library: ~GroundScene starts with CuiCachedAvatarManager::saveCurrentPlayer, and the
     // branch that sends CmdSceneReady clears the buffs of the previous scene (CuiModifierManager::removeAllModifiers)
     GroundScene::hooks().saveCurrentPlayer = []() { return CuiCachedAvatarManager::saveCurrentPlayer(); };
     GroundScene::hooks().sceneReadySent = []() { CuiModifierManager::removeAllModifiers(); };
 
-    // the production hosts of the game screens (inventory, chat window, world overlays, datapad, trade, crafting, missions, character sheet, dialogs, alarms ...) replace
+    // The production hosts of the game screens (inventory, chat window, world overlays, datapad, trade, crafting, missions, character sheet, dialogs, alarms ...) replace
     // the library defaults; after the crafting hosts above (they set CraftingHost / CraftResultHost), before the first scene and before CuiChatRoomBindings::installChatHostBinding
     ClientScreenHosts::installAll(options.config);
-    // the SwgCuiCoreHost seams (Game, the managers the scene change resets / starts, Game::Hooks::disconnectFromCluster), then what the application's main
+    // The SwgCuiCoreHost seams (Game, the managers the scene change resets / starts, Game::Hooks::disconnectFromCluster), then what the application's main
     // does before CuiManager::install: CuiManager::setImplementationInstallFunctions + setImplementationTestFunction
     // the CuiManager update step and the CuiManagerManager steps of CuiMessageQueueManager.  CuiManager::install then runs
     // SwgCuiManager::install (SwgCuiMediatorFactorySetup::install, the scene change / loading page listener, SwgCuiHudFactory::install).
     SwgCuiCoreBindings::install();
-    // the live ground HUD -- CuiActionManager, ConfigClientUserInterface / CuiPreferences / CuiSettings steps, SwgCuiHudGround's window manager and action handler, the HUD / toolbar
+    // The live ground HUD -- CuiActionManager, ConfigClientUserInterface / CuiPreferences / CuiSettings steps, SwgCuiHudGround's window manager and action handler, the HUD / toolbar /
     // radar host records.  After the option managers (SetupSharedUtilityServices) and before CuiManager::install, which runs the CuiManagerManager steps this binds.
     GroundHudBindings::install(*options.config);
     {
-        // the chat commands "memoryReport" (MemoryManager::report) and "garbageCollect" (Game::garbageCollect(true), the memory limit collection) of the
+        // the chat commands "memoryReport" (MemoryManager::report) and "garbageCollect" (Game's memory limit collection) of the
         // default command parser
         SwgCuiCommandParserDefault::Host &parserHost = SwgCuiCommandParserDefault::host();
         if (!parserHost.memoryReport)
@@ -848,7 +849,7 @@ bool CuiRuntime::install(const Options &options)
     }
     SwgCuiCoreHost::services().getGameMessageQueue = []() { return Game::getGameMessageQueue(); };   // CuiMessageQueueManager::update reads the hot key commands
     // Game::getGameInputMap (the ground scene's input map, +0x4c; null without a GroundScene) for CuiMessageQueueManager and the
-    // controls menu / command browser (the same accessor CuiIoWin::Services::getGameInputMap uses above; the one Game accessor instead of an inlined copy)
+    // controls menu / command browser (the same accessor CuiIoWin::Services::getGameInputMap uses above)
     SwgCuiCoreHost::services().getGameInputMap = []() -> InputMap * { return Game::getGameInputMap(); };
     SwgCuiManager::bindToCuiManager();
 
@@ -859,7 +860,7 @@ bool CuiRuntime::install(const Options &options)
     data.height = Graphics::getCurrentRenderTargetHeight();
     data.reader = [&files](const std::string &name, std::string &text) { return readUiFile(files, name, text); };
     data.createIoWin = true;
-    CuiLayer::CursorInterface::setAlwaysSetMouseCursorQuery(&ConfigClientUserInterface::getAlwaysSetMouseCursor);   // live2: reads
+    CuiLayer::CursorInterface::setAlwaysSetMouseCursorQuery(&ConfigClientUserInterface::getAlwaysSetMouseCursor);   // reads
     if (!CuiManager::install(data))
     {
         Log::write("CuiRuntime: CuiManager::install failed (ui/ui_root.ui)");
@@ -874,13 +875,13 @@ bool CuiRuntime::install(const Options &options)
     const char *const first = options.startWithSplash ? SwgCuiLoginSetup::MediatorNames::Splash : SwgCuiLoginSetup::MediatorNames::LoginScreen;
     if (options.startWithSplash)
     {
-        // Game::install, right after CuiManager::install: activate("Splash", 0, 1), then activate("Backdrop", 0, 1) -- the backdrop is
+        // Game::install, right after CuiManager::install, activates "Splash", then "Backdrop" -- the backdrop is
         // up behind the splash pages (SwgCuiSplash::finish takes it down again and the intro's end brings it back with the login screen)
         CuiMediatorFactory::activate(first, nullptr, true);
         CuiMediatorFactory::activate(CuiDialogsSetup::MediatorNames::Backdrop, nullptr, true);
     }
     else
-        leaveIntro();                                    // --cui-no-splash / the self tests skip the splash and the intro: their end state
+        leaveIntro();                                    // cui-no-splash / the self tests skip the splash and the intro: their end state
     r.currentScreen = first;
     s_installed = true;
     Log::write("CuiRuntime: CuiManager installed (%dx%d), first screen %s", data.width, data.height, first);
@@ -897,11 +898,11 @@ void CuiRuntime::update(float elapsedSeconds)
     if (!s_installed || !s_runtime)
         return;
     Runtime &r = *s_runtime;
-    // CuiLoginManager::update (the cluster pings) is CuiManager::update's own step now (SwgCuiCoreBindings::install binds it)
+    // CuiLoginManager::update (the cluster pings) is CuiManager::update's own step (SwgCuiCoreBindings::install binds it)
     ClientScreenHosts::update(elapsedSeconds);           // AlarmManager::alter (GroundScene::alter in the original)
     // the scene finished loading (the terrain under the camera exists): GroundScene::processEvent has sent CmdSceneReady (GameNetwork::setSceneChannel
     // the loading page goes away
-    // the scene is the Game's -- a --cui --world-replay run builds its GroundScene itself, not through createGroundScene
+    // (the scene is the Game's -- a --cui --world-replay run builds its GroundScene itself, not through createGroundScene)
     GroundScene *const scene = dynamic_cast<GroundScene *>(Game::getScene());
     if (scene && !r.sceneReadySent && !scene->isLoading())
     {
@@ -986,7 +987,7 @@ namespace
     bool s_serverScriptDone = false;
     int s_scriptPhase = 0;
     int s_scriptWait = 0;
-    // the waits of the script are conditions with a wall clock limit, not frame counts.  A frame is a few milliseconds when the machine is idle and several hundred
+    // The waits of the script are conditions with a wall clock limit, not frame counts.  A frame is a few milliseconds when the machine is idle and several hundred
     // when a full suite runs next to it, and the answers it waits for (the loopback servers, the loader's reads, the wearing of the items) do not scale with frames.
     ULONGLONG s_phaseStartTick = 0;                    // GetTickCount64 when the script entered its phase
     int s_pageFrames = 0;                              // frames since the login page exists
@@ -1131,7 +1132,7 @@ namespace
         {
         case 0:                                            // type the dummy account into the login page
         {
-            // the typing is counted from the frame the login page exists (it was counted from the first frame of the run)
+            // the typing is counted from the frame the login page exists, not from the first frame of the run
             if (!loginTextbox("UsernameTextbox"))
             {
                 if (phaseTimedOut(60))
@@ -1144,22 +1145,49 @@ namespace
             // with SWG_SMOKE_SHOTS, the shot of the login page of the render check before anything is typed
             if (!CuiRenderCheck::loginStep())
                 break;
-            const int g = ++s_pageFrames;
-            if (g == 6) { typeKey(0x2e, 'c'); typeKey(0x16, 'u'); typeKey(0x17, 'i'); typeKey(0x14, 't'); typeKey(0x12, 'e'); typeKey(0x1f, 's'); typeKey(0x14, 't'); }
-            else if (g == 8) { IoWinManager::queueKeyDown(0, 0x0f); IoWinManager::queueKeyUp(0, 0x0f); }
-            else if (g == 10) { typeKey(0x19, 'p'); typeKey(0x11, 'w'); typeKey(0x02, '1'); typeKey(0x03, '2'); typeKey(0x04, '3'); }
-            else if (g == 12)
+            const int pageFrame = ++s_pageFrames;
+            if (pageFrame == 6)
+            {
+                typeKey(0x2e, 'c');
+                typeKey(0x16, 'u');
+                typeKey(0x17, 'i');
+                typeKey(0x14, 't');
+                typeKey(0x12, 'e');
+                typeKey(0x1f, 's');
+                typeKey(0x14, 't');
+            }
+            else if (pageFrame == 8)
+            {
+                IoWinManager::queueKeyDown(0, 0x0f);
+                IoWinManager::queueKeyUp(0, 0x0f);
+            }
+            else if (pageFrame == 10)
+            {
+                typeKey(0x19, 'p');
+                typeKey(0x11, 'w');
+                typeKey(0x02, '1');
+                typeKey(0x03, '2');
+                typeKey(0x04, '3');
+            }
+            else if (pageFrame == 12)
             {
                 UIWidget *const finish = widgetNamed("Login", "buttonNext");           // the page's FinishButton code data entry
                 if (finish)
                 {
-                    const UIRect r = finish->GetWorldRect();
-                    Log::write("CuiRuntime selftest: finish button rect %ld,%ld,%ld,%ld visible %d enabled %d; user [%s] password length %u", r.left, r.top, r.right, r.bottom, finish->IsVisible() ? 1 : 0, finish->IsEnabled() ? 1 : 0, textOf(loginTextbox("UsernameTextbox")).c_str(), static_cast<unsigned>(textOf(loginTextbox("PasswordTextbox")).size()));
+                    const UIRect rect = finish->GetWorldRect();
+                    Log::write("CuiRuntime selftest: finish button rect %ld,%ld,%ld,%ld visible %d enabled %d; user [%s] password length %u", rect.left, rect.top, rect.right, rect.bottom, finish->IsVisible() ? 1 : 0, finish->IsEnabled() ? 1 : 0, textOf(loginTextbox("UsernameTextbox")).c_str(), static_cast<unsigned>(textOf(loginTextbox("PasswordTextbox")).size()));
                 }
                 clickCenter(finish);
             }
-            else if (g == 13) { IoWinManager::queueMouseButtonDown(0, 0); }
-            else if (g == 14) { IoWinManager::queueMouseButtonUp(0, 0); enterPhase(1); }
+            else if (pageFrame == 13)
+            {
+                IoWinManager::queueMouseButtonDown(0, 0);
+            }
+            else if (pageFrame == 14)
+            {
+                IoWinManager::queueMouseButtonUp(0, 0);
+                enterPhase(1);
+            }
             break;
         }
         case 1:                                            // the login server answers: the avatar page opens
@@ -1171,7 +1199,7 @@ namespace
                 s_previewChecked = false;
                 s_clickStep = 0;
             }
-            else if (phaseTimedOut(60))                    // was 400 frames
+            else if (phaseTimedOut(60))
             {
                 selfTestCheck(false, "the avatar page opened after the login (timeout)");
                 s_serverScriptDone = true;
@@ -1181,8 +1209,8 @@ namespace
             ++s_scriptWait;
             if (!s_previewChecked)
             {
-                // the checks ran at the 18th frame of the page; they now run at the first frame from the 18th on at which the preview creature is up with its items worn (the
-                // checks themselves are unchanged and still fail when it never gets there: after 30 seconds they run as they are)
+                // the checks run at the first frame from the 18th on at which the preview creature is up with its items worn (they
+                // still fail when it never gets there: after 30 seconds they run as they are)
                 if (s_scriptWait >= 18 && (previewSettled() || phaseTimedOut(30)))
                 {
                     checkPreviewCreature();
@@ -1219,7 +1247,7 @@ namespace
                 selfTestCheck(s_server->selectedNetworkId() == CuiSelfTestServer::kAvatarNetworkId, "SelectCharacter carried the network id of the listed character");
                 selfTestCheck(CuiRuntime::characterSelected(), "the avatar page reports the character selected");
                 selfTestCheck(CuiLoadingManager::getFullscreenLoadingEnabled(), "the loading page is showing");
-                // live2: the game menu's Credits screen builds from the real /Credits page and lays out datatables/player/credits.iff (more children than the
+                // the game menu's Credits screen builds from the real /Credits page and lays out datatables/player/credits.iff (more children than the
                 // two page-high spacers)
                 {
                     SwgCuiCredits *const credits = dynamic_cast<SwgCuiCredits *>(CuiMediatorFactory::get(SwgCuiCredits::MediatorName, true));
@@ -1233,7 +1261,7 @@ namespace
                         credits->deactivate();
                     }
                 }
-                // live2: the stat migration window builds from the real /PDA.StatMigration page (nine stat pages with their slider and texts), the
+                // the stat migration window builds from the real /PDA.StatMigration page (nine stat pages with their slider and texts), the
                 // species limits load for a player template, and the server's targets set the points left
                 {
                     // a duplicate-only ("WS_") window opens in the HUD workspace, which the login screen does not have: the mediator is built over the page itself
@@ -1252,7 +1280,7 @@ namespace
                     }
                 }
                 // the real /SpaceLoading page of the installed UI builds SwgCuiLoadingSpace (every code data name resolves).  The first loading page of the
-                // session is /SpaceLoading while [ClientUserInterface] messageOfTheDayTable is set (the live config: "live_motd"; the special first loading
+                // session is /SpaceLoading while [ClientUserInterface] messageOfTheDayTable is set (the live config: "live_motd"; the original's special first loading
                 // page), the planet's /Load2 otherwise
                 {
                     CuiMediator *const space = CuiMediatorFactory::get(SwgCuiLoginSetup::MediatorNames::LoadingSpace, true);
@@ -1271,7 +1299,7 @@ namespace
                 }
                 s_serverScriptDone = true;
             }
-            else if (phaseTimedOut(60))                    // was 600 frames
+            else if (phaseTimedOut(60))
             {
                 selfTestCheck(false, "SelectCharacter reached the connection server (timeout)");
                 s_serverScriptDone = true;
@@ -1296,22 +1324,40 @@ namespace
             return;
         switch (++s_selfTestFrame)
         {
-        case 6: typeKey(0x1e, 'a'); typeKey(0x30, 'b'); typeKey(0x2e, 'c'); break;               // the user name field has the focus when the page opens
-        case 8: IoWinManager::queueKeyDown(0, 0x0f); IoWinManager::queueKeyUp(0, 0x0f); break;     // Tab: to the password field
-        case 10: typeKey(0x2d, 'x'); typeKey(0x15, 'y'); typeKey(0x2c, 'z'); break;
+        case 6:                                            // the user name field has the focus when the page opens
+            typeKey(0x1e, 'a');
+            typeKey(0x30, 'b');
+            typeKey(0x2e, 'c');
+            break;
+        case 8:                                            // Tab: to the password field
+            IoWinManager::queueKeyDown(0, 0x0f);
+            IoWinManager::queueKeyUp(0, 0x0f);
+            break;
+        case 10:
+            typeKey(0x2d, 'x');
+            typeKey(0x15, 'y');
+            typeKey(0x2c, 'z');
+            break;
         case 12:
             selfTestCheck(textOf(loginTextbox("UsernameTextbox")) == "abc", "typed text reached the user name field");
             selfTestCheck(textOf(loginTextbox("PasswordTextbox")) == "xyz", "Tab moved the focus and the text reached the password field");
             clickCenter(loginTextbox("UsernameTextbox"));                                            // the pointer moves over the user name field
             break;
-        case 14: IoWinManager::queueMouseButtonDown(0, 0); break;
-        case 15: IoWinManager::queueMouseButtonUp(0, 0); break;
-        case 17: typeKey(0x20, 'd'); break;
+        case 14:
+            IoWinManager::queueMouseButtonDown(0, 0);
+            break;
+        case 15:
+            IoWinManager::queueMouseButtonUp(0, 0);
+            break;
+        case 17:
+            typeKey(0x20, 'd');
+            break;
         case 19:
             selfTestCheck(textOf(loginTextbox("UsernameTextbox")) == "abcd", "a mouse click gave the user name field the focus back");
             selfTestCheck(CuiMessageBox::getModalMessageBoxCount() == 0, "no message box is open");
             break;
-        default: break;
+        default:
+            break;
         }
     }
 
@@ -1347,7 +1393,7 @@ namespace
 
 void CuiRuntime::installGameDependents()
 {
-    // DraftSchematicInfo's hooks (without them a draft schematic's info pane kept "waiting for the slot data" until reselected, the arrival was never announced):
+    // DraftSchematicInfo's hooks (without them a draft schematic's info pane keeps "waiting for the slot data" until reselected: the arrival is never announced):
     // the frame counter of the slot data stamp (Game's loop count; one Os update per loop) and the DraftSchematicInfoChanged transceiver
     {
         DraftSchematicInfo::Hooks hooks;
@@ -1364,11 +1410,11 @@ void CuiRuntime::installGameDependents()
         AuctionManagerClient::install();
         ExitChain::add(&AuctionManagerClient::remove, "AuctionManagerClient::remove", 0, false);
     }
-    // the client game setup calls ClientSecureTradeManager::install first (before MatchMakingManager at
+    // The client game setup calls ClientSecureTradeManager::install first (before MatchMakingManager at
     // its host (ClientGameHosts.h) answers the object lookups, appends MessageQueueSecureTrade 0x115 to the player's controller and sends through GameNetwork
     ClientGameHosts::installSecureTradeManager();
     CuiServiceBindings::installCustomerServiceManager();     // the client game setup calls CustomerServiceManager::install
-    // the client game setup calls MatchMakingManager::install, ClientTextManager::install and
+    // The client game setup calls MatchMakingManager::install, ClientTextManager::install and
     // CommunityManager::install, in that order; their Hosts (CommunityManagerBinding: Game, ClientCommandQueue, GameNetwork, the player objects)
     // are installed first because the three managers abort without one.
     CommunityManagerBinding::installHosts();
@@ -1379,22 +1425,22 @@ void CuiRuntime::installGameDependents()
         CommunityManager::install();
     if (!ClientImageDesignerManager::isInstalled())
         ClientImageDesignerManager::install();                 // the client game setup calls ClientImageDesignerManager::install
-    // the production bindings of the combat feedback (CuiCombatManager services, the CuiStringGrammarManager / CuiStringVariablesManager hosts, SwgCuiReticle
+    // The production bindings of the combat feedback (CuiCombatManager services, the CuiStringGrammarManager / CuiStringVariablesManager hosts, SwgCuiReticle,
     // the CombatHud / SwgCuiGroundRadarHost seams, FadingTextAppearance's render hook), once the game is installed; nothing calls CombatHud::reset after this point.
     CuiCombatBindings::install();
-    // the region enter / leave message.  ClientRegionManager::checkCurrentRegion translates a ProsePackage (the default of the
+    // The region enter / leave message.  ClientRegionManager::checkCurrentRegion translates a ProsePackage (the default of the
     // translateProse hook, DatapadExternals.cpp) and shows the text with CuiSystemMessageManager::sendFakeSystemMessage(text, false); is [ClientGame] showClientRegionChanges (default true)
     {
-        DatapadExternals::Hooks &dx = DatapadExternals::hooks();
-        dx.sendFakeSystemMessage = [](const Unicode::String &text) { CuiSystemMessageManager::sendFakeSystemMessage(text, false); };
-        dx.getShowClientRegionChanges = []() -> bool { return ConfigClientGame::getShowClientRegionChanges(); };
+        DatapadExternals::Hooks &datapadHooks = DatapadExternals::hooks();
+        datapadHooks.sendFakeSystemMessage = [](const Unicode::String &text) { CuiSystemMessageManager::sendFakeSystemMessage(text, false); };
+        datapadHooks.getShowClientRegionChanges = []() -> bool { return ConfigClientGame::getShowClientRegionChanges(); };
     }
-    // the unbound links of the combat flow (the combat playback's creature / controller hooks and [ClientGame] keys, the
+    // The remaining links of the combat flow (the combat playback's creature / controller hooks and [ClientGame] keys, the
     // command queue's system messages and cmd_err prose, CreatureObject's posture messages and the death sound detach)
     CombatFlowBindings::install(s_runtime ? s_runtime->config : nullptr);
-    ClientScreenHosts::installAfterGame();
-    // live2 fixes 3: the Game loop's once-a-second network sample (Game) that SwgCuiNetStatus shows as the bandwidth
-    Game::setNetworkStatisticsUpdate(&CombatHud::NetStats::update);                  // the hosts that replace what the game install bound (the prose variable host)
+    ClientScreenHosts::installAfterGame();                                           // the hosts that replace what the game install bound (the prose variable host)
+    // the Game loop's once-a-second network sample (Game) that SwgCuiNetStatus shows as the bandwidth
+    Game::setNetworkStatisticsUpdate(&CombatHud::NetStats::update);
 }
 
 void CuiRuntime::prepareWorldReplay()
@@ -1582,7 +1628,7 @@ int CuiRuntime::run(const RunOptions &options)
             Log::write("CuiRuntime: the last window closed (the user left the login)");
             break;
         }
-        // the frame budget of a server script run is a floor, not a limit: the script ends by itself (its phases have wall clock limits), and a budget of frames
+        // The frame budget of a server script run is a floor, not a limit: the script ends by itself (its phases have wall clock limits), and a budget of frames
         // that an idle machine presents in a second must not cut it off while a loaded one is still waiting for the loopback servers.  A run that does not end at all
         // stops after five minutes.
         const bool scriptRunning = s_serverScript && !s_serverScriptDone && GetTickCount64() - runStartTick < 300000ull;
@@ -1610,7 +1656,7 @@ void CuiRuntime::shutdown()
     if (!s_installed)
         return;
     // the scene goes first, while the render world (dpvs) and the object system are still installed: Game::cleanupScene only quits it and the
-    // IoWinManager deletes it on its next pass.  Without that pass the exit chain's IoWinManager::remove deleted it after dpvs was gone (an access
+    // IoWinManager deletes it on its next pass.  Without that pass the exit chain's IoWinManager::remove would delete it after dpvs is gone (an access
     // violation in dpvs.dll from ~Light at every quit from the game)
     Game::cleanupScene();
     if (s_runtime)
@@ -1624,13 +1670,13 @@ void CuiRuntime::shutdown()
         GameNetwork::update();
         GameNetwork::update();
     }
-    GameMessageRouter::remove();                         // the object stream store of the session goes before the object system does (the old GameSession owned it)
+    GameMessageRouter::remove();                         // the object stream store of the session goes before the object system does
     delete s_loadingReceiver;
     s_loadingReceiver = nullptr;
     delete s_server;
     s_server = nullptr;
     CuiManager::remove();
-    CuiCombatBindings::removeTextHosts();                // live2: the prose package host (no system message is dispatched after the connections are gone)
+    CuiCombatBindings::removeTextHosts();                // the prose package host (no system message is dispatched after the connections are gone)
     CombatFlowBindings::remove();                        // the combat flow hooks pointed at CuiSystemMessageManager / CuiStringVariablesManager, removed with the CuiManager
     GroundHudBindings::shutdown();                      // the action adapters (after CuiManager::remove destroyed the HUD and the CuiActionManager)
     CreationFlowBindings::remove();                     // creation mediators/pool are gone before their service owners

@@ -54,7 +54,7 @@ public:
     static const Object *getContainedByObject(const Object &object);
     static Object *getParentCellOwner(const Object &object);                 // the owner of the parent cell property, NULL without one
     static const Object *getFirstParentInWorld(const Object &object);
-    // The topmost container -- the object that holds the others, found by following
+    // the topmost container -- the object that holds the others, found by following
     // getContainedByObject until nothing contains the current object.  With `stopAtCell` the walk ends at the object that a cell holds, and an object that is a cell
     // itself gives NULL.  A NULL object gives NULL.
     static Object *getTopmostContainer(Object *object, bool stopAtCell);

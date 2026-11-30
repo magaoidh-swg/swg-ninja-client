@@ -1,7 +1,7 @@
-// ClientTerrainTables.h -- the constant tables of the terrain chunk code (.rdata of the original)
+// ClientTerrainTables.h -- the constant tables of the terrain chunk code
 //
 //   kTileVertexTable (9 x 16 bytes)  ClientChunk::create: grid offset (dx, dz) of tile vertex k inside the 3 x 3 pole block of a tile
-//                                                  and its texture coordinates (u, v); the table of ClientTerrainSorter::PrimitiveNode::prepareToDraw
+//                                                  and its texture coordinates (u, v); a second table (ClientTerrainSorter::PrimitiveNode::prepareToDraw)
 //                                                  repeats (u, v) with a different second pair that nothing reads
 //   kOccluderTriangleTable (8 x 6 ints)  create: the eight triangles of a tile as (x, z) offsets inside the pole block (real-geometry occluder)
 //   kIndexLists (9 counts, 9 x 24 int16)  ShaderSet::install: the nine triangle fans of a tile

@@ -23,7 +23,7 @@ SkeletalAnimation::~SkeletalAnimation()
 
 namespace
 {
-    int s_maxValidReferenceCount = 15;
+    int s_maxValidReferenceCount = 15;      // the animationMaxValidReferenceCount default
     bool s_installed = false;
 
     void checkReferenceCount(int referenceCount)

@@ -94,9 +94,9 @@ public:
     virtual void alter(float time);
 
     int getNumberOfItems() const { return m_numContents; }
-    virtual bool mayAdd(const Object &item, ContainerErrorCode &reason) const = 0;   // pure, but Container::mayAdd is defined as the shared base check
-    virtual bool remove(Object &item, ContainerErrorCode &reason) = 0;               // pure, but defined as the shared base implementation
-    virtual bool remove(ContainerIterator &pos, ContainerErrorCode &reason) = 0;     // pure, but defined as the shared base implementation
+    virtual bool mayAdd(const Object &item, ContainerErrorCode &reason) const = 0;   // Container::mayAdd is the shared base check
+    virtual bool remove(Object &item, ContainerErrorCode &reason) = 0;               // Container::remove is the shared base implementation
+    virtual bool remove(ContainerIterator &pos, ContainerErrorCode &reason) = 0;     // Container::remove is the shared base implementation
 
     ContainerIterator begin();
     ContainerIterator end();

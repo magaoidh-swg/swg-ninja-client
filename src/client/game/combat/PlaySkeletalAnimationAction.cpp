@@ -24,7 +24,7 @@ namespace
 {
     const int     cs_standardAttackerActorIndex = 0;
     const int     cs_standardDefenderActorIndex = 1;
-    const uint8_t cs_ridingMountState = 0x1b;                    // States::RidingMount
+    const uint8_t cs_ridingMountState = 0x1b;                    // States::RidingMount (hasState(0x1b))
 
     AnimationStateNameId s_combatAnimationStateId;
     AnimationStateNameId s_pistolAnimationStateId;
@@ -33,12 +33,12 @@ namespace
 
     SkeletalAppearance2 *skeletalAppearanceOf(Object *object)
     {
-        return object ? dynamic_cast<SkeletalAppearance2 *>(object->getAppearance()) : nullptr;         // object->appearance, SkeletalAppearance2
+        return object ? dynamic_cast<SkeletalAppearance2 *>(object->getAppearance()) : nullptr;
     }
 
     CreatureController *creatureControllerOf(Object *object)
     {
-        return object ? dynamic_cast<CreatureController *>(object->getController()) : nullptr;          // object->controller, CreatureController
+        return object ? dynamic_cast<CreatureController *>(object->getController()) : nullptr;
     }
 }
 
@@ -60,10 +60,10 @@ float PlaySkeletalAnimationAction::getMountCombatYawAdjustment()
 
 CreatureObject *PlaySkeletalAnimationAction::getMountForObject(Object &potentialRider)
 {
-    ClientObject *const clientRider = potentialRider.asClientObject();          // vtable +0x44
+    ClientObject *const clientRider = potentialRider.asClientObject();
     if (!clientRider)
         return nullptr;
-    CreatureObject *const creatureRider = clientRider->asCreatureObject();       // vtable +0x60
+    CreatureObject *const creatureRider = clientRider->asCreatureObject();
     if (!creatureRider)
         return nullptr;
     if (!creatureRider->hasState(cs_ridingMountState))

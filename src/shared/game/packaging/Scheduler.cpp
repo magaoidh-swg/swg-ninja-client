@@ -68,7 +68,7 @@ void Scheduler::popHeap(std::vector<Entry *> &heap)                             
     Entry **const first = &heap[0];
     const int len = static_cast<int>(heap.size()) - 1;                                        // elements that stay in the heap
     Entry *const value = heap.back();
-    first[len] = first[0];                                                                    // *result = *first
+    first[len] = first[0];                                                                    // the root moves to the freed last place
 
     int secondChild = 2;
     int hole = 0;

@@ -141,12 +141,12 @@ void SwgCuiCommunity::Character::performActivate()
     }
 
     // the titles: "none" and the titles of the skills of the player, sorted by the localized text
-    m_titleComboBox->Clear();                                                                     // vtable +0xf0
+    m_titleComboBox->Clear();
     NetworkId creatureId;
-    if (host.getPlayerCreatureId(creatureId))                                                     // the original: dynamic_cast<CreatureObject *>(Game::getPlayer())
+    if (host.getPlayerCreatureId(creatureId))                                                     // dynamic_cast<CreatureObject *>(Game::getPlayer())
     {
         std::vector<const SkillObject *> skills;
-        host.getPlayerSkills(skills);                                           // the skill set of the creature (+0x604)
+        host.getPlayerSkills(skills);                                           // the skill set of the creature
         SwgCuiCommunity::UnicodeStringToStringIdMap titles;
         for (size_t i = 0; i < skills.size(); ++i)
         {
@@ -206,7 +206,7 @@ void SwgCuiCommunity::Character::performActivate()
 void SwgCuiCommunity::Character::performDeactivate()
 {
     // the biography is sent to the server when the player changed the text
-    const Unicode::String &biographyWidgetText = m_bioText->GetLocalText();                       // text +0x114
+    const Unicode::String &biographyWidgetText = m_bioText->GetLocalText();
     if (m_biography != biographyWidgetText)
     {
         SwgCuiCommunityHost &host = SwgCuiCommunityHost::get();

@@ -333,7 +333,7 @@ void ProjectileManager::createServerProjectile(Object *object, int weaponIndex, 
         endPosition_p = Vector(fl(static_cast<double>(ke.x) + tp.x), fl(static_cast<double>(ke.y) + tp.y), fl(static_cast<double>(ke.z) + tp.z));
     }
 
-    // projectile speed = |end - start| / expireTime: magnitudeSquared (z*z + x*x) + y*y in x87 registers, fsqrt, fdiv by the expire time
+    // projectile speed = |end - start| / expireTime: magnitudeSquared (z*z + x*x) + y*y in x87 registers, the square root, divided by the expire time
     const Vector delta(fl(static_cast<double>(endPosition_p.x) - startPosition_p.x), fl(static_cast<double>(endPosition_p.y) - startPosition_p.y),
                        fl(static_cast<double>(endPosition_p.z) - startPosition_p.z));
     const double magnitudeSquared = r(r(r(static_cast<double>(delta.z) * delta.z) + r(static_cast<double>(delta.x) * delta.x)) + r(static_cast<double>(delta.y) * delta.y));

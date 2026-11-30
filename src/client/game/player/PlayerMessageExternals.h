@@ -1,5 +1,6 @@
 // PlayerMessageExternals.h -- the receivers of the server messages PlayerCreatureController::handleMessage dispatches.
 //
+//
 // A hook that is not bound logs "UNIMPLEMENTED: <what> (owner <package>)" once per distinct text through ObjectExternals::
 // unimplemented() and does nothing else; it never reports success for work it did not do.  Payloads are the unpacked wire values (ControllerPayloads.h /
 // ObjControllerMessages.h): the same members, same order, same widths as the MessageQueue* classes the original passes.
@@ -47,7 +48,7 @@ namespace PlayerMessageExternals
         void (*missionMessage)(int message, const MessageQueue::Data *data);
 
         // ---- trade -------------------------------------------------------------------------------------------------------------------------------------
-        // 0x115: the SecureTrade message type (1, 3, 4, 5) -> ClientSecureTradeManager
+        // 0x115 ->: the SecureTrade message type (1, 3, 4, 5) -> ClientSecureTradeManager
         void (*secureTrade)(const SecureTradeData &trade);
 
         // ---- object menu / crafting --------------------------------------------------------------------------------------------------------------------
@@ -75,10 +76,10 @@ namespace PlayerMessageExternals
         // 0x239: Session(message), then on the static transceiver (ImageDesignerCancelReceived, type)
         void (*imageDesignerCancel)(const ImageDesignChangeData &change);
 
-        // user interface actions: CuiActionManager::performAction(action id, parameter string) -
+        // user interface actions: CuiActionManager::performAction(action id, parameter string)
         // used by 0x23a ("imageDesignerDesigner" / "imageDesignerRecipient"), 0x43c ("spawnGroupLootLottery") and 0x43d ("closeGroupLootLottery")
         void (*performUiAction)(const std::string &actionId, const std::u16string &params);
-        // 0x401: the text of the server's UiPlayEffect -> CuiManager::playUiEffect
+        // 0x401: the text of the server's UiPlayEffect -> CuiManager::playUiEffect (only when the payload exists)
         void (*uiPlayEffect)(const std::string &effect);
 
         // ---- quests (QuestJournalManager) ----------------------------------------------------------------------------------------------------------------

@@ -7,6 +7,8 @@
 
 #include "clientGraphics/HardwareVertexBuffer.h"
 #include "clientGraphics/VertexBufferIterator.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
 class Iff;
 
@@ -58,10 +60,16 @@ private:
     int                             m_numberOfVertices;   // +0x18
     mutable uint8_t                *m_data;           // +0x1c
     mutable bool                    m_lockedReadOnly; // +0x20
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(StaticVertexBuffer, m_graphicsData) == EngineObjectLayout::StaticVertexBuffer::graphicsData &&
+                            offsetof(StaticVertexBuffer, m_numberOfVertices) == EngineObjectLayout::StaticVertexBuffer::numberOfVertices, "StaticVertexBuffer: the fields the plugin reads");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(StaticVertexBuffer) == 0x24, "StaticVertexBuffer is 0x24 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(StaticVertexBuffer) == 0x24, "StaticVertexBuffer is 0x24 bytes (MemoryBlockManager element size)");
 
 #endif

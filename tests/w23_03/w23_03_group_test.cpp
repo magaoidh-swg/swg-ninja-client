@@ -1,7 +1,7 @@
 // w23_03_group_test -- the windows that read the player's group: SwgCuiSpaceGroup, SwgCuiSpaceGroupLaunch and SwgCuiSpaceAssignPlayerFormation's member lists
 // over a real world of objects: a player CreatureObject in a NetworkScene whose group (set with the Core3 delta of the group variable) is a GroupObject made from a baseline
 // package with members and ships (the wire layout), real ShipObjects, replayed GroupObject / CreatureObject transceiver messages and the answers of invited members.
-// Expectations are derived by hand from the behaviour of the original client.
+// Expectations are derived by hand.
 #include <winsock2.h>
 #include <windows.h>
 

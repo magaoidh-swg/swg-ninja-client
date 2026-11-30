@@ -1,6 +1,6 @@
 # sharedObject core tests.  Standalone:
 #   cmake -S tests/object -B build/object -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
-#   cmake --build build/object --target object_unit_test object_world_test object_alter_scheduler_test && ctest --test-dir build/object --output-on-failure
+#   cmake --build build/object --target object_unit_test && ctest --test-dir build/object --output-on-failure
 # As part of the top-level build: add_subdirectory(src/shared/object) and add_subdirectory(tests/object).
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)

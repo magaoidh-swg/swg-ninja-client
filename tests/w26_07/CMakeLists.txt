@@ -1,4 +1,4 @@
-# tests: the run time probe and the attribute requests of a datapad with more than 1000 objects.  Every test name starts with
+# Tests of the run time probe and of the attribute requests of a datapad with more than 1000 objects.  Every test name starts with
 # "w26_07_" (ctest -R ^w26_07_).
 #   w26_07_runtime_probe_test      RuntimeProbe (the "[perf]" lines): the sampling interval, the frame time mean / maximum, the counters, the process statistics against the
 #                                  operating system's own answers (a known 64 MB commit, 40 handles, one thread more), the log line; the sampling profiler: a region spent in

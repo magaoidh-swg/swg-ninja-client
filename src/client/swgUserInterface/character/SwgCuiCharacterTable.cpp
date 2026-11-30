@@ -11,7 +11,7 @@ UITableModelDefault *SwgCuiCharacterTable::begin(UIWidget &table)
     UITableModelDefault *const model = SwgCuiCharacterHost::get().tableGetModel(table);     // *(table + 0x120)
     if (!model)
         return nullptr;
-    model->Attach(nullptr);                                                                  // vtable +0x10
+    model->Attach(nullptr);
     SwgCuiCharacterHost::get().tableSetModel(table, nullptr);
     model->ClearData();
     return model;
@@ -22,7 +22,7 @@ void SwgCuiCharacterTable::end(UIWidget &table, UITableModelDefault *model, bool
     if (!model)
         return;
     SwgCuiCharacterHost::get().tableSetModel(table, model);
-    model->Detach(nullptr);                                                                  // vtable +0x14
+    model->Detach(nullptr);
     if (sort)
         model->sortOnColumn(sortColumn, UITableModel::SD_up);
 }
@@ -31,6 +31,6 @@ UIData *SwgCuiCharacterTable::appendCell(UITableModelDefault &model, int column,
 {
     UIData *const cell = model.AppendCell(column, name, text);
     if (cell && tooltip)
-        cell->SetProperty(UITableModelDefault::DataProperties::LocalTooltip, *tooltip);      // vtable +0x2c
+        cell->SetProperty(UITableModelDefault::DataProperties::LocalTooltip, *tooltip);      // the property name global
     return cell;
 }

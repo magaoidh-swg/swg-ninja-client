@@ -1,4 +1,4 @@
-// ControlledBlendSkeletalAnimation.cpp -- see ControlledBlendSkeletalAnimation.h.
+// ControlledBlendSkeletalAnimation.cpp -- the layout and the vtable are in ControlledBlendSkeletalAnimation.h.
 #include "ControlledBlendSkeletalAnimation.h"
 
 #include <climits>

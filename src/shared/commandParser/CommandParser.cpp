@@ -1,6 +1,5 @@
-// CommandParser.cpp -- sharedCommandParser's CommandParser.
-// Particulars of this (pre-CU) version of the class:
-//   * the ErrorType enum / message table has 50 entries (no NOT_SKUFREE_TEMPLATE / NO_USER_OBJECT text),
+// CommandParser.cpp -- sharedCommandParser's CommandParser (see CommandParser.h).  What is specific to this (pre-CU) version of the class:
+//   * the ErrorType enum / message table (50 entries, no NOT_SKUFREE_TEMPLATE / NO_USER_OBJECT text),
 //   * showHelp() prints the pre-CU table layout ("Commands:  | Options | Info" with the \@03 / \@06 column codes).
 #include "CommandParser.h"
 
@@ -14,7 +13,7 @@
 
 namespace
 {
-    // The message table (pairs {type, const char*}, terminated by type == 0x32).  Order and text are those of the original.
+    // The message table (pairs {type, const char*}, terminated by type == 0x32).  Order and text VERIFIED from the image.
     const CommandParser::ErrorInfoData s_errors[] = {
         {CommandParser::ERR_NONE,                       "None - error!"},
         {CommandParser::ERR_SUCCESS,                    "Command completed succesfully."},

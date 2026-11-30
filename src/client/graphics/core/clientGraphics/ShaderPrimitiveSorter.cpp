@@ -1,16 +1,18 @@
-// ShaderPrimitiveSorter.cpp -- see ShaderPrimitiveSorter.h.
+// see ShaderPrimitiveSorter.h for the function map
+// ShaderPrimitiveSorter.cpp
 //
-// Static state of the original:
-//   aboveWaterPhase, belowTransparentWaterPhase, belowTransparentWaterTestPhase, belowFunction,
-//   prepareToView function, lightListStackOffset (vector<int>), activeLightList, environmentTextures,
-//   default environment texture, phase map (map<Tag,int>), phases (vector<Phase>, 0x24 bytes each),
-//   cell stack (vector<CellProperty*>), cell fog stack (vector<{bool,float,PackedArgb}>, 12 bytes),
-//   camera position, current camera, lights affecting shaders with precalculated vertex lighting,
-//   lights affecting shaders without, light list, performance sort function, popped (init 1)
+// Static state of the original (data addresses):
+//   aboveWaterPhase belowTransparentWaterPhase belowTransparentWaterTestPhase belowFunction
+//   prepareToView function lightListStackOffset (vector<int>) activeLightList environmentTextures
+//   default environment texture phase map (map<Tag,int>) phases (vector<Phase>, 0x24 bytes each)
+//   cell stack (vector<CellProperty*>) cell fog stack (vector<{bool,float,PackedArgb}>, 12 bytes)
+//   camera position current camera lights affecting shaders with precalculated vertex lighting
+//   lights affecting shaders without light list performance sort function popped (init 1)
 #include "clientGraphics/ShaderPrimitiveSorter.h"
 
 #include "clientGraphics/Camera.h"
 #include "clientGraphics/Graphics.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // SWG_W33_01_STATS
 #include "clientGraphics/ShaderPrimitive.h"
 #include "clientGraphics/Texture.h"
 #include "clientGraphics/TextureList.h"
@@ -24,9 +26,10 @@
 #include <cstring>
 #include <map>
 #include <stdexcept>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // ======================================================================================================================
-// LightSortFields
+// LightSortFields (the three Light fields the sorter reads by offset; Light itself lives in renderWorld)
 // ======================================================================================================================
 bool LightSortFields::affectsWithoutPrecalculated(const Light &light)
 {
@@ -56,14 +59,14 @@ namespace
         unsigned char          alphaFadeEnabled; // +0x08
         unsigned char          pad[3];
         float                  alphaFadeOpacity; // +0x0c
-        int                    key0;             // 0x10 performance key: shader implementation sort key
-        int                    key1;             // 0x14  shader template sort key
-        int                    key2;             // +0x18                  primitive vertex buffer sort key (vtable +0x18)
-        int                    key3;             // 0x1c  texture sort key
-        float                  depthKey;         // +0x20 painters key: primitive depth squared (vtable +0x14)
+        int                    shaderImplementationKey; // 0x10 performance key: shader implementation sort key
+        int                    shaderTemplateKey;       // 0x14  shader template sort key
+        int                    vertexBufferKey;         // +0x18                  primitive vertex buffer sort key
+        int                    textureKey;              // 0x1c  texture sort key
+        float                  depthKey;         // +0x20 painters key: primitive depth squared
         unsigned int           lightBits;        // +0x24
     };
-    static_assert(sizeof(Node) == 0x28, "Phase node is 10 dwords");
+    SWG_ORIGINAL_LAYOUT(sizeof(Node) == 0x28, "Phase node is 10 dwords");
 
     struct CellFog
     {
@@ -88,7 +91,7 @@ namespace
     int                                  s_belowTestPhase = 0;
     int                                  s_belowPhase = 0;
     int                                  s_abovePhase = 0;
-    bool                                 s_popped = true;                           // initial value 1 in the original
+    bool                                 s_popped = true;                           // initial value 1 in the image
     bool                                 s_installed = false;
     const ShaderPrimitiveSorter::CellPropertyHooks *s_cellHooks = nullptr;
 }
@@ -108,13 +111,13 @@ namespace
     // comparator: lexicographic over +0x10, +0x14, +0x18, +0x1c
     bool performanceLess(const Node &a, const Node &b)
     {
-        if (a.key0 < b.key0) return true;
-        if (b.key0 < a.key0) return false;
-        if (a.key1 < b.key1) return true;
-        if (b.key1 < a.key1) return false;
-        if (a.key2 < b.key2) return true;
-        if (b.key2 < a.key2) return false;
-        return a.key3 < b.key3;
+        if (a.shaderImplementationKey < b.shaderImplementationKey) return true;
+        if (b.shaderImplementationKey < a.shaderImplementationKey) return false;
+        if (a.shaderTemplateKey < b.shaderTemplateKey) return true;
+        if (b.shaderTemplateKey < a.shaderTemplateKey) return false;
+        if (a.vertexBufferKey < b.vertexBufferKey) return true;
+        if (b.vertexBufferKey < a.vertexBufferKey) return false;
+        return a.textureKey < b.textureKey;
     }
 
     // painters comparator: `val.key > first.key` (fcomp): larger depth first
@@ -141,13 +144,13 @@ public:
 
     static void performanceKey(Node &node)
     {
-        node.key0 = node.shader->getShaderImplementationSortKey();
-        node.key1 = node.shader->getShaderTemplateSortKey();
-        node.key2 = node.primitive->getVertexBufferSortKey();
-        node.key3 = node.shader->getTextureSortKey();
+        node.shaderImplementationKey = node.shader->getShaderImplementationSortKey();
+        node.shaderTemplateKey = node.shader->getShaderTemplateSortKey();
+        node.vertexBufferKey = node.primitive->getVertexBufferSortKey();
+        node.textureKey = node.shader->getTextureSortKey();
     }
 
-    // vtable +0x14 returned in st0, stored as float
+    // the depth comes back on the x87 stack and is stored as a float
     static void paintersKey(Node &node) { node.depthKey = node.primitive->getDepthSquaredSortKey(); }
 
     // STLport introsort of [begin + stack.back, end).  Not stable, so the exact algorithm is reproduced (StlportSort.h).
@@ -185,7 +188,7 @@ public:
         node.shader = &shader;
         node.primitive = &primitive;
         node.alphaFadeEnabled = 0;
-        // template vtable slot 4 (+0x10) = isOpaqueSolid: opaque -> 0.0f, otherwise 1.0f
+        // opaque -> 0.0f, otherwise 1.0f
         node.alphaFadeOpacity = shader.getStaticShaderTemplate().isOpaqueSolid() ? 0.0f : 1.0f;
         node.lightBits = static_cast<unsigned int>(bits.to_ulong());
         (*key)(node);
@@ -208,6 +211,7 @@ public:
     void draw()
     {
         Node *end = nodes.data() + nodes.size();
+        RenderCpuStatistics::addSorterNodes(static_cast<int>(end - (nodes.data() + stack.back())));   // statistics only
         for (Node *n = nodes.data() + stack.back(); n != end; ++n)
         {
             const StaticShader *shader = n->shader;
@@ -215,13 +219,13 @@ public:
             const float opacity = n->alphaFadeOpacity;
             const bool fade = n->alphaFadeEnabled != 0;
             const int passes = shader->getNumberOfPasses();
-            ShaderPrimitiveSorter::setLights(LightBitSet(n->lightBits));
-            primitive->prepareToDraw();                                        // vtable +0x1c
-            Graphics::setAlphaFadeOpacity(fade, opacity);
+            { const RenderCpuStatistics::PartScope part("draw.setLights"); ShaderPrimitiveSorter::setLights(LightBitSet(n->lightBits)); }
+            { const RenderCpuStatistics::PartScope part("draw.prepareToDraw", RenderCpuStatistics::classOf(*primitive)); primitive->prepareToDraw(); }
+            { const RenderCpuStatistics::PartScope part("draw.setAlphaFadeOpacity"); Graphics::setAlphaFadeOpacity(fade, opacity); }
             for (int pass = 0; pass < passes; ++pass)
             {
-                Graphics::setStaticShader(*shader, pass);
-                primitive->draw();                                             // vtable +0x20
+                { const RenderCpuStatistics::PartScope part("draw.setStaticShader"); Graphics::setStaticShader(*shader, pass); }
+                { const RenderCpuStatistics::PartScope part("draw.draw", RenderCpuStatistics::classOf(*primitive)); primitive->draw(); }
             }
         }
         Graphics::setAlphaFadeOpacity(false, 1.0f);
@@ -246,7 +250,7 @@ public:
 
     void popCell()
     {
-        (*sort)(*this);
+        { const RenderCpuStatistics::PartScope part("sorter.sort"); (*sort)(*this); }
         draw();
         clear();
         stack.pop_back();
@@ -348,7 +352,7 @@ void ShaderPrimitiveSorter::setPhaseDrawTime(int phase, DrawTime drawTime)
 void ShaderPrimitiveSorter::setCurrentCamera(const Camera &camera)
 {
     s_currentCamera = &camera;
-    s_currentCameraPosition = camera.getTransform_o2w().getPosition_p();     // +0xc, +0x1c, +0x2c of the transform
+    s_currentCameraPosition = camera.getTransform_o2w().getPosition_p();
 }
 
 void ShaderPrimitiveSorter::clearCurrentCamera() { s_currentCamera = nullptr; }
@@ -406,12 +410,18 @@ void ShaderPrimitiveSorter::setLights(const LightBitSet &lightBitSet)
 // ----------------------------------------------------------------------------------------------------------------------
 const StaticShader &ShaderPrimitiveSorter::defaultPrepareToView(const ShaderPrimitive &shaderPrimitive)
 {
-    return shaderPrimitive.prepareToView();                                  // vtable +0x0c
+    return shaderPrimitive.prepareToView();
 }
 
 void ShaderPrimitiveSorter::setPrepareToViewOverrideFunction(PrepareToViewOverrideFunction function)
 {
     s_prepareToView = function ? function : &ShaderPrimitiveSorter::defaultPrepareToView;
+}
+
+// New code, no original counterpart: an override is installed (the UI's object viewers), so a node's static shader may not be its primitive's own
+bool ShaderPrimitiveSorter::hasPrepareToViewOverride()
+{
+    return s_prepareToView != nullptr && s_prepareToView != &ShaderPrimitiveSorter::defaultPrepareToView;
 }
 
 void ShaderPrimitiveSorter::setBelowTransparentWaterFunctionAndPhases(BelowTransparentWaterFunction function, int belowTransparentWaterTestPhase,
@@ -433,7 +443,7 @@ namespace
     {
         if (s_belowFunction && phase == s_belowTestPhase)
         {
-            const Vector position = primitive.getPosition_w();               // vtable +0x10
+            const Vector position = primitive.getPosition_w();
             phase = (*s_belowFunction)(position) ? s_belowPhase : s_abovePhase;
         }
         return phase;
@@ -442,9 +452,10 @@ namespace
 
 void ShaderPrimitiveSorter::add(const ShaderPrimitive &shaderPrimitive)
 {
+    const RenderCpuStatistics::PartScope part("sorter.add", RenderCpuStatistics::classOf(shaderPrimitive));   // measurement only
     ++s_numberOfAdds;                                                        // (diagnostics counter)
     const StaticShader &shader = (*s_prepareToView)(shaderPrimitive);
-    if (!shader.isValid())                                                   // *(shader + 0xc) == 0
+    if (!shader.isValid())
         return;
     const int phase = waterPhase(shaderPrimitive, shader.getPhase());
     const LightBitSet &bits = shader.containsPrecalculatedVertexLighting() ? ms_lightsWith : ms_lightsWithout;
@@ -468,6 +479,7 @@ void ShaderPrimitiveSorter::add(const ShaderPrimitive &shaderPrimitive, const Li
 
 void ShaderPrimitiveSorter::addWithAlphaFadeOpacity(const ShaderPrimitive &shaderPrimitive, bool enableOpaque, float opaqueAlpha, bool enableAlpha, float alphaAlpha)
 {
+    const RenderCpuStatistics::PartScope part("sorter.addWithFade", RenderCpuStatistics::classOf(shaderPrimitive));   // measurement only
     ++s_numberOfAdds;
     const StaticShader &shader = (*s_prepareToView)(shaderPrimitive);
     if (!shader.isValid())
@@ -482,7 +494,7 @@ void ShaderPrimitiveSorter::addWithAlphaFadeOpacity(const ShaderPrimitive &shade
     {
         if (!enableOpaque)
         {
-            ms_phase[2].add(shaderPrimitive, shader, bits);                  // phases[2] = offset 0x48
+            ms_phase[2].add(shaderPrimitive, shader, bits);
             return;
         }
         phase = 5;
@@ -492,7 +504,7 @@ void ShaderPrimitiveSorter::addWithAlphaFadeOpacity(const ShaderPrimitive &shade
     {
         if (!enableAlpha)
         {
-            ms_phase[5].add(shaderPrimitive, shader, bits);                  // offset 0xb4
+            ms_phase[5].add(shaderPrimitive, shader, bits);
             return;
         }
         opacity = alphaAlpha;
@@ -510,8 +522,11 @@ void ShaderPrimitiveSorter::pushCell(CellProperty *cellProperty, const Texture *
         requireCellHooks("pushCell");
         s_cellHooks->callbackLeft(*s_cellStack.back());
     }
-    for (size_t i = 0; i < ms_phase.size(); ++i)
-        ms_phase[i].pushCell();
+    {
+        const RenderCpuStatistics::Scope scope(RenderCpuStatistics::S_sorterDraw);   // statistics only
+        for (size_t i = 0; i < ms_phase.size(); ++i)
+            ms_phase[i].pushCell();
+    }
 
     s_environmentTextures.push_back(environmentTexture ? environmentTexture : s_defaultEnvironmentTexture);
     CellFog fog;
@@ -544,7 +559,7 @@ void ShaderPrimitiveSorter::pushCell(const Texture *environmentTexture, bool fog
 void ShaderPrimitiveSorter::pushCell(CellProperty &cellProperty)
 {
     requireCellHooks("pushCell(CellProperty)");
-    const Texture *environmentTexture = s_cellHooks->getEnvironmentTexture(cellProperty);   // *(cell + 0x40)
+    const Texture *environmentTexture = s_cellHooks->getEnvironmentTexture(cellProperty);
     const PackedArgb &fogColor = s_cellHooks->getFogColor(cellProperty);
     const float fogDensity = s_cellHooks->getFogDensity(cellProperty);
     const bool fogEnabled = s_cellHooks->isFogEnabled(cellProperty);
@@ -558,8 +573,11 @@ void ShaderPrimitiveSorter::popCell()
         requireCellHooks("popCell");
         s_cellHooks->callbackLeft(*s_cellStack.back());
     }
-    for (size_t i = 0; i < ms_phase.size(); ++i)
-        ms_phase[i].popCell();
+    {
+        const RenderCpuStatistics::Scope scope(RenderCpuStatistics::S_sorterDraw);   // statistics only
+        for (size_t i = 0; i < ms_phase.size(); ++i)
+            ms_phase[i].popCell();
+    }
 
     s_environmentTextures.pop_back();
     Graphics::setGlobalTexture(TAG_ENVM, *s_environmentTextures.back());

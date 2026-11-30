@@ -11,182 +11,190 @@ namespace
         char buffer[1024];
         return _fullpath(buffer, path, sizeof(buffer)) ? std::string(buffer) : std::string(path);
     }
+
+    // a malformed command line: stores the message and returns false for the caller to return
+    bool reject(std::string &error, const std::string &message)
+    {
+        error = message;
+        return false;
+    }
 }
 
 bool CommandLine::parse(int argc, char **argv)
 {
     for (int i = 1; i < argc; ++i)
     {
-        const std::string a = argv[i];
-        if (a == "--client")
+        const std::string arg = argv[i];
+        if (arg == "--client")
         {
-            if (i + 1 >= argc) { error = "--client requires a directory"; return false; }
+            if (i + 1 >= argc) return reject(error, "--client requires a directory");
             clientDir = argv[++i];
         }
-        else if (a == "--log-file")
+        else if (arg == "--log-file")
         {
-            if (i + 1 >= argc) { error = "--log-file requires a path"; return false; }
+            if (i + 1 >= argc) return reject(error, "--log-file requires a path");
             logFile = absolutePath(argv[++i]);
         }
-        else if (a == "--profile-root")
+        else if (arg == "--profile-root")
         {
-            if (i + 1 >= argc) { error = "--profile-root requires a directory"; return false; }
+            if (i + 1 >= argc) return reject(error, "--profile-root requires a directory");
             profileRoot = absolutePath(argv[++i]);
         }
-        else if (a == "--machine-options")
+        else if (arg == "--machine-options")
         {
-            if (i + 1 >= argc) { error = "--machine-options requires a file, 'defaults' or 'install'"; return false; }
+            if (i + 1 >= argc) return reject(error, "--machine-options requires a file, 'defaults' or 'install'");
             const std::string value = argv[++i];
             machineOptions = (value == "defaults" || value == "install") ? value : absolutePath(value.c_str());
             machineOptionsGiven = true;
         }
-        else if (a == "--crash-test")
+        else if (arg == "--crash-test")
         {
-            if (i + 1 >= argc) { error = "--crash-test requires a kind"; return false; }
+            if (i + 1 >= argc) return reject(error, "--crash-test requires a kind");
             crashTest = argv[++i];
         }
-        else if (a == "--smoke")
+        else if (arg == "--smoke")
         {
             smoke = true;
             if (i + 1 < argc && argv[i + 1][0] >= '0' && argv[i + 1][0] <= '9') smokeFrames = atoi(argv[++i]);
             if (smokeFrames < 1) smokeFrames = 1;
         }
-        else if (a == "--cui")
+        else if (arg == "--cui")
             cuiExplicit = true;                // the CUI is the default start-up path; the flag is accepted for old command lines
-        else if (a == "--debug-scene")
-            debugScene = true;                 // the pre-CUI debug scene (free camera over the smoke primitive); kept for smoke runs
-        else if (a == "--cui-no-splash")
+        else if (arg == "--debug-scene")
+            debugScene = true;                 // the pre-CUI debug scene (free camera over the smoke primitive)
+        else if (arg == "--cui-no-splash")
             cuiNoSplash = true;
-        else if (a == "--cui-selftest-server")
+        else if (arg == "--cui-selftest-server")
             cuiSelfTestServer = true;
-        else if (a == "--cui-selftest")
+        else if (arg == "--cui-selftest")
             cuiSelfTest = true;
-        else if (a == "--legacy-login")
+        else if (arg == "--legacy-login")
         {
-            // the Win32 credential dialog went with LoginFlow; the flag is a retirement note, the CUI login starts as usual
+            // there is no Win32 credential dialog any more: the flag only logs a retirement note, the CUI login starts as usual
             notes.push_back("--legacy-login: the Win32 login dialog was retired; starting the CUI login (the default)");
         }
-        else if (a == "--login-test" || a == "--world-test" || a == "--render" || a == "--world-seconds" || a == "--select")
+        else if (arg == "--login-test" || arg == "--world-test" || arg == "--render" || arg == "--world-seconds" || arg == "--select")
         {
             // LoginFlow / GameSession (the empirical login + world session behind these flags) are gone; GameNetwork is the only transport and the login is the CUI's
-            error = a + " was retired (the client has one network path, GameNetwork): the login is the CUI's and needs no flag";
+            error = arg + " was retired (the client has one network path, GameNetwork): the login is the CUI's and needs no flag";
             return false;
         }
-        else if (a == "--no-input")
+        else if (arg == "--no-input")
             noInput = true;
-        else if (a == "--world-replay")
+        else if (arg == "--world-replay")
         {
-            if (i + 1 >= argc) { error = "--world-replay requires a capture file"; return false; }
+            if (i + 1 >= argc) return reject(error, "--world-replay requires a capture file");
             worldReplay = absolutePath(argv[++i]);
         }
-        else if (a == "--space-flight")
+        else if (arg == "--space-flight")
         {
-            if (i + 1 >= argc) { error = "--space-flight requires a zone (space_tatooine ...)"; return false; }
+            if (i + 1 >= argc) return reject(error, "--space-flight requires a zone (space_tatooine ...)");
             spaceFlight = argv[++i];
         }
-        else if (a == "--no-hyperspace")
+        else if (arg == "--no-hyperspace")
             noHyperspace = true;
-        else if (a == "--space-target")
+        else if (arg == "--space-target")
             spaceTarget = true;
-        else if (a == "--space-group")
+        else if (arg == "--space-group")
             spaceGroup = true;
-        else if (a == "--screenshot")
+        else if (arg == "--screenshot")
         {
-            if (i + 1 >= argc) { error = "--screenshot requires a file name"; return false; }
+            if (i + 1 >= argc) return reject(error, "--screenshot requires a file name");
             screenshot = absolutePath(argv[++i]);
         }
-        else if (a == "--walk")
+        else if (arg == "--walk")
             walk = true;
-        else if (a == "--shadow-ab")
+        else if (arg == "--shadow-ab")
             shadowAb = true;
-        else if (a == "--particle-ab")
+        else if (arg == "--particle-ab")
             particleAb = true;
-        else if (a == "--input-script")
+        else if (arg == "--bloom-ab")
+            bloomAb = true;
+        else if (arg == "--input-script")
             inputScript = true;
-        else if (a == "--target-script")
+        else if (arg == "--target-script")
             targetScript = true;
-        else if (a == "--eye-height")
+        else if (arg == "--eye-height")
         {
-            if (i + 1 >= argc) { error = "--eye-height requires a number"; return false; }
+            if (i + 1 >= argc) return reject(error, "--eye-height requires a number");
             eyeHeight = static_cast<float>(atof(argv[++i]));
         }
-        else if (a == "--camera-xz")
+        else if (arg == "--camera-xz")
         {
-            if (i + 2 >= argc) { error = "--camera-xz requires <x> <z>"; return false; }
+            if (i + 2 >= argc) return reject(error, "--camera-xz requires <x> <z>");
             cameraX = static_cast<float>(atof(argv[++i]));
             cameraZ = static_cast<float>(atof(argv[++i]));
             hasCamera = true;
         }
-        else if (a == "--camera-yaw")
+        else if (arg == "--camera-yaw")
         {
-            if (i + 1 >= argc) { error = "--camera-yaw requires degrees"; return false; }
+            if (i + 1 >= argc) return reject(error, "--camera-yaw requires degrees");
             cameraYawDegrees = static_cast<float>(atof(argv[++i]));
         }
-        else if (a == "--time-of-day")
+        else if (arg == "--time-of-day")
         {
-            if (i + 1 >= argc) { error = "--time-of-day requires a fraction of the day cycle (0 = dawn)"; return false; }
+            if (i + 1 >= argc) return reject(error, "--time-of-day requires a fraction of the day cycle (0 = dawn)");
             timeOfDay = static_cast<float>(atof(argv[++i]));
-            if (timeOfDay < 0.0f || timeOfDay > 1.0f) { error = "--time-of-day must be between 0 and 1"; return false; }
+            if (timeOfDay < 0.0f || timeOfDay > 1.0f) return reject(error, "--time-of-day must be between 0 and 1");
         }
-        else if (a == "--hold-seconds")
+        else if (arg == "--hold-seconds")
         {
-            if (i + 1 >= argc || argv[i + 1][0] < '0' || argv[i + 1][0] > '9') { error = "--hold-seconds requires a number of seconds"; return false; }
+            if (i + 1 >= argc || argv[i + 1][0] < '0' || argv[i + 1][0] > '9') return reject(error, "--hold-seconds requires a number of seconds");
             holdSeconds = static_cast<float>(atof(argv[++i]));
-            if (holdSeconds > 600.0f) { error = "--hold-seconds must be 600 or less"; return false; }
+            if (holdSeconds > 600.0f) return reject(error, "--hold-seconds must be 600 or less");
         }
-        else if (a == "--world-frames")
+        else if (arg == "--world-frames")
         {
-            if (i + 1 >= argc || argv[i + 1][0] < '0' || argv[i + 1][0] > '9') { error = "--world-frames requires a number"; return false; }
+            if (i + 1 >= argc || argv[i + 1][0] < '0' || argv[i + 1][0] > '9') return reject(error, "--world-frames requires a number");
             worldFrames = atoi(argv[++i]);
             if (worldFrames < 1) worldFrames = 1;
         }
-        else if (a == "--frame-rate-limit")
+        else if (arg == "--frame-rate-limit")
         {
-            if (i + 1 >= argc) { error = "--frame-rate-limit requires a number of frames a second, 0 or 'original'"; return false; }
+            if (i + 1 >= argc) return reject(error, "--frame-rate-limit requires a number of frames a second, 0 or 'original'");
             const std::string value = argv[++i];
             frameRateLimitGiven = true;
             if (value == "original")
                 frameRateLimitOriginal = true;
             else
             {
-                if (value.empty() || value[0] < '0' || value[0] > '9') { error = "--frame-rate-limit requires a number of frames a second, 0 or 'original'"; return false; }
+                if (value.empty() || value[0] < '0' || value[0] > '9') return reject(error, "--frame-rate-limit requires a number of frames a second, 0 or 'original'");
                 frameRateLimit = static_cast<float>(atof(value.c_str()));
-                if (frameRateLimit > 1000.0f) { error = "--frame-rate-limit must be 1000 or less"; return false; }
+                if (frameRateLimit > 1000.0f) return reject(error, "--frame-rate-limit must be 1000 or less");
             }
         }
-        else if (a == "-s")
+        else if (arg == "-s")
         {
-            if (i + 2 >= argc) { error = "-s requires <Section> <key=value>"; return false; }
+            if (i + 2 >= argc) return reject(error, "-s requires <Section> <key=value>");
             Override o;
             o.section = argv[++i];
             const std::string kv = argv[++i];
             const size_t eq = kv.find('=');
-            if (eq == std::string::npos || eq == 0) { error = "-s override must be key=value, got '" + kv + "'"; return false; }
+            if (eq == std::string::npos || eq == 0) return reject(error, "-s override must be key=value, got '" + kv + "'");
             o.key = kv.substr(0, eq);
             o.value = kv.substr(eq + 1);
             overrides.push_back(o);
         }
         else
-            unknown.push_back(a);
+            unknown.push_back(arg);
     }
-    if (inputScript && (worldReplay.empty() || !cuiExplicit)) { error = "--input-script needs --cui and --world-replay"; return false; }
-    if (targetScript && (worldReplay.empty() || !cuiExplicit)) { error = "--target-script needs --cui and --world-replay"; return false; }
-    if (targetScript && inputScript) { error = "--target-script cannot be combined with --input-script"; return false; }
-    if (walk && worldReplay.empty()) { error = "--walk needs --world-replay"; return false; }
-    if (!screenshot.empty() && worldReplay.empty() && spaceFlight.empty()) { error = "--screenshot needs --world-replay or --space-flight"; return false; }
-    if (!spaceFlight.empty() && screenshot.empty()) { error = "--space-flight needs --screenshot <png>"; return false; }
-    if (!spaceFlight.empty() && !worldReplay.empty()) { error = "--space-flight cannot be combined with --world-replay"; return false; }
-    if (noHyperspace && spaceFlight.empty()) { error = "--no-hyperspace needs --space-flight"; return false; }
-    if (spaceTarget && spaceFlight.empty()) { error = "--space-target needs --space-flight"; return false; }
-    if (spaceGroup && spaceFlight.empty()) { error = "--space-group needs --space-flight"; return false; }
-    if (!worldReplay.empty() && screenshot.empty()) { error = "--world-replay needs --screenshot <png>"; return false; }
-    if (cuiExplicit && debugScene) { error = "--cui cannot be combined with --debug-scene"; return false; }
-    if (debugScene && !worldReplay.empty()) { error = "--debug-scene cannot be combined with --world-replay"; return false; }
+    if (inputScript && (worldReplay.empty() || !cuiExplicit)) return reject(error, "--input-script needs --cui and --world-replay");
+    if (targetScript && (worldReplay.empty() || !cuiExplicit)) return reject(error, "--target-script needs --cui and --world-replay");
+    if (targetScript && inputScript) return reject(error, "--target-script cannot be combined with --input-script");
+    if (walk && worldReplay.empty()) return reject(error, "--walk needs --world-replay");
+    if (!screenshot.empty() && worldReplay.empty() && spaceFlight.empty()) return reject(error, "--screenshot needs --world-replay or --space-flight");
+    if (!spaceFlight.empty() && screenshot.empty()) return reject(error, "--space-flight needs --screenshot <png>");
+    if (!spaceFlight.empty() && !worldReplay.empty()) return reject(error, "--space-flight cannot be combined with --world-replay");
+    if (noHyperspace && spaceFlight.empty()) return reject(error, "--no-hyperspace needs --space-flight");
+    if (spaceTarget && spaceFlight.empty()) return reject(error, "--space-target needs --space-flight");
+    if (spaceGroup && spaceFlight.empty()) return reject(error, "--space-group needs --space-flight");
+    if (!worldReplay.empty() && screenshot.empty()) return reject(error, "--world-replay needs --screenshot <png>");
+    if (cuiExplicit && debugScene) return reject(error, "--cui cannot be combined with --debug-scene");
+    if (debugScene && !worldReplay.empty()) return reject(error, "--debug-scene cannot be combined with --world-replay");
     // the CUI (splash, login, cluster and character selection) is what runs unless a replay or the debug scene was asked for
     // an explicit --cui together with --world-replay runs the CUI (the live ground HUD) inside the replayed Game loop
     cui = !debugScene && ((worldReplay.empty() && spaceFlight.empty()) || cuiExplicit);
 
-    if (!cui && (cuiSelfTest || cuiSelfTestServer || cuiNoSplash)) { error = "the --cui-* options need the CUI (not --debug-scene / --world-replay without --cui)"; return false; }
+    if (!cui && (cuiSelfTest || cuiSelfTestServer || cuiNoSplash)) return reject(error, "the --cui-* options need the CUI (not --debug-scene / --world-replay without --cui)");
     return true;
 }
-

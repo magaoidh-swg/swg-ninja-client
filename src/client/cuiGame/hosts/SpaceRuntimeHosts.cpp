@@ -1,4 +1,5 @@
 // SpaceRuntimeHosts.cpp -- the CuiSystemMessageManager::sendFakeSystemMessage seams of the ship and the space controllers.
+//
 #include "ScreenHostsInternal.h"
 
 #include "CuiSystemMessageManager.h"

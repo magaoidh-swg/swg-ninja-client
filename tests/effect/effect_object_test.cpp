@@ -1,6 +1,6 @@
-// effect_object_test -- PositionClientEffect::execute and ObjectClientEffect::execute on real sharedObject Objects / Appearances in a
-// ClientWorld, with the asset lists, audio and game state replaced by recording fakes.  The light commands are not covered here: they need the real dpvs.dll
-// through RenderWorld.  The expectations are derived by hand from the behaviour of the original client, not from the implementation.
+// effect_object_test -- PositionClientEffect::execute and ObjectClientEffect::execute on real sharedObject Objects / Appearances /
+// ClientWorld, with the asset lists, audio and game state replaced by recording fakes.  Lights (which need RenderWorld) are not covered here.
+// Expectations are derived from the behaviour of the original, not from the implementation.
 #include "Appearance.h"
 #include "AppearanceTemplate.h"
 #include "CellProperty.h"
@@ -202,7 +202,7 @@ namespace
             Object *q0 = ClientEffectManager::getManagedParticleSystemObject(count);
             Object *q1 = ClientEffectManager::getManagedParticleSystemObject(count + 1);
             CHECK(scaleOf(q0).x == 3.5f && scaleOf(q1).x == 3.5f);
-            // an override <= 0 is ignored (the test `== -1.0 || <= 0.0` falls back to the data)
+            // an override <= 0 is ignored (the original tests `== -1.0 || <= 0.0` and falls back to the data)
             e = ClientEffectTemplateList::createClientEffect(CrcLowerString("clienteffect/obj.cef"), &target, t);
             e->setUniformScale(0.0f);
             e->execute();

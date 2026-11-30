@@ -73,8 +73,6 @@
 
 namespace
 {
-    typedef CuiInventoryManager CIM;
-
     int s_inventoryOverloadMargin = 2;      // [ClientGame] disableMovementInventoryOverload
     bool s_debugPrint = false;              // [ClientGame] debugPrint
 
@@ -85,12 +83,12 @@ namespace
 
     InputMap *groundInputMap()
     {
-        return Game::getGameInputMap();     // the one accessor instead of an inlined copy of its body
+        return Game::getGameInputMap();
     }
 
 #ifdef SWG_GROUND_HUD_CHAT_WINDOW
-    // the root chat window's receiver of CuiMessageQueueManager's CommandParserRequest -- the one receiver of the request in the original (which never
-    // connects the strategy's onCommand): the line goes to the window's console helper when its scene type is the current one; the
+    // the root chat window's receiver of CuiMessageQueueManager's CommandParserRequest -- the one receiver of the request in the original (the original
+    // never connects the strategy's onCommand): the line goes to the window's console helper when its scene type is the current one; the
     // receiver does not touch `second`
     class CommandRequestSink
     {
@@ -112,7 +110,7 @@ namespace
     // two of the message callbacks of the chat window constructor, both global (listen for any) connections of the window's +0xc8 Callback:
     //   OwnedTransceiver<pair<Unicode::String, int> const &, ..., CuiCombatManager::Messages::CombatSpam> -> onCombatSpamReceived
     //   OwnedTransceiver<CuiSystemMessageManagerData const &, ..., CuiSystemMessageManager::Messages::Received> -> onSystemMessageReceived,
-    //             which reads the flags byte (+0) and the translated text (+0x1c) of the data
+    //     which reads the flags byte (+0) and the translated text (+0x1c) of the data
     class ChatMessageSink
     {
     public:
@@ -137,30 +135,30 @@ namespace
     };
 #endif
 
-    // SwgCuiHudWindowManager connects nine transceiver callbacks.  The six whose senders are reconstructed (CuiInventoryManager's ItemOpenRequest,
+    // SwgCuiHudWindowManager connects nine transceiver callbacks.  The six whose senders are reconstructed (CuiInventoryManager's ItemOpenRequest
     // ItemOpenRequestNewWindow and ItemCloseAllInstances -- the sink turns the object pointer into the id the window manager queues --, the trade manager's
     // BeginTrade / Requested and CuiPersistentMessageManager's StartComposing) are connected here.
     class ContainerSink
     {
     public:
         explicit ContainerSink(SwgCuiHudWindowManager &manager) : m_manager(manager) {}
-        void onOpen(const CIM::Messages::ItemOpenRequest::Payload &payload)
+        void onOpen(const CuiInventoryManager::Messages::ItemOpenRequest::Payload &payload)
         {
             if (payload.first)
                 m_manager.queueOpenContainer(payload.first->getNetworkId(), payload.second, false);
         }
-        void onOpenNewWindow(const CIM::Messages::ItemOpenRequestNewWindow::Payload &payload)
+        void onOpenNewWindow(const CuiInventoryManager::Messages::ItemOpenRequestNewWindow::Payload &payload)
         {
             if (payload.first)
                 m_manager.queueOpenContainer(payload.first->getNetworkId(), payload.second, true);
         }
-        void onCloseAll(const CIM::Messages::ItemCloseAllInstances::Payload &payload)
+        void onCloseAll(const CuiInventoryManager::Messages::ItemCloseAllInstances::Payload &payload)
         {
             if (payload.first)
                 m_manager.queueCloseContainer(payload.first->getNetworkId(), payload.second);
         }
-        // the first two transceiver callbacks of the window manager's constructor -- ClientSecureTradeManager::Messages::BeginTrade -> setTradePending (the payload is ignored) and
-        // ClientSecureTradeManager::Messages::Requested -> setInspectPending(id); the window manager's update works them off
+        // the first two transceiver callbacks of -- ClientSecureTradeManager::Messages::BeginTrade -> (setTradePending, the payload is ignored) and
+        // ClientSecureTradeManager::Messages::Requested -> (setInspectPending(id); the window manager's update works them off)
         void onBeginTrade(const ClientSecureTradeManager::Messages::BeginTrade::Payload &)
         {
             m_manager.setTradePending();
@@ -172,13 +170,13 @@ namespace
         // the ninth transceiver callback -- CuiPersistentMessageManager::Messages::StartComposing (emitted by startComposingNewMessage: the mail window's
         // New / Reply / Forward and the bounced mail of a failed send).  It stores the recipients (the sender name member), the subject (+0x38), the body (+0x2c) and the
         // out-of-band (+0x44) as the composer's defaults and performs the action "persistentMessageComposer", which opens a new composer window that reads them.
-        // Without this connection the emitted message has no receiver: the New and Forward buttons do nothing.
+        // Without this connection the emitted message has no receiver and the New and Forward buttons do nothing.
         void onStartComposing(const CuiPersistentMessageManager::Messages::StartComposing::Payload &data)
         {
             SwgCuiPersistentMessageComposer::setDefaults(data.senderName, data.subject, data.body, data.outOfBand);
             CuiActionManager::performAction("persistentMessageComposer", Unicode::String());
         }
-        // the eighth callback -- PlayerCreatureController::Messages::StartingLocationsReceived (emitted by the controller message 0x1fc):
+        // the eighth callback -- PlayerCreatureController::Messages::StartingLocationsReceived (type, emitted by the controller message 0x1fc)
         // CuiMediatorFactory::activate("AvatarLocation2", 0, 1), SwgCuiHudFactory::setHudActive(false), SwgCuiAvatarLocation2::setLocations.  (The original
         // calls setLocations without testing the page; a missing mediator factory entry would crash it, here the call is skipped.)
         void onStartingLocations(const SwgCuiAvatarLocation2::Messages::StartingLocationsReceived::Payload &locations)
@@ -189,7 +187,7 @@ namespace
                 page->setLocations(locations);
         }
         // the fifth callback -- SwgCuiCharacterSheet::Messages::ShowStatMigration (the character sheet's stat migration button).  An invalid id means the
-        // player (Game::getPlayerCreature); the object must be a CreatureObject (dynamic_cast), else nothing happens.  The window of the
+        // player (the network id of Game::getPlayerCreature); the object must be a CreatureObject (dynamic_cast), else nothing happens.  The window of the
         // workspace ("WS_StatMigration") is told the creature (SwgCuiStatMigration::setCreature); the newbie tutorial is answered with "openStatMigration"
         // while the window is active (flag +0x56) or "closeStatMigration" (flag +0x57) once.
         void onShowStatMigration(const NetworkId &id)
@@ -222,7 +220,7 @@ namespace
         {
             if (static_cast<Object *>(&creature) != Game::getPlayer())
                 return;
-            CuiMediator *const status = m_manager.getStatus();                        // +0x10
+            CuiMediator *const status = m_manager.getStatus();
             if (Game::isViewFirstPerson())
             {
                 const int health = creature.getDamageTakenOfFrame(0);
@@ -246,7 +244,7 @@ namespace
             {
                 UIPage &page = status->getPage();
                 page.SetEnabled(false);
-                page.SetOpacity(0.0f);                                               // +0x1c
+                page.SetOpacity(0.0f);
                 page.SetEnabled(true);
             }
         }
@@ -257,9 +255,9 @@ namespace
     std::shared_ptr<void> connectWindowCallbacks(MessageDispatch::Callback &callback, SwgCuiHudWindowManager &manager)
     {
         std::shared_ptr<ContainerSink> sink(new ContainerSink(manager));
-        callback.connect<const CIM::Messages::ItemOpenRequest::Payload &, ContainerSink, CIM::Messages::ItemOpenRequest>(*sink, &ContainerSink::onOpen, static_cast<CIM::Messages::ItemOpenRequest *>(nullptr));
-        callback.connect<const CIM::Messages::ItemOpenRequestNewWindow::Payload &, ContainerSink, CIM::Messages::ItemOpenRequestNewWindow>(*sink, &ContainerSink::onOpenNewWindow, static_cast<CIM::Messages::ItemOpenRequestNewWindow *>(nullptr));
-        callback.connect<const CIM::Messages::ItemCloseAllInstances::Payload &, ContainerSink, CIM::Messages::ItemCloseAllInstances>(*sink, &ContainerSink::onCloseAll, static_cast<CIM::Messages::ItemCloseAllInstances *>(nullptr));
+        callback.connect<const CuiInventoryManager::Messages::ItemOpenRequest::Payload &, ContainerSink, CuiInventoryManager::Messages::ItemOpenRequest>(*sink, &ContainerSink::onOpen, static_cast<CuiInventoryManager::Messages::ItemOpenRequest *>(nullptr));
+        callback.connect<const CuiInventoryManager::Messages::ItemOpenRequestNewWindow::Payload &, ContainerSink, CuiInventoryManager::Messages::ItemOpenRequestNewWindow>(*sink, &ContainerSink::onOpenNewWindow, static_cast<CuiInventoryManager::Messages::ItemOpenRequestNewWindow *>(nullptr));
+        callback.connect<const CuiInventoryManager::Messages::ItemCloseAllInstances::Payload &, ContainerSink, CuiInventoryManager::Messages::ItemCloseAllInstances>(*sink, &ContainerSink::onCloseAll, static_cast<CuiInventoryManager::Messages::ItemCloseAllInstances *>(nullptr));
         callback.connect<const ClientSecureTradeManager::Messages::BeginTrade::Payload &, ContainerSink, ClientSecureTradeManager::Messages::BeginTrade>(*sink, &ContainerSink::onBeginTrade, static_cast<ClientSecureTradeManager::Messages::BeginTrade *>(nullptr));
         callback.connect<const ClientSecureTradeManager::Messages::Requested::Payload &, ContainerSink, ClientSecureTradeManager::Messages::Requested>(*sink, &ContainerSink::onTradeRequested, static_cast<ClientSecureTradeManager::Messages::Requested *>(nullptr));
         callback.connect<const CuiPersistentMessageManager::Messages::StartComposing::Payload &, ContainerSink, CuiPersistentMessageManager::Messages::StartComposing>(*sink, &ContainerSink::onStartComposing, static_cast<CuiPersistentMessageManager::Messages::StartComposing *>(nullptr));
@@ -283,7 +281,7 @@ namespace
 #ifdef SWG_GROUND_HUD_CHAT_WINDOW
         if (!std::strcmp(kind, "SwgCuiChatWindow"))
             return new SwgCuiChatWindowMediator(page, flag ? 1 : 0, true, 0);
-#endif   // without it (not merged: AbstractFile is defined three times) the chat window is not built and the window manager logs UNIMPLEMENTED
+#endif   // without SWG_GROUND_HUD_CHAT_WINDOW the chat window is not built and the window manager logs UNIMPLEMENTED
         if (!std::strcmp(kind, "SwgCuiGroundRadar"))
             return new SwgCuiGroundRadar(page);                                                                                     // the window manager does the rest: createForHud would repeat its steps
         if (!std::strcmp(kind, "SwgCuiAllTargetsGround"))
@@ -310,8 +308,8 @@ void GroundHudBindings::bindToolbarHost(const ConfigFile &config)
         const VolumeContainer *const volume = inventory ? SwgCuiContainerInterface::getVolumeContainer(*inventory) : nullptr;
         if (!volume)
             return false;
-        current = volume->getCurrentVolume();                                                                      // +0x20
-        total = volume->getTotalVolume();                                                                          // +0x24
+        current = volume->getCurrentVolume();
+        total = volume->getTotalVolume();
         return true;
     };
     t.getInventoryOverloadMargin = []() { return s_inventoryOverloadMargin; };
@@ -381,13 +379,13 @@ void GroundHudBindings::bindToolbarHost(const ConfigFile &config)
     t.isDebugInfoPageEnabled = []() { return s_debugPrint; };
     t.getHudOpacity = []() { return CuiPreferences::getHudOpacity(); };
     t.createHudMediator = &createHudMediator;
-    t.setStatusPlayer = [](CuiMediator &status) {                                                                // the status mediator's vtable +0x34 with Game::getPlayer
+    t.setStatusPlayer = [](CuiMediator &status) {                                                                // a virtual of the status mediator, with Game::getPlayer
         if (SwgCuiMfdStatus *const mfd = dynamic_cast<SwgCuiMfdStatus *>(&status))
             if (const Object *const player = Game::getPlayer())
                 mfd->setTargetId(player->getNetworkId());
     };
     t.objectExists = [](const NetworkId &id) { return dynamic_cast<ClientObject *>(objectOf(id)) != nullptr; };  // NetworkIdManager::getObjectById -> asClientObject
-    t.isShipObject = [](const NetworkId &id) {                                                                  // asClientObject (+0x44) -> asShipObject (+0x78)
+    t.isShipObject = [](const NetworkId &id) {                                                                  // asClientObject -> asShipObject
         ClientObject *const clientObject = dynamic_cast<ClientObject *>(objectOf(id));
         return clientObject && clientObject->asShipObject() != nullptr;
     };
@@ -401,7 +399,7 @@ void GroundHudBindings::bindToolbarHost(const ConfigFile &config)
         controller->appendMessage(0x43c, 0.0f, new MessageQueueWirePayload(0x43c, data), 0xb);
     };
 
-    // update(float), the container windows
+    // ---- update(float), the container windows ----------------------------------------------------------------------------------------
     t.getFrameNumber = []() { return Graphics::getFrameNumber(); };
     t.updateCombatQueueTarget = [](CuiMediator &queue) {                                                         // SwgCuiCombatQueue::updateTargetName
         if (SwgCuiCombatQueue *const combatQueue = dynamic_cast<SwgCuiCombatQueue *>(&queue))
@@ -443,7 +441,7 @@ void GroundHudBindings::bindToolbarHost(const ConfigFile &config)
     };
 #endif
     t.routeAction = &GroundHudBindings::routeAction;                                                             // routes (GroundHudRoutes.cpp)
-    // the "shipChoose" action of (the ship terminal of a starport): the terminal search and the request 0x41c (SpaceLaunchBindings.cpp)
+    // the "shipChoose" action (the ship terminal of a starport): the terminal search and the request 0x41c (SpaceLaunchBindings.cpp)
     SpaceLaunchBindings::install();
     t.toggleHudWindow = [](const char *window, SwgCuiHudWindowManager &manager) -> bool {
         if (!std::strcmp(window, "community"))
@@ -483,7 +481,7 @@ void GroundHudBindings::bindToolbarHost(const ConfigFile &config)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // typing and Enter in the world.  The chat preference (CuiPreferences) for the HUD, the CuiIoWin and the chat window; the CuiIoWin's other preference queries
-// (modeless interface, SWG mouse map, pointer mode camera, mouse mode default; the away-from-keyboard touch stays unbound: its Host is not); the chat
+// (modeless interface, SWG mouse map, pointer mode camera, mouse mode default; the away-from-keyboard touch is bound by AwayFromKeyBoardHost); the chat
 // window's action registration over the CuiActionManager.
 void GroundHudBindings::bindChatInput()
 {

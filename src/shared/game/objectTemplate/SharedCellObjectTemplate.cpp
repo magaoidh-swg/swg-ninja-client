@@ -1,4 +1,4 @@
-// SharedCellObjectTemplate.cpp -- generated from the object template specification; see SharedCellObjectTemplate.h.
+// SharedCellObjectTemplate.cpp -- generated code (see SharedCellObjectTemplate.h).
 #include "SharedCellObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

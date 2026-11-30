@@ -1,7 +1,6 @@
 // CombatHudHost.h -- the seams between the combat HUD screens (SwgCuiTargets, SwgCuiAllTargets / SwgCuiAllTargetsGround, SwgCuiCombatQueue, SwgCuiIncap,
 // SwgCuiSystemMessage, SwgCuiNetStatus) and the parts of the client other libraries own.
 //
-//
 // Object identity: the combat HUD only ever holds objects by network id (the original keeps CachedNetworkIds and resolves them every frame), so the seam
 // speaks ObjectId = NetworkId::getValue() (0 = NetworkId::cms_invalid).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_COMBATHUD_COMBATHUDHOST_H
@@ -32,11 +31,11 @@ namespace CombatHud
     {
         ObjectFacts() : exists(false), isTangible(false), isCreature(false), isDead(false), invulnerable(false), hasMaxHitPoints(false) {}
         bool exists;             // the id resolves to an Object
-        bool isTangible;         // asClientObject()->asTangibleObject() != 0 (virtual slots 17 -> 28)
+        bool isTangible;         // asClientObject()->asTangibleObject() != 0
         bool isCreature;         // Object::getObjectType() == 'SCOT' (0x53434f54), or a dynamic_cast to CreatureObject succeeds
-        bool isDead;             // CreatureObject posture byte (+0x3d4) == 14
-        bool invulnerable;       // TangibleObject condition (+0x38c) bit 8
-        bool hasMaxHitPoints;    // TangibleObject max hit points (+0x2e0) != 0
+        bool isDead;             // CreatureObject posture == 14
+        bool invulnerable;       // TangibleObject condition bit 8
+        bool hasMaxHitPoints;    // TangibleObject max hit points != 0
     };
 
     // A CuiAction: a named handler of the CuiActionManager.  `performAction` answers true when it handled the action.
@@ -47,7 +46,7 @@ namespace CombatHud
         virtual bool performAction(const std::string &id, const Unicode::String &params) = 0;     // vtable slot 1
     };
 
-    // The status screen SwgCuiTargets embeds (SwgCuiStatusGround / SwgCuiStatusSpace): a mediator that shows the health /
+    // The status screen SwgCuiTargets embeds (SwgCuiStatusGround / SwgCuiStatusSpace): a mediator that shows the health
     // action / mind bars of one target.  The virtual slots it is driven through are the ones SwgCuiTargets calls.
     class TargetStatusPanel
     {
@@ -81,12 +80,12 @@ namespace CombatHud
         ObjectFacts facts;
         bool inVisibleCell;         // the object's cell number is 0 or equals the cell number of its parent cell property
         bool attackable;            // the global "attack everything" debug flag, or (condition bit 8 clear and virtual slot 40 & 1)
-        ObjectId primaryDefender;   // the first entry of the object's defender list (+0x2fc / +0x300), invalid when empty
+        ObjectId primaryDefender;   // the first entry of the object's defender list, invalid when empty
         float position[3];          // world position (Object::getTransform_o2w translation)
         float radius;
     };
 
-    // One entry of the player's waypoint list (8 byte entries, the object pointer at +4)
+    // One entry of the player's waypoint list (the original list has 8 byte entries with the object pointer at +4)
     struct WaypointInfo
     {
         WaypointInfo() : present(false), hasPlanetRecord(false), planetIsWorld(false)
@@ -98,10 +97,10 @@ namespace CombatHud
         bool hasPlanetRecord;       // the object's +0x394 record exists (the arrow is hidden without it)
         bool planetIsWorld;         // on the record's +0x28 cell: its +0x10 equals the world cell global
         float position[3];
-        float colorArgb[4];         // the VectorArgb (a, r, g, b) of the waypoint's colour name (object + 0x370) in the colour map
+        float colorArgb[4];         // the VectorArgb (a, r, g, b) of the waypoint's colour name in the colour map
     };
 
-    // One plane of the camera's clip planes (reads 4 floats per plane from the camera object +0x170)
+    // One plane of the camera's clip planes (4 floats per plane, read from the camera object +0x170)
     struct ClipPlane
     {
         float a, b, c, d;
@@ -110,18 +109,18 @@ namespace CombatHud
     struct Services
     {
         // ---- Game ------------------------------------------------------------------------------------------------------------------------------
-        std::function<bool()> hasPlayer;                                  // Game::getPlayer != 0
-        std::function<bool()> hasPlayerCreature;                          // Game::getPlayerCreature != 0
+        std::function<bool()> hasPlayer;                                  // Game::getPlayer() != 0
+        std::function<bool()> hasPlayerCreature;                          // Game::getPlayerCreature() != 0
         std::function<bool()> isSpace;                                    // Game::isSpace
         std::function<float()> getElapsedTime;                            // Game::getElapsedTime
         std::function<bool()> isProfanityFiltered;                        // Game::isProfanityFiltered
         std::function<bool()> isPlayerInNewbieHall;                       // the player's parent cell belongs to "object/building/general/shared_newbie_hall.iff"
 
         // ---- the player's creature -----------------------------------------------------------------------------------------------------------------
-        std::function<bool()> isPlayerIncapacitated;                      // CreatureObject posture byte (+0x3d4) == 13 of the player creature
-        std::function<int()> getPlayerIncapacitationCount;                // TangibleObject count (+0x378) of the player creature: the incapacitation time in seconds
-        std::function<ObjectId()> getPlayerLookAtTarget;                  // the CachedNetworkId at CreatureObject +0x598
-        std::function<ObjectId()> getPlayerPrimaryDefender;               // the first entry of the player's defender list (+0x2fc / +0x300), invalid when empty
+        std::function<bool()> isPlayerIncapacitated;                      // CreatureObject posture == 13 of the player creature
+        std::function<int()> getPlayerIncapacitationCount;                // TangibleObject count of the player creature: the incapacitation time in seconds
+        std::function<ObjectId()> getPlayerLookAtTarget;                  // the look-at target of the player creature
+        std::function<ObjectId()> getPlayerPrimaryDefender;               // the first entry of the player's defender list, invalid when empty
         // out = the creature's primary defender (the intended target); result = out is valid || creature->hasState(1 = combat)
         std::function<bool(ObjectId &intendedTarget)> getIntendedTargetAndCombat;
         std::function<bool(const void *creature)> isPlayerCreature;       // creature == Game::getPlayer()
@@ -139,7 +138,7 @@ namespace CombatHud
 
         // ---- CuiActionManager ------------------------------------------------------------------------------------------------------------------
         std::function<void(const std::string &name, Action *action)> addAction;
-        std::function<void(const std::string &id)> performAction;                  // performs the action with the empty parameter string
+        std::function<void(const std::string &id)> performAction;                  // performs the action with an empty parameter string
         std::function<void(Action *action)> removeAction;
 
         // ---- icons / status panel -----------------------------------------------------------------------------------------------
@@ -159,9 +158,9 @@ namespace CombatHud
         std::function<void(ObjectId, int height)> setTargetTextHeight;
         std::function<bool(ObjectId target, float distance, float &accuracy)> getTargetAccuracy;   // the hit chance, clamped to 0 .. 1
         std::function<bool(const float center[3], float radius)> isSphereInView;            // frustum sphere test
-        std::function<bool(ObjectId id, float center[3], float &radius)> getTargetSphere;   // the centre and radius of the object the id resolves to
-        std::function<void(std::vector<ClipPlane> &out)> getCameraClipPlanes;               // the camera's clip planes (camera object +0x170: count, pointer)
-        std::function<ObjectId()> getPlayerCreatureId;                                      // Game::getPlayerCreature's NetworkId, invalid without one
+        std::function<bool(ObjectId id, float center[3], float &radius)> getTargetSphere;   // the appearance sphere (world space) of the object the id resolves to
+        std::function<void(std::vector<ClipPlane> &out)> getCameraClipPlanes;               // the clip planes of the camera (camera object +0x170: count, pointer)
+        std::function<ObjectId()> getPlayerCreatureId;                                      // Game::getPlayerCreature()'s NetworkId, invalid without one
         std::function<void(float position[3])> getPlayerPosition;                           // Game::getPlayerCreature()'s world position
         std::function<bool()> getShowWaypointArrows;
         std::function<void(std::vector<WaypointInfo> &out)> getWaypoints;

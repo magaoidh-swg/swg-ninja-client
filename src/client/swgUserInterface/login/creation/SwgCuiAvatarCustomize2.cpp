@@ -77,7 +77,7 @@ void SwgCuiAvatarCustomize2::performActivate()
     if (!SwgCuiAvatarCreationHelper::getCreatureCustomized())
     {
         randomize(true);
-        OnVolumePageSelectionChanged(m_hairVolumePage);                              // callback slot 24
+        OnVolumePageSelectionChanged(m_hairVolumePage);
         SwgCuiAvatarCreationHelper::setCreatureCustomized(true);
     }
 }

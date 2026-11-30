@@ -100,7 +100,7 @@ namespace ct
         LocalizationManager::install(f, locales, false);
     }
 
-    // every instant message / afk id localizes to "T:<name>"
+    // every instant message / afk id of the package localizes to "T:<name>"
     inline Tables instantMessageTables()
     {
         static const char *const ui[] = { "im_bad_target_format", "im_failed_insufficient_privs_prose", "im_failed_unknown_prose", "im_message_dupe_discarded_prose", "im_messages_sent",

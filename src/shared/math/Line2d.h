@@ -4,6 +4,7 @@
 
 #include "Vector2d.h"
 #include "X87Precision.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Line2d
 {
@@ -58,6 +59,6 @@ private:
     float    m_c;
 };
 
-static_assert(sizeof(Line2d) == 12, "Line2d is {Vector2d normal; float c}");
+SWG_PORTABLE_LAYOUT(sizeof(Line2d) == 12, "Line2d is {Vector2d normal; float c}");
 
 #endif

@@ -32,7 +32,7 @@ public:
     // second constructor: used by FireSetupActionTemplate::update to build per-shot templates in code
     FireProjectileActionTemplate(bool hitSuccessful, int emittingActorIndex, int muzzleIndex, Tag projectileFilenameVariable, Tag projectileVelocityVariable,
                                  int targetActorIndex, int watcherActionIndex, int watcherActionThread, int targetMode, bool useEmitterTargetAsTargetActor);
-    // vtable slot 4: builds the FireProjectileAction (class not reconstructed) that plays this template for an animation notification
+    // vtable slot 4: builds the FireProjectileAction (through GamePlaybackServices::createFireProjectileAction) that plays this template for an animation notification
     // named `messageName`; the FireProjectileAction pool is "FireProjectileAction memoryBlockManager" (element 0x21c, created)
     virtual PlaybackAction *createFireProjectileAction(void *animationNotification, const char *messageName) const;
     // DebugFlag ClientGame/Combat/logProjectileCreationFailure, registered by install

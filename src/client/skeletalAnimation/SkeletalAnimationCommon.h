@@ -3,7 +3,7 @@
 //
 // Strict IFF reading: the original leaves unread children/bytes of a FORM/chunk behind when it exits (Iff::exitForm /
 // exitChunk skip them).  Every shipped file is consumed completely, so these helpers REQUIRE full consumption: that is how
-// the full-population test proves that the loaders understand every byte of every .skt/.ans file.  Since they are forwarding shims over
+// the full-population test proves that the loaders understand every byte of every .skt/.ans file.  They are forwarding shims over
 // the one strict reader in sharedFile (src/shared/sharedFile/strict/StrictIff.h); this library only supplies its failure style (SkeletalAnimationError).
 //
 // DEVIATION (KFAT 0002/0003 and CKAT 0001 loaders): "<count> with no data" -- an INFO channel/static count > 0 whose AROT/SROT/ATRN/STRN block

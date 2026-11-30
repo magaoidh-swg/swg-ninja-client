@@ -1,6 +1,5 @@
 // w9_15_travel_unit_test -- SwgCuiTicketPurchase (the travel terminal window), CuiPopupHelp / CuiPopupHelpData and SwgCuiTravelSetup.
-// Expectations are derived BY HAND from the behaviour of the original client; no client install is needed (the pages are built from text, the travel table is
-// synthetic).
+// Expectations are derived by hand; the pages are built from text, the travel table is synthetic.
 #include "TestHarness.h"
 #include "TravelTestSupport.h"
 

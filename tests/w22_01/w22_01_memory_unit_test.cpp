@@ -1,11 +1,11 @@
-// w22_01_memory_unit_test.cpp -- behaviour of the memory pieces, with the expected values worked out by hand from the behaviour of the
-// original:
+// w22_01_memory_unit_test.cpp -- behaviour of the memory pieces, with the expected values worked out by hand from the original's arithmetic:
 //   * the counting operator new / delete (swg_shared_memory_operator_new, linked into this executable): a request of n bytes counts the block allocate takes
 //     for it -- n (0 counts as 1) plus the 16 byte header, rounded up to 16 -- and its free takes exactly that away again, also from several threads at once;
 //   * MemoryManager setLimit / getLimit and report (the counters, the missing block listing as UNIMPLEMENTED);
 //   * ClientMemoryLimit (WinMain: SWGCLIENT_MEMORY_SIZE_MB, the physical memory);
-//   * GameMemoryLimit (the threshold of Game's memory limit collection with its 32 bit wrap-around, the preload report numbers at PC_53 and PC_24);
-//   * DebugHeapCheck: in a Debug build it finds a write after free and a buffer overrun; in Release it says it is not available.
+//   * GameMemoryLimit (Game's threshold with its 32 bit wrap-around, the preload report numbers at 53 and 24 bits of x87 precision);
+//   * DebugHeapCheck: in a Debug build it finds a write after free and a buffer overrun (the detectors of the teardown soak); in Release it says it is not available.
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86)
 #include "ClientMemoryLimit.h"
 #include "DebugHeapCheck.h"
 #include "GameMemoryLimit.h"
@@ -114,7 +114,7 @@ namespace
             CHECK(snapshot().bytes == a.bytes && snapshot().allocations == a.allocations, "a vector of strings left %ld bytes in %d allocations",
                   static_cast<long>(snapshot().bytes - a.bytes), snapshot().allocations - a.allocations);
         }
-        // several threads at once (the original counts under its allocator lock, this client with interlocked operations)
+        // several threads at once (the original counts under its allocator lock, this implementation with interlocked operations)
         {
             const Snapshot a = snapshot();
             {
@@ -161,7 +161,7 @@ namespace
         CHECK(MemoryManager::getLimit() == 750 && MemoryManager::isLimitSet() && !MemoryManager::isHardLimit(), "setLimit(750, soft)");
         MemoryManager::setLimit(300, true, false);
         CHECK(MemoryManager::getLimit() == 300 && MemoryManager::isHardLimit(), "setLimit(300, hard)");
-        MemoryManager::setLimit(500, false, true);            // preallocate: nothing to reserve in this client (logged once), the limit is set
+        MemoryManager::setLimit(500, false, true);            // preallocate: nothing to reserve in this implementation (logged once), the limit is set
         CHECK(MemoryManager::getLimit() == 500 && !MemoryManager::isHardLimit(), "setLimit(500, soft, preallocate)");
         MemoryManager::setReportFunction(&captureReport);
         MemoryManager::report();
@@ -228,17 +228,17 @@ namespace
         CHECK(GameMemoryLimit::isCollectionDue(5 << 20, -10), "5 MB of -10 MB (threshold -9)");
         // the preload line: 2^-20 * the byte difference, 0.001f * the unsigned millisecond difference, rounded to the precision control
         unsigned int cw = 0;
-        _controlfp_s(&cw, _PC_53, _MCW_PC);
+        swgTestControlfp(&cw, _PC_53, _MCW_PC);
         CHECK(GameMemoryLimit::getPreloadMegabytes(0, 3 << 20) == 3.0 && GameMemoryLimit::getPreloadMegabytes(100, 100 + (5 << 19)) == 2.5, "whole / half megabytes");
         CHECK(GameMemoryLimit::getPreloadMegabytes(1048576, 0) == -1.0, "a smaller count after the preload is negative");
         CHECK(GameMemoryLimit::getPreloadMegabytes(0, 16777217) == 16777217.0 / 1048576.0, "PC_53 keeps 25 bits");
         const double seconds53 = 3590.0 * static_cast<double>(0.001f);
         CHECK(bits(GameMemoryLimit::getPreloadSeconds(1000, 4590)) == bits(seconds53), "3590 ms at PC_53: %.17g", GameMemoryLimit::getPreloadSeconds(1000, 4590));
         CHECK(GameMemoryLimit::getPreloadSeconds(10, 5) == 4294967291.0 * static_cast<double>(0.001f), "the millisecond difference is unsigned");
-        _controlfp_s(&cw, _PC_24, _MCW_PC);
+        swgTestControlfp(&cw, _PC_24, _MCW_PC);
         const double megabytes24 = GameMemoryLimit::getPreloadMegabytes(0, 16777217);
         const double seconds24 = GameMemoryLimit::getPreloadSeconds(1000, 4590);
-        _controlfp_s(&cw, _PC_53, _MCW_PC);
+        swgTestControlfp(&cw, _PC_53, _MCW_PC);
         CHECK(megabytes24 == 16.0, "PC_24 rounds 16777217 to 24 bits: %.17g", megabytes24);
         CHECK(bits(seconds24) == bits(static_cast<double>(static_cast<float>(seconds53))), "3590 ms at PC_24: %.17g", seconds24);
     }

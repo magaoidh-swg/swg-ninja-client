@@ -1,6 +1,6 @@
 # swg_client_cui_command -- the command browser and the macro editor: SwgCuiCommandBrowser (the abilities / social /
 # mood / chatter / macro icon lists that feed the toolbar), SwgCuiNewMacro (the macro name / text / icon editor), the seams of both (CommandHost) and the registration of the
-# mediators (CommandSetup: "WS_CommandBrowser", "WS_ControlsMenu").
+# package's mediators (CommandSetup: "WS_CommandBrowser", "WS_ControlsMenu").
 #
 # Top-level integration: add_subdirectory(src/client/swgUserInterface/command) after src/client/swgUserInterface/controls; SwgCuiMediatorFactorySetup (swgUserInterface/core) calls
 # CommandSetup::installMediators().

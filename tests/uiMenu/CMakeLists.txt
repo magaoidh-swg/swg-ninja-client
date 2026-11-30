@@ -2,7 +2,7 @@
 #   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1), then  cmake --build build/uiMenu && ctest --test-dir build/uiMenu --output-on-failure
 # As part of the top-level build: add_subdirectory(src/client/uiMenu) and add_subdirectory(tests/uiMenu).
 #
-#   ui_menu_unit_test        behaviour of the menu / tab classes and their styles with hand-derived values (no install)
+#   ui_menu_unit_test        behaviour of the menu / tab classes and their styles with hand-derived values
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_ui_menu_tests CXX)
@@ -35,8 +35,6 @@ target_include_directories(ui_menu_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 add_test(NAME ui_menu_unit_test COMMAND ui_menu_unit_test)
 set_tests_properties(ui_menu_unit_test PROPERTIES TIMEOUT 120)
 
-foreach(t ui_menu_unit_test)
-    if(MSVC AND TARGET ${t})
-        target_compile_options(${t} PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
-    endif()
-endforeach()
+if(MSVC)
+    target_compile_options(ui_menu_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+endif()

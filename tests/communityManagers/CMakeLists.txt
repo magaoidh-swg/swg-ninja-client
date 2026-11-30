@@ -1,5 +1,5 @@
-# Community managers tests: CommunityManager, ClientTextManager, CustomerServiceManager, MatchMakingManager (+ MatchMakingId / MatchMakingResult) and
-# ProsePackageManagerClient.  Standalone:
+# Community managers tests: CommunityManager, ClientTextManager, CustomerServiceManager, MatchMakingManager (+ MatchMakingId /
+# MatchMakingResult) and ProsePackageManagerClient.  Standalone:
 #   cmake -S tests/communityManagers -B build/communityManagers -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #
 # communitymanagers_unit_test : behaviour of the managers (known answers; the real packed messages; the profile files).
@@ -17,7 +17,7 @@ else()
     get_filename_component(SWG_CMT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 endif()
 
-# TestHarness.h (the check macros) is in tests/localization/lowimage
+# TestHarness.h (the CHECK macros) lives in tests/localization/lowimage
 set(SWG_LOWIMAGE_SRC "${SWG_CMT_ROOT}/tests/localization/lowimage")
 
 enable_testing()

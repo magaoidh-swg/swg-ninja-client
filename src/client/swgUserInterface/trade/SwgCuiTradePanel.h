@@ -33,7 +33,7 @@ public:
     void updateAccepted(bool ok);
     void setIsSelf(bool self);
     void setName(const Unicode::String &name);
-    void setAccepted(bool b);
+    void setAccepted(bool accepted);
     bool isMoneyOk() const { return m_moneyOk; }
     int checkMoneyValidity();
 
@@ -58,7 +58,7 @@ private:
     Panel(const Panel &);
     Panel &operator=(const Panel &);
 
-    void updateAcceptedFromControl(bool b);
+    void updateAcceptedFromControl(bool accepted);
 
     SwgCuiTradeInfoView *m_info;                                           // +0x88
     UICheckbox *m_checkbox;                                                // +0x8c

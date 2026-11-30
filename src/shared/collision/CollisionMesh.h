@@ -88,7 +88,7 @@ public:
     virtual bool testBounds(const Line3d &line) const;
     virtual bool testBounds(const Segment3d &segment) const;
     virtual bool testBounds(const Ray3d &ray) const;
-    // not here (they work on FloorLocator, a class of the floor library; reconstructed as FloorMesh members): intersectClosest,
+    // not here (they work on FloorLocator, a class of the floor library, and are FloorMesh members): intersectClosest
     // findClosestPair
 
     void makeResult(bool hit, int id, const Vector &pos, float param, ContactPoint &result) const;

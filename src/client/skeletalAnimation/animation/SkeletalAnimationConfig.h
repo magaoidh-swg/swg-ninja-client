@@ -1,11 +1,12 @@
-// SkeletalAnimationConfig.h -- the configuration values and the host hooks that the animation types of this package read from the rest of the client.
+// SkeletalAnimationConfig.h -- the configuration values and the host hooks that the animation types of this directory read from the rest of the client.
 //
 //
-// SkeletalAppearanceHooks: the ActionGeneratorSkeletalAnimation reaches into the owning SkeletalAppearance2, which belongs to another library (the skeletal appearance):
+// SkeletalAppearanceHooks: the ActionGeneratorSkeletalAnimation reaches into the owning SkeletalAppearance2, which lives in a library above this one:
 //   appearance->getAppearanceTemplate->getAlwaysPlayActionGeneratorAnimations  (byte at template+0x5e, read)
 //   appearance->getAnimationResolver.playAction(actionName, animationId, animationIsAdd, nullptr)  (on the resolver at appearance+0x68)
 //   Graphics::getFrameNumber
-// Until the client installs the hooks (CreatureController::installSkeletalAppearanceHooks), an action generator with an appearance logs UNIMPLEMENTED and plays no action; the random number draws and the
+// The client installs the hooks in CreatureController::installSkeletalAppearanceHooks.  Without them an action generator with an appearance logs UNIMPLEMENTED
+// and plays no action; the random number draws and the
 // countdown still behave like the original.
 #ifndef SWG_CLIENT_SKELETALANIMATION_SKELETALANIMATIONCONFIG_H
 #define SWG_CLIENT_SKELETALANIMATION_SKELETALANIMATIONCONFIG_H

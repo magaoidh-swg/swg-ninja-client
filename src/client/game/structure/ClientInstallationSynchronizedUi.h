@@ -2,10 +2,10 @@
 // the harvester can mine, the extraction rate, the hopper contents and the condition.  The harvester UI page listens to the messages it emits.
 //
 // Original layout (sizeof 0x254; ClientSynchronizedUi base 0x28 = vptr, +4 owner, +8 embedded AutoDeltaByteStream):
-//   +0x028 AutoDeltaVariableCallback<uint8,  ResourcePoolsModified> m_resourcePoolsModified
-//   +0x040 AutoDeltaVector<NetworkId,    ClientInstallationSynchronizedUi> m_resourcePools      (onInsert, onErase)
-//   +0x078 AutoDeltaVector<NetworkId,    ...>                              m_resourceTypesId    (onInsert, onErase)
-//   +0x0b0 AutoDeltaVector<std::string,  ...>                              m_resourceTypesName  (onInsert, onErase)
+//   +0x028 AutoDeltaVariableCallback<uint8,  ResourcePoolsModified>   m_resourcePoolsModified
+//   +0x040 AutoDeltaVector<NetworkId,    ClientInstallationSynchronizedUi> m_resourcePools       (onInsert, onErase)
+//   +0x078 AutoDeltaVector<NetworkId,    ...>                              m_resourceTypesId     (onInsert, onErase)
+//   +0x0b0 AutoDeltaVector<std::string,  ...>                              m_resourceTypesName   (onInsert, onErase)
 //   +0x0e8 AutoDeltaVector<std::string,  ...>                              m_resourceTypesParent (onInsert, onErase)
 //   +0x120 AutoDeltaVariableCallback<NetworkId, ResourcePool>   m_resourcePoolId
 //   +0x148 AutoDeltaVariableCallback<uint8, Active>             m_active
@@ -20,8 +20,7 @@
 // Package order (the constructor calls AutoDeltaByteStream::addVariable on +0x28,+0x40,+0x78,+0xb0,+0xe8,+0x120,+0x148,+0x17c,+0x220,+0x160,
 // +0x198,+0x1b4,+0x1d0,+0x1e8,+0x23c): resourcePoolsModified, resourcePools, resourceTypesId, resourceTypesName, resourceTypesParent, resourcePoolId,
 // active, extractionRateMax, extractionRateCur, extractionRateInstalled, hopperContentsCur, hopperContentsMax, hopperContentsModified, hopperContents,
-// condition.  The constructor then points every callback variable at the object (setSourceObject) and installs the eight insert / erase hooks
-// (setOnInsert / setOnErase).
+// condition.  The constructor then points every callback variable at the object (setSourceObject) and installs the eight insert / erase hooks.
 //
 // Differences from the original layout (documented, not asserted): the ClientSynchronizedUi base of src/client/game/object keeps a
 // pointer to the package instead of embedding it and has no owner pointer, so this class holds the AutoDeltaByteStream (private base UiPackageHolder) and

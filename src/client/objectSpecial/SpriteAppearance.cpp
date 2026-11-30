@@ -62,7 +62,7 @@ SpriteAppearance::LocalShaderPrimitive::LocalShaderPrimitive(const SpriteAppeara
     // the pulse period is random in [0.25, 1.24] and the shader animation starts at a random frame
     m_time = 0.0f;
     m_expireTime = f(rd(rd(static_cast<double>(std::rand() % 100) * 0.01f) + 0.25f));
-    m_shader->alter(f(rd(static_cast<double>(std::rand() % 100) * 0.01f)));            // Shader slot 4
+    m_shader->alter(f(rd(static_cast<double>(std::rand() % 100) * 0.01f)));
 }
 
 SpriteAppearance::LocalShaderPrimitive::~LocalShaderPrimitive()
@@ -82,7 +82,7 @@ float SpriteAppearance::LocalShaderPrimitive::alter(float time)
 
     const double advanced = rd(d(time) + m_time);
     m_time = f(advanced);
-    if (advanced >= m_expireTime)                                    // fcomp; test ah,1 (C0): a smaller or unordered value skips the reset
+    if (advanced >= m_expireTime)                                    // a smaller or unordered value skips the reset
     {
         m_time = 0.0f;
         m_forward = !m_forward;
@@ -99,7 +99,7 @@ float SpriteAppearance::LocalShaderPrimitive::alter(float time)
         alpha = f(rd(rd(d(m_expireTime) - m_time) / m_expireTime));
     m_color.a = alpha;
 
-    if (m_color.a < 0.0f)                                             // fcomp; test ah,5; jp: only an ordered negative value is clamped (NaN keeps going)
+    if (m_color.a < 0.0f)                                             // only an ordered negative value is clamped (NaN keeps going)
     {
         m_color.a = 0.0f;
         return 0.0f;
@@ -111,7 +111,7 @@ float SpriteAppearance::LocalShaderPrimitive::alter(float time)
 
 const StaticShader &SpriteAppearance::LocalShaderPrimitive::prepareToView() const
 {
-    return m_shader->prepareToView();                                // Shader slot 5
+    return m_shader->prepareToView();
 }
 
 const Vector SpriteAppearance::LocalShaderPrimitive::getPosition_w() const
@@ -138,7 +138,7 @@ Vector SpriteAppearance::LocalShaderPrimitive::computeCameraSpacePosition() cons
     using SpecialSupport::f;
     const X87::Rounder rd;
 
-    const float scale = m_owner.getScale().x;                         // Appearance slot 19
+    const float scale = m_owner.getScale().x;
     const Vector &center = m_sphere.getCenter();
     const Vector scaled(f(rd(d(scale) * center.x)), f(rd(d(scale) * center.y)), f(rd(d(scale) * center.z)));
 
@@ -213,7 +213,7 @@ void SpriteAppearance::LocalShaderPrimitive::draw() const
 
 void SpriteAppearance::install()
 {
-    s_pool.install("SpriteAppearance::memoryBlockManager", 0x5c);
+    s_pool.install("SpriteAppearance::memoryBlockManager", memoryBlockElementSize<SpriteAppearance>(0x5c));
     ExitChain::add(&SpriteAppearance::remove, "SpriteAppearance::remove", 0, false);
 }
 
@@ -262,7 +262,7 @@ const Sphere *SpriteAppearance::getSphere() const { return &m_localShaderPrimiti
 // the bounding box of the extent (an empty box without extent)
 AxialBox SpriteAppearance::getTangibleExtent() const
 {
-    const Extent *const extent = static_cast<const Extent *>(getExtent());     // slot 5
+    const Extent *const extent = static_cast<const Extent *>(getExtent());
     if (extent)
         return extent->getBoundingBox();                                       // Extent slot 12 (+0x30)
     return AxialBox();

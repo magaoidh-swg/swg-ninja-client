@@ -25,7 +25,7 @@ float AsteroidDynamics::alter(float time)
     Object *const owner = m_owner;
     if (owner)
     {
-        SimpleDynamics::alter(time);   // result discarded
+        SimpleDynamics::alter(time);   // the result is discarded
         owner->yaw_o(f(d(time) * d(m_rotationsPerSecond.x)));
         owner->pitch_o(f(d(time) * d(m_rotationsPerSecond.y)));
         owner->roll_o(f(d(time) * d(m_rotationsPerSecond.z)));

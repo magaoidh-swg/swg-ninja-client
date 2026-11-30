@@ -20,7 +20,7 @@ namespace
     bool s_installed = false;
     bool s_ownsPerThreadData = false;
     bool s_demoMode = false;
-    void (*s_crashReportInformationInstall)() = nullptr;   // CrashReportInformation::install, registered by the application (final)
+    void (*s_crashReportInformationInstall)() = nullptr;   // CrashReportInformation::install, registered by the application
 }
 
 void SetupSharedFoundation::setCrashReportInformationInstall(void (*installFunction)())
@@ -28,7 +28,7 @@ void SetupSharedFoundation::setCrashReportInformationInstall(void (*installFunct
     s_crashReportInformationInstall = installFunction;
 }
 
-// the console, game and mfc defaults
+// one set of defaults per kind of application: console, game, mfc
 SetupSharedFoundation::Data::Data(Defaults defaults)
     : createWindow(false), windowName(nullptr), windowNormalIcon(nullptr), windowSmallIcon(nullptr), hInstance(nullptr),
       useWindowHandle(false), processMessagePump(true), windowHandle(nullptr), writeMiniDumps(false), clockUsesSleep(false),
@@ -61,7 +61,7 @@ void SetupSharedFoundation::install(const Data &data, const ConfigFile *config)
         s_ownsPerThreadData = true;
     }
 
-    // data+0x1c (writeMiniDumps) -> : consumed only by the exception handler (out of scope)
+    // data+0x1c (writeMiniDumps) -> : consumed only by the exception handler (src/shared/crashReport ExceptionHandler; ClientMain hands it the flag)
 
     FoundationDebug::setStrict(cfg.getKeyBool("SharedDebug", "strict", 0, false));
 

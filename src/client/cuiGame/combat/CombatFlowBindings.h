@@ -1,4 +1,5 @@
-// CombatFlowBindings.h -- the links of the combat flow, bound to the real classes.
+// CombatFlowBindings.h -- the links of the combat flow (the combat playback, the command queue's messages, the posture changes), bound to the real classes.
+//
 #ifndef SWG_CLIENT_CUIGAME_COMBAT_COMBATFLOWBINDINGS_H
 #define SWG_CLIENT_CUIGAME_COMBAT_COMBATFLOWBINDINGS_H
 
@@ -9,7 +10,7 @@ class ConfigFile;
 
 namespace CombatFlowBindings
 {
-    // binds every link (idempotent); `config` may be NULL (the [ClientGame] keys of the playback stay on the install defaults)
+    // binds everything above (idempotent); `config` may be NULL (the [ClientGame] keys of the playback stay on the install defaults)
     void install(const ConfigFile *config);
     // restores what install() replaced (CuiRuntime::shutdown calls it after CuiManager::remove)
     void remove();

@@ -30,7 +30,7 @@ public:
 
     // The element types of the two nested vectors.  They are classes of their own (not plain std::vector) so that the Archive::put / Archive::get found by
     // argument dependent lookup are the original's element forms: u32 element count followed by the elements (count, then one
-    // 8 byte NetworkId each; the vector<int> instantiation likewise with 4 byte ints).
+    // 8 byte NetworkId each; the vector<int> instantiation likewise 4 byte ints).
     struct NetworkIdList : public std::vector<NetworkId>
     {
         friend void put(Archive::ByteStream &target, const NetworkIdList &source)
@@ -93,7 +93,7 @@ public:
 
     float getExperimentMod() const { return m_experimentMod.get(); }                         // +0x3e4
 
-    int getExperimentAttribCount() const;                                                    // the size of +0x1c8
+    int getExperimentAttribCount() const;                                                    // inlined in the original (the size of +0x1c8)
     bool getExperimentAttribData(int index, StringId &name, float &minValue, float &maxValue, float &resourceMaxValue, float &currentValue) const;
 
     const std::vector<std::string> &getAppearances() const { return m_appearance.get(); }   // +0x3f8
@@ -103,7 +103,7 @@ public:
     bool setCustomizationInfo(int n, int value);
     int findCustomizationByName(const std::string &name) const;
 
-    // reconstruction access to the package (tests unpack baselines / deltas through ClientSynchronizedUi::applyBaselines / applyDeltas and inspect
+    // test access to the package (tests unpack baselines / deltas through ClientSynchronizedUi::applyBaselines / applyDeltas and inspect
     // the registration order)
     Archive::AutoDeltaByteStream &getUiPackageForTesting() { return m_uiPackage; }
     const Archive::AutoDeltaByteStream &getUiPackageForTesting() const { return m_uiPackage; }

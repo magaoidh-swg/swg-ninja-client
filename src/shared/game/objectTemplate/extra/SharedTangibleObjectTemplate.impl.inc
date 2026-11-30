@@ -2,7 +2,7 @@
 // hand-written part
 
 // SharedObjectTemplate::postLoad, then, when the structure footprint file name is not empty, the 0x28 byte StructureFootprint (+0x404).
-// the footprint is created on first use per file name by StructureFootprints::get (src/client/game/structure/ClientLotManagerNotification.cpp); see the
+// The footprint is created on first use per file name by StructureFootprints::get (src/client/game/structure/ClientLotManagerNotification.cpp); see the
 // SharedTangibleObjectTemplate.cpp copy of this function.
 void SharedTangibleObjectTemplate::postLoad()
 {

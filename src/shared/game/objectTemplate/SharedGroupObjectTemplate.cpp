@@ -1,4 +1,4 @@
-// SharedGroupObjectTemplate.cpp -- generated from the object template specification; see SharedGroupObjectTemplate.h.
+// SharedGroupObjectTemplate.cpp -- generated code (see SharedGroupObjectTemplate.h).
 #include "SharedGroupObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

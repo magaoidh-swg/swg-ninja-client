@@ -1,8 +1,8 @@
 // SpecialSupport.h -- the x87 evaluation sequences shared by the appearances of this library.
 //
 // The retail client runs the x87 unit at 24 bit precision control and the original clientObject code is x87 code whose intermediates stay in registers; X87::Rounder (sharedMath)
-// models that for code written in double arithmetic: r(a op b) is one x87 operation (rounded to the precision control), f() the store to a float.  Every sequence below
-// keeps the evaluation order and the store points of the original.
+// models that for code written in double arithmetic: r(a op b) is one x87 operation (rounded to the precision control), f() the store to a float.  Every sequence below keeps
+// the operation order of the original code.
 #ifndef SWG_CLIENT_OBJECTSPECIAL_SPECIALSUPPORT_H
 #define SWG_CLIENT_OBJECTSPECIAL_SPECIALSUPPORT_H
 
@@ -10,6 +10,7 @@
 #include "Vector.h"
 #include "X87Precision.h"
 #include "clientGraphics/ShaderPrimitiveSorter.h"
+#include "ClientX87.h"
 
 namespace SpecialSupport
 {
@@ -32,16 +33,7 @@ namespace SpecialSupport
     // up to an ulp of the extended result, which can change the stored float)
     inline float x87NegatedAtan2(float st1, float st0)
     {
-        float result;
-        __asm
-        {
-            fld dword ptr [st1]
-            fld dword ptr [st0]
-            fpatan
-            fchs
-            fstp dword ptr [result]
-        }
-        return result;
+        return ClientX87::negatedAtan2(st1, st0);   // x64: the block below as an ml64 routine
     }
 
     // the inline copy of Transform::rotateTranslate_l2p(const Vector &) in (ribbon positions)

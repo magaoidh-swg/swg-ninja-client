@@ -5,6 +5,7 @@
 
 #include "CrcStrings.h"
 #include "Transform.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Hardpoint
 {
@@ -29,8 +30,6 @@ private:
     Transform m_transform;         // +0x10
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Hardpoint) == 0x40, "Hardpoint is 0x40 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Hardpoint) == 0x40, "Hardpoint is 0x40 bytes");
 
 #endif

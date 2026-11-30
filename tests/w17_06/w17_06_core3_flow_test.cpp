@@ -1,6 +1,6 @@
-// w17_06_core3_flow_test -- the messages of the travel, entertainer and social flows exactly as the Core3 server
-// writes them, run through the client.  The encoders below are written from Core3's packet classes and not from the
-// client's code (EnterTicketPurchaseModeMessage.h, PlanetTravelPointListResponse.h, PlanetTravelPointListRequestCallback.h, ObjectControllerMessage.h, Emote.h, Flourish.h,
+// w17_06_core3_flow_test -- the messages of the travel, entertainer and social flows exactly as the Core3 server writes them, run through the client.
+// The encoders below are written from Core3's packet classes and not from the client's own message classes
+// (EnterTicketPurchaseModeMessage.h, PlanetTravelPointListResponse.h, PlanetTravelPointListRequestCallback.h, ObjectControllerMessage.h, Emote.h, Flourish.h,
 // CreatureObjectDeltaMessage6.h, CreatureObjectMessage6.h).  No client install is needed.
 //
 //   1. travel     EnterTicketPurchaseModeMessage (the trailing instant-travel byte Core3 adds is ignored), PlanetTravelPointListResponse (names, x / z / y floats, taxes, starport

@@ -56,7 +56,7 @@ public:
     void copy(const IndexedTriangleList &other);           // flag, epsilon, both lists
     IndexedTriangleList &operator=(const IndexedTriangleList &other) { copy(other); return *this; }
 
-    // The first overload uses this list's own index list.  The nearest hit of the segment start->end against every front-facing
+    // The first form uses this list's own index list.  Nearest hit of the segment start->end against every front-facing
     // (direction . normal < 0) triangle; result is the closest intersection.
     bool collide(const Vector &start, const Vector &end, Vector &result) const;
     bool collide(const Vector &start, const Vector &end, const std::vector<int32_t> &indices, Vector &result) const;

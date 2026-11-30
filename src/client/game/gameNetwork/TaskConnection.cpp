@@ -11,13 +11,13 @@ TaskConnection::TaskConnection(const std::string &remoteAddress, unsigned short 
 
 TaskConnection::~TaskConnection() {}
 
-// the original bodies are a bare return
+// the original bodies of these three callbacks are a bare return
 void TaskConnection::onConnectionClosed() {}
 void TaskConnection::onConnectionOpened() {}
 void TaskConnection::onReceive(const Archive::ByteStream &) {}
 
 void TaskConnection::send(const GameNetworkMessage &message)
 {
-    const Archive::ByteStream packed = message.pack();   // the shared stream is emptied (+0x14 := 0) and packed through AutoByteStream::pack
+    const Archive::ByteStream packed = message.pack();   // the original empties the shared stream and packs into it through AutoByteStream::pack
     Connection::send(packed, true);
 }

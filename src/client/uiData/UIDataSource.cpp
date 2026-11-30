@@ -184,10 +184,12 @@ UIData *UIDataSource::GetChildByPosition(unsigned long position) const
 }
 
 // every record with the GUID leaves the list (the last one found is kept) and is re-inserted before the record at `position`.
-// DEVIATION (original defect, unobservable): after unlinking a match the original frees the node and then reads the next link from the
-// freed node, which the STLport node allocator has just overwritten with its free-list head; the original loop would then walk the free
-// list.  This implementation continues with the real successor.  The function has no caller and no vtable or pointer reference in the
-// original, so the difference cannot be reached in the client.
+// DEVIATION (original defect, unobservable): after unlinking a match the original frees the node (to the STLport node allocator) and then
+// reads the next link from the freed node (`mov esi, [esi]`), which the allocator has just overwritten with its free-list head; the retail
+// loop would then walk the free list. This implementation continues with the real successor. The function has no caller and no vtable or pointer
+// reference in the original, so the difference cannot be reached in the client.
+// The differential test redirects the original's node allocator to the host malloc / free (tests/ui/UiOriginal.cpp), so it does not reproduce the
+// free-list overwrite either.
 bool UIDataSource::SetChildPositionByGUID(long guid, long position)
 {
     UIData *found = nullptr;

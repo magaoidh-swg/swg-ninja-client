@@ -1,7 +1,7 @@
-# Start the sccache server if it is not running: scripts\setup\Start-SccacheServer.ps1 [-Root <checkout>] [-Stop] [-Quiet]
-#   - settings (port 4411, cache directory, size limit, idle timeout, error-level log file) come from Sccache-Env.ps1;
+# Start the machine-wide sccache server if it is not running: scripts\setup\Start-SccacheServer.ps1 [-Root <checkout>] [-Stop] [-Quiet]
+#   - settings (port 4411, cache directory, size cap, idle timeout, error-level log file) come from Sccache-Env.ps1;
 #   - before a start it rotates the server log (over 10 MB -> .1, .1 -> .2; at most 2 old copies);
-#   - no-op when no sccache is installed for this checkout (prints "sccache: not installed");
+#   - no-op when sccache is not installed in tools\bin\sccache (prints "sccache: not installed");
 #   - idempotent: a running server on the port answers --show-stats and is left alone;
 #   - otherwise "sccache --start-server": sccache's own detached launch (no console window, no inherited pipes: this call returns at once,
 #     the server outlives it).  Never Start-Process / cmd start / Invoke-Item.

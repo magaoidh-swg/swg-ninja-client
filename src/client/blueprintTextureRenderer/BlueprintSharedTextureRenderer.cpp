@@ -14,7 +14,7 @@ BlueprintSharedTextureRenderer::BlueprintSharedTextureRenderer(const BlueprintTe
       m_shaders(new ShaderVector),
       m_isBakingComplete(false)
 {
-    // one modifiable shader per shader template (ShaderTemplate vtable slot 9)
+    // one modifiable shader per shader template
     const BlueprintTextureRendererTemplate::ShaderTemplateContainer &shaderTemplates = textureRendererTemplate.getShaderTemplates();
     m_shaders->reserve(shaderTemplates.size());
     for (BlueprintTextureRendererTemplate::ShaderTemplateContainer::const_iterator i = shaderTemplates.begin(); i != shaderTemplates.end(); ++i)

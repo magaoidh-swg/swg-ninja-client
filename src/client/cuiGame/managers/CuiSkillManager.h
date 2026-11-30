@@ -75,7 +75,7 @@ public:
     static void surrenderSelectedSkill(bool noConfirm);
 
     static const std::vector<const SkillObject *> &getAcquirableSkills();
-    static bool arePrerequisiteSkillsOwned(const SkillObject &skill);
+    static bool arePrerequisiteSkillsOwned(const SkillObject &skill);                               // public: the skills screens call it too
     static void getSkillsRequiring(const SkillObject *skill, std::vector<const SkillObject *> &out);
 
     static void testSkillSystem(bool verbose);

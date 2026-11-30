@@ -1,9 +1,9 @@
 // ResourceCommandBindings.cpp -- the three command table functions of the resource flow.
 //
 // CommandCppFuncs::install registers 87 client command functions; the game library cannot link the user interface, so the functions that only forward into it are kept
-// as forwarders under their original addresses (CommandCppFuncs.cpp) and bound here, as CuiChatBindings binds the instant message functions.  These three are
+// as forwarders under their original addresses (CommandCppFuncs.cpp) and bound here, as CuiChatBindings binds the instant message functions.  Unbound, these three --
 // the client commands "split" (the radial menu's SPLIT, 48, runs it with the target -- datatables/player/radial_menu.iff), "survey" and "sample" (the survey / sample abilities of the
-// toolbar and the command line; their cppHook columns name "survey" / "getSample").
+// toolbar and the command line; their cppHook columns name "survey" / "getSample") -- end in "CommandCppFuncs: command function ... nothing happens".
 #include "ScreenHostsInternal.h"
 
 #include "CommandCppFuncs.h"
@@ -16,7 +16,7 @@
 
 namespace
 {
-    // 17 bytes: CuiInventoryManager::splitContainer(target); the command, the actor and the parameters are not read
+    // CuiInventoryManager::splitContainer(target); the command, the actor and the parameters are not read
     void __cdecl split(const Command &, const NetworkId &, const NetworkId &target, const Unicode::String &)
     {
         CuiInventoryManager::splitContainer(target);
@@ -28,7 +28,7 @@ namespace
         CuiActionManager::performAction(std::string("survey"), Unicode::String());
     }
 
-    // 139 bytes: the same with, set to "getSample" by the initialiser
+    // the same with "getSample"
     void __cdecl getSample(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &)
     {
         CuiActionManager::performAction(std::string("getSample"), Unicode::String());

@@ -1,4 +1,4 @@
-// HudTargeting.h -- the targeting side of the ground HUD over the game world: the projection of an object's box and centre to the screen (the hover and target
+// HudTargeting.h -- the targeting side of the ground HUD over the reconstructed world: the projection of an object's box and centre to the screen (the hover and target
 // boxes and the radial menu anchor), the object an action's parameter names, the examine window, and the binding of all of them (plus the CuiRadialMenuManager host, see
 // RadialMenuHost.cpp) to SwgCuiHudServices.
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_HUDTARGETING_H

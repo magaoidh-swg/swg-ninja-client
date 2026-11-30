@@ -98,8 +98,20 @@ public:
     virtual void alter(float time);
     virtual void preRender(const Camera *camera);                  // slot 2 (empty)
     virtual void draw() const = 0;                                 // slot 3
-    virtual bool collide(const Vector &start_w, const Vector &end_w, CollisionInfo &result) const { (void)start_w; (void)end_w; (void)result; return false; }
-    virtual bool approximateCollide(const Vector &start_w, const Vector &end_w, CollisionInfo &result) const { (void)start_w; (void)end_w; (void)result; return false; }
+    virtual bool collide(const Vector &start_w, const Vector &end_w, CollisionInfo &result) const
+    {
+        (void)start_w;
+        (void)end_w;
+        (void)result;
+        return false;
+    }
+    virtual bool approximateCollide(const Vector &start_w, const Vector &end_w, CollisionInfo &result) const
+    {
+        (void)start_w;
+        (void)end_w;
+        (void)result;
+        return false;
+    }
 
     // ---- accessors for tests and the derived managers ----
     size_t getNumberOfRadialNodes() const { return m_radialNodeList.size(); }

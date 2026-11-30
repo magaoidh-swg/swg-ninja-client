@@ -1,5 +1,4 @@
 // CollisionProperty.cpp -- see CollisionProperty.h.
-// leaves room, the machine code wins.
 // x87 note: the original runs under PC_53 (here); expressions between two float stores are formed in extended precision (double), stored through f().
 #include "CollisionProperty.h"
 
@@ -291,6 +290,7 @@ void CollisionProperty::initFromTemplate(SharedObjectTemplate const *objectTempl
         m_offsetZ = 0.0f;
         m_collisionLength = 0.0f;
         m_collisionCenterZ = 0.0f;
+        // GOT_ship_station, GOT_ship_capital, GOT_ship_transport, GOT_ship_mining_asteroid_static
         if (isTypeOf(gameObjectType, 0x20000003u) || isTypeOf(gameObjectType, 0x20000002u) || isTypeOf(gameObjectType, 0x20000004u) ||
             isTypeOf(gameObjectType, 0x20000005u))
         {
@@ -593,7 +593,7 @@ void CollisionProperty::updateExtents() const
         }
         // outside the "no extent yet" fallbacks, so a ship whose extent comes from its appearance (the usual case) takes its radius as well
         if (m_ship && m_extent_l)
-            const_cast<CollisionProperty *>(this)->m_defaultRadius = m_extent_l->getRadius();   // ships take their radius from the extent (vtable +0x3c)
+            const_cast<CollisionProperty *>(this)->m_defaultRadius = m_extent_l->getRadius();   // ships take their radius from the extent
     }
 
     if (!m_extent_p && m_extent_l)
@@ -701,7 +701,7 @@ bool CollisionProperty::canCollideWith(CollisionProperty const *otherCollision) 
 
     if (!otherCollision->m_mobile)
     {
-        // doors are always triggered (the only dynamic_cast the original has here is to DoorObject)
+        // doors are always triggered (the only dynamic_cast is to DoorObject, type descriptor; the BarrierObject test and the
         const bool isDoor = dynamic_cast<const DoorObject *>(&otherCollision->Property::getOwner()) != nullptr;
         if (isDoor)
             return true;

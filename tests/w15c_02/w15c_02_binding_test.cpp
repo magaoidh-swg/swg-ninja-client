@@ -1,12 +1,12 @@
-// w15c_02_binding_test.cpp -- the production bindings of the world and object wiring, without assets.  Every group asserts that a seam that used to log
-// "UNIMPLEMENTED" now reaches the function that implements it, and that the function is the right one:
-//   * CollisionCallbackManager -> CollisionWorld: the four callbacks CollisionWorld holds after the production binding +
+// w15c_02_binding_test.cpp -- the production bindings of the world and object wiring, without assets.  Every group asserts that a seam reaches the
+// function that implements it (no "UNIMPLEMENTED" report), and that the function is the right one:
+//   * CollisionCallbackManager -> CollisionWorld: the four callbacks CollisionWorld holds after the production binding
 //     CollisionCallbackManager::install are the manager's own functions, and intersectAndReflect over the bound CollisionProperty / extent queries returns the
 //     geometry worked out by hand below
 //   * the Guild and ManufactureSchematic create functions of the object factory
 //   * the rotating dynamics of the interesting object disk, the clear flora notification, the door Tweakable parameters
 //   * the resource container icon, the mount / saddle hooks and the lot manager terrain queries are bound (compared with the hook table defaults)
-//   * the CuiPreferences bound "callback manager" hooks on their production owner ScreenHostsInternal::installChatPrefsHooks
+//   * the CuiPreferences bound "callback manager" hooks on their production owner ScreenHostsInternal::installChatPrefsHooks.
 #include "TestHarness.h"
 
 #include "Appearance.h"
@@ -156,7 +156,7 @@ namespace
         UtilityDiag::setRecording(false);
     }
 
-    // door Tweakable -
+    // door Tweakable
     class TweakAppearance : public NoRenderAppearance, public Tweakable
     {
     public:
@@ -198,8 +198,8 @@ namespace
         ClientManufactureSchematicObjectTemplate schematicTemplate("object/manufacture_schematic/test/shared_schematic.iff");
         Object *const schematic = schematicTemplate.createObject();
         CHECK(schematic != nullptr && dynamic_cast<ManufactureSchematicObject *>(schematic) != nullptr);
-        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of GuildObject (ctor 0x70b5f0): the object class belongs to another part of the client, no create function registered"));
-        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of ManufactureSchematicObject (ctor 0x701500): the object class belongs to another part of the client, no create function registered"));
+        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of GuildObject (ctor 0x70b5f0): the object class belongs to another library, no create function registered"));
+        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of ManufactureSchematicObject (ctor 0x701500): the object class belongs to another library, no create function registered"));
         // the group and mission objects the server creates (the group window, the mission terminals and the datapad missions need them)
         ClientGroupObjectTemplate groupTemplate("object/group/test/shared_group.iff");
         Object *const group = groupTemplate.createObject();
@@ -207,8 +207,8 @@ namespace
         ClientMissionObjectTemplate missionTemplate("object/mission/test/shared_mission.iff");
         Object *const mission = missionTemplate.createObject();
         CHECK(mission != nullptr && dynamic_cast<ClientMissionObject *>(mission) != nullptr);
-        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of GroupObject (ctor 0x67afc0): the object class belongs to another part of the client, no create function registered"));
-        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of MissionObject (ctor 0x6c34b0): the object class belongs to another part of the client, no create function registered"));
+        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of GroupObject (ctor 0x67afc0): the object class belongs to another library, no create function registered"));
+        CHECK(!ObjectExternals::wasUnimplementedLogged("createObject of MissionObject (ctor 0x6c34b0): the object class belongs to another library, no create function registered"));
         delete guild;
         delete schematic;
         delete group;

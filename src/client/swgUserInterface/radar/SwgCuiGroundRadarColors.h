@@ -1,4 +1,4 @@
-// SwgCuiGroundRadarColors.h -- the two colour helpers the ground radar blips depend on and that no other package reconstructs yet.
+// SwgCuiGroundRadarColors.h -- the two colour helpers the ground radar blips depend on.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_RADAR_SWGCUIGROUNDRADARCOLORS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_RADAR_SWGCUIGROUNDRADARCOLORS_H
 

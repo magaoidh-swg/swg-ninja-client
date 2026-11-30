@@ -1,17 +1,18 @@
-// w20_03_player_profile_test.cpp -- behaviour tests of the PlayerObject profile functions: the
+// w20_03_player_profile_test.cpp -- behaviour tests of the PlayerObject profile functions that are members of the class: the
 // biography / badge requests, the role play / match making flags and their toggles, the title and the spoken language, the draft schematic / experience / force power
 // accessors, the privilege flags and the quest queries, plus the CreatureObject forwards and the DraftSchematicsChanged emit.
 //
-// The expectations are derived from the behaviour of the original client -- never from the code under test:
+// The expectations are derived by hand -- never from the code under test:
 //   * the flag tests are BitSet128::test of the bits of the +0x44c variable (value at +0x458): bit 0x7f, bit 2, bit 1, bit 0,
 //     bit 7, bit 9, bit 8;
 //   * the toggles ("anon", "rolePlay", "newbiehelper", "lfg", "toggleAwayFromKeyBoard", "toggleDisplayingFactionRank")
 //     compare their object with Game::getPlayerObject and enqueue the command with NetworkId::cms_invalid and the empty string; the last two
 //     also need Game's install argument to be 0;
-//   * requestBiography sets the byte at +0x410 BEFORE it looks for the holding creature, so the local player never asks twice, creature or not; requestBadges has no such byte;
-//   * setSpokenLanguage sends "setSpokenLanguage" when (current language == 0 ? 1 : 0) != id, and only for a valid id;
-//   * comprehendsLanguage falls back to the skill mod "language_all_comprehend" only when the language's own mod is ABSENT;
-//   * the quest task test is a plain shift: the task number is taken modulo 32 (and as a byte), the entry tests only the low 16 bits.
+//   * the biography request sets the byte at +0x410 BEFORE it looks for the holding creature, so the local player never asks twice, creature or not; the badge
+//     request has no such byte;
+//   * the spoken language setter sends "setSpokenLanguage" when (current language == 0 ? 1 : 0) != id, and only for a valid id;
+//   * the comprehension test falls back to the skill mod "language_all_comprehend" only when the language's own mod is ABSENT (the lookup returned the end iterator);
+//   * the quest task mask is a 32 bit shift: the task number is taken modulo 32 (and as a byte), the entry tests only the low 16 bits.
 // The wire packages are written by hand in the layouts of the constructors.  No client assets are needed.
 #include "W2003Support.h"
 

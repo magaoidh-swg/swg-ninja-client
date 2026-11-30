@@ -1,7 +1,7 @@
 // ExamineScreenHost.cpp -- the production ExamineHost::Host: the examine window (SwgCuiExamine) and the item info panel (SwgCuiInventoryInfo) of the inventory, trade and crafting
 // screens.  The profanity filter and the text filter, the player biography / badge requests, the game object type name and the "unknown object" label are live; the guild
 // request and the badge descriptions are the real defaults of the library.
-// DraftSchematicManager::formatDescriptionIfNewer goes to the builder (DraftSchematicText); the debug text of an object that
+// DraftSchematicManager::formatDescriptionIfNewer goes to the DraftSchematicText builder; the debug text of an object that
 // is no ClientObject is ObjectAttributeManager::formatDebugInfo.
 #include "ExamineHost.h"
 

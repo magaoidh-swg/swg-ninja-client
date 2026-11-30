@@ -55,9 +55,9 @@ namespace
     void *g_terminateProcessAddresses[2] = { nullptr, nullptr };
 
     // ------------------------------------------------------------------------------------------------------------ output
-    // the formatting below does not use the CRT.  The ExitProcess / TerminateProcess hooks run after the CRT has run its exit
-    // handlers, and the Debug UCRT has destroyed its locks by then (__acrt_uninitialize): _vsnprintf / snprintf took a destroyed lock and every Debug
-    // SwgClient_r.exe ended with an access violation in ntdll instead of its exit code.
+    // The formatting below does not use the CRT.  The ExitProcess / TerminateProcess hooks run after the CRT has run its exit handlers, and the Debug
+    // UCRT has destroyed its locks by then (__acrt_uninitialize): _vsnprintf / snprintf would take a destroyed lock and the process would end with an
+    // access violation in ntdll instead of its exit code.
     // wvsprintfA (user32) writes at most 1024 characters and supports %s %d %u %X %lu %lX with flags / width / precision, which is all this file formats.
     void vformatTo(char *out, size_t size, char const *format, va_list args)
     {
@@ -78,6 +78,13 @@ namespace
         va_start(args, format);
         vformatTo(out, size, format, args);
         va_end(args);
+    }
+
+    // An address as hex text: 8 digits on x86 (the text of the x86 build, unchanged), 16 on x64.  wvsprintfA has no 64-bit conversion, so the halves are formatted.
+    char const *hexAddress(uintptr_t value, char *out, size_t size)
+    {
+        formatTo(out, size, "%08X%08X", static_cast<unsigned>(static_cast<unsigned long long>(value) >> 32), static_cast<unsigned>(value & 0xFFFFFFFFu));
+        return out;
     }
 
     // A plain character buffer: no heap, no locks shared with the rest of the program.
@@ -220,9 +227,9 @@ namespace
     size_t g_mapCount = 0;
     bool g_mapTried = false;
 
-    unsigned long parseHex(char const *p, char const *end, char const **after)
+    unsigned long long parseHex(char const *p, char const *end, char const **after)
     {
-        unsigned long value = 0;
+        unsigned long long value = 0;
         while (p < end)
         {
             char const c = *p;
@@ -250,60 +257,11 @@ namespace
         return a < b ? -1 : (a > b ? 1 : 0);
     }
 
-    void loadMap()
+    // The "Publics by Value" part of a linker map: one entry per function ("f" flag) whose address column has the width of a pointer (8 hex digits on x86,
+    // 16 on x64, the preferred base 0x140000000 subtracted).  `entries` has room for one entry per line of the text.  Also called by the tests (CrashCapture::Testing::parseMap).
+    size_t parseMapEntries(char const *text, size_t length, MapEntry *entries)
     {
-        if (g_mapTried)
-            return;
-        g_mapTried = true;
-        char path[MAX_PATH * 2 + 8];
-        lstrcpynA(path, g_exePath, static_cast<int>(sizeof(path)));
-        char *dot = nullptr;
-        for (char *p = path; *p; ++p)
-            if (*p == '.')
-                dot = p;
-        if (!dot)
-            return;
-        lstrcpynA(dot, ".map", static_cast<int>(sizeof(path) - static_cast<size_t>(dot - path)));
-        HANDLE const file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-        if (file == INVALID_HANDLE_VALUE)
-            return;
-        LARGE_INTEGER size;
-        if (!GetFileSizeEx(file, &size) || size.QuadPart <= 0 || size.QuadPart > (256ll << 20))
-        {
-            CloseHandle(file);
-            return;
-        }
-        size_t const length = static_cast<size_t>(size.QuadPart);
-        char *const text = static_cast<char *>(VirtualAlloc(nullptr, length + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-        DWORD got = 0;
-        bool ok = text != nullptr;
-        for (size_t done = 0; ok && done < length;)
-        {
-            DWORD const chunk = static_cast<DWORD>(length - done > (64u << 20) ? (64u << 20) : length - done);
-            ok = ReadFile(file, text + done, chunk, &got, nullptr) && got != 0;
-            done += got;
-        }
-        CloseHandle(file);
-        if (!ok)
-        {
-            if (text)
-                VirtualFree(text, 0, MEM_RELEASE);
-            return;
-        }
-        text[length] = 0;
-
-        size_t lines = 0;
-        for (size_t i = 0; i < length; ++i)
-            if (text[i] == '\n')
-                ++lines;
-        MapEntry *const entries = static_cast<MapEntry *>(VirtualAlloc(nullptr, (lines + 1) * sizeof(MapEntry), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
-        if (!entries)
-        {
-            VirtualFree(text, 0, MEM_RELEASE);
-            return;
-        }
-
-        unsigned long preferredBase = 0;
+        unsigned long long preferredBase = 0;
         bool inPublics = false;
         size_t count = 0;
         char const *const end = text + length;
@@ -353,9 +311,9 @@ namespace
                     while (q < lineEnd && *q == ' ')
                         ++q;
                     char const *afterAddress = q;
-                    unsigned long const rvaAndBase = parseHex(q, lineEnd, &afterAddress);
+                    unsigned long long const rvaAndBase = parseHex(q, lineEnd, &afterAddress);
                     // the flag column right behind the address: "f" = function
-                    if (afterAddress - q == 8 && afterAddress + 2 <= lineEnd && afterAddress[0] == ' ' && afterAddress[1] == 'f' && rvaAndBase >= preferredBase && nameLength > 0)
+                    if (static_cast<size_t>(afterAddress - q) == sizeof(void *) * 2 && afterAddress + 2 <= lineEnd && afterAddress[0] == ' ' && afterAddress[1] == 'f' && rvaAndBase >= preferredBase && nameLength > 0)
                     {
                         entries[count].rva = static_cast<DWORD>(rvaAndBase - preferredBase);
                         entries[count].nameOffset = static_cast<DWORD>(nameStart - text);
@@ -366,6 +324,63 @@ namespace
             }
             line = lineEnd + 1;
         }
+        return count;
+    }
+
+    void loadMap()
+    {
+        if (g_mapTried)
+            return;
+        g_mapTried = true;
+        char path[MAX_PATH * 2 + 8];
+        lstrcpynA(path, g_exePath, static_cast<int>(sizeof(path)));
+        char *dot = nullptr;
+        for (char *p = path; *p; ++p)
+            if (*p == '.')
+                dot = p;
+        if (!dot)
+            return;
+        lstrcpynA(dot, ".map", static_cast<int>(sizeof(path) - static_cast<size_t>(dot - path)));
+        HANDLE const file = CreateFileA(path, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE)
+            return;
+        LARGE_INTEGER size;
+        if (!GetFileSizeEx(file, &size) || size.QuadPart <= 0 || size.QuadPart > (256ll << 20))
+        {
+            CloseHandle(file);
+            return;
+        }
+        size_t const length = static_cast<size_t>(size.QuadPart);
+        char *const text = static_cast<char *>(VirtualAlloc(nullptr, length + 1, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+        DWORD bytesRead = 0;
+        bool ok = text != nullptr;
+        for (size_t done = 0; ok && done < length;)
+        {
+            DWORD const chunk = static_cast<DWORD>(length - done > (64u << 20) ? (64u << 20) : length - done);
+            ok = ReadFile(file, text + done, chunk, &bytesRead, nullptr) && bytesRead != 0;
+            done += bytesRead;
+        }
+        CloseHandle(file);
+        if (!ok)
+        {
+            if (text)
+                VirtualFree(text, 0, MEM_RELEASE);
+            return;
+        }
+        text[length] = 0;
+
+        size_t lines = 0;
+        for (size_t i = 0; i < length; ++i)
+            if (text[i] == '\n')
+                ++lines;
+        MapEntry *const entries = static_cast<MapEntry *>(VirtualAlloc(nullptr, (lines + 1) * sizeof(MapEntry), MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE));
+        if (!entries)
+        {
+            VirtualFree(text, 0, MEM_RELEASE);
+            return;
+        }
+
+        size_t const count = parseMapEntries(text, length, entries);
         std::qsort(entries, count, sizeof(MapEntry), &compareMapEntries);
         g_mapText = text;
         g_mapEntries = entries;
@@ -409,7 +424,8 @@ namespace
         char module[MAX_PATH];
         unsigned offset = 0;
         bool const inModule = moduleOf(reinterpret_cast<void const *>(pc), module, sizeof(module), offset);
-        out.add("  #%02d 0x%08X %s+0x%X", index, static_cast<unsigned>(pc), module, offset);
+        char pcText[24];
+        out.add("  #%02d 0x%s %s+0x%X", index, hexAddress(pc, pcText, sizeof(pcText)), module, offset);
 
         char name[200];
         name[0] = 0;
@@ -454,30 +470,66 @@ namespace
         out.add("\n");
     }
 
+    bool readQwordForUnwind(DWORD64 address, DWORD64 &value)
+    {
+        __try
+        {
+            value = *reinterpret_cast<DWORD64 const volatile *>(address);
+            return true;
+        }
+        __except (EXCEPTION_EXECUTE_HANDLER)
+        {
+            return false;
+        }
+    }
+
+    // One frame up through the unwind data (a function without any: return address at [rsp]); false when there is nothing above.
+    bool unwindOneFrame(CONTEXT &context)
+    {
+        DWORD64 imageBase = 0;
+        RUNTIME_FUNCTION *const function = RtlLookupFunctionEntry(context.Rip, &imageBase, nullptr);
+        if (function)
+        {
+            PVOID handlerData = nullptr;
+            DWORD64 establisher = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, context.Rip, function, &context, &handlerData, &establisher, nullptr);
+        }
+        else
+        {
+            DWORD64 returnAddress = 0;
+            if (!readQwordForUnwind(context.Rsp, returnAddress))
+                return false;
+            context.Rip = returnAddress;
+            context.Rsp += 8;
+        }
+        return context.Rip != 0;
+    }
+
     // Walks the stack of `context` (the faulting thread's, or a RtlCaptureContext of the caller) and appends one line per frame.
     // Returns the stack pointer to continue a raw scan from (where the frame walk ended).
     uintptr_t addStack(Buffer &out, CONTEXT const &context, HANDLE thread, int maxFrames)
     {
-#if defined(_M_IX86)
-        uintptr_t resume = static_cast<uintptr_t>(context.Esp);
+        // x64: the stack is described by the unwind data of every function (.pdata), so StackWalk64 with IMAGE_FILE_MACHINE_AMD64 is exact and needs no frame
+        // pointer; when DbgHelp is unavailable or refuses, the same unwind data is read directly (RtlLookupFunctionEntry / RtlVirtualUnwind, kernel32).
         initSymbols();
         CONTEXT walkContext = context;
         STACKFRAME64 frame;
         std::memset(&frame, 0, sizeof(frame));
-        frame.AddrPC.Offset = walkContext.Eip;
+        frame.AddrPC.Offset = walkContext.Rip;
         frame.AddrPC.Mode = AddrModeFlat;
-        frame.AddrFrame.Offset = walkContext.Ebp;
+        frame.AddrFrame.Offset = walkContext.Rsp;
         frame.AddrFrame.Mode = AddrModeFlat;
-        frame.AddrStack.Offset = walkContext.Esp;
+        frame.AddrStack.Offset = walkContext.Rsp;
         frame.AddrStack.Mode = AddrModeFlat;
 
         out.add("Call stack:\n");
         int count = 0;
+        uintptr_t resume = static_cast<uintptr_t>(context.Rsp);
         if (g_dbg.stackWalk64 && g_dbg.symFunctionTableAccess64 && g_dbg.symGetModuleBase64)
         {
             while (count < maxFrames)
             {
-                if (!g_dbg.stackWalk64(IMAGE_FILE_MACHINE_I386, GetCurrentProcess(), thread, &frame, &walkContext, nullptr, g_dbg.symFunctionTableAccess64,
+                if (!g_dbg.stackWalk64(IMAGE_FILE_MACHINE_AMD64, GetCurrentProcess(), thread, &frame, &walkContext, nullptr, g_dbg.symFunctionTableAccess64,
                                        g_dbg.symGetModuleBase64, nullptr))
                     break;
                 if (frame.AddrPC.Offset == 0)
@@ -490,31 +542,15 @@ namespace
         }
         if (count == 0)
         {
-            // DbgHelp unavailable or refused: the EBP chain, every pointer checked before it is read
-            addFrame(out, count++, static_cast<uintptr_t>(context.Eip));
-            uintptr_t ebp = static_cast<uintptr_t>(context.Ebp);
-            while (count < maxFrames && ebp && (ebp & 3) == 0)
+            CONTEXT unwound = context;
+            while (count < maxFrames && unwound.Rip != 0)
             {
-                uintptr_t pair[2];
-                SIZE_T read = 0;
-                if (!ReadProcessMemory(GetCurrentProcess(), reinterpret_cast<void const *>(ebp), pair, sizeof(pair), &read) || read != sizeof(pair))
+                addFrame(out, count++, static_cast<uintptr_t>(unwound.Rip));
+                if (!unwindOneFrame(unwound))
                     break;
-                if (pair[1] == 0)
-                    break;
-                addFrame(out, count++, pair[1]);
-                if (pair[0] <= ebp)
-                    break;
-                ebp = pair[0];
             }
         }
         return resume;
-#else
-        (void)thread;
-        (void)maxFrames;
-        out.add("Call stack: only available in the x86 build\n");
-        (void)context;
-        return 0;
-#endif
     }
 
     // ---- raw stack scan: the Release build has no frame pointers and no FPO data, so StackWalk64 loses frames.  Every dword of the stack that points into
@@ -618,8 +654,8 @@ namespace
 
     bool describeCppException(EXCEPTION_RECORD const &record, char *out, size_t size)
     {
-#if defined(_M_IX86)
-        if (record.ExceptionCode != 0xE06D7363ul || record.NumberParameters < 3)
+        // x64 MSVC layout: every pointer of the exception data is a 32-bit RVA from the image base (ExceptionInformation[3])
+        if (record.ExceptionCode != 0xE06D7363ul || record.NumberParameters < 4)
             return false;
         char typeName[200] = "?";
         char what[400] = "";
@@ -627,18 +663,19 @@ namespace
         __try
         {
             unsigned char *const object = reinterpret_cast<unsigned char *>(record.ExceptionInformation[1]);
-            uintptr_t const *const throwInfo = reinterpret_cast<uintptr_t const *>(record.ExceptionInformation[2]);
-            int const *const catchableArray = reinterpret_cast<int const *>(throwInfo[3]);
+            unsigned char const *const throwInfo = reinterpret_cast<unsigned char const *>(record.ExceptionInformation[2]);
+            unsigned char const *const imageBase = reinterpret_cast<unsigned char const *>(record.ExceptionInformation[3]);
+            int const *const catchableArray = reinterpret_cast<int const *>(imageBase + reinterpret_cast<int const *>(throwInfo)[3]);
             int const typeCount = catchableArray[0];
             for (int i = 0; i < typeCount && i < 16; ++i)
             {
-                uintptr_t const *const catchable = reinterpret_cast<uintptr_t const *>(catchableArray[1 + i]);
-                char const *const mangled = reinterpret_cast<char const *>(catchable[1]) + 8;   // TypeDescriptor: vftable, spare, name
+                int const *const catchable = reinterpret_cast<int const *>(imageBase + catchableArray[1 + i]);
+                char const *const mangled = reinterpret_cast<char const *>(imageBase + catchable[1]) + 16;   // TypeDescriptor: vftable (8), spare (8), name
                 if (i == 0)
                     demangleTypeName(mangled, typeName, sizeof(typeName));
                 if (std::strcmp(mangled, ".?AVexception@std@@") == 0)
                 {
-                    int const displacement = static_cast<int>(catchable[2]);      // PMD.mdisp (pdisp -1: no virtual base)
+                    int const displacement = catchable[2];      // PMD.mdisp (pdisp -1: no virtual base)
                     std::exception const *const e = reinterpret_cast<std::exception const *>(object + displacement);
                     std::snprintf(what, sizeof(what), "%s", e->what());
                 }
@@ -655,23 +692,15 @@ namespace
         else
             formatTo(out, size, "C++ exception (the exception object could not be read)");
         return true;
-#else
-        (void)record;
-        (void)out;
-        (void)size;
-        return false;
-#endif
     }
 
     void addRegisters(Buffer &out, CONTEXT const &c)
     {
-#if defined(_M_IX86)
-        out.add("Registers: EAX=%08X EBX=%08X ECX=%08X EDX=%08X ESI=%08X EDI=%08X\n           EBP=%08X ESP=%08X EIP=%08X EFLAGS=%08X\n", c.Eax, c.Ebx, c.Ecx, c.Edx, c.Esi, c.Edi,
-                c.Ebp, c.Esp, c.Eip, c.EFlags);
-#else
-        (void)out;
-        (void)c;
-#endif
+        char t[11][24];
+        out.add("Registers: RAX=%s RBX=%s RCX=%s RDX=%s\n           RSI=%s RDI=%s RBP=%s RSP=%s\n           RIP=%s R8=%s R9=%s EFLAGS=%08X\n", hexAddress(c.Rax, t[0], 24),
+                hexAddress(c.Rbx, t[1], 24), hexAddress(c.Rcx, t[2], 24), hexAddress(c.Rdx, t[3], 24), hexAddress(c.Rsi, t[4], 24), hexAddress(c.Rdi, t[5], 24),
+                hexAddress(c.Rbp, t[6], 24), hexAddress(c.Rsp, t[7], 24), hexAddress(c.Rip, t[8], 24), hexAddress(c.R8, t[9], 24), hexAddress(c.R9, t[10], 24),
+                static_cast<unsigned>(c.EFlags));
     }
 
     // ------------------------------------------------------------------------------------------------------- the minidump
@@ -739,11 +768,7 @@ namespace
             uintptr_t const resume = addStack(out, *pointers->ContextRecord, thread ? thread : GetCurrentThread(), 48);
             if (thread)
                 CloseHandle(thread);
-#if defined(_M_IX86)
-            addScannedStack(out, resume, 40);   // continues where the frame walk ended (it loses frames in code without frame pointers)
-#else
             (void)resume;
-#endif
             out.add("(symbols: the PDB public symbols and SwgClient_r.map next to the exe; a module without either shows module+offset only)\n");
         }
         emit(out.data);   // the stack is in the log before anything that could fail (the dump) runs
@@ -807,18 +832,22 @@ namespace
         die(exitCode);
     }
 
-    // RtlCaptureContext on x86 reads EIP / ESP / EBP through the caller's EBP frame, which a frame pointer omitting Release build does not have (it returned
-    // text bytes as EIP in the first version of this module).  The caller's EIP and ESP are known exactly from the return address and its location; EBP is not
+    // RtlCaptureContext on x86 reads EIP / ESP / EBP through the caller's EBP frame, which a frame pointer omitting Release build does not have (it would
+    // return unrelated bytes as EIP).  The caller's EIP and ESP are known exactly from the return address and its location; EBP is not
     // (it is a general register here), so it is 0 and the stack is listed by the raw scan.
     __declspec(noinline) void captureCallerContext(CONTEXT &context)
     {
         std::memset(&context, 0, sizeof(context));
-#if defined(_M_IX86)
-        context.ContextFlags = CONTEXT_CONTROL;
-        context.Eip = static_cast<DWORD>(reinterpret_cast<uintptr_t>(_ReturnAddress()));
-        context.Esp = static_cast<DWORD>(reinterpret_cast<uintptr_t>(_AddressOfReturnAddress()) + sizeof(void *));
-        context.Ebp = 0;
-#endif
+        // x64: the real context (RtlCaptureContext), one frame up: the context of the caller of this function, as on x86
+        RtlCaptureContext(&context);
+        DWORD64 imageBase = 0;
+        RUNTIME_FUNCTION *const function = RtlLookupFunctionEntry(context.Rip, &imageBase, nullptr);
+        if (function)
+        {
+            PVOID handlerData = nullptr;
+            DWORD64 establisher = 0;
+            RtlVirtualUnwind(UNW_FLAG_NHANDLER, imageBase, context.Rip, function, &context, &handlerData, &establisher, nullptr);
+        }
     }
 
     // The CRT handlers have no EXCEPTION_POINTERS: build them here (code = the exit code, address = the caller of the handler).
@@ -915,19 +944,13 @@ namespace
             // the context of the code that called ExitProcess / TerminateProcess (not of logExit: its big uninitialised buffers hold stale return addresses)
             CONTEXT context;
             std::memset(&context, 0, sizeof(context));
-#if defined(_M_IX86)
-            context.ContextFlags = CONTEXT_CONTROL;
-            context.Eip = static_cast<DWORD>(reinterpret_cast<uintptr_t>(caller));
-            context.Esp = static_cast<DWORD>(callerStack);
-#else
+            // x64: the real registers of the caller: capture here, then unwind out of logExit and out of the hook (the unwind data restores the callee-saved registers)
             (void)callerStack;
-#endif
+            RtlCaptureContext(&context);
+            for (int up = 0; up < 2; ++up)
+                unwindOneFrame(context);
             uintptr_t const resume = addStack(out, context, GetCurrentThread(), 24);
-#if defined(_M_IX86)
-            addScannedStack(out, resume, 40);
-#else
             (void)resume;
-#endif
             if (dbghelpLocked)
                 DbgHelpLock::leave();
         }
@@ -1050,12 +1073,13 @@ char const *CrashCapture::exceptionName(unsigned long code)
 char *CrashCapture::describeException(_EXCEPTION_RECORD const &record, char *out, size_t size)
 {
     unsigned long const code = record.ExceptionCode;
-    formatTo(out, size, "Exception 0x%08lX (%s) at 0x%08X", code, exceptionName(code), static_cast<unsigned>(reinterpret_cast<uintptr_t>(record.ExceptionAddress)));
+    char address[24];
+    formatTo(out, size, "Exception 0x%08lX (%s) at 0x%s", code, exceptionName(code), hexAddress(reinterpret_cast<uintptr_t>(record.ExceptionAddress), address, sizeof(address)));
     if ((code == 0xC0000005ul || code == 0xC0000006ul) && record.NumberParameters >= 2)
     {
         char const *const kind = record.ExceptionInformation[0] == 0 ? "reading" : (record.ExceptionInformation[0] == 1 ? "writing" : "executing");
         size_t const used = std::strlen(out);
-        formatTo(out + used, size - used, ", %s 0x%08X", kind, static_cast<unsigned>(record.ExceptionInformation[1]));
+        formatTo(out + used, size - used, ", %s 0x%s", kind, hexAddress(static_cast<uintptr_t>(record.ExceptionInformation[1]), address, sizeof(address)));
     }
     return out;
 }
@@ -1157,9 +1181,8 @@ int CrashCapture::hookProcessExit()
 
     int patched = 0;
     // CreateToolhelp32Snapshot(TH32CS_SNAPMODULE) fails with ERROR_BAD_LENGTH when the module list changes while it is being copied, and the documentation says to
-    // call it again.  On a loaded machine another thread of the process (the loader's workers, a plugin that is still loading) did that often enough for
-    // a crash test to find "0 ExitProcess / TerminateProcess imports traced" in 2 of 200 starts: the hook was not installed and the exit was not traced.
-    // With the call repeated, a full test run still found "0 ... imports traced" (twice in a row, then it passed): the snapshot can also fail with another
+    // call it again.  On a loaded machine another thread of the process (the loader's workers, a plugin that is still loading) does that often enough that,
+    // without a retry, the hook is occasionally not installed and the exit not traced.  The snapshot can also fail with another
     // error while modules load (ERROR_PARTIAL_COPY), so every failure is retried, and when the snapshot never succeeds the loader's own list is walked
     // (K32EnumProcessModules, kernel32 on Windows 7 and later, looked up so nothing new is linked).  The executable's own imports are patched first in any case:
     // they are the ones Fatal's TerminateProcess and the CRT's ExitProcess go through.  patchModuleImports is idempotent (a patched entry no longer matches).
@@ -1209,3 +1232,36 @@ int CrashCapture::hookProcessExit()
     return patched;
 }
 
+// Seams for the tests of the two paths no crash test reaches (tests/w64d_03): the linker map parser and the RtlVirtualUnwind fallback walker.
+size_t CrashCapture::Testing::parseMap(char const *text, size_t length, MapFunction *out, size_t maxOut)
+{
+    size_t lines = 1;
+    for (size_t i = 0; i < length; ++i)
+        if (text[i] == '\n')
+            ++lines;
+    std::vector<MapEntry> entries(lines);
+    size_t const count = parseMapEntries(text, length, entries.data());
+    size_t written = 0;
+    for (size_t i = 0; i < count && written < maxOut; ++i, ++written)
+    {
+        out[written].rva = entries[i].rva;
+        size_t const n = entries[i].nameLength < sizeof(out[written].name) - 1 ? entries[i].nameLength : sizeof(out[written].name) - 1;
+        std::memcpy(out[written].name, text + entries[i].nameOffset, n);
+        out[written].name[n] = 0;
+    }
+    return count;
+}
+
+int CrashCapture::Testing::unwindWithFallback(unsigned long long *pcs, int maxFrames)
+{
+    CONTEXT context;
+    RtlCaptureContext(&context);
+    int count = 0;
+    while (count < maxFrames)
+    {
+        pcs[count++] = context.Rip;
+        if (!unwindOneFrame(context))
+            break;
+    }
+    return count;
+}

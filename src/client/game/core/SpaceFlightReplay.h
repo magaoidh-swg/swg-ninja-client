@@ -1,4 +1,5 @@
-// SpaceFlightReplay.h -- the offline space flight (no original counterpart; it only drives original code paths)
+// the offline space flight (no original counterpart; it only drives original code paths)
+// SpaceFlightReplay.h
 //
 // `SwgClient_r.exe --space-flight <zone> --screenshot <out.png>`: the single player path of the original into a space zone, with a ship to fly.
 //   1. Game::install, Game::setSinglePlayer (what the login screen's "local" button does), OfflineScene::startScene("terrain/<zone>.trn", the player template): the single
@@ -18,7 +19,7 @@
 // The report (key=value lines, "<base>.report.txt") describes the environment objects, the ship, the flight, the shots and the hyperspace stages.
 // With the CUI (`--cui --space-flight <zone>`, the loading screens run) the application's CUI runs inside the Game loop and the scenes come one after the other as a
 // player meets them: the first scene of the session on a planet (the special first loading page while [ClientUserInterface] messageOfTheDayTable is set, else the planet's
-// page), the zoning to another planet (/Load2, SwgCuiLoadingGround::setLoadingInfo), the zoning into the space zone (/SpaceLoading, SwgCuiLoadingSpace::setupPage),
+// page), the zoning to another planet (/Load2, SwgCuiLoadingGround::setLoadingInfo), the zoning into the space zone (/SpaceLoading, SwgCuiLoadingSpace::setupPage)
 // where the flight takes place, and the jump with the arrival in the next space zone (/SpaceLoading, then HyperspaceIoWin S_leave once the page went down).
 // For each the report has the loading page the CUI showed while the scene loaded, a shot of it, and the page after the load.
 #ifndef SWG_CLIENT_GAME_CORE_SPACEFLIGHTREPLAY_H
@@ -105,6 +106,11 @@ struct SpaceFlightReport
     float startX = 0, startY = 0, startZ = 0, endX = 0, endY = 0, endZ = 0;
     float startYaw = 0.0f, endYaw = 0.0f;
     float distance = 0.0f, forwardDistance = 0.0f, flightSeconds = 0.0f, finalSpeed = 0.0f;
+    // the flight on the clock the ship flies by: the object alter scheduler's (AlterScheduler adds a frame's time in whole milliseconds, truncated, and
+    // bumps a frame under 1 ms to 1 ms; PlayerShipController::realAlter moves the dynamics model by the alter time it gets).  flightSeconds is
+    // Game::getElapsedTime's, the sum of the frame times.  The speed check bounds the distance by the scheduler's seconds.
+    float flightSchedulerSeconds = 0.0f;
+    int flightFrames = 0, flightFramesUnder1ms = 0;
     bool transformMatchesModel = false;                                        // the ship's transform is the dynamics model's (PlayerShipController keeps them in step)
     // the shots
     std::string shot1, shot2, shot3;
@@ -138,6 +144,7 @@ struct SpaceFlightReport
     std::string frameTemplate;
     bool frameObject = false, frameRendered1 = false, frameRendered2 = false;
     float frameRenderToCamera1 = -1.0f, frameRenderToCamera2 = -1.0f, frameObjectToCamera1 = -1.0f, frameObjectToCamera2 = -1.0f, shipToCamera1 = -1.0f, shipToCamera2 = -1.0f;
+    // --space-group
     bool groupCreated = false;
     int groupMembers = 0, missionCritical = 0;
     std::string groupBracketColors;                                            // the colours of the brackets of the group shot (sorted, comma separated)

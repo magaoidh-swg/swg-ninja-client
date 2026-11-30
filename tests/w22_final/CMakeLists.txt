@@ -1,6 +1,6 @@
-# Integration tests of the texture reference count.  One ctest regex selects them all:  ^w22_final_
+# Texture reference count tests.  One ctest regex selects them all:  ^w22_final_
 #   w22_final_texture_race_test   Texture reference counts while a second thread pins named textures through the asynchronous loader's fetch function
-#                                 (TextureList::asynchronousLoaderFetchNoCreate); guards the fix of Texture::release
+#                                 (TextureList::asynchronousLoaderFetchNoCreate); the fix of Texture::release
 cmake_minimum_required(VERSION 3.16)
 
 if(NOT TARGET swg_client_graphics_core)

@@ -1,10 +1,11 @@
 // CuiMessageBox.h -- modal / non-modal dialog boxes built from the "/MsgBox" page of the UI tree.
 //
-// The class keeps a process-wide box list: install / remove, update, the modal count, ensureFocus, setModal and setCallbackFunc.
-// A box is built by the constructor (it duplicates the "/MsgBox" page and resolves its widgets) and the factories createMessageBox,
-// createInfoBox, createWaitingBox, the one button box, the box without buttons, createDialogBox and createYesNoBox.  The rest is the
-// button info, setText, addButton, setButtons, layout, setProgressbar, OnButtonPressed, closeMessageBox, the message connection, the
-// closed transceiver and setRunner, with the BoxMessage / CompletedMessage classes.
+// Functions: the process-wide box list: install / remove, update, the modal count, ensureFocus,
+// setModal and setCallbackFunc; the constructor (duplicates the "/MsgBox" page and resolves its widgets),
+// the destructor, the factories (createMessageBox, createInfoBox, createWaitingBox, the one button box,
+// the box without buttons, createDialogBox, createYesNoBox), the button info, setText, addButton, setButtons,
+// layout, setProgressbar, OnButtonPressed, closeMessageBox, the message connection, the closed
+// transceiver and setRunner, with the BoxMessage / CompletedMessage classes.
 // The progress bar pointer at +0x1c is never set by the original either.
 //
 // Original layout:  +4 bool killme  +5 bool modal  +8 UIPage *mainPage  +c UIPage *innerPage  +10 UIText *text  +14 UIScrollbar *scrollbar  +18 UIButton *sampleButton

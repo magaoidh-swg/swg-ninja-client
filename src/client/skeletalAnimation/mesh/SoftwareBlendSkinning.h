@@ -1,14 +1,16 @@
 // SoftwareBlendSkinning.h -- the CPU skinning data and math of SoftwareBlendSkeletalShaderPrimitive (everything except the ShaderPrimitive / render side).
 //
-// Object layout (SoftwareBlendSkeletalShaderPrimitive, sizeof about 0xd4; the fields used by the code here):
+// Object layout (SoftwareBlendSkeletalShaderPrimitive, vtable, sizeof 0xd4-ish; fields used by the code here)
 //   +4 SkeletalAppearance2 &appearance, +8 appearance pointer used by the skinning code, +0xc lodIndex, +0x10 vector<RenderCommand*>*, +0x14 DynamicVertexBuffer*,
 //   +0x18 StaticVertexBuffer*, +0x1c SystemVertexBuffer*, +0x20 VertexBufferVector*, +0x24 StaticIndexBuffer*, +0x28 int vertexCount, +0x2c void *sourceData
 //   (allocation), +0x30 SourceVertex *sourceVectors (32-byte aligned), +0x34 Dot3Vector *sourceDot3Vectors (32-byte aligned), +0x38 TransformData *transformData
 //   (the extra weighted transforms of all vertices), +0x3c ShadowVolume*, +0x40 SkinningMode (0 noSkinning, 1 hardSkinning, 2 softSkinning), +0x44 hasBeenSkinned,
 //   +0x48 dot3TextureCoordinateSetIndex, +0x4c hasDot3Vector, +0x4d everyOtherFrameSkinningEnabled, +0x4e haveRepresentativeColor, +0x50 representative colour,
 //   +0x54 BoxExtent (sizeof 0x34; box min at +0x70, max at +0x7c, sphere at +0x5c).
-// install sets useMultiStreamVertexBuffers (Graphics::getShaderCapability() > 1 && ...) and useSSE (SseMath::canDoSse).
-// The hard skinning kernels exist in four variants: SSE with dot3, SSE, x87 with dot3 and x87.
+// Functions: install (useMultiStreamVertexBuffers = Graphics::getShaderCapability() > 1 && ..., useSSE = SseMath::canDoSse),
+//   ctor (-> _initialize), dtor, fillConstantVertexBufferData, buildIndexBufferAndRenderCommands,
+//   skinData, fillVertexBuffer (soft skinning), the four hard skinning kernels (SSE with dot3, SSE, x87 with dot3, x87),
+//   fill_vb_work construct (identity PoseModelTransform), calculateBoundingBox, RenderCommand ctors.
 //
 // This header provides:
 //   PoseModelTransform / SourceVertex / Dot3Vector / TransformData : binary layouts (static_asserts below)
@@ -25,6 +27,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BoxExtent;
 class VertexBufferWriteIterator;
@@ -47,7 +50,7 @@ struct alignas(16) PoseModelTransform
 
     float matrix[4][4];
 };
-static_assert(sizeof(PoseModelTransform) == 0x40, "PoseModelTransform is 0x40 bytes (the code scales the transform index by 64)");
+SWG_ORIGINAL_LAYOUT(sizeof(PoseModelTransform) == 0x40, "PoseModelTransform is 0x40 bytes (the code scales the transform index by 64)");
 
 namespace SoftwareBlend
 {
@@ -71,9 +74,9 @@ namespace SoftwareBlend
         float  m_flipState;
     };
 
-    static_assert(sizeof(TransformData) == 8, "TransformData is 8 bytes");
-    static_assert(sizeof(SourceVertex) == 0x24, "SourceVertex is 0x24 bytes");
-    static_assert(sizeof(Dot3Vector) == 0x10, "Dot3Vector is 0x10 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(TransformData) == 8, "TransformData is 8 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(SourceVertex) == 0x24, "SourceVertex is 0x24 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(Dot3Vector) == 0x10, "Dot3Vector is 0x10 bytes");
 
     struct alignas(16) FillVbWork
     {
@@ -96,8 +99,8 @@ namespace SoftwareBlend
         const Dot3Vector *sourceDot3VectorsEnd; // +0xb8
         int vertexSize;                         // +0xbc
     };
-    static_assert(sizeof(FillVbWork) == 0xc0, "fill_vb_work is 0xc0 bytes");
-    static_assert(offsetof(FillVbWork, viter) == 0x94 && offsetof(FillVbWork, sourceVectors) == 0x9c && offsetof(FillVbWork, vertexSize) == 0xbc, "fill_vb_work layout");
+    SWG_ORIGINAL_LAYOUT(sizeof(FillVbWork) == 0xc0, "fill_vb_work is 0xc0 bytes");
+    SWG_ORIGINAL_LAYOUT(offsetof(FillVbWork, viter) == 0x94 && offsetof(FillVbWork, sourceVectors) == 0x9c && offsetof(FillVbWork, vertexSize) == 0xbc, "fill_vb_work layout");
 
     // fill_vb_work initialisation as done by skinData: identity xf, min = +FLT_MAX, max = -FLT_MAX, pointers and counts set
     void constructWork(FillVbWork &w, int vertexCount, const SourceVertex *sourceVectors, const Dot3Vector *sourceDot3Vectors, const PoseModelTransform *transformArray,
@@ -138,7 +141,7 @@ namespace SoftwareBlend
     // the data built by the primitive constructor (_initialize / buildIndexBufferAndRenderCommands / fillConstantVertexBufferData)
     struct RenderCommand                                     // 0x18 bytes in the original: +0 render function, +4..+0x14 below
     {
-        bool isTriStrip;            // selects the strip or the list render function
+        bool isTriStrip;
         int  minimumVertexIndex;    // +4
         int  vertexCount;           // +8   (max - min + 1)
         int  firstIndex;            // +0xc

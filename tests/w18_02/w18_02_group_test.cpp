@@ -1,7 +1,7 @@
 // w18_02_group_test -- the group invitation.  Core3 invites a player by setting the creature's group inviter variable
 // (CreatureObjectDeltaMessage6::updateInviterId: CREO package 6, update 0x07, the inviter id and the invite counter as two longs); the client's CreatureObject::groupInviterChanged
 // calls GroupManager first.  With the preference autoInviteReject the player is told and the server command `decline` is queued; otherwise a consent
-// window asks (the consent manager is not part of this test: its two entry points are the seams of GroupInviteManager and the test supplies them).  The answer queues `join` /
+// window asks (the consent manager's two entry points are the seams of GroupInviteManager and the test supplies them).  The answer queues `join` /
 // `decline`; the commands /join and /decline dismiss a pending window.  Also the bank slot of the managers host.
 #include "TestHarness.h"
 #include "W1802World.h"
@@ -288,7 +288,7 @@ namespace
     // =========================================================================================================================================================== 2
     void testBankSlot()
     {
-        std::printf("-- the managers host: getCreatureAppearanceInventory is the creature's \"bank\" slot (CuiInventoryManager::isNestedEquipped keeps bank objects out of the equipment)\n");
+        std::printf("-- the managers host: getCreatureBank is the creature's \"bank\" slot (CuiInventoryManager::isNestedEquipped keeps bank objects out of the equipment)\n");
         ClientGameHosts::installManagersHost();
         CuiManagersHost &host = CuiManagersHost::get();
         ClientCreatureObjectTemplate *ct = nullptr;
@@ -305,10 +305,10 @@ namespace
         CHECK(ContainerInterface::transferItemToSlottedContainer(*me, *bank, 0));
         CHECK(ContainerInterface::transferItemToSlottedContainer(*me, *inventory, 0));
         offlineFlag() = false;
-        CHECK(host.getCreatureAppearanceInventory(me) == bank);
+        CHECK(host.getCreatureBank(me) == bank);
         CHECK(host.getCreatureInventory(me) == inventory);
-        CHECK(host.getCreatureAppearanceInventory(nullptr) == nullptr);
-        CHECK(host.getCreatureAppearanceInventory(bank) == nullptr);                           // not a creature
+        CHECK(host.getCreatureBank(nullptr) == nullptr);
+        CHECK(host.getCreatureBank(bank) == nullptr);                           // not a creature
 
         // what it is for: the bank (and what is in it) is not "equipped"; a worn item is
         ClientObject *const coins = makeHolder();

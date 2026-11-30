@@ -9,7 +9,7 @@
 namespace
 {
     // the candidate that is strictly closer to the point, else the second one.  The x87 code keeps the differences and squares in
-    // (53 bit) registers; only the z difference of the second candidate is stored through a float temporary (fstp [ebp-4]).
+    // (53 bit) registers; only the z difference of the second candidate is stored through a float temporary.
     const Vector &closer(const Vector &point, const Vector &a, const Vector &b)
     {
         const double x1 = static_cast<double>(point.x) - a.x;

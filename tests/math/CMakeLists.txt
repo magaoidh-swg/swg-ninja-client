@@ -6,7 +6,7 @@
 #
 # Tests
 #   math_unit_test       algebraic / behavioural tests of every class (no external files)
-#   x87_precision_bench  X87::Rounder reads the precision control correctly and is not slower than a _controlfp_s based one
+#   x87_precision_bench  the construction cost of X87::Rounder
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_math_tests CXX)
@@ -41,7 +41,7 @@ if(MSVC)
 endif()
 add_test(NAME math_unit_test COMMAND math_unit_test)
 
-# x87_precision_bench: X87::Rounder (one fnstcw) against a construction that calls _controlfp_s, on a Vector::normalize shaped function
+# x87_precision_bench: X87::Rounder (one fnstcw) against a construction that asks the CRT (_controlfp_s), on a Vector::normalize shaped function
 add_executable(x87_precision_bench x87_precision_bench.cpp)
 target_link_libraries(x87_precision_bench PRIVATE swg_shared_math)
 target_include_directories(x87_precision_bench PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})

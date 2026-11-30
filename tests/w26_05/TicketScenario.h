@@ -24,9 +24,12 @@ namespace W2605
     using namespace TravelTest;
     typedef SwgCuiTicketPurchase TP;
 
-    // the planets (columns and rows) of the travel table, in the layout of datatables/travel/travel.iff
+    // the planets (columns and rows) of the 16 x 16 fare matrix of w26_05_ticket_interplanetary_test.cpp (a datatables/travel/travel.iff with six planets added to the original ten).
+    // The original's table is 10 x 10: the first ten names of this list, in the same order (kInstalledPlanets).
     const char *const kPlanets[16] = { "corellia", "dantooine", "dathomir", "endor", "lok", "naboo", "rori", "talus", "tatooine", "yavin4", "hutta", "chandrila", "kaas", "coruscant",
                                        "moraband", "hoth" };
+
+    const int kInstalledPlanets = 10;
 
     // ---- a Core3 packet: little endian, ascii strings with a 16 bit length
     struct Core3Packet
@@ -108,16 +111,16 @@ namespace W2605
         return false;
     }
 
-    // opens the window at the Theed terminal and delivers the 16 answers through the message manager
-    inline void openAndAnswer(TP &w, RecordingManagersHost &mh)
+    // opens the window at the Theed terminal and delivers one answer per planet of the travel table (the first `planets` names of kPlanets) through the message manager
+    inline void openAndAnswer(TP &w, RecordingManagersHost &mh, int planets = 16)
     {
         w.activate();
         w.setTravelType(TP::TT_buyTicket);
         w.setData("naboo", "Theed Spaceport");
-        CHECK_EQ(w.getRequestsOutstanding(), 16);
-        CHECK_EQ(static_cast<int>(mh.sent.size()), 16);
+        CHECK_EQ(w.getRequestsOutstanding(), planets);
+        CHECK_EQ(static_cast<int>(mh.sent.size()), planets);
         MessageDispatch::Emitter emitter;
-        for (int i = 0; i < 16; ++i)
+        for (int i = 0; i < planets; ++i)
         {
             const std::string zone = kPlanets[i];
             Archive::ByteStream bytes;
@@ -133,17 +136,17 @@ namespace W2605
 
 
     // the scenario: the player stands at the Theed terminal; the window opens, the sixteen answers arrive, the player buys tickets to Corellia and Tatooine
-    inline void interplanetaryScenario(TP &w, RecordingManagersHost &mh, FakeWorkspace &workspace, UIPage *workspacePage)
+    inline void interplanetaryScenario(TP &w, RecordingManagersHost &mh, FakeWorkspace &workspace, UIPage *workspacePage, int planets = 16)
     {
         workspace.page = workspacePage;
-        openAndAnswer(w, mh);
+        openAndAnswer(w, mh, planets);
         w.setContainingWorkspace(&workspace);
 
         CHECK_EQ(w.getRequestsOutstanding(), 0);
         CHECK(!w.getTextLoadingStatus()->IsVisible());
 
-        // the planets of the window: the answers from planets with a route from naboo in the real table (naboo: corellia 500, endor 500, lok 500, naboo 100, rori 500, tatooine 500,
-        // hutta 2500, chandrila 5000, coruscant 5000, hoth 1000), in name order
+        // the planets of the window: the answers from planets with a route from naboo in the table (naboo: corellia 500, endor 500, lok 500, naboo 100, rori 500, tatooine 500,
+        // hutta 2500, chandrila 5000, coruscant 5000, hoth 1000), in name order.  A 10 x 10 table has the same first six names.
         const std::vector<std::string> planetRows = rows(*w.getComboArrivePlanet());
         std::printf("   arrival planets:");
         for (size_t i = 0; i < planetRows.size(); ++i)
@@ -211,7 +214,7 @@ namespace W2605
         if (mh.commands.size() > 3)
             CHECK(mh.commands[3].params == "naboo Theed_Spaceport corellia Tyrena_Starport 0");
 
-        // ---- the galactic map: a click on the planet button of Corellia, then on the button of its starport
+        // the galactic map: a click on the planet button of Corellia, then on the button of its starport
         w.update(2.5f);
         CHECK(select(*w.getComboArrivePlanet(), "naboo"));
         const TP::PlanetMap::const_iterator corellia = w.getPlanets().find("corellia");

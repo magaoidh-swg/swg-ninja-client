@@ -1,6 +1,6 @@
-// w23_03_conversation_tests.cpp -- the space comm window (SwgCuiSpaceConversation ..) on a synthetic "/space.convo" page: the taunt (setTauntInfo: its reading time, the
+// w23_03_conversation_tests.cpp -- the space comm window (SwgCuiSpaceConversation) on a synthetic "/space.convo" page: the taunt (setTauntInfo: its reading time, the
 // text, the comm target), its countdown and fade in update, the answers (updateResponses) and the activation.  The 3D face (CuiWidget3dObjectListViewer) and the
-// conversation of a real NPC need the game data and are not covered here.  Expectations come from the behaviour of the original client.
+// conversation of a real NPC are not covered here.  Expectations are derived by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"

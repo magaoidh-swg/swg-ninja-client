@@ -77,8 +77,8 @@ TurretObject::TurretObject(const float yawMaximumRadiansPerSecond)
 {
 }
 
-// the barrel is detached (vtable slot 14, detachFromObject keeping the cell) and deleted, the weapon template reference released
-// (vtable slot 2) and the projectile watcher detached
+// the barrel is detached (detachFromObject keeping the cell) and deleted, the weapon template reference released
+// and the projectile watcher detached
 TurretObject::~TurretObject()
 {
     if (m_barrel)
@@ -96,7 +96,7 @@ TurretObject::~TurretObject()
     m_projectile = static_cast<Object *>(0);
 }
 
-// the previous barrel is deleted (vtable slot 0 with flag 1)
+// the previous barrel is deleted
 void TurretObject::setBarrel(Object *const object, const float pitchMinimumRadians, const float pitchMaximumRadians, const float pitchMaximumRadiansPerSecond)
 {
     if (m_barrel)
@@ -108,7 +108,7 @@ void TurretObject::setBarrel(Object *const object, const float pitchMinimumRadia
     m_pitchMaximumRadiansPerSecond = pitchMaximumRadiansPerSecond;
 }
 
-// the new template gets a reference (vtable slot 1); the original does not release the previous template
+// the new template gets a reference; the original does not release the previous template
 void TurretObject::setWeapon(const ClientWeaponObjectTemplate *const weaponObjectTemplate, const Transform &muzzleTransform_o2p, const float speed, const float expirationTime)
 {
     m_weaponObjectTemplate = weaponObjectTemplate;
@@ -131,7 +131,7 @@ const Object *TurretObject::fire(const Object *const target, const bool hit)
     }
 
     if (m_weaponObjectTemplate)
-        m_projectile = externals().createProjectile(*m_weaponObjectTemplate, !hit, false);
+        m_projectile = externals().createProjectile(*m_weaponObjectTemplate, !hit, false);   // a miss is not tracking; no ricochet
 
     return m_projectile.getPointer();
 }
@@ -197,12 +197,12 @@ float TurretObject::alter(float elapsedTime)
     Transform muzzleHardpoint;
     muzzleHardpoint.multiply(m_barrel->getTransform_o2w(), m_muzzleTransform_o2p);
 
-    Externals &ext = externals();
-    ext.projectileSetExpirationTime(*projectile, m_expirationTime);
-    ext.projectileSetFacing(*projectile, getParentCell(), muzzleHardpoint.getPosition_p(), target->getTransform_o2w().getPosition_p());
-    ext.projectileSetSpeed(*projectile, m_speed);
-    ext.projectileSetTarget(*projectile, target);
-    projectile->addToWorld();                                                                                                                // vtable slot 2
+    Externals &projectileHooks = externals();
+    projectileHooks.projectileSetExpirationTime(*projectile, m_expirationTime);
+    projectileHooks.projectileSetFacing(*projectile, getParentCell(), muzzleHardpoint.getPosition_p(), target->getTransform_o2w().getPosition_p());
+    projectileHooks.projectileSetSpeed(*projectile, m_speed);
+    projectileHooks.projectileSetTarget(*projectile, target);
+    projectile->addToWorld();
     m_projectile = static_cast<Object *>(0);                                                                                                 // the watcher lets go
     return 0.0f;
 }

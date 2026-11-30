@@ -19,9 +19,9 @@ void CuiWidget3dLabel::setStyle(UITextStyle *style)
     if (style == m_style)
         return;
     if (style)
-        style->Attach(nullptr);         // vtable +0x10
+        style->Attach(nullptr);
     if (m_style)
-        m_style->Detach(nullptr);       // vtable +0x14
+        m_style->Detach(nullptr);
     m_style = style;
     recompute();
 }
@@ -71,7 +71,7 @@ void CuiWidget3dLabel::render(const UISize &widgetSize, UICanvas &canvas, int in
         return;
 
     UIPoint origin(0, 0);
-    int alignment = UITextStyle::A_Right;      // local_c = 2
+    int alignment = UITextStyle::A_Right;
     bool wrapped = false;
     if (index == 0)
         wrapped = true;

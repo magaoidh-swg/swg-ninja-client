@@ -1,4 +1,4 @@
-// CuiMediatorHost.h -- the seams between CuiMediator / CuiMediatorFactory / CuiManager and the packages that own the classes they call into.
+// CuiMediatorHost.h -- the seams between CuiMediator / CuiMediatorFactory / CuiManager and the libraries that own the classes they call into.
 //
 // CuiWorkspaceHost -- the part of CuiWorkspace the mediators use.  The original method each virtual stands for is noted next to it; the workspace package
 // CuiMediatorHost::Services -- plain callbacks for everything else.

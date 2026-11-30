@@ -1,4 +1,4 @@
-// see ClientStaticRadialFloraManager.h.  Addresses are those.
+// see ClientStaticRadialFloraManager.h.
 #include "ClientStaticRadialFloraManager.h"
 
 #include "Appearance.h"
@@ -8,6 +8,7 @@
 #include "DebugFlags.h"
 #include "Extent.h"
 #include "FileName.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "Random.h"
 #include "RenderWorld.h"
@@ -18,6 +19,7 @@
 #include "X87Precision.h"
 
 #include <cmath>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -29,13 +31,13 @@ namespace
         Vector        normal;
         float         distance;
     };
-    static_assert(sizeof(FloraCollisionInfo) == 0x20, "CollisionInfo is 8 words");
+    SWG_ORIGINAL_LAYOUT(sizeof(FloraCollisionInfo) == 0x20, "CollisionInfo is 8 words");
 
     // CollideParameters::cms_default: quality 0, type 0
     struct DefaultCollideParameters { int quality; int type; };
     const DefaultCollideParameters s_defaultCollideParameters = { 0, 0 };
 
-    const float kPiTimes2 = 6.2831855f;
+    // 2 pi is SharedMath::PI_TIMES_2 (the client reads its own copy of the float)
 
     // DebugFlags "ClientTerrain/noRenderStaticFlora" and "renderDetailLevel"
     bool s_disableRender = false;
@@ -120,7 +122,11 @@ class ClientStaticRadialFloraManager::StaticRadialNode : public ClientRadialFlor
 {
 public:
     StaticRadialNode() : RadialNode(), m_object(new Object), m_deltaDirection(0.0f), m_scale(0.0f), m_staticFloraNode(nullptr), m_oldJ(Vector::unitY) {}
-    virtual ~StaticRadialNode() { delete m_object; m_staticFloraNode = nullptr; }
+    virtual ~StaticRadialNode()
+    {
+        delete m_object;
+        m_staticFloraNode = nullptr;
+    }
 
     virtual void enabledChanged()
     {
@@ -129,7 +135,7 @@ public:
             if (getHasFlora())
             {
                 if (!m_object->isInWorld())
-                    m_object->addToWorld();                                                                     // vtable +0xc? (slot 2 addToWorld)
+                    m_object->addToWorld();
             }
             else if (m_object->isInWorld())
                 m_object->removeFromWorld();
@@ -239,7 +245,7 @@ void ClientStaticRadialFloraManager::alter(float elapsedTime)
     if (!isEnabled())
         return;
     for (size_t i = 0; i < m_radialNodeList.size(); ++i)
-        static_cast<StaticRadialNode *>(m_radialNodeList[i].nodePointer)->alter(elapsedTime);   // vtable +0x24 of the node's Object chain
+        static_cast<StaticRadialNode *>(m_radialNodeList[i].nodePointer)->alter(elapsedTime);
 }
 
 void ClientStaticRadialFloraManager::draw() const
@@ -302,7 +308,7 @@ bool ClientStaticRadialFloraManager::approximateCollide(const Vector &start_w, c
         const Object *const object = node->m_object;
         const Vector start_o = object->rotateTranslate_w2o(start_w);
         const Vector end_o = object->rotateTranslate_w2o(out.point);
-        const Extent *const extent = object->getAppearance()->getExtent();              // vtable +0x14
+        const Extent *const extent = object->getAppearance()->getExtent();
         float t = 1.0f;
         if (extent && extent->intersect(start_o, end_o, &t))
         {
@@ -348,7 +354,7 @@ bool ClientStaticRadialFloraManager::createFlora(float positionX, float position
             staticRadialNode->getStaticFloraNode()->destroyAppearance(object->stealAppearance());
 
         Appearance *const appearance = newStaticFloraNode->createAppearance();
-        appearance->setKeepAlive(true);                                                                 // vtable +0x34
+        appearance->setKeepAlive(true);
         object->setAppearance(appearance);
         staticRadialNode->setStaticFloraNode(newStaticFloraNode);
 
@@ -360,8 +366,9 @@ bool ClientStaticRadialFloraManager::createFlora(float positionX, float position
             const X87::Rounder rd;
             const double minScale = staticFloraData.familyChildData->minScale;
             const double maxScale = staticFloraData.familyChildData->maxScale;
-            const double s = rd(rd(rd(rd(maxScale - minScale) * static_cast<double>(Random::random())) * 4.656613e-10f) + minScale);
-            scale = Vector(static_cast<float>(rd(Vector::xyz111.x * s)), static_cast<float>(rd(Vector::xyz111.y * s)), static_cast<float>(rd(Vector::xyz111.z * s)));
+            const double randomScale = rd(rd(rd(rd(maxScale - minScale) * static_cast<double>(Random::random())) * 4.656613e-10f) + minScale);
+            scale = Vector(static_cast<float>(rd(Vector::xyz111.x * randomScale)), static_cast<float>(rd(Vector::xyz111.y * randomScale)),
+                           static_cast<float>(rd(Vector::xyz111.z * randomScale)));
         }
         object->setScale(scale);
     }
@@ -377,7 +384,7 @@ ClientRadialFloraManager::RadialNode *ClientStaticRadialFloraManager::createRadi
         node->m_object->yaw_o(offset);
     // fild random; fmul dword 2 pi; fmul dword 2^-31; fstp +0x1c: each product rounds to the precision control
     const X87::Rounder rd;
-    node->m_deltaDirection = static_cast<float>(rd(rd(static_cast<double>(Random::random()) * kPiTimes2) * 4.656613e-10f));
+    node->m_deltaDirection = static_cast<float>(rd(rd(static_cast<double>(Random::random()) * SharedMath::PI_TIMES_2) * 4.656613e-10f));
     RenderWorld::addObjectNotifications(*node->m_object);
     return node;
 }

@@ -19,5 +19,5 @@ void ConfigSharedCollision::install(const ConfigFile &config)
     ms_hopHeight = config.getKeyFloat("SharedCollision", "hopHeight", 0, ms_hopHeight);
     ms_terrainLosMinDistance = config.getKeyFloat("SharedCollision", "terrainLOSMinDistance", 0, ms_terrainLosMinDistance);
     ms_terrainLosMaxDistance = config.getKeyFloat("SharedCollision", "terrainLOSMaxDistance", 0, ms_terrainLosMaxDistance);
-    // UNIMPLEMENTED: DebugFlags::registerFlag for ignoreTerrainLos / generateTerrainLos (no DebugFlags registry in the reconstruction)
+    // not done here: the original also registers the debug flags ignoreTerrainLos / generateTerrainLos (DebugFlags::registerFlag)
 }

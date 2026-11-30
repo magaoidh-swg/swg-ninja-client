@@ -1,6 +1,6 @@
-# Tests of the collision code for oriented shapes (MultiShape oriented bounds, point / ray / closest point / shape pair tests against yawed and oriented boxes and
+# Tests: collision against oriented shapes (MultiShape oriented bounds, point / ray / closest point / shape pair tests against yawed and oriented boxes and
 # oriented cylinders).  One ctest regex selects them all:  ^w16_05_
-#   w16_05_unit_test     geometric expectations worked out independently of the code under test
+#   w16_05_unit_test     geometric expectations worked out independently
 cmake_minimum_required(VERSION 3.16)
 
 foreach(dep swg_shared_collision_world swg_shared_collision_floor swg_shared_collision swg_shared_math)

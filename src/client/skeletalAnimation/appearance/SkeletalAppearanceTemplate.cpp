@@ -1,5 +1,5 @@
-// SkeletalAppearanceTemplate.cpp -- see SkeletalAppearanceTemplate.h.
-// Warning / Fatal texts are the original's own strings; a Fatal throws SkeletalAnimationError here.
+// SkeletalAppearanceTemplate.cpp -- see SkeletalAppearanceTemplate.h for the class description.
+// Warning / Fatal texts are the original program's own strings; a Fatal throws SkeletalAnimationError here.
 #include "SkeletalAppearanceTemplate.h"
 
 #include "AnimationStatePath.h"
@@ -206,7 +206,7 @@ SkeletalAppearanceTemplate::SkeletonTemplateInfo::SkeletonTemplateInfo(const cha
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // type registration
 
-// ExitChain "SkeletalAppearanceTemplate", the 'SMAT' binding; also routes SkeletalMeshGeneratorTemplate::createAppearance here
+// ExitChain "SkeletalAppearanceTemplate", the 'SMAT' binding; SkeletalMeshGeneratorTemplate::createAppearance is also routed here
 void SkeletalAppearanceTemplate::install()
 {
     ExitChain::add(&SkeletalAppearanceTemplate::remove, "SkeletalAppearanceTemplate");
@@ -582,13 +582,13 @@ Appearance *SkeletalAppearanceTemplate::createAppearance() const
 {
     if (m_missingAssets)
     {
-        AppearanceTemplateList::noteDefaultFallback(getName(), "skeletal appearance template with missing assets");   // diagnostics, no behaviour
+        AppearanceTemplateList::noteDefaultFallback(getName(), "skeletal appearance template with missing assets");   // diagnostics only, no behaviour
         return AppearanceTemplateList::createAppearance(AppearanceTemplateList::getDefaultAppearanceTemplateName());
     }
     return new SkeletalAppearance2(this);
 }
 
-// the light preload (vtable +0x10), then every preloaded mesh generator preloads its own assets
+// the light preload, then every preloaded mesh generator preloads its own assets
 void SkeletalAppearanceTemplate::preloadAssets() const
 {
     preloadAssetsLight();
@@ -622,7 +622,7 @@ void SkeletalAppearanceTemplate::preloadAssetsLight() const
     }
 }
 
-// mesh generators drop what they generated (vtable +0xc) but stay; skeleton templates and tables are let go
+// mesh generators drop what they generated but stay; skeleton templates and tables are let go
 void SkeletalAppearanceTemplate::garbageCollect() const
 {
     for (const MeshGeneratorTemplate *generator : m_meshGenerators)

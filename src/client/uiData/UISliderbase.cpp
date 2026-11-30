@@ -464,9 +464,9 @@ void UISliderbase::PrivateOnActivate(UIWidget *context)
         mAutoPress[1] = false;
         IncrementValueInternal(false, true, true);
     }
-    // the original also advances mLastIncrementTime by 0x14 after clearing the bit
+    // the original also advances mLastIncrementTime by 20 after clearing the bit
     if (context == mButtons[BT_start] || context == mButtons[BT_end])
-        mLastIncrementTime += 0x14;
+        mLastIncrementTime += 20;
 }
 
 bool UISliderbase::PrivateOnMessage(UIWidget *context, const UIMessage &msg)

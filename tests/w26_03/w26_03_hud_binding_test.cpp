@@ -1,7 +1,7 @@
 // w26_03_hud_binding_test -- the PRODUCTION binding of the HUD service getTargetNothingUntargets (GroundHudBindings::install -> GroundHudServices).
 // SwgCuiHud::selectTargetRadial and selectTargetTabbed clear the target on a click on nothing when
-// CuiPreferences::getTargetNothingUntargets (byte, "targetNothingUntargets", default 1) returns true.  If the service were bound to
-// CuiPreferences::getAllowTargetAnything (byte, default 0: the radial menu's preference), a click on nothing would never clear the target.
+// CuiPreferences::getTargetNothingUntargets (byte, "targetNothingUntargets", default 1) returns true.  A service bound to
+// CuiPreferences::getAllowTargetAnything (byte, default 0: the radial menu's preference) would never clear the target on a click on nothing.
 // The bound service must follow setTargetNothingUntargets and ignore the allowTargetAnything setter.
 #include "CuiCoreTestSupport.h"
 #include "TestHarness.h"
@@ -43,7 +43,7 @@ namespace
         CHECK(!SwgCuiHudServices::services().getTargetNothingUntargets);
 
         ConfigFile config;
-        config.loadString("[ClientGame]\n\thudDisabled=0\n", ".", "<hud binding test>");
+        config.loadString("[ClientGame]\n\thudDisabled=0\n", ".", "<w26-03 test>");
         GroundHudBindings::install(config);
         const std::function<bool()> untargets = SwgCuiHudServices::services().getTargetNothingUntargets;
         CHECK(static_cast<bool>(untargets));

@@ -1,8 +1,9 @@
-// SwgCuiTradeHost.h -- what the secure trade window, its panels and the resource splitter need from their neighbours.
+// SwgCuiTradeHost.h -- what the secure trade window, its panels and the resource splitter need from neighbours in other libraries.
 //
-// The two views at the bottom are the seam to SwgCuiInventoryContainer and SwgCuiInventoryInfo:
+//
+// The two views at the bottom are the seam to SwgCuiInventoryContainer and SwgCuiInventoryInfo, which live in ../inventory and ../examine
 // the trade panel (SwgCuiTrade::Panel) creates one of each on its "container" and "info" pages, hands the container the trade provider and connects the info to the
-// container's selection transceiver.  The splitter's 3D object preview is a CuiWidget3dObjectListViewer: SwgCuiSplitterViewer lists what the
+// container's selection transceiver.  The splitter's 3D object preview is a CuiWidget3dObjectListViewer (cuiWidgets3d): SwgCuiSplitterViewer lists what the
 // splitter calls beyond the CuiIconViewer interface.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TRADE_SWGCUITRADEHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TRADE_SWGCUITRADEHOST_H
@@ -40,7 +41,7 @@ public:
     virtual void disconnectFromSelection(SwgCuiTradeContainerView &container) = 0;
 };
 
-// The members of CuiWidget3dObjectListViewer the splitter calls that CuiIconViewer (cuiGame/icons) does not have.  The 3D widget package derives its viewer from this
+// The members of CuiWidget3dObjectListViewer the splitter calls that CuiIconViewer (cuiGame/icons) does not have.  The bound viewer of cuiWidgets3d/bindings derives from this
 // interface as well; the splitter finds the viewer with dynamic_cast<CuiIconViewer *> / dynamic_cast<SwgCuiSplitterViewer *> on the widget named "viewer".
 class SwgCuiSplitterViewer
 {
@@ -73,7 +74,7 @@ public:
     };
     virtual OtherFacts getOtherFacts();
 
-    // RadialMenuManager::getRangeForMenuType.  The default host has no radial menu range table yet: it returns false, so the trade range stays 0 and the
+    // RadialMenuManager::getRangeForMenuType.  The default host has no radial menu range table: it returns false, so the trade range stays 0 and the
     // window closes at its first range check unless the partner is within its appearance radius (what the original does when the lookup fails).
     virtual bool getRangeForMenuType(int menuType, float &range);
 
@@ -82,8 +83,8 @@ public:
     virtual void sendSystemMessage(const Unicode::String &text);             // CuiSystemMessageManager::sendFakeSystemMessage, chat box only false
     virtual void performAction(const std::string &action, const Unicode::String &params);   // CuiActionManager::performAction
 
-    // the inventory views of the trade panel
-    // null (after logging UNIMPLEMENTED) while the inventory package is not installed
+    // ---- the inventory views of the trade panel ----------------------------------------------------------------------------------------------------
+    // the default host answers null (after logging UNIMPLEMENTED)
     virtual SwgCuiTradeContainerView *createContainerView(UIPage &page);
     virtual SwgCuiTradeInfoView *createInfoView(UIPage &page);
 

@@ -1,5 +1,5 @@
-// commandparser_unit_test.cpp -- behaviour of CommandParser / CommandParserHistory with expectations taken from the original
-// (the texts of the message table, the help layouts, the return codes).
+// commandparser_unit_test.cpp -- behaviour of CommandParser / CommandParserHistory with hand-derived expectations:
+// the texts of the message table, the help layouts, the return codes.
 #include "TestHarness.h"
 
 #include "CommandParser.h"

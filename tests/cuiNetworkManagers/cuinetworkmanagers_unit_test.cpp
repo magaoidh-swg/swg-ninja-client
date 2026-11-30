@@ -1,4 +1,4 @@
-// cuinetworkmanagers_unit_test.cpp -- behaviour of the network facing CUI managers (src/client/cuiGame/managers).  The expected values are derived by hand.
+// cuinetworkmanagers_unit_test.cpp -- behaviour of the network facing CUI managers.  The expected values are derived by hand.
 #include "NmTestSupport.h"
 
 #include "PerThreadData.h"

@@ -260,7 +260,7 @@ SwgCuiAvatarCustomizationBase::SwgCuiAvatarCustomizationBase(const std::string &
     if (const UIBaseObject *const codeData = getCodeData())
     {
         UIString folder;
-        codeData->GetProperty(UILowerString("parameterDataFolder"), folder);       // vtable +0x34
+        codeData->GetProperty(UILowerString("parameterDataFolder"), folder);
         m_dataFolder = SwgCuiLoginUtil::toUnicodeString(folder);
     }
     if (!m_dataFolder.empty() && m_dataFolder[m_dataFolder.size() - 1] != static_cast<Unicode::unicode_char_t>('.'))
@@ -280,8 +280,8 @@ SwgCuiAvatarCustomizationBase::SwgCuiAvatarCustomizationBase(const std::string &
 
     getCodeDataObject(TUIWidget, m_objectViewer, "viewer", false);
     m_objectViewer->SetLocalTooltip(SwgCuiLoginUtil::uiTextUI("tooltip_viewer_3d_controls"));
-    m_objectViewer->SetPropertyFloat(kPropDefaultViewerPitch, chost().viewerGetCameraPitch ? chost().viewerGetCameraPitch(m_objectViewer) : 0.0f);      // viewer +0x128
-    m_objectViewer->SetPropertyFloat(kPropDefaultViewerYaw, chost().viewerGetCameraYaw ? chost().viewerGetCameraYaw(m_objectViewer) : 0.0f);            // viewer +0x124
+    m_objectViewer->SetPropertyFloat(kPropDefaultViewerPitch, chost().viewerGetCameraPitch ? chost().viewerGetCameraPitch(m_objectViewer) : 0.0f);
+    m_objectViewer->SetPropertyFloat(kPropDefaultViewerYaw, chost().viewerGetCameraYaw ? chost().viewerGetCameraYaw(m_objectViewer) : 0.0f);
     if (chost().viewerSetCameraZoomInWhileTurn)
         chost().viewerSetCameraZoomInWhileTurn(m_objectViewer, true);
     if (chost().viewerSetAutoZoomOutOnly)
@@ -306,7 +306,7 @@ SwgCuiAvatarCustomizationBase::SwgCuiAvatarCustomizationBase(const std::string &
     m_sampleGroupButton->SetVisible(false);
     m_sampleHairBox->SetVisible(false);
 
-    m_defaultCameraYaw = chost().viewerGetCameraYaw ? chost().viewerGetCameraYaw(m_objectViewer) : 0.0f;       // viewer +0x124
+    m_defaultCameraYaw = chost().viewerGetCameraYaw ? chost().viewerGetCameraYaw(m_objectViewer) : 0.0f;
 
     UIPage *const pageH = dynamic_cast<UIPage *>(m_pageMorph->GetChild("h"));
     UIPage *const pageV = dynamic_cast<UIPage *>(m_pageMorph->GetChild("v"));
@@ -343,14 +343,14 @@ SwgCuiAvatarCustomizationBase::~SwgCuiAvatarCustomizationBase()
     m_ownedHairSet.clear();
     m_groupButtons.clear();
     if (m_hairVolumePage)
-        m_hairVolumePage->Clear();                                                                    // vtable +0xf0
+        m_hairVolumePage->Clear();
     m_hairVolumePage = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 void SwgCuiAvatarCustomizationBase::performActivate()
 {
-    setGroup(std::string());                                                                          // vtable +0x30
+    setGroup(std::string());
 
     manageMorphSliderCallbacks(true);
 
@@ -381,7 +381,7 @@ void SwgCuiAvatarCustomizationBase::performActivate()
     // the hair styles are laid out in square cells as wide as the page's cells (ForcePackChildren, then SetCellSize with
     // the cell size whose height is replaced by its width)
     m_hairVolumePage->ForcePackChildren();
-    UISize cellSize = m_hairVolumePage->GetCellSize();                                                // +0x12c / +0x130
+    UISize cellSize = m_hairVolumePage->GetCellSize();
     cellSize.y = cellSize.x;
     m_hairVolumePage->SetCellSize(cellSize);
 
@@ -407,7 +407,7 @@ void SwgCuiAvatarCustomizationBase::performDeactivate()
     SwgCuiCreationUtil::viewerClearObjects(m_objectViewer);
 
     m_hairStyleVector.clear();
-    m_compositeGroups->Clear();                                                                       // vtable +0xf0
+    m_compositeGroups->Clear();
 
     if (m_cdata)
     {
@@ -433,7 +433,7 @@ void SwgCuiAvatarCustomizationBase::OnButtonPressed(UIWidget *context)
     if (UIButton *const button = dynamic_cast<UIButton *>(context))
         button->SetTextCapital(true);
 
-    setGroup(context->GetName());                                                                     // vtable +0x30
+    setGroup(context->GetName());
 }
 
 void SwgCuiAvatarCustomizationBase::setupCustomizationData(void *object, int hairSkillModValue)
@@ -458,7 +458,7 @@ void SwgCuiAvatarCustomizationBase::setupCustomizationData(void *object, int hai
             else
                 unimplemented("CreatureObject::fetchCustomizationData (SwgCuiCustomizationHost::Services::fetchCustomizationData)");
             if (chost().setMoodUi)
-                chost().setMoodUi(object);                                                            // sets the animation mood "ui"
+                chost().setMoodUi(object);                                                            // setAnimationMood("ui")
         }
 
         // the creatures in the pool may have been moved around by other screens
@@ -536,13 +536,13 @@ void SwgCuiAvatarCustomizationBase::OnVolumePageSelectionChanged(UIWidget *conte
 
     if (oldHair)
     {
-        if (!(chost().slottedRemove && chost().slottedRemove(slotted, oldHair)))                      // vtable +0x2c
+        if (!(chost().slottedRemove && chost().slottedRemove(slotted, oldHair)))
         {
             Warning("Failed to remove hair from player model\n");
             return;
         }
         // it probably shouldn't be necessary to do this: it forces TangibleObject's m_containerChangeMap to be correct for the next alter of the creature
-        if (host().alterCreature && host().alterCreature(oldHair, 1.0f) && host().concludeCreature)      // vtable +0x10(1.0) / +0x14
+        if (host().alterCreature && host().alterCreature(oldHair, 1.0f) && host().concludeCreature)
             host().concludeCreature(oldHair);
     }
 
@@ -577,7 +577,7 @@ void SwgCuiAvatarCustomizationBase::OnVolumePageSelectionChanged(UIWidget *conte
             host().destroyCreature(oldHair);                                                          // deleting destructor
     }
 
-    updateSelectedHairColorState();                                                                   // vtable +0x34
+    updateSelectedHairColorState();
 }
 
 void SwgCuiAvatarCustomizationBase::updateSelectedHairColorState()
@@ -622,7 +622,7 @@ void SwgCuiAvatarCustomizationBase::updateSelectedHairColorState()
                 else
                 {
                     m_compositeColorPicker->SetVisible(true);
-                    m_compositeColorPicker->Pack();                                                     // vtable +0xec
+                    m_compositeColorPicker->Pack();
                 }
             }
             cdata->release();
@@ -767,7 +767,7 @@ void SwgCuiAvatarCustomizationBase::setObject(void *obj, int hairSkillModValue)
         return;
     setupCustomizationData(obj, hairSkillModValue);
     if (!m_groupButtons.empty())
-        OnButtonPressed(m_groupButtons.front());                                                    // callback slot 11: the first tab
+        OnButtonPressed(m_groupButtons.front());                                                    // the first tab
 }
 
 void *SwgCuiAvatarCustomizationBase::getObject()
@@ -797,7 +797,7 @@ void SwgCuiAvatarCustomizationBase::setupHairStyles(const std::string &templateN
     m_hairStyleVector.clear();
 
     m_ignoreHairChange = true;
-    m_hairVolumePage->Clear();                                                                       // vtable +0xf0
+    m_hairVolumePage->Clear();
     m_ignoreHairChange = false;
 
     std::string dummyDefaultHair;
@@ -824,13 +824,13 @@ void SwgCuiAvatarCustomizationBase::setupHairStyles(const std::string &templateN
         UIWidget *const defaultViewer = chost().createViewer ? chost().createViewer() : nullptr;
         if (defaultViewer)
         {
-            defaultViewer->CopyPropertiesFrom(*m_sampleHairBox);                                     // vtable +0x3c
+            defaultViewer->CopyPropertiesFrom(*m_sampleHairBox);
             defaultViewer->SetVisible(true);
             defaultViewer->SetTooltip(SwgCuiLoginUtil::uiTextUI("hairstyle_bald"));
             defaultViewer->AddCallback(this);
             defaultViewer->SetSelectable(true);
-            m_hairVolumePage->AddChild(defaultViewer);                                               // vtable +0x40
-            defaultViewer->Link();                                                                   // vtable +0x68
+            m_hairVolumePage->AddChild(defaultViewer);
+            defaultViewer->Link();
             selectedViewer = defaultViewer;
         }
         else
@@ -856,7 +856,7 @@ void SwgCuiAvatarCustomizationBase::setupHairStyles(const std::string &templateN
                 if (chost().assignClientNetworkId)
                     chost().assignClientNetworkId(hair);
                 if (chost().endBaselines)
-                    chost().endBaselines(hair);                                                      // vtable +0x7c
+                    chost().endBaselines(hair);
             }
         }
 
@@ -875,7 +875,7 @@ void SwgCuiAvatarCustomizationBase::setupHairStyles(const std::string &templateN
         if (chost().viewerSetAlterObjects)
             chost().viewerSetAlterObjects(viewer, true);
         if (host().viewerSetCameraLodBias)
-            host().viewerSetCameraLodBias(viewer, 100.0f);
+            host().viewerSetCameraLodBias(viewer, 100.0f);                                           // 0x42c80000
         if (host().viewerSetCameraLodBiasOverride)
             host().viewerSetCameraLodBiasOverride(viewer, true);
         viewer->CopyPropertiesFrom(*m_sampleHairBox);
@@ -912,7 +912,7 @@ void SwgCuiAvatarCustomizationBase::setupHairStyles(const std::string &templateN
     {
         m_ignoreHairChange = true;
         m_hairVolumePage->SetSelection(selectedViewer, true);
-        m_hairVolumePage->Pack();                                                                    // vtable +0xec
+        m_hairVolumePage->Pack();
         m_ignoreHairChange = false;
         if (chost().volumePageCenterChild)
             chost().volumePageCenterChild(m_hairVolumePage, selectedViewer);
@@ -920,7 +920,7 @@ void SwgCuiAvatarCustomizationBase::setupHairStyles(const std::string &templateN
             unimplemented("UIVolumePage::CenterChild (SwgCuiCustomizationHost::Services::volumePageCenterChild)");
     }
 
-    updateSelectedHairColorState();                                                                  // vtable +0x34
+    updateSelectedHairColorState();
 }
 
 void *SwgCuiAvatarCustomizationBase::getCurrentHair()
@@ -968,16 +968,16 @@ void SwgCuiAvatarCustomizationBase::setupCustomizationGroups(void *object)
 
 void SwgCuiAvatarCustomizationBase::setupCustomizationGroupButtons()
 {
-    m_compositeGroups->Clear();                                                                      // vtable +0xf0
+    m_compositeGroups->Clear();
     m_groupButtons.clear();
 
     for (CustomizationGroupVector::const_iterator it = m_customizationGroups.begin(); it != m_customizationGroups.end(); ++it)
     {
         const CustomizationGroup &group = *it;
-        UIButton *const dupe = static_cast<UIButton *>(m_sampleGroupButton->DuplicateObject());      // vtable +0x6c
+        UIButton *const dupe = static_cast<UIButton *>(m_sampleGroupButton->DuplicateObject());
         dupe->SetText(SwgCuiLoginUtil::toUIString(textPrefix() + group.name));
         dupe->AddCallback(this);
-        dupe->SetProperty(UIWidget::PropertyName::PackSize, SwgCuiLoginUtil::narrowToUI("1,f"));     // vtable +0x2c
+        dupe->SetProperty(UIWidget::PropertyName::PackSize, SwgCuiLoginUtil::narrowToUI("1,f"));
         dupe->SetName(Unicode::wideToNarrow(group.name));
         dupe->SetVisible(true);
         m_compositeGroups->AddChild(dupe);
@@ -1145,7 +1145,7 @@ void SwgCuiAvatarCustomizationBase::setGroup(const std::string &groupName)
         }
 
         if (group->isHair)
-            updateSelectedHairColorState();                                                           // vtable +0x34
+            updateSelectedHairColorState();
     }
 
     if (groupChanged)
@@ -1179,9 +1179,9 @@ void SwgCuiAvatarCustomizationBase::attachToMorphWidgets(PageVector &pages, Slid
         UIPage *const page = dynamic_cast<UIPage *>(*it);
         if (!page)
             continue;
-        page->Attach(nullptr);                                                                       // vtable +0x10
+        page->Attach(nullptr);
         pages.push_back(page);
-        UISliderbar *const bar = dynamic_cast<UISliderbar *>(page->GetChild("slider"));              // vtable +0x4c
+        UISliderbar *const bar = dynamic_cast<UISliderbar *>(page->GetChild("slider"));
         if (bar)
         {
             bar->Attach(nullptr);
@@ -1217,7 +1217,7 @@ void SwgCuiAvatarCustomizationBase::manageMorphSliderCallbacks(SliderVector &sli
 void SwgCuiAvatarCustomizationBase::detachFromMorphWidgets()
 {
     for (PageVector::iterator it = m_morphSliderPagesH.begin(); it != m_morphSliderPagesH.end(); ++it)
-        (*it)->Detach(nullptr);                                                                      // vtable +0x14
+        (*it)->Detach(nullptr);
     m_morphSliderPagesH.clear();
     for (PageVector::iterator it = m_morphSliderPagesV.begin(); it != m_morphSliderPagesV.end(); ++it)
         (*it)->Detach(nullptr);
@@ -1313,12 +1313,12 @@ void SwgCuiAvatarCustomizationBase::randomizeHairColors(const std::string &varNa
                 const SharedImageDesignerManager::PaletteValues paletteValues = paletteValuesNotADesigner(palette);
                 int rangeBegin = 0;
                 int rangeEnd = 0;
-                var->getRange(rangeBegin, rangeEnd);                                                  // vtable +0x24
+                var->getRange(rangeBegin, rangeEnd);
                 if (paletteValues.maxIndex < rangeEnd)
                     rangeEnd = paletteValues.maxIndex;
                 if (v < 0)
                     v = rangeEnd != rangeBegin ? randomInt() % (rangeEnd - rangeBegin) + rangeBegin : rangeBegin;     // idiv (the original divides by zero for an empty range)
-                var->setValue(v);                                                                     // vtable +0x20
+                var->setValue(v);
                 palette->release();
             }
             // shared variables are handled by the linking of customization datas
@@ -1447,9 +1447,9 @@ void SwgCuiAvatarCustomizationBase::randomize(bool all)
     }
 
     if (currentGroupChanged)
-        setGroup(std::string(m_currentGroup));                                                        // vtable +0x30 (the original passes the member itself)
+        setGroup(std::string(m_currentGroup));                                                        // the original passes the member itself
 
-    updateSelectedHairColorState();                                                                   // vtable +0x34
+    updateSelectedHairColorState();
     m_morphInProgress = true;
 }
 
@@ -1458,7 +1458,7 @@ void SwgCuiAvatarCustomizationBase::resetDefaults()
     for (CustomizationGroupVector::iterator it = m_customizationGroups.begin(); it != m_customizationGroups.end(); ++it)
     {
         for (size_t i = 0; i < it->horizontal.size(); ++i)
-            it->horizontal[i].current = it->horizontal[i].theDefault;                                // +0x30 <- +0x34
+            it->horizontal[i].current = it->horizontal[i].theDefault;
         for (size_t i = 0; i < it->vertical.size(); ++i)
             it->vertical[i].current = it->vertical[i].theDefault;
     }

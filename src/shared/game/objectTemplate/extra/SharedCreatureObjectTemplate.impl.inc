@@ -2,7 +2,7 @@
 // hand-written part
 
 // SharedTangibleObjectTemplate::postLoad, then m_movementTable = new MovementTable
-// movementDatatable filename).  UNIMPLEMENTED: the DataTable based MovementTable is not part of this package.
+// movementDatatable filename).  UNIMPLEMENTED here: see the SharedCreatureObjectTemplate.cpp copy of this function, which constructs the MovementTable.
 void SharedCreatureObjectTemplate::postLoad()
 {
     SharedTangibleObjectTemplate::postLoad();

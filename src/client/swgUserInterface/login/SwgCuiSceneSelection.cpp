@@ -139,9 +139,9 @@ void SwgCuiSceneSelection::updateSelection()
             const UISize size = m_placeholderImage->GetSize();
             const UIPoint location = m_placeholderImage->GetLocation();
             const UINarrowString name = m_placeholderImage->GetName();
-            m_placeholderImage->CopyPropertiesFrom(*image);                  // vtable +0x3c
+            m_placeholderImage->CopyPropertiesFrom(*image);
             m_placeholderImage->SetVisible(true);
-            m_placeholderImage->SetSize(size);                               // vtable +0x78
+            m_placeholderImage->SetSize(size);
             m_placeholderImage->SetLocation(location, false);
             m_placeholderImage->SetName(name);
             m_descriptionText->SetText(description);
@@ -169,7 +169,7 @@ bool SwgCuiSceneSelection::loadScene(const std::string &avatarTemplate)
         return false;
     }
     // "Please Wait.  Loading Scene..." is shown for one UI frame, then the scene is built (which takes a while)
-    void *const box = SwgCuiLoginHost::createOkCancelBox(Unicode::narrowToWide(std::string("Please Wait.  Loading Scene...")));      // string
+    void *const box = SwgCuiLoginHost::createWaitingBox(Unicode::narrowToWide(std::string("Please Wait.  Loading Scene...")));
     if (host().renderUiOnce)
         host().renderUiOnce();
     SwgCuiLoginHost::killBox(box);

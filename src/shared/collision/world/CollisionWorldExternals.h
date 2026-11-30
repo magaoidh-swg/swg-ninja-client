@@ -1,4 +1,4 @@
-// CollisionWorldExternals.h -- the seams between the collision world and the packages it sits on that are not part of it.
+// CollisionWorldExternals.h -- the seams between the collision world and the libraries it sits on that are not part of it.
 //
 #ifndef SWG_SHARED_COLLISION_WORLD_COLLISIONWORLDEXTERNALS_H
 #define SWG_SHARED_COLLISION_WORLD_COLLISIONWORLDEXTERNALS_H
@@ -21,10 +21,10 @@ namespace CollisionWorldExternals
     struct Hooks
     {
         Hooks();
-        // Whether the terrain under the object is loaded (a virtual call on the object at terrain + 0x28).  Used by Footprint::checkFloating (false:
+        // whether the terrain under the object is loaded.  Used by Footprint::checkFloating (false:
         // the object stops floating).  Default: logs UNIMPLEMENTED, answers true (keeps floating).
         bool (*terrainCoversObject)(const Object *object);
-        // TerrainObject::isPassable(position_w) -- vtable +0xe0 of the terrain appearance.  Default: logs UNIMPLEMENTED, answers true.
+        // TerrainObject::isPassable(position_w), a virtual of the terrain appearance.  Default: logs UNIMPLEMENTED, answers true.
         bool (*terrainIsPassable)(const Vector &position_w);
         // registers the function CollisionWorld::install passes (a rectangle x0, z0, x1, z1 of changed terrain).  Default: logs
         // UNIMPLEMENTED and drops the registration.
@@ -35,8 +35,7 @@ namespace CollisionWorldExternals
         bool (*terrainCollideGenerate)(const Vector &start, const Vector &end, TerrainHit &hit);
         // dynamic_cast<Tweakable *>(appearance) followed by two vtable slot 2 calls (DoorObject::alter sets the tweak parameters 0 and 1 of the frame, the
         // doors and the barrier appearance to the two open fractions).  Tweakable is the mixin of Tweakable.h.
-        // Default: the original behaviour, the dynamic_cast to Tweakable and the two slot 2 calls; nothing for an appearance that is not Tweakable (every appearance
-        // of this client, ForceFieldAppearance not being implemented).
+        // Default: the original behaviour, the dynamic_cast to Tweakable and the two slot 2 calls; nothing for an appearance that is not Tweakable.
         void (*appearanceSetTweakParameters)(Appearance *appearance, float parameter0, float parameter1);
     };
 

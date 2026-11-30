@@ -23,6 +23,7 @@
 #include "UIWidget.h"
 #include "Colors.h"
 #include "clientGraphics/Graphics.h"
+#include "SceneLayerApi.h"                // improvement: the marker between the 3D scene and the UI
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -55,49 +56,49 @@ namespace
         CuiMediatorHost::reportUnimplemented(what);
     }
 
-    CuiIoWin::Services &svc() { return CuiIoWin::services(); }
+    CuiIoWin::Services &ioWinServices() { return CuiIoWin::services(); }
 
     void touchAwayFromKeyboard()
     {
-        if (svc().touchAwayFromKeyboard)
-            svc().touchAwayFromKeyboard();
+        if (ioWinServices().touchAwayFromKeyboard)
+            ioWinServices().touchAwayFromKeyboard();
     }
 
     bool modalChat()
     {
-        return svc().getModalChat ? svc().getModalChat() : false;
+        return ioWinServices().getModalChat ? ioWinServices().getModalChat() : false;
     }
 
     float gameElapsedTime()
     {
-        if (svc().getElapsedTime)
-            return svc().getElapsedTime();
+        if (ioWinServices().getElapsedTime)
+            return ioWinServices().getElapsedTime();
         const CuiMediatorHost::Services &host = CuiMediatorHost::services();
         return host.getElapsedTime ? host.getElapsedTime() : 0.0f;
     }
 
     UIWidget *focusedLeafWidget()
     {
-        return svc().getFocusedLeafWidget ? svc().getFocusedLeafWidget() : UIManager::gUIManager().GetFocusedLeafWidget();
+        return ioWinServices().getFocusedLeafWidget ? ioWinServices().getFocusedLeafWidget() : UIManager::gUIManager().GetFocusedLeafWidget();
     }
 
     InputMap *gameInputMap()
     {
-        return svc().getGameInputMap ? svc().getGameInputMap() : nullptr;
+        return ioWinServices().getGameInputMap ? ioWinServices().getGameInputMap() : nullptr;
     }
 
     // a keypad character (digits, + - * / .), and one typed with only the keypad held down (nothing but Num Lock style toggles pressed)
     bool numPadValue(unsigned char c)
     {
-        if (svc().isNumPadValue)
-            return svc().isNumPadValue(c);
-        return (c >= 0x30 && c <= 0x39) || c == 0x2f || c == 0x2a || c == 0x2d || c == 0x2b || c == 0x2e;
+        if (ioWinServices().isNumPadValue)
+            return ioWinServices().isNumPadValue(c);
+        return (c >= '0' && c <= '9') || c == '/' || c == '*' || c == '-' || c == '+' || c == '.';
     }
 
     bool numPadChar(unsigned char c)
     {
-        if (svc().isNumPadChar)
-            return svc().isNumPadChar(c);
+        if (ioWinServices().isNumPadChar)
+            return ioWinServices().isNumPadChar(c);
         BYTE keys[256];
         GetKeyboardState(keys);
         if (!numPadValue(c))
@@ -196,9 +197,9 @@ CuiIoWin::CuiIoWin()
         s_deadZoneSize = 0;
         setDeadZoneSize(s_configuredSize);
         s_staticsInitialised = true;
-        // The original constructor goes on with LocalMachineOptionManager::registerOption("ClientUserInterface", "reticleDeadZoneSize") (a saved machine option
+        // the original goes on with LocalMachineOptionManager::registerOption("ClientUserInterface", "reticleDeadZoneSize") (a saved machine option
         // replaces the configured size, as the original leaves it -- the derived values of setDeadZoneSize are not recomputed) and the debug flag ClientUserInterface/debugShiftStates.
-        // Without a machine option manager (unit tests) the registration is skipped.
+        // Without a machine option manager (unit tests) the registration is skipped
         if (LocalMachineOptionManager::isInstalled())
             LocalMachineOptionManager::registerOption(s_deadZoneSize, "ClientUserInterface", "reticleDeadZoneSize");
         DebugFlags::registerFlag(s_debugShiftStates, "ClientUserInterface", "debugShiftStates");
@@ -214,7 +215,7 @@ CuiIoWin::CuiIoWin()
     else
         unimplemented("CuiIoWin::CuiIoWin: no InputMap file reader installed, input/ui_inputmap.iff not loaded (events are ignored)");
 
-    const UISize rootSize = svc().getUiRootSize ? svc().getUiRootSize() : (UIManager::gUIManager().GetRootPage() ? UISize(UIManager::gUIManager().GetRootPage()->GetWidth(), UIManager::gUIManager().GetRootPage()->GetHeight()) : UISize(0, 0));
+    const UISize rootSize = ioWinServices().getUiRootSize ? ioWinServices().getUiRootSize() : (UIManager::gUIManager().GetRootPage() ? UISize(UIManager::gUIManager().GetRootPage()->GetWidth(), UIManager::gUIManager().GetRootPage()->GetHeight()) : UISize(0, 0));
     warpCursor(rootSize.x / 2, rootSize.y / 2);
     resetDeadZone();
     resetScreenCenter();
@@ -252,17 +253,17 @@ void CuiIoWin::setPointerInputActive(bool b)
         return;
     m_pointerInputActive = b;
 
-    UIPoint pointer = svc().getUiMouseLocation ? svc().getUiMouseLocation() : UIManager::gUIManager().GetMouseLocation();   // UIManager +0x28 / +0x2c
-    if (svc().uiReleaseMouseLock)
-        svc().uiReleaseMouseLock(pointer);                                    // root page, point
+    UIPoint pointer = ioWinServices().getUiMouseLocation ? ioWinServices().getUiMouseLocation() : UIManager::gUIManager().GetMouseLocation();
+    if (ioWinServices().uiReleaseMouseLock)
+        ioWinServices().uiReleaseMouseLock(pointer);                                    // root page, point
     else if (UIPage *const root = UIManager::gUIManager().GetRootPage())
         root->ReleaseMouseLock(pointer);
-    if (svc().uiClearMouseCapture)
-        svc().uiClearMouseCapture();
+    if (ioWinServices().uiClearMouseCapture)
+        ioWinServices().uiClearMouseCapture();
     else
         UIManager::gUIManager().AbortDragAndDrop(nullptr);
 
-    if (svc().isGameSceneActive && svc().isGameSceneActive() && !b)
+    if (ioWinServices().isGameSceneActive && ioWinServices().isGameSceneActive() && !b)
     {
         // the pointer is put back into the dead zone rectangle
         int y = m_deadZone.top < pointer.y ? pointer.y : m_deadZone.top;
@@ -274,8 +275,8 @@ void CuiIoWin::setPointerInputActive(bool b)
 
     m_emitter->emitMessage(MessageDispatch::MessageBase(Messages::POINTER_INPUT_TOGGLED));
     // the original ends with CuiActionManager::performAction("onPointerToggled", an empty string)
-    if (svc().performPointerToggledAction)
-        svc().performPointerToggledAction();
+    if (ioWinServices().performPointerToggledAction)
+        ioWinServices().performPointerToggledAction();
     else
         unimplemented("CuiIoWin::setPointerInputActive: CuiActionManager::performAction(onPointerToggled) (performPointerToggledAction hook not installed)");
 }
@@ -285,8 +286,8 @@ void CuiIoWin::setPointerToggledOn(bool b)
     if (!b)
     {
         m_pointerToggledCount = 0;
-        if (svc().getMouseModeDefault)
-            svc().getMouseModeDefault();                                      // result unused by either path
+        if (ioWinServices().getMouseModeDefault)
+            ioWinServices().getMouseModeDefault();                                      // result unused by either path
     }
     else
         m_pointerToggledCount = m_pointerToggledCount < 2 ? 1 : m_pointerToggledCount;
@@ -321,23 +322,23 @@ void CuiIoWin::requestPointer(bool b)
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 void CuiIoWin::getCursorLocation(UIPoint &pt) const
 {
-    if (svc().mouseCursorGetPosition)
-        pt = svc().mouseCursorGetPosition();
+    if (ioWinServices().mouseCursorGetPosition)
+        pt = ioWinServices().mouseCursorGetPosition();
     else
         pt = UIPoint(m_mouseCursor->getX(), m_mouseCursor->getY());
 }
 
 void CuiIoWin::warpCursor(int x, int y)
 {
-    if (svc().mouseCursorSetPosition)
-        svc().mouseCursorSetPosition(x, y);
+    if (ioWinServices().mouseCursorSetPosition)
+        ioWinServices().mouseCursorSetPosition(x, y);
     else
         m_mouseCursor->gotoXY(x, y);
     UIPoint position;
     getCursorLocation(position);
-    if (svc().uiSendMouseMove)
+    if (ioWinServices().uiSendMouseMove)
     {
-        svc().uiSendMouseMove(position.x, position.y);                        // UIManager::ProcessMessage(type 0x12, location)
+        ioWinServices().uiSendMouseMove(position.x, position.y);                        // UIManager::ProcessMessage(type 0x12, location)
         return;
     }
     UIMessage move;
@@ -348,7 +349,7 @@ void CuiIoWin::warpCursor(int x, int y)
 
 void CuiIoWin::resetDeadZone()
 {
-    const bool space = svc().isHudSceneTypeSpace ? svc().isHudSceneTypeSpace() : false;
+    const bool space = ioWinServices().isHudSceneTypeSpace ? ioWinServices().isHudSceneTypeSpace() : false;
     s_deadZoneUsable = s_deadZoneSize;
     if (space)
         s_deadZoneUsable = s_deadZoneSize <= s_deadZoneMinimum ? s_deadZoneMinimum : s_deadZoneSize;
@@ -370,14 +371,14 @@ void CuiIoWin::setDeadZone(const UISize &size)
 void CuiIoWin::getScreenCenter(UIPoint &screenCenter) const
 {
     bool useStored = false;
-    if (!m_pointerInputActive && svc().isScreenCenterFixed && svc().isScreenCenterFixed())
+    if (!m_pointerInputActive && ioWinServices().isScreenCenterFixed && ioWinServices().isScreenCenterFixed())
         useStored = true;
     if (!useStored)
     {
-        const bool space = svc().isHudSceneTypeSpace ? svc().isHudSceneTypeSpace() : false;
+        const bool space = ioWinServices().isHudSceneTypeSpace ? ioWinServices().isHudSceneTypeSpace() : false;
         if (!space)
         {
-            const UISize target = svc().getRenderTargetSize ? svc().getRenderTargetSize() : UISize(Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight());
+            const UISize target = ioWinServices().getRenderTargetSize ? ioWinServices().getRenderTargetSize() : UISize(Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight());
             screenCenter.y = target.y / 2;
             screenCenter.x = target.x / 2;
             return;
@@ -400,7 +401,7 @@ void CuiIoWin::setScreenCenter(const UIPoint &p, bool keepMouseOffset)
 
     if (!m_pointerInputActive)
     {
-        const bool space = svc().isHudSceneTypeSpace ? svc().isHudSceneTypeSpace() : false;
+        const bool space = ioWinServices().isHudSceneTypeSpace ? ioWinServices().isHudSceneTypeSpace() : false;
         if (space)
         {
             int x = p.x;
@@ -420,13 +421,13 @@ void CuiIoWin::setScreenCenter(const UIPoint &p, bool keepMouseOffset)
 
 void CuiIoWin::resetScreenCenter()
 {
-    const UISize target = svc().getRenderTargetSize ? svc().getRenderTargetSize() : UISize(Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight());
+    const UISize target = ioWinServices().getRenderTargetSize ? ioWinServices().getRenderTargetSize() : UISize(Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight());
     setScreenCenter(UIPoint(target.x / 2, target.y / 2), false);
 }
 
 void CuiIoWin::getScreenCenterDefault(UIPoint &screenCenter) const
 {
-    const UISize target = svc().getRenderTargetSize ? svc().getRenderTargetSize() : UISize(Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight());
+    const UISize target = ioWinServices().getRenderTargetSize ? ioWinServices().getRenderTargetSize() : UISize(Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight());
     screenCenter.y = target.y / 2;
     screenCenter.x = target.x / 2;
 }
@@ -466,10 +467,10 @@ void CuiIoWin::setDeadZoneSize(int xy)
     s_deadZoneSize = xy;
     if ((xy % 2) != 0)                    // odd sizes are rounded up to the next even value
         s_deadZoneSize = xy + 1;
-    s_deadZoneFlashTime = 2.0f;           // the flash lasts 2 seconds, in the flash colour (solid green) set below
+    s_deadZoneFlashTime = 2.0f;           // the flash time restarts at 2.0 and the flash colour becomes solid green
     s_flashColor = VectorArgb(1.0f, 0.0f, 1.0f, 0.0f);
 
-    const bool space = svc().isHudSceneTypeSpace ? svc().isHudSceneTypeSpace() : false;
+    const bool space = ioWinServices().isHudSceneTypeSpace ? ioWinServices().isHudSceneTypeSpace() : false;
     s_deadZoneUsable = space ? (s_deadZoneSize <= s_deadZoneMinimum ? s_deadZoneMinimum : s_deadZoneSize) : s_deadZoneSize;
 
     if (CuiManager::isInstalled())
@@ -518,7 +519,7 @@ void CuiIoWin::resetInputMaps()
 
 void CuiIoWin::updateMouseLookState(int eventType, const UIMessage &msg)
 {
-    const bool modeless = svc().getUseModelessInterface ? svc().getUseModelessInterface() : false;
+    const bool modeless = ioWinServices().getUseModelessInterface ? ioWinServices().getUseModelessInterface() : false;
     if (!modeless)
         return;
     if (eventType == IOET_MouseButtonDown || eventType == IOET_MouseButtonUp)
@@ -531,7 +532,7 @@ void CuiIoWin::updateMouseLookState(int eventType, const UIMessage &msg)
         {
             const bool left = msg.Modifiers.LeftMouseDown;
             const bool right = msg.Modifiers.RightMouseDown;
-            if (!(svc().getUseSwgMouseMap ? svc().getUseSwgMouseMap() : false))
+            if (!(ioWinServices().getUseSwgMouseMap ? ioWinServices().getUseSwgMouseMap() : false))
             {
                 if (!left)
                 {
@@ -644,7 +645,7 @@ bool CuiIoWin::parseMessage(int message, float value, UIMessage &msg)
     {
         if (!m_pointerInputActive)
             return false;
-        const bool moves = svc().getJoystickMovesPointer ? svc().getJoystickMovesPointer() : s_joystickMovesPointer;
+        const bool moves = ioWinServices().getJoystickMovesPointer ? ioWinServices().getJoystickMovesPointer() : s_joystickMovesPointer;
         if (!moves)
             return false;
         // fld value; fmul 10.0f; __ftol. The product is truncated from the x87 register, not rounded to float first (0.9f * 10 -> 8, not 9)
@@ -729,10 +730,10 @@ IoResult CuiIoWin::processMouseMove(const IoEvent &event, UIMessage &msg)
         return ui.ProcessMessage(msg) ? IOR_Block : IOR_Pass;
     }
 
-    const bool groundScene = svc().hasGroundScene ? svc().hasGroundScene() : false;
-    const bool firstPerson = groundScene && svc().isFirstPerson ? svc().isFirstPerson() : false;
-    const int width = svc().getRenderTargetSize ? svc().getRenderTargetSize().x : Graphics::getCurrentRenderTargetWidth();
-    const int height = svc().getRenderTargetSize ? svc().getRenderTargetSize().y : Graphics::getCurrentRenderTargetHeight();
+    const bool groundScene = ioWinServices().hasGroundScene ? ioWinServices().hasGroundScene() : false;
+    const bool firstPerson = groundScene && ioWinServices().isFirstPerson ? ioWinServices().isFirstPerson() : false;
+    const int width = ioWinServices().getRenderTargetSize ? ioWinServices().getRenderTargetSize().x : Graphics::getCurrentRenderTargetWidth();
+    const int height = ioWinServices().getRenderTargetSize ? ioWinServices().getRenderTargetSize().y : Graphics::getCurrentRenderTargetHeight();
     long left = 0, top = 0, right = 0, bottom = 0;
     long x = msg.MouseCoords.x, y = msg.MouseCoords.y;
     if (!m_pointerInputActive)
@@ -743,7 +744,7 @@ IoResult CuiIoWin::processMouseMove(const IoEvent &event, UIMessage &msg)
         bottom = m_deadZone.bottom;
         if (!firstPerson)
         {
-            if ((svc().getInvertMouseLook ? svc().getInvertMouseLook() : false) && event.arg2 == IOMT_TranslateY)
+            if ((ioWinServices().getInvertMouseLook ? ioWinServices().getInvertMouseLook() : false) && event.arg2 == IOMT_TranslateY)
             {
                 y += static_cast<long>(event.arg3) * -2;
                 m_mouseCursor->gotoXY(static_cast<int>(x), static_cast<int>(y));
@@ -785,10 +786,10 @@ IoResult CuiIoWin::processMouseMove(const IoEvent &event, UIMessage &msg)
 
     CuiManager::InputManager::setPointerMotionCapturedByUiX(true);
     CuiManager::InputManager::setPointerMotionCapturedByUiY(true);
-    const bool modeless = svc().getUseModelessInterface ? svc().getUseModelessInterface() : false;
+    const bool modeless = ioWinServices().getUseModelessInterface ? ioWinServices().getUseModelessInterface() : false;
     if (groundScene && !modeless)
     {
-        const bool mouseCameraEnabled = svc().getPointerModeMouseCameraEnabled ? svc().getPointerModeMouseCameraEnabled() : false;
+        const bool mouseCameraEnabled = ioWinServices().getPointerModeMouseCameraEnabled ? ioWinServices().getPointerModeMouseCameraEnabled() : false;
         if (!CuiManager::getPointerInputActive() || (mouseCameraEnabled && CuiMediator::getCountPointerInputActive() < 1))
         {
             const UIPage *const root = ui.GetRootPage();
@@ -815,7 +816,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
     if (!m_inputMap)
         return IOR_Pass;
 
-    bool retval = false;                                                      // local_11
+    bool retval = false;
     UIManager &ui = UIManager::gUIManager();
     UIMessage msg;
     msg.Data = 0;
@@ -947,7 +948,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
             retval = true;
         }
         if ((textIsFocused && isChatFodder(event->arg2) && !msg.Modifiers.LeftControl && !msg.Modifiers.RightControl) ||
-            (navigationIsFocused && (event->arg2 == 199 || event->arg2 == 200 || event->arg2 == 0xc9 || event->arg2 == 0xcb || event->arg2 == 0xcd ||
+            (navigationIsFocused && (event->arg2 == 0xc7 || event->arg2 == 0xc8 || event->arg2 == 0xc9 || event->arg2 == 0xcb || event->arg2 == 0xcd ||
                                      event->arg2 == 0xcf || event->arg2 == 0xd0 || event->arg2 == 0xd1)) ||
             s_discardNextKeyDown)
             retval = true;
@@ -959,7 +960,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
         if (m_keyboardInputActive)
             retval = true;
         if ((textIsFocused && isChatFodder(event->arg2) && !msg.Modifiers.LeftControl && !msg.Modifiers.RightControl) ||
-            (navigationIsFocused && (event->arg2 == 199 || event->arg2 == 200 || event->arg2 == 0xc9 || event->arg2 == 0xcb || event->arg2 == 0xcd ||
+            (navigationIsFocused && (event->arg2 == 0xc7 || event->arg2 == 0xc8 || event->arg2 == 0xc9 || event->arg2 == 0xcb || event->arg2 == 0xcd ||
                                      event->arg2 == 0xcf || event->arg2 == 0xd0 || event->arg2 == 0xd1)))
             retval = true;
         break;
@@ -1026,7 +1027,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
             }
         }
         if (!retval && msg.Type == UIMessage::KeyDown && msg.Keystroke == UIMessage::Escape)
-            retval = (svc().conversationStop ? svc().conversationStop() : false) || retval;
+            retval = (ioWinServices().conversationStop ? ioWinServices().conversationStop() : false) || retval;
         if (msg.Type > UIMessage::IMEFirst && msg.Type < UIMessage::IMELast)
             retval = ui.ProcessMessage(msg) || retval;
     }
@@ -1042,17 +1043,20 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
 void CuiIoWin::draw() const
 {
     // the scene below this window is drawn between Bloom::preSceneRender and Bloom::postSceneRender
-    if (svc().preSceneRender)
-        svc().preSceneRender();
+    if (ioWinServices().preSceneRender)
+        ioWinServices().preSceneRender();
     IoWin::draw();
-    if (svc().postSceneRender)
-        svc().postSceneRender();
-    if (svc().drawGroundSceneOverlays)
-        svc().drawGroundSceneOverlays();                                      // only with a GroundScene
+    if (ioWinServices().postSceneRender)
+        ioWinServices().postSceneRender();
+    // new code, no counterpart in the original: the 3D scene ends here, the overlays and the UI follow (SceneLayerApi.h; the plugin does nothing with
+    // every [ClientImprovements] key of its visual upgrades at the default, another plugin is not called)
+    Graphics::sceneLayer(SceneLayerApi::E_uiBegins);
+    if (ioWinServices().drawGroundSceneOverlays)
+        ioWinServices().drawGroundSceneOverlays();                                      // only with a GroundScene
     CuiManager::render();
     if (s_deadZoneFlashTime > 0.0f)
     {
-        if ((svc().isGameSceneActive ? svc().isGameSceneActive() : false) && !CuiLoadingManager::getFullscreenLoadingEnabled())
+        if ((ioWinServices().isGameSceneActive ? ioWinServices().isGameSceneActive() : false) && !CuiLoadingManager::getFullscreenLoadingEnabled())
         {
             s_flashColor.a = s_deadZoneFlashTime < 1.0f ? s_deadZoneFlashTime : 1.0f;
             Graphics::setStaticShader(ShaderTemplateList::get2dVertexColorAStaticShader().prepareToView(), 0);

@@ -95,7 +95,7 @@ void CuiDataDrivenPageManager::createPage(const SuiPageData &pageData)
         Warning("Bad DataDriven page name <%s> given", name.c_str());
         return;
     }
-    UIPage *const copy = dynamic_cast<UIPage *>(found->DuplicateObject());   // vtable slot 27
+    UIPage *const copy = dynamic_cast<UIPage *>(found->DuplicateObject());
     if (!copy)
         return;
 
@@ -111,7 +111,7 @@ void CuiDataDrivenPageManager::createPage(const SuiPageData &pageData)
         page->setEnabled(true);
         workspace->focusMediator(*page, true);
     }
-    copy->Link();                                                       // vtable slot 26
+    copy->Link();
 }
 
 void CuiDataDrivenPageManager::closePage(int pageId)

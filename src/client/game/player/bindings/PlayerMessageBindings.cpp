@@ -237,9 +237,9 @@ namespace
         return result;
     }
 
-    // the sender emits the StartingLocationsReceived transceiver (type, payload the vector); its receivers are the HUD window manager's callback
+    // the sender emits the StartingLocationsReceived transceiver (payload: the vector); its receivers are the HUD window manager's callback
     // (GroundHudToolbar.cpp ContainerSink::onStartingLocations, which activates the page and calls setLocations) and, while the page is
-    // open, the page's own -- the original applies the list twice then.
+    // open, the page's own callback -- the original applies the list twice then.
     void startingLocationsReceived(const StartingLocationsData &wire)
     {
         const SwgCuiAvatarLocation2::LocationStatusVector locations = toLocationStatus(wire);

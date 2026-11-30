@@ -60,7 +60,7 @@ CuiChatSystemHost::TargetedTellTarget CuiChatSystemHost::getTargetedTellTarget(U
     bool isPlayer = target->isPlayerOrAttackerFlagged();
     if (!isPlayer)
     {
-        ShipObject *const ship = target->asShipObject();                                                     // virtual slot 29 (+0x74)
+        ShipObject *const ship = target->asShipObject();
         isPlayer = ship != nullptr && ship->isPlayerControlled();
     }
     if (!isPlayer)

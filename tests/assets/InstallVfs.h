@@ -1,5 +1,5 @@
 // InstallVfs.h -- build a TreeFile VFS from a client install's swgemu.cfg chain.
-// [SharedFile] searchTree_<sku>_<priority>=<file.tre>  (the higher priority number wins; loose files are probed first)
+// [SharedFile] searchTree_<sku>_<priority>=<file.tre>  (the higher priority number wins; loose files first)
 #pragma once
 #include "ConfigFile.h"
 #include "TreeFile.h"
@@ -33,7 +33,7 @@ struct InstallVfs
     ConfigFile cfg;
     TreeFile vfs;
     std::vector<std::string> missing;
-    // Startup order of the original: swgemu.cfg + includes, misc/override.cfg probe,
+    // The startup order of the original: swgemu.cfg + includes, the misc/override.cfg probe,
     // eager ascending (sku, priority) mount with silent skips, loose files under the client dir probed first.
     bool load(const std::string &dir)
     {

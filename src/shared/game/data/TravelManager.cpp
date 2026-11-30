@@ -21,8 +21,8 @@ void TravelManager::install()
 {
     s_installed = true;
     load("datatables/travel/travel.iff");
-    // DebugFlags::registerFlag(&s_reportFlag, "SharedGame", "reportTravelManager"): the debug flag system is not reconstructed;
-    // the flag keeps its default (false) and gates nothing in the binary's release build.
+    // The original also calls DebugFlags::registerFlag(&s_reportFlag, "SharedGame", "reportTravelManager"); the flag is not registered
+    // here: it keeps its default (false) and gates nothing in the binary's release build.
     ExitChain::add(removeAtExit, "TravelManagerNamespace::remove");
 }
 
@@ -108,7 +108,7 @@ void TravelManager::load(const std::string &fileName)
     for (int column = 1; column < columns; ++column)
         s_planetNames.push_back(table.getColumnName(column));
 
-    // Both planet indices live in function-scope stack slots ([ebp-0x24] / [ebp-0x20]) that the binary never re-initialises
+    // Both planet indices live in function-scope stack slots that the binary never re-initialises
     // writes them only on a match, so a row planet that is not a column name keeps the PREVIOUS row's (possibly swapped) index. The
     // binary leaves them uninitialised before the first row; 0 stands in for that indeterminate value.
     int planetIndex1 = 0;

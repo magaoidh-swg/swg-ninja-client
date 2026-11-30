@@ -5,6 +5,7 @@
 #include "CuiManager.h"
 #include "CuiStringIdsTrade.h"
 #include "CuiStringVariablesManager.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "SwgCuiTradeHost.h"
 #include "SwgCuiTradePanel.h"
@@ -23,14 +24,9 @@ namespace
     float s_containerRange = 0.0f;
 
     const int c_menuTypeTradeStart = 8;   // Cui::MenuInfoTypes::TRADE_START (the 2005 numbering, hud/CuiMenuInfoTypes.h)
+    const float c_rangeCheckIntervalSecs = 2.4f;   // the time between two checks of the distance to the trade partner
 
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -77,7 +73,7 @@ SwgCuiTrade::SwgCuiTrade(UIPage &page)
 
     {
         UIPage *otherPage = nullptr;
-        getCodeDataObject(TUIPage, otherPage, "other", true);                         // optional
+        getCodeDataObject(TUIPage, otherPage, "other", true);                         // the type test (optional)
         if (otherPage)
         {
             m_panelOther = new Panel(*otherPage);
@@ -92,7 +88,7 @@ SwgCuiTrade::SwgCuiTrade(UIPage &page)
 
     m_textWaiting->SetPreLocalized(true);
     clearText(*m_textWaiting);
-    m_textWaiting->SetVisible(false);                                                 // vtable +0xb4
+    m_textWaiting->SetVisible(false);
 
     setState(MS_closeable);
     setSettingsAutoSizeLocation(true, true);
@@ -190,7 +186,7 @@ void SwgCuiTrade::reset()
         m_panelOther->reset(moneyOther, okOther);
 
     Unicode::String name;
-    host.getPlayerName(name);                                                         // Game::getClientPlayer
+    host.getPlayerName(name);                                                         // the name of the client's player (Game::getClientPlayer)
     m_panelSelf->setName(name);
 
     if (m_panelOther)
@@ -241,20 +237,20 @@ void SwgCuiTrade::onRequestVerify(const bool &)
 void SwgCuiTrade::onComplete(const bool &)
 {
     deactivate();
-    SwgCuiTradeHost::get().sendSystemMessage(CuiStringIdsTrade::complete().localize());       // this TU's copy of ui_trade:complete
+    SwgCuiTradeHost::get().sendSystemMessage(CuiStringIdsTrade::complete().localize());       // this translation unit's copy of ui_trade:complete
 }
 
 void SwgCuiTrade::onAbort(const bool &)
 {
     deactivate();
-    SwgCuiTradeHost::get().showInfoBox(CuiStringIdsTrade::aborted().localize());      // this TU's copy of ui_trade:aborted
+    SwgCuiTradeHost::get().showInfoBox(CuiStringIdsTrade::aborted().localize());      // this translation unit's copy of ui_trade:aborted
 }
 
 void SwgCuiTrade::OnButtonPressed(UIWidget *context)
 {
     if (context == m_buttonCancel)
     {
-        close();                                                                      // vtable slot 2
+        close();
         return;
     }
     if (context != m_buttonOk)
@@ -283,11 +279,11 @@ void SwgCuiTrade::update(float deltaTimeSecs)
 {
     CuiMediator::update(deltaTimeSecs);
 
-    // fld dt; fadd [+0x9c]; fst [+0x9c]; fcomp 2.4f: the comparison uses the register sum (rounded to the precision control), not the stored float
+    // the comparison uses the x87 register sum (rounded to the precision control), not the stored float
     const X87::Rounder q;
     const double elapsed = q(static_cast<double>(deltaTimeSecs) + static_cast<double>(m_timeSinceLastRangeCheck));
     m_timeSinceLastRangeCheck = static_cast<float>(elapsed);
-    if (elapsed > static_cast<double>(2.4f))
+    if (elapsed > static_cast<double>(c_rangeCheckIntervalSecs))
     {
         m_timeSinceLastRangeCheck = 0.0f;
 
@@ -302,7 +298,7 @@ void SwgCuiTrade::update(float deltaTimeSecs)
             return;
         }
 
-        // fld radius; fsubr distance; fcomp: the difference is a register value (rounded to the precision control) compared with the float range
+        // distance minus the appearance radius is an x87 register value (rounded to the precision control) compared with the float range
         if (other.playerExists && q(static_cast<double>(other.distance) - static_cast<double>(other.appearanceRadius)) > static_cast<double>(s_containerRange))
         {
             Unicode::String result;

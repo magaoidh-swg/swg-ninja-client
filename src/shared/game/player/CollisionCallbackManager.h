@@ -2,8 +2,9 @@
 // capsule-vs-extent / capsule-vs-terrain intersect-and-reflect helpers.
 //
 //
-// SEAMS (reconstructed elsewhere / not yet present in this repository -- every use without a registered seam logs UNIMPLEMENTED and fails closed):
-//   * CollisionWorld (src/shared/collision does not contain it yet): the four register* calls above go through CollisionWorldHooks.
+// SEAMS (function tables the client binds in WorldObjectBindings::bindCollisionCallbackManager -- every use without a registered seam logs UNIMPLEMENTED and
+// fails closed):
+//   * CollisionWorld (src/shared/collision/world): the four register* calls above go through CollisionWorldHooks.
 //   * CollisionProperty (getQueryCapsule_w, the lazy extent update that runs when byte +0xac of the hit object's property is set
 //     extent->intersect(begin_l, end_l, &normal_l, &time)) and TerrainObject::getConstInstance / collide go through ObjectCollisionAccess.
 #ifndef SWG_SHARED_GAME_PLAYER_COLLISIONCALLBACKMANAGER_H

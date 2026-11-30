@@ -73,7 +73,7 @@ CuiPopupHelp::CuiPopupHelp(UIPage &page)
 CuiPopupHelp::~CuiPopupHelp()
 {
     if (m_target)
-        m_target->Detach(nullptr);                                  // vtable +0x14
+        m_target->Detach(nullptr);
     m_target = nullptr;
     m_parentMediator = nullptr;
 }
@@ -102,10 +102,10 @@ bool CuiPopupHelp::setData(CuiMediator &parentMediator, const CuiPopupHelpData &
     getPage().ForcePackChildren();
 
     UISize extent(0, 0);
-    m_text->GetScrollExtent(extent);                                // vtable +0x8c
+    m_text->GetScrollExtent(extent);
     const int textHeight = m_text->GetHeight();
     if (textHeight < extent.y)
-        getPage().SetHeight(getPage().GetHeight() + (extent.y - textHeight));      // vtable +0x80
+        getPage().SetHeight(getPage().GetHeight() + (extent.y - textHeight));
     return true;
 }
 
@@ -339,8 +339,8 @@ std::pair<bool, int> CuiPopupHelp::autoPosition(int desiredPosition, bool force)
     const Placement placement = computePlacement(desiredPosition, parent->GetSize(), getPage().GetSize(), m_target->GetWorldRect());
     if (placement.fits || force)
     {
-        getPage().SetRect(placement.rect);                          // vtable +0x74
-        m_ptrSW->SetVisible(placement.next == 1);                   // vtable +0xb4
+        getPage().SetRect(placement.rect);
+        m_ptrSW->SetVisible(placement.next == 1);
         m_ptrSE->SetVisible(placement.next == 0);
         m_ptrNW->SetVisible(placement.next == 3);
         m_ptrNE->SetVisible(placement.next == 2);

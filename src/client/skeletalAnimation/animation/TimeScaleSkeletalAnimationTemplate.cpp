@@ -1,4 +1,4 @@
-// TimeScaleSkeletalAnimationTemplate.cpp -- see TimeScaleSkeletalAnimationTemplate.h.
+// TimeScaleSkeletalAnimationTemplate.cpp -- see TimeScaleSkeletalAnimationTemplate.h for the class description.
 #include "TimeScaleSkeletalAnimationTemplate.h"
 #include "AnimationVariantsCommon.h"
 #include "TimeScaleSkeletalAnimation.h"
@@ -15,7 +15,7 @@ namespace
     bool s_installed = false;
 }
 
-// without the XML element registration "timeScaleAnimation" ->
+// the original's XML element registration "timeScaleAnimation" is left out
 void TimeScaleSkeletalAnimationTemplate::install()
 {
     if (s_installed)
@@ -36,8 +36,8 @@ void TimeScaleSkeletalAnimationTemplate::remove()
     s_uiFactory = nullptr;
 }
 
-// Unlike the other seven types, this one only stores the pointer: a factory it replaces is not deleted; the ExitChain remove
-// deletes the last one.
+// unlike the other seven types, this one only stores the pointer: a factory it replaces is not deleted; the ExitChain remove
+// deletes the last one
 void TimeScaleSkeletalAnimationTemplate::setUiFactory(SkeletalAnimationTemplateUiFactory *uiFactory)
 {
     s_uiFactory = uiFactory;

@@ -1,4 +1,4 @@
-// PlaybackScript.cpp -- the object layout is described in PlaybackScript.h.  The warning texts are the original program's own strings.
+// PlaybackScript.cpp -- the class layout is described in PlaybackScript.h.  The warning texts are the original program's own strings.
 #include "PlaybackScript.h"
 
 #include "ExitChain.h"
@@ -97,7 +97,7 @@ void PlaybackScript::operator delete(void *block)
         ::operator delete(block);
 }
 
-// Creates the pool (shared, one element per script), sets the ready flag and adds the ExitChain entry.  The two DebugFlags are
+// Sets up the pool (shared, one element per script), the ready flag and the ExitChain entry.  The two DebugFlags are
 // reachable through the setters below.
 void PlaybackScript::install()
 {
@@ -271,7 +271,7 @@ bool PlaybackScript::isActorActive(int slot) const
     return known && posture >= 0;
 }
 
-// the "from [%s]" part of the warnings: the template's name
+// the "from [%s]" part of the warnings: the template's name (getString)
 const char *PlaybackScript::getPlaybackScriptTemplateName() const
 {
     return (m_playbackScriptTemplate != nullptr) ? m_playbackScriptTemplate->getName().getString() : "<no playback script template>";

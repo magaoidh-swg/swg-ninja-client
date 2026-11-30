@@ -54,7 +54,7 @@ public:
 
     int getMatchMakingTypeIndex(const std::string &type) const;                                // the row of the type in datatables/matchmaking/matchmaking.iff, 0 when unknown
     typedef std::map<std::string, int> StringToIntMap;
-    static int findTypeIndex(const StringToIntMap *typeIndexes, const std::string &type);   // the body of (this+0xc0 is the map), public for the differential test
+    static int findTypeIndex(const StringToIntMap *typeIndexes, const std::string &type);   // the body of getMatchMakingTypeIndex, public for the differential test
     void getProfessionTitles(const SkillObject::SkillVector &skillBoxes, UnicodeStringToStringIdMap &listItems) const;
 
     void removeSelectedItemsFromList(UIList &list, StringVector &names) const;

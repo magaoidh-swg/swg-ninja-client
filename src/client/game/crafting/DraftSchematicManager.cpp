@@ -283,7 +283,7 @@ void DraftSchematicManager::update(float)
         {
             if (!*i)
                 continue;
-            // _itoa(int, buf, 10): the crc is printed SIGNED (a crc >= 0x80000000 comes out negative) -- verified against the original
+            // _itoa(int, buf, 10): the crc is printed SIGNED (a crc >= 0x80000000 comes out negative)
             std::snprintf(buffer, sizeof(buffer), "%d", static_cast<int>((*i)->getServerDraftSchematicTemplate()));
             params += buffer;
             params += " ";

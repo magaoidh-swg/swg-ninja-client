@@ -15,7 +15,7 @@
 
 namespace
 {
-    // the static UILowerStrings at (initialisers)
+    // the static UILowerStrings
     const UILowerString s_objectTemplate("ObjectTemplate");
     const UILowerString s_appearanceTemplate("AppearanceTemplate");
     const UILowerString s_objectId("ObjectId");
@@ -73,9 +73,9 @@ void CuiObjectDataSource::setDataSource(UIBaseObject *dataSource, Callback *call
     if (m_dataSource == dataSource)
         return;
     if (dataSource)
-        dataSource->Attach(nullptr);          // vtable +0x10
+        dataSource->Attach(nullptr);
     if (m_dataSource)
-        m_dataSource->Detach(nullptr);        // vtable +0x14
+        m_dataSource->Detach(nullptr);
     m_dataSource = dataSource;
     load(callback);
 }
@@ -90,7 +90,7 @@ void CuiObjectDataSource::clearObjects(Callback *callback)
         if (callback)
             callback->onObjectRemoved(object);
         if (m_objects[i].owns)
-            delete object;                    // the deleting destructor (vtable slot 0)
+            delete object;
     }
     m_objects.clear();
 }

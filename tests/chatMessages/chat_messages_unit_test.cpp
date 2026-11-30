@@ -1,8 +1,8 @@
 // chat_messages_unit_test.cpp -- behaviour of the chat / persistent-message / chat-room / SUI message classes.
 //
-// The expected byte strings are assembled here with a tiny INDEPENDENT encoder (Enc), field by field in the wire order that was
-// read from the constructors of the original (see ChatMessages.h / SuiMessages.h), never with the classes under test.
-// The message-type constants of the 13 messages that Core3 also implements are Core3's own,
+// The expected byte strings are assembled here with a tiny INDEPENDENT encoder (Enc), field by field in the wire order of the
+// original's constructors (see ChatMessages.h / SuiMessages.h), never with the classes under test.
+// The message-type constants of the 13 messages that Core3 (the SWGEmu server) also implements are Core3's own,
 // so the CRC of the name is checked against a third-party source.
 #include "ChatMessages.h"
 #include "SuiMessages.h"

@@ -1,4 +1,4 @@
-# tests: a click on nothing clears the target; the camera collides with the terrain.  Every test name starts with "w26_03_" (ctest -R ^w26_03_).
+# Tests: a click on nothing clears the target; the camera collides with the terrain.  Every test name starts with "w26_03_" (ctest -R ^w26_03_).
 #   w26_03_untarget_test  SwgCuiHud::selectTargetRadial / selectTargetTabbed with the target-nothing-untargets service on and off
 #   w26_03_hud_binding_test  GroundHudBindings::install: the HUD service follows CuiPreferences::setTargetNothingUntargets (not allowTargetAnything), default on
 #   w26_03_terrain_collide_test ClientWorld::collide with the camera's flags 0xcd over a moved / turned TerrainObject through SetupClientGame::bindClientWorldTerrain

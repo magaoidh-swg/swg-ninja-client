@@ -1,5 +1,5 @@
-// w9_10_craft_manager_unit_test -- behaviour of CuiCraftManager with expectations derived by hand from the original's behaviour
-// (see src/client/cuiGame/managers/CuiCraftManager.h).  No game installation is needed: the neighbours (the player, the
+// w9_10_craft_manager_unit_test -- behaviour of CuiCraftManager with expectations derived by hand from the original's behaviour.
+// No client install needed: the neighbours (the player, the
 // message boxes, the command queue, the tool's session switch) are scripted through CuiCraftManagerHost / CuiManagersHost; the manufacture schematic is the real
 // ManufactureSchematicObject with a synchronized ui; the string tables are in memory (every id of "ui_craft" reads "T:<name>").
 #include "TestHarness.h"
@@ -1173,7 +1173,7 @@ namespace
 
     void testHostBindings()
     {
-        std::printf("-- CraftingManagerHost and CraftResultManagerHost over the manager\n");
+        std::printf("-- the seams of CraftingManagerHost and CraftResultManagerHost over the manager\n");
         Fixture f;
         f.craft.stage = 3;
         f.craft.level = 2;
@@ -1234,7 +1234,7 @@ namespace
         f.craft.points = 11;
         CHECK_EQ(CCM::findPlayerCurrentExperimentPoints(), 11);
         f.craft.single = true;
-        CHECK_EQ(CCM::findPlayerCurrentExperimentPoints(true), 0);       // the simulator's answer (the simulator is not implemented)
+        CHECK_EQ(CCM::findPlayerCurrentExperimentPoints(true), 0);       // the simulator's answer (not reconstructed)
         f.craft.single = false;
         CHECK(!CCM::canExperiment());                                    // no schematic
         float mn, mx, cur, rmax;

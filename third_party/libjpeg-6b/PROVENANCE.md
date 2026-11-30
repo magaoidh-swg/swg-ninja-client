@@ -7,13 +7,13 @@ may be redistributed and used for any purpose provided the copyright notice stay
 
 ## Why it is here
 
-The original Direct3d9 plugin `s207_r.dll` (and not the exe) contains the JPEG encoder behind `screenShot(GSSF_jpg)`: the screenshot
-function calls `jpeg_std_error`, `jpeg_CreateCompress(cinfo, 62, 0x168)`, `jpeg_stdio_dest`, `jpeg_set_defaults`,
+The original Direct3d9 plugin `s207_r.dll` (and not the exe) contains the JPEG encoder behind `screenShot(GSSF_jpg)`. Its
+screenshot function calls `jpeg_std_error`, `jpeg_CreateCompress(cinfo, 62, 0x168)`, `jpeg_stdio_dest`, `jpeg_set_defaults`,
 `jpeg_set_quality(cinfo, q, TRUE)`, `jpeg_start_compress`, `jpeg_write_scanlines`, `jpeg_finish_compress` and
-`jpeg_destroy_compress`. The version argument 62 is `JPEG_LIB_VERSION` of release 6b (6.0 would pass 60). The error
-message tables in the DLL are the 6b `jerror.h` texts, the memory manager is `jmemnobs.c` (`jpeg_mem_init` returns 0,
-`jpeg_get_small` is `malloc`), and `jinit_memory_mgr` reads the `JPEGMEM` environment variable and uses `MAX_ALLOC_CHUNK`
-1000000000, all as in 6b. The library is therefore stock IJG code, so this project includes it as source instead of rewriting it.
+`jpeg_destroy_compress`. The version argument 62 is `JPEG_LIB_VERSION` of release 6b (6.0 would pass 60). The error message
+tables in the DLL are the 6b `jerror.h` texts, the memory manager is `jmemnobs.c` (`jpeg_mem_init` returns 0, `jpeg_get_small`
+is `malloc`), and `jinit_memory_mgr` reads the `JPEGMEM` environment variable and uses `MAX_ALLOC_CHUNK` 1000000000, all as in
+6b. The library is therefore stock IJG code, so this project vendors it instead of rewriting it.
 
 ## Origin
 

@@ -11,8 +11,6 @@ const UILowerString UITabbedPaneStyle::PropertyName::ButtonStyle("ButtonStyle");
 const UILowerString UITabbedPaneStyle::PropertyName::ButtonStyleLeft("ButtonStyleLeft");
 const UILowerString UITabbedPaneStyle::PropertyName::ButtonStyleRight("ButtonStyleRight");
 
-typedef UITabbedPaneStyle::PropertyName PN;
-
 UITabbedPaneStyle::UITabbedPaneStyle() : UIWidgetStyle()
 {
     mButtonStyle[BST_left] = nullptr;
@@ -33,17 +31,17 @@ UIBaseObject *UITabbedPaneStyle::Clone() const { return new UITabbedPaneStyle; }
 
 void UITabbedPaneStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::ButtonStyle);
-    out.push_back(PN::ButtonStyleLeft);
-    out.push_back(PN::ButtonStyleRight);
+    out.push_back(UITabbedPaneStyle::PropertyName::ButtonStyle);
+    out.push_back(UITabbedPaneStyle::PropertyName::ButtonStyleLeft);
+    out.push_back(UITabbedPaneStyle::PropertyName::ButtonStyleRight);
     UIWidgetStyle::GetLinkPropertyNames(out);
 }
 
 void UITabbedPaneStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::ButtonStyle);
-    out.push_back(PN::ButtonStyleLeft);
-    out.push_back(PN::ButtonStyleRight);
+    out.push_back(UITabbedPaneStyle::PropertyName::ButtonStyle);
+    out.push_back(UITabbedPaneStyle::PropertyName::ButtonStyleLeft);
+    out.push_back(UITabbedPaneStyle::PropertyName::ButtonStyleRight);
     UIWidgetStyle::GetPropertyNames(out, forCopy);
 }
 
@@ -51,11 +49,11 @@ void UITabbedPaneStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy
 bool UITabbedPaneStyle::SetProperty(const UILowerString &name, const UIString &value)
 {
     int slot = -1;
-    if (name == PN::ButtonStyle)
+    if (name == UITabbedPaneStyle::PropertyName::ButtonStyle)
         slot = BST_middle;
-    else if (name == PN::ButtonStyleLeft)
+    else if (name == UITabbedPaneStyle::PropertyName::ButtonStyleLeft)
         slot = BST_left;
-    else if (name == PN::ButtonStyleRight)
+    else if (name == UITabbedPaneStyle::PropertyName::ButtonStyleRight)
         slot = BST_right;
     if (slot >= 0)
     {
@@ -68,7 +66,7 @@ bool UITabbedPaneStyle::SetProperty(const UILowerString &name, const UIString &v
 
 bool UITabbedPaneStyle::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::ButtonStyle)
+    if (name == UITabbedPaneStyle::PropertyName::ButtonStyle)
     {
         if (mButtonStyle[BST_middle])
         {
@@ -76,7 +74,7 @@ bool UITabbedPaneStyle::GetProperty(const UILowerString &name, UIString &value) 
             return true;
         }
     }
-    else if (name == PN::ButtonStyleLeft)
+    else if (name == UITabbedPaneStyle::PropertyName::ButtonStyleLeft)
     {
         if (mButtonStyle[BST_left])
         {
@@ -84,7 +82,7 @@ bool UITabbedPaneStyle::GetProperty(const UILowerString &name, UIString &value) 
             return true;
         }
     }
-    else if (name == PN::ButtonStyleRight)
+    else if (name == UITabbedPaneStyle::PropertyName::ButtonStyleRight)
     {
         if (mButtonStyle[BST_right])
         {

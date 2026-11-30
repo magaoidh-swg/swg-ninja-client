@@ -13,7 +13,7 @@ namespace AnimationStateHierarchyTemplateListNamespace
 {
     struct LessCrcStringPointer
     {
-        bool operator()(const CrcString *lhs, const CrcString *rhs) const { return *lhs < *rhs; }   // CrcString::operator<
+        bool operator()(const CrcString *lhs, const CrcString *rhs) const { return *lhs < *rhs; }   // compares with CrcString::operator<
     };
     typedef std::map<const CrcString *, AnimationStateHierarchyTemplate *, LessCrcStringPointer> TemplateMap;
 

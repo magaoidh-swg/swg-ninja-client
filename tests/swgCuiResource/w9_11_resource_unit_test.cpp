@@ -1,8 +1,9 @@
-// w9_11_resource_unit_test.cpp -- behaviour tests of surveying, sampling and the harvester windows with hand-derived expectations (no assets).
+// w9_11_resource_unit_test.cpp -- behaviour tests of the survey, sampling and harvester screens with hand-derived expectations (no game data).  The groups are:
 //   * CuiSurveyManager  * CuiResourceManager  * the survey geometry
 //   * SwgCuiSurvey  * SwgCuiResourceExtraction_Quantity  * ..._Hopper and its table model
 //   * ..._SetResource and its table model  * SwgCuiResourceExtraction  * SwgCuiResourceSetup
 #include "TestHarness.h"
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86; the x64 software control word)
 
 #include "ResourceTestSupport.h"
 
@@ -53,7 +54,7 @@ using namespace ResTest;
 
 namespace
 {
-    // ---- command table: the commands of the package -----------------------------------------------------------------------------------------------------
+    // ---- command table: the commands of the library -----------------------------------------------------------------------------------------------------
     std::map<uint32_t, std::string> g_commandNames;
 
     void registerCommand(const char *name)
@@ -694,9 +695,9 @@ int main()
 {
     std::setvbuf(stdout, nullptr, _IONBF, 0);
     FoundationDebug::setThrowOnFatal(true);
-    {   // the retail client runs the x87 in 24 bit precision (FloatingPointUnit::setPrecision); the reconstructed expressions model it through X87::Rounder
+    {   // the retail client runs the x87 in 24 bit precision (FloatingPointUnit::setPrecision); the expressions model it through X87::Rounder
         unsigned int cw = 0;
-        _controlfp_s(&cw, _PC_24, _MCW_PC);
+        swgTestControlfp(&cw, _PC_24, _MCW_PC);
     }
     PerThreadData::install();
     Transform::install();

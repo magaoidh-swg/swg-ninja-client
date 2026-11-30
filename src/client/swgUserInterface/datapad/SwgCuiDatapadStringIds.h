@@ -1,7 +1,7 @@
-// SwgCuiDatapadStringIds.h -- the StringIds the planet map and the quest journal of this library use.
+// SwgCuiDatapadStringIds.h -- the StringIds the planet map and the quest journal use.
 //
 // Every one is a static StringId(<table>, <text>) of the original (constructor, one 0x1c byte global each, built by a static initialiser of its translation
-// unit); this package keeps one object per id.  The address of the original global and of its initialiser is given per accessor; tests/swgCuiDatapad compares the
+// unit); this library keeps one object per id.  tests/swgCuiDatapad compares the
 // (table, text) pairs with the strings of the original initialisers.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_DATAPAD_SWGCUIDATAPADSTRINGIDS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_DATAPAD_SWGCUIDATAPADSTRINGIDS_H

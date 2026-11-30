@@ -18,8 +18,8 @@
 //      pass count = blend layers + 1, the texture scale chunkWidth / 4 / tilesPerChunk, the tile sphere and x / z rectangle) and the set re-chooses
 //      the index list of its tiles for the neighbour mask (setNeighbourDetail);
 //   3. finalises the chunk extent (sphere radius + 0.001) and, when useOcclusion is set, prepares the occluder geometry (a box under the chunk or the
-//      real triangles of the non excluded tiles).  The DPVS occluder object itself (IndexedTriangleList::set) is UNIMPLEMENTED: the
-//      vertices / indices that the original passes to it are exposed.
+//      real triangles of the non excluded tiles).  The DPVS occluder object itself (IndexedTriangleList::set) is not built here: the
+//      vertices / indices that the original passes to it are exposed, and ClientChunk::create (src/client/terrain/appearance) builds it from them.
 #ifndef SWG_CLIENT_TERRAIN_CLIENTTERRAINCHUNK_H
 #define SWG_CLIENT_TERRAIN_CLIENTTERRAINCHUNK_H
 
@@ -75,7 +75,18 @@ public:
     int getChunkZ() const { return m_chunkZ; }
     float getChunkWidth() const { return m_chunkWidth; }
     int getNeighbourMask() const { return m_neighbourMask; }
-    void setNeighbourMask(unsigned mask) { m_neighbourMask = static_cast<uint8_t>(mask); }   // ClientChunk::setNeighborMask writes the byte at +0x64
+    // ClientChunk::setNeighborMask writes the byte at +0x64 (the tiles' index lists follow, so the geometry gets a new stamp)
+    void setNeighbourMask(unsigned mask)
+    {
+        m_neighbourMask = static_cast<uint8_t>(mask);
+        m_geometryStamp = newGeometryStamp();
+    }
+
+    // improvement ([ClientImprovements] fastObjectWork; new code, no counterpart in the original): the stamp of the geometry getHeightAt answers from --
+    // a number of the whole process that no other build of a chunk and no other neighbour mask of it ever had (create() and setNeighbourMask() draw a new one);
+    // 0 before the first create().  The same chunk with the same stamp answers getHeightAt for the same x / z exactly as before (ClientProceduralTerrainAppearance::reuseHeight).
+    uint64_t getGeometryStamp() const { return m_geometryStamp; }
+    static uint64_t newGeometryStamp();
     int getPad() const { return m_pad; }
     const BoxExtent &getExtent() const { return m_extent; }
     const std::vector<ShaderSet *> &getShaderSets() const { return m_shaderSets; }
@@ -124,6 +135,7 @@ private:
     bool m_hasOccluder;
     std::vector<Vector> m_occluderVertices;
     std::vector<int> m_occluderIndices;
+    uint64_t m_geometryStamp;   // see getGeometryStamp
 };
 
 #endif

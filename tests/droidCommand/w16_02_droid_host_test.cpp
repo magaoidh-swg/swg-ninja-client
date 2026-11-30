@@ -2,7 +2,7 @@
 //   * the install / remove functions bind and unbind it (ClientScreenHosts::installAll calls them beside the host list; w10i_03_hosts_unit_test checks that);
 //   * sendProgramming sends the DroidCommandProgrammingMessage (controller message 0x435, flags 0x23, reliable) of the player creature over GameNetwork: nothing without a player
 //     creature, without its controller or without a GameNetwork (the original tests the creature and the controller at +0x2C and sends nothing otherwise); with all three the
-//     bytes the connection receives are an ObjControllerMessage that decodes to the three lists and the droid id in the order of the pack function
+//     bytes the connection receives are an ObjControllerMessage that decodes to the three lists and the droid id in the order of the original's pack function
 //     (commands, chips to add, chips to remove, droid).
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN

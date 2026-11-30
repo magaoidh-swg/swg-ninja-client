@@ -2,7 +2,6 @@
 // pop out tabs that show the state of a component for a few seconds when it changes: its damage in percent, or that it was disabled / enabled, demolished / repaired, switched on /
 // off, or is low on / back to full power.  A tab also announces the selected weapon group.  Pressing a system button shows its current state.
 //
-//
 // Original layout (0x98): CuiMediator 0x84 | +0x84 UIEventCallback | +0x88 MessageDispatch::Receiver (0xc) | +0x94 MessageDispatch::Callback *.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_RADARGROUP_SWGCUISPACEFLYOUTPAGE_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_RADARGROUP_SWGCUISPACEFLYOUTPAGE_H
@@ -81,7 +80,7 @@ namespace SwgCuiSpaceFlyOutPageNamespace
         int m_chassisSlot;                                      // +0x1c
     };
 
-    const int SlotCount = 0x70;                                 // ShipChassisSlotType::SCST_num_types
+    const int SlotCount = 112;                                  // ShipChassisSlotType::SCST_num_types
 
     bool hasValidFlyOutPage(int componentIndex);
     UIButton *getFlyoutButton(int componentIndex);
@@ -114,13 +113,13 @@ class SwgCuiSpaceFlyOutPage : public CuiMediator, public UIEventCallback, public
 {
 public:
     static const char *const MediatorName;                      // "FlyOut"
-    static const float DefaultTabLifespan;                      // 3.5f   0x40600000 (the tab constructor argument)
-    static const float DisablePageDuration;                     // 0.25f  0x3e800000: the tab is disabled this long before it ends
-    static const float UpdateDuration;                          // 1 / 3  0x3eaaaaab (stored by the constructor)
+    static const float DefaultTabLifespan;                      // 3.5f (the tab constructor argument)
+    static const float DisablePageDuration;                     // 0.25f: the tab is disabled this long before it ends
+    static const float UpdateDuration;                          // 1 / 3 (stored by the constructor)
     static const float WeaponGroupTimeout;                      // 1.0f
 
     explicit SwgCuiSpaceFlyOutPage(UIPage &page);
-    // For a host WITHOUT the window manager only: SwgCuiHudWindowManagerSpace (SpaceHudHost) performs these steps itself and asks SpaceHud::registerHudMediator
+    // For a host WITHOUT the space HUD window manager only: SwgCuiHudWindowManagerSpace (space/hud, SpaceHudHost) performs these steps itself and asks SpaceHud::registerHudMediator
     // for the bare constructor; register `[](UIPage &page) { return new SwgCuiSpaceFlyOutPage(page); }` under "SwgCuiSpaceFlyOutPage", NOT this function (the steps would run twice).
     static SwgCuiSpaceFlyOutPage *createForHud(UIPage &flyOutPage);     // the steps of SwgCuiHudWindowManagerSpace around the constructor
 

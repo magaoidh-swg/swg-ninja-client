@@ -1,27 +1,27 @@
 // LoginFlow.h -- client-side login / character-select / scene-start state machine.
 //
 // The original spreads this over several classes:
-//   LoginConnection  vtable  (GameNetworkConnection subclass, sends LoginClientId when opened)
-//   ConnectionServerConnection vtable  (sends ClientIdMsg when opened, lag probes)
-//   GameNetworkConnection  vtable / NetworkHandler
-//   GameNetwork::Listener  vtable  (receives LoginClientToken, CmdStartScene, ErrorMessage, ...)
-//   CuiLoginManagerNamespace::Listener (LoginEnumCluster, LoginClusterStatus, EnumerateCharacterId
+//   LoginConnection  (GameNetworkConnection subclass, sends LoginClientId when opened)
+//   ConnectionServerConnection  (sends ClientIdMsg when opened, lag probes)
+//   GameNetworkConnection / NetworkHandler
+//   GameNetwork::Listener  (receives LoginClientToken, CmdStartScene, ErrorMessage, ...)
+//   CuiLoginManagerNamespace::Listener (LoginEnumCluster, LoginClusterStatus, EnumerateCharacterId,
 //                              ClientPermissionsMessage -> cluster / avatar lists)
 //   SwgCuiClusterSelection / SwgCuiAvatarSelection (user picks cluster + avatar; SelectCharacter sent on pick)
 // This class condenses their behaviour into one testable state machine that is driven by update() and by received
-// messages. The ORDER of states and of the messages the client sends is the one of the original client; the UI
+// messages. The ORDER of states and of the messages the client sends is that of the original client; the UI
 // (cluster/avatar screens, delays) is replaced by the selection options in LoginFlowConfig.
 //
-// Message flow (B/C):
+// Message flow:
 //   login server (UDP, [ClientGame] loginServerAddress0 / loginServerPort0):
-//     c->s LoginClientId(id, password, version)           when the connection opens                   B C
-//     s->c LoginClientToken, LoginEnumCluster, LoginClusterStatus, EnumerateCharacterId                B C
+//     c->s LoginClientId(id, password, version)           when the connection opens
+//     s->c LoginClientToken, LoginEnumCluster, LoginClusterStatus, EnumerateCharacterId
 //   connection server (address/port from the chosen cluster's LoginClusterStatus entry):
-//     c->s ClientIdMsg(gameBits 0, token, version) + LagRequest when the connection opens             B C N
-//     s->c ClientPermissionsMessage (+ ConnectionServerLagResponse, GameServerLagResponse)              C
-//     c->s LagReport per lag response; one frame after the permissions: SelectCharacter(networkId)   C (deferred: H)
-//     s->c ChatServerStatus, CmdStartScene, ParametersMessage, <world baselines ...>                   C
-//     c->s CmdSceneReady once the scene finished loading (caller: sceneLoaded())                       C
+//     c->s ClientIdMsg(gameBits 0, token, version) + LagRequest when the connection opens
+//     s->c ClientPermissionsMessage (+ ConnectionServerLagResponse, GameServerLagResponse)
+//     c->s LagReport per lag response; one frame after the permissions: SelectCharacter(networkId)
+//     s->c ChatServerStatus, CmdStartScene, ParametersMessage, <world baselines ...>
+//     c->s CmdSceneReady once the scene finished loading (caller: sceneLoaded())
 #ifndef SWG_CLIENT_LOGINFLOW_H
 #define SWG_CLIENT_LOGINFLOW_H
 
@@ -41,18 +41,18 @@ class ConfigFile;
 struct LoginFlowConfig
 {
     // [ClientGame] loginServerAddress0 / loginServerPort0 (fallback loginServerAddress "localhost" / loginServerPort
-    // 44453 = 0xADA5, defaults B; indexed keys "loginServerAddress%i" B)
+    // 44453 = 0xADA5; indexed keys "loginServerAddress%i")
     std::string loginServerAddress = "localhost";
     uint16_t loginServerPort = 44453;
-    // [ClientGame] loginClientID / loginClientPassword (default "", B), autoConnectToLoginServer
+    // [ClientGame] loginClientID / loginClientPassword (default ""), autoConnectToLoginServer
     std::string loginId;
     std::string loginPassword; // never logged; wiped from the flow after LoginClientId is sent
     bool autoConnectToLoginServer = false;
-    // [SharedNetworkMessages] version (B); default is the literal "20050408-18:00"
+    // [SharedNetworkMessages] version; default is the literal "20050408-18:00"
     std::string networkVersion = kNetworkVersionId;
-    // [ClientGame] gameBitsToClear (B string; default 0, capture 0)
+    // [ClientGame] gameBitsToClear (default 0)
     uint32_t gameBitsToClear = 0;
-    // [ClientGame] lagRequestDelay (default 600000 ms, B): minimum time between lag probes
+    // [ClientGame] lagRequestDelay (default 600000 ms): minimum time between lag probes
     int lagRequestDelayMs = 600000;
     // the SwgCui screens drive the flow (the user types the credentials, picks the cluster and the character): a denied login permission or a lost connection
     // server session is reported through the callbacks below instead of failing the flow
@@ -61,7 +61,7 @@ struct LoginFlowConfig
     // ---- selection (the original asks the user in SwgCuiAvatarSelection) ----
     int selectIndex = -1;           // index into the EnumerateCharacterId list, -1 = do not select
     int64_t selectNetworkId = 0;    // or select by network id (0 = unused)
-    std::string selectName;         // or by name, case-insensitive (ASCII); [ClientGame] launcherAvatarName (N, string B)
+    std::string selectName;         // or by name, case-insensitive (ASCII); [ClientGame] launcherAvatarName
 
     // ---- hooks / test options ----
     int stageTimeoutMs = 30000;     // 0 = none; a stage that makes no progress fails the flow
@@ -137,7 +137,7 @@ public:
     bool sendConnectionServer(const GameNetworkMessage &message, bool reliable = true);  // the connection server session (SelectCharacter moves the state on)
     bool hasLoginSession() const;                            // the login session exists and is connected
     bool hasConnectionServerSession() const;
-    // In-world (game layer) plumbing, used by GameSession: every message that arrives on the connection server session after
+    // In-world (game layer) plumbing: every message that arrives on the connection server session after
     // the login-phase handlers (plus a copy of CmdStartScene) is handed to `onGameMessage` as the raw packed
     // message (u16 count, u32 type, ...). sendGame() sends any message on the connection server session once it is open;
     // `reliable` false = bare application packet (the original sends ObjControllerMessage data transforms that way).
@@ -161,7 +161,7 @@ public:
     int connectionServerLagMs() const { return m_connectionServerLag; }
     int gameServerLagMs() const { return m_gameServerLag; }
 
-    // Observers (a test can record every message the flow sends; the log receives sanitized state changes).
+    // Observers (a test records every message the flow sends and every state change).
     SendObserver onSend;
     std::function<void(State)> onStateChanged;
     std::function<void(const std::string &)> onLog; // sanitized text only

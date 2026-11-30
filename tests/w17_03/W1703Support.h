@@ -1,5 +1,5 @@
-// W1703Support.h -- TEST-ONLY helpers of the crafting and resource flow tests: a writer that lays bytes out the way the Core3 server's BaseMessage does
-// (insertShort / insertInt / insertLong / insertFloat / insertAscii / insertUnicode, little endian), the Core3 packets of the crafting and
+// W1703Support.h -- TEST-ONLY helpers of the crafting / resource flow tests: a writer that lays bytes out the way the Core3 server's BaseMessage does
+// (engine3 insertShort / insertInt / insertLong / insertFloat / insertAscii / insertUnicode, little endian), the Core3 packets of the crafting and
 // resource flow built exactly as the Core3 classes named next to each builder build them, a reader that takes the client's outgoing bytes apart the way Core3's parsers do
 // (Message::parseInt / parseLong / parseByte / parseUnicode, StringTokenizer::getIntToken / getLongToken), and a recording command queue host.
 #ifndef SWG_TESTS_W17_03_SUPPORT_H

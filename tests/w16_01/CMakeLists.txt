@@ -1,4 +1,4 @@
-# UI drag and drop end to end.  Every test name starts with "w16_01_" (ctest -R ^w16_01_):
+# UI drag and drop end to end.  Every test name starts with "w16_01_" (ctest -R ^w16_01_).
 #   w16_01_drag_unit_test      the UI library side with hand-derived expectations: the drag list parser / AcceptsDragType, GetCustomDragWidget offsets, IsDropOk, the drag start
 #                              past the threshold, SetDragEcho, the echo drawing of Render, the drag cursors, the hover press of auto-press buttons, UIPage::UpdateUnderMouse and the
 #                              Notify tail, SetDragButton

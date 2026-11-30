@@ -1,8 +1,22 @@
-// Direct3d9RenderState.cpp -- the device state caches of the plugin: render state, texture stage state, sampler state, streams and shader constants.
+// device state caches of s207_r.dll (render state, texture stage state, sampler state, streams, shader constants)
+// Direct3d9RenderState.cpp
+//
+// setRenderState (uncached store), initRenderStateLayer, shutdownRenderStateLayer, setTextureStageState, uploadDefaultShaderConstants,
+// unbindDeviceResources, restoreRenderStates, setSamplerState, setStreamSourceRaw, setTextureStage, clearTextureReferences,
+// setVertexShaderConstantF, setPixelShaderConstantF and the "current shader" resets.
+//
+// Improvement: every device call here is counted (RenderStatisticsApi.h); with [ClientImprovements] fastRendering the shader constant setters
+// leave out a call whose registers already hold its values (Direct3d9StateCache.h), and the state layer's init / unbind / restore forget that shadow.
 //
 // The original keeps one cache entry per (render state / texture stage state / sampler state); a call only reaches Direct3D when the
-// value differs, except the uncached setters used to (re)initialise state. The tables are in Direct3d9RenderStateTables.inc.
+// value differs, except the uncached setters used to (re)initialise state. The tables are in
+// Direct3d9RenderStateTables.inc.  Improvement: setTextureStage creates a Direct3D 9Ex texture's device copy on its first bind (Direct3d9Ex.h).
+// Improvement: with the scene target active (Direct3d9SceneTarget.h) the bloom's scene texture is bound as its proxy, and the proxy goes with the texture.
 #include "Direct3d9Internal.h"
+#include "Direct3d9Ex.h"
+#include "Direct3d9SceneTarget.h"
+#include "Direct3d9StateCache.h"
+#include "Direct3d9Timing.h"              // the breakdown timers (measurement only)
 
 #include <cmath>
 #include <cstdlib>
@@ -30,6 +44,8 @@ namespace Direct3d9
     void setRenderState(unsigned state, unsigned value)
     {
         renderStateCache[state] = value;
+        StateCache::count(RenderStatisticsApi::C_renderState);
+        const Timing::Scope timing(RenderTimingApi::P_deviceSetRenderState);   // measurement only
         const HRESULT hr = renderDevice->SetRenderState(static_cast<D3DRENDERSTATETYPE>(state), value);
         if (FAILED(hr)) fatalHr("Failed to set renderstate %d", hr);
     }
@@ -37,6 +53,7 @@ namespace Direct3d9
     void setTextureStageState(int stage, int type, unsigned value)
     {
         textureStageCache[stage][type] = value;
+        StateCache::count(RenderStatisticsApi::C_textureStageState);
         const HRESULT hr = renderDevice->SetTextureStageState(static_cast<DWORD>(stage), static_cast<D3DTEXTURESTAGESTATETYPE>(type), value);
         if (FAILED(hr)) fatalHr("Failed to set texturestagestate %d", hr);
     }
@@ -44,6 +61,8 @@ namespace Direct3d9
     void setSamplerState(int sampler, int type, unsigned value)
     {
         samplerCache[sampler][type] = value;
+        StateCache::count(RenderStatisticsApi::C_samplerState);
+        const Timing::Scope timing(RenderTimingApi::P_deviceSetSamplerState);   // measurement only
         const HRESULT hr = renderDevice->SetSamplerState(static_cast<DWORD>(sampler), static_cast<D3DSAMPLERSTATETYPE>(type), value);
         if (FAILED(hr)) fatalHr("SetSamplerState faile %d", hr);
     }
@@ -51,12 +70,18 @@ namespace Direct3d9
     // the capability test is a constant `true` in the vsps plugin
     void setVertexShaderConstantF(unsigned reg, const float *data, unsigned count4)
     {
+        if (!StateCache::vertexConstantsChange(reg, data, count4))          // the registers already hold these values (always made with the key off)
+            return;
+        const Timing::Scope timing(RenderTimingApi::P_deviceSetVertexShaderConstant);   // measurement only
         const HRESULT hr = renderDevice->SetVertexShaderConstantF(reg, data, count4);
         if (FAILED(hr)) fatalHr("SetVertexShaderConstantF failed %d", hr);
     }
 
     void setPixelShaderConstantF(unsigned reg, const float *data, unsigned count4)
     {
+        if (!StateCache::pixelConstantsChange(reg, data, count4))
+            return;
+        const Timing::Scope timing(RenderTimingApi::P_deviceSetPixelShaderConstant);   // measurement only
         const HRESULT hr = renderDevice->SetPixelShaderConstantF(reg, data, count4);
         if (FAILED(hr)) fatalHr("SetPixelShaderConstant failed %d", hr);
     }
@@ -66,6 +91,7 @@ namespace Direct3d9
         streamCache[stream].vertexBuffer = vb;
         streamCache[stream].offset = static_cast<int>(offset);
         streamCache[stream].stride = static_cast<int>(stride);
+        StateCache::count(RenderStatisticsApi::C_streamSource);
         const HRESULT hr = renderDevice->SetStreamSource(static_cast<UINT>(stream), static_cast<IDirect3DVertexBuffer9 *>(vb), offset, stride);
         if (FAILED(hr)) fatalHr("Failed to set stream source %d", hr);
     }
@@ -75,6 +101,14 @@ namespace Direct3d9
     {
         if (textureData != boundTexture[stage])
         {
+            if (Ex::active && textureData && !d3dTexture)
+            {
+                const Timing::Scope materializeTiming(RenderTimingApi::P_materializeTexture);   // measurement only
+                d3dTexture = Ex::materializeTexture(textureData);              // a 9Ex texture gets its D3DPOOL_DEFAULT copy on its first bind
+            }
+            if (Scene::active()) d3dTexture = Scene::textureForStage(textureData, d3dTexture);   // improvement: the bloom texture's proxy
+            StateCache::count(RenderStatisticsApi::C_texture);
+            const Timing::Scope timing(RenderTimingApi::P_deviceSetTexture);   // measurement only
             const HRESULT hr = renderDevice->SetTexture(static_cast<DWORD>(stage), textureData ? d3dTexture : nullptr);
             if (FAILED(hr)) fatalHr("SetTexture failed %d", hr);
             boundTexture[stage] = textureData;
@@ -84,6 +118,7 @@ namespace Direct3d9
     // a texture is going away: unbind it from every stage that still shows it
     void clearTextureReferences(const void *textureData)
     {
+        if (Scene::active()) Scene::textureReleased(textureData);           // improvement: the scene target's proxy goes with its texture
         for (int stage = 0; stage < 16; ++stage)
         {
             if (boundTexture[stage] == textureData)
@@ -94,25 +129,26 @@ namespace Direct3d9
         }
     }
 
-    // constants the vertex shaders expect to find in registers 0x5f and 0x31..0x33
+    // constants the vertex shaders expect to find in registers c95 and c49..c51
     void uploadDefaultShaderConstants()
     {
         // x87: 1 / (ln 2 * log2(2.0)), stored as float
         const double log2of2 = log2(2.0);
         const float c95[4] = { 0.0f, 0.5f, 1.0f, static_cast<float>(1.0 / (0.6931471805599453 * log2of2)) };
-        setVertexShaderConstantF(0x5f, c95, 1);
+        setVertexShaderConstantF(95, c95, 1);
         const float c49[4] = { 1.0f, 0.0f, 0.0f, 0.0f };
-        setVertexShaderConstantF(0x31, c49, 1);
+        setVertexShaderConstantF(49, c49, 1);
         const float c50[4] = { 0.0f, 1.0f, 0.0f, 0.0f };
-        setVertexShaderConstantF(0x32, c50, 1);
+        setVertexShaderConstantF(50, c50, 1);
         const float c51[4] = { 0.0f, 0.0f, 1.0f, 0.0f };
-        setVertexShaderConstantF(0x33, c51, 1);
+        setVertexShaderConstantF(51, c51, 1);
     }
 
     // put the device into the state the engine assumes and fill the caches accordingly
     void initRenderStateLayer(int maxStreams)
     {
         renderDevice = device;
+        StateCache::invalidate();                                           // a new device holds none of the shadow's values
         for (size_t i = 0; i < sizeof(kInitialRenderStates) / sizeof(kInitialRenderStates[0]); ++i)
             setRenderState(kInitialRenderStates[i][0], kInitialRenderStates[i][1]);
         // texture stage states: stages 0..7 -- {type, value}; type 11 (TEXCOORDINDEX) is the stage number
@@ -135,6 +171,7 @@ namespace Direct3d9
     void shutdownRenderStateLayer()
     {
         if (renderDevice) unbindDeviceResources();
+        StateCache::invalidate();
         free(streamCache);
         streamCache = nullptr;
         streamCount = 0;
@@ -165,11 +202,13 @@ namespace Direct3d9
         currentPixelShader = nullptr;
         hr = renderDevice->SetPixelShader(nullptr);
         if (FAILED(hr)) svc.fatal("SetPixelShader failed");
+        StateCache::invalidate();                                           // a Reset / ResetEx follows, which sets every state back to its default
     }
 
     // after a Reset(): re-apply every cached value
     void restoreRenderStates()
     {
+        StateCache::invalidate();                                           // after a Reset / ResetEx the device holds the defaults again
         for (size_t i = 0; i < sizeof(kRestoreRenderStates); ++i)
             setRenderState(kRestoreRenderStates[i], renderStateCache[kRestoreRenderStates[i]]);
         static const unsigned char s_stageTypes[18] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0xb, 0x16, 0x17, 0x18, 0x1a, 0x1b, 0x1c, 0x20 };

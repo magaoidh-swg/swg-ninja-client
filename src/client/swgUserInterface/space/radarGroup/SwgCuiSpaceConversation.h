@@ -57,7 +57,8 @@ public:
     void clearResponses();
 
     // SpaceTargetBracketOverlay::setCommTarget: a two word store of the overlay's statics.
-    // UNIMPLEMENTED: the overlay class (the HUD) is not part of this package: the target is kept here and handed to the hook when one is installed.
+    // The overlay class lives in game/spaceVisuals, which this library does not call directly: the target is kept here and handed to the hook when one is
+    // installed (SpaceRadarGroupSetup::installHudBindings installs SpaceTargetBracketOverlay::setTargetId).
     typedef void (*CommTargetHook)(const NetworkId &target);
     static void setCommTarget(const NetworkId &target);
     static const NetworkId &getCommTarget();

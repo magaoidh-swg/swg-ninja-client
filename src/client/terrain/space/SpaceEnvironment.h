@@ -7,6 +7,7 @@
 #include "ChunkData.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ClientSpaceTerrainAppearance;
 class Light;
@@ -55,8 +56,6 @@ private:
     ObjectVector *const m_objectsToDisableForHyperspace;                    // +0x14
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SpaceEnvironment) == 0x18, "SpaceEnvironment is 0x18 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SpaceEnvironment) == 0x18, "SpaceEnvironment is 0x18 bytes (operator new)");
 
 #endif

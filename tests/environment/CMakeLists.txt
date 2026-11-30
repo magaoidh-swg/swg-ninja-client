@@ -3,7 +3,7 @@
 # Standalone:  cmake -S tests/environment -B build/environment -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #              cmake --build build/environment && ctest --test-dir build/environment --output-on-failure
 #
-#   environment_unit_test    behaviour on synthetic input (ramp decode, defaults, family fallback, ENVM / PLNT parsers, stars)
+#   environment_unit_test    behaviour of the environment classes on synthetic input (ramp decode, defaults, family fallback, ENVM / PLNT parsers, stars)
 #   music_unit_test          GameMusicManager / PlayerMusicManager install, overrides, update scenarios (fake audio / world)
 # Both need the slot definitions of a game installation: --client <dir>, the environment variable SWG_CLIENT_DIR, or SWG_CLIENT_DIR of the
 # configure.  Without one they exit with 77, which CTest reports as skipped.
@@ -61,6 +61,6 @@ function(swg_en_test name)
 endfunction()
 
 swg_en_test(environment_unit_test swg_client_environment swg_shared_config swg_shared_file)
-if(TARGET swg_client_music)
+if(TARGET swg_client_music AND EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/music_unit_test.cpp)
     swg_en_test(music_unit_test swg_client_music swg_client_environment swg_shared_config swg_shared_file)
 endif()

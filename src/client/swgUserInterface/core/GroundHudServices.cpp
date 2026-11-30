@@ -22,6 +22,7 @@
 #include "CuiStringVariablesData.h"
 #include "CuiStringVariablesManager.h"
 #include "CuiSystemMessageManager.h"
+#include "CuiTextUtils.h"
 #include "Game.h"
 #include "GameLanguageManager.h"
 #include "LocalMachineOptionManager.h"
@@ -63,8 +64,9 @@ namespace
     const char *const cs_postureNames[cs_numPostures] = {
         "upright", "crouched", "prone", "sneaking", "blocking", "climbing", "flying", "lyingDown", "sitting", "skillAnimating", "drivingVehicle", "ridingCreature",
         "knockedDown", "incapacitated", "dead" };
+    const uint8_t cs_stateRidingMount = 0x1b;                    // the index of "ridingMount" in cs_stateNames
 
-    UIString toUi(const Unicode::String &text) { return UIString(text.begin(), text.end()); }
+    using CuiTextUtils::toUi;
 
     std::string lower(std::string text)
     {
@@ -79,8 +81,8 @@ namespace
         return id != NetworkId::cms_invalid ? NetworkIdManager::getObjectById(id) : nullptr;
     }
 
-    // the targeting range is Game::getTargetingRange ([ClientGame] targetingRangeSpace (2048.0) in the space interface, else targetingRangeGround (160.0),
-    // read once by ConfigClientGame::install; this file kept its own copy of the two keys before)
+    // the targeting range is Game::getTargetingRange ([ClientGame] targetingRangeSpace (2048.0) in the space interface, else targetingRangeGround (160.0)
+    // read once by ConfigClientGame::install)
     bool s_hudDisabled = false;
 
     // CuiPreferences: the byte while the interface is not space
@@ -102,7 +104,7 @@ namespace
         const int y = static_cast<int>(screenPoint.y);
         Vector direction = camera->rotate_o2w(camera->reverseProjectInScreenSpace(x, y));       // Transform::rotate_l2p
         direction.normalize();
-        const float range = Game::getTargetingRange();                                          // read per call
+        const float range = Game::getTargetingRange();                                          // read on every call
         const Vector start = camera->getTransform_o2w().getPosition_p();
         Vector end = start + direction * range;
         const Object *const exclude = objectOf(playerId);
@@ -130,11 +132,11 @@ namespace
 
         Object *picked = const_cast<Object *>(hit);
         bool keep = false;
-        if (ClientObject *const clientObject = picked->asClientObject())                         // vtable +0x44
+        if (ClientObject *const clientObject = picked->asClientObject())
         {
-            if (CreatureObject *const creature = clientObject->asCreatureObject())               // +0x5c
+            if (CreatureObject *const creature = clientObject->asCreatureObject())
             {
-                if (creature->hasState(0x1b))                                                    // ridingMount
+                if (creature->hasState(cs_stateRidingMount))
                     keep = true;
                 else
                 {
@@ -160,9 +162,9 @@ namespace
         if (!target)
             return NetworkId::cms_invalid;
         const unsigned int gameObjectType = static_cast<unsigned int>(target->getGameObjectType());
-        if (!target->isTargettable() || GameObjectTypes::isTypeOf(gameObjectType, 0x200))     // vtable +0x84
+        if (!target->isTargettable() || GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_building))
             return NetworkId::cms_invalid;
-        TangibleObject *const tangible = target->asTangibleObject();                             // +0x6c
+        TangibleObject *const tangible = target->asTangibleObject();
         if (target->getNetworkId() == NetworkId::cms_invalid && tangible && !tangible->hasFootHardpoint())
             return NetworkId::cms_invalid;
         return target->getNetworkId();
@@ -185,18 +187,18 @@ namespace
         ClientObject *const clientObject = dynamic_cast<ClientObject *>(object);
         if (clientObject)
         {
-            out.isVehicle = GameObjectTypes::isTypeOf(static_cast<unsigned int>(clientObject->getGameObjectType()), 0x10000);
+            out.isVehicle = GameObjectTypes::isTypeOf(static_cast<unsigned int>(clientObject->getGameObjectType()), GameObjectTypes::GOT_vehicle);
             out.name = toUi(clientObject->getLocalizedName());
         }
         if (creature)
         {
             for (int i = 0; i < SwgCuiHudServices::kNumAttributes; ++i)
             {
-                out.attributes[i] = creature->getAttribute(i);                           // +0x410
-                out.maxAttributes[i] = creature->getMaxAttribute(i);                     // +0x448
-                out.wounds[i] = creature->getAttributeWound(i);                          // +0x4b8
+                out.attributes[i] = creature->getAttribute(i);
+                out.maxAttributes[i] = creature->getMaxAttribute(i);
+                out.wounds[i] = creature->getAttributeWound(i);
             }
-            out.posture = creature->getVisualPosture();                                  // +0x3d4
+            out.posture = creature->getVisualPosture();
             if (const PlayerObject *const player = creature->getPlayerObject())
             {
                 out.hasPlayerObject = true;
@@ -207,15 +209,15 @@ namespace
                 if (creature->hasState(static_cast<uint8_t>(state)))
                     out.activeStates.insert(state);
             if (const CreatureObject *const mount = creature->getMountedCreature())
-                out.onVehicle = GameObjectTypes::isTypeOf(static_cast<unsigned int>(mount->getGameObjectType()), 0x10000);
-            out.pvpFlags = creature->getPvpFlags();                                       // vtable +0xa0
+                out.onVehicle = GameObjectTypes::isTypeOf(static_cast<unsigned int>(mount->getGameObjectType()), GameObjectTypes::GOT_vehicle);
+            out.pvpFlags = creature->getPvpFlags();
             UIColor color;
             out.hasDifficultyColor = CuiCombatManager::getConColor(static_cast<const Object *>(creature), &color, nullptr);
             if (out.hasDifficultyColor)
                 out.difficultyColor = color;
         }
         // sends a tangible and a vehicle creature (game object type 0x10000, a swoop bike), which reads the hit points from the object (the max, the
-        // damage taken) when it is no ship; a vehicle is a CreatureObject, so the earlier "not a creature" test left a vehicle at 0 / 0 hit points
+        // damage taken) when it is no ship; a vehicle is a CreatureObject, so a plain "not a creature" test would leave a vehicle at 0 / 0 hit points
         if (tangible && (!creature || out.isVehicle))
         {
             out.maxHitPoints = tangible->getMaxHitPoints();
@@ -235,9 +237,9 @@ namespace
         if (const Object *const camera = Game::getCamera())                               // Game::getCamera
         {
             const Transform &transform = camera->getTransform_o2w();
-            out.playerX = transform.getPosition_p().x;                                    // Transform +0xc / +0x2c
+            out.playerX = transform.getPosition_p().x;
             out.playerZ = transform.getPosition_p().z;
-            out.playerForwardX = transform.getLocalFrameK_p().x;                          // +0x8 / +0x28
+            out.playerForwardX = transform.getLocalFrameK_p().x;
             out.playerForwardZ = transform.getLocalFrameK_p().z;
         }
         return true;
@@ -269,9 +271,9 @@ void GroundHudBindings::bindHudServices(const ConfigFile &config)
         if (!camera)
             return false;
         const Transform &transform = camera->getTransform_o2w();
-        x = transform.getPosition_p().x;                                                                              // +0xc / +0x2c
+        x = transform.getPosition_p().x;
         z = transform.getPosition_p().z;
-        forwardX = transform.getLocalFrameK_p().x;                                                                    // +0x8 / +0x28
+        forwardX = transform.getLocalFrameK_p().x;
         forwardZ = transform.getLocalFrameK_p().z;
         return true;
     };
@@ -303,14 +305,14 @@ void GroundHudBindings::bindHudServices(const ConfigFile &config)
     };
     s.hasTerrain = []() { return TerrainObject::getInstance() != nullptr; };
     s.isShipMode = []() { return Game::isSpaceInterface(); };
-    s.getLookAtTarget = [](const NetworkId &player) -> NetworkId {                                                     // CreatureObject +0x598
+    s.getLookAtTarget = [](const NetworkId &player) -> NetworkId {
         const CreatureObject *const creature = dynamic_cast<const CreatureObject *>(objectOf(player));
         if (!creature)
             return NetworkId::cms_invalid;
         const NetworkId target(creature->getLookAtTarget().getValue());
         return objectOf(target) ? target : NetworkId::cms_invalid;
     };
-    s.getFirstDefender = [](const NetworkId &player) -> NetworkId {                                                    // TangibleObject::m_defenders first entry (+0x2fc)
+    s.getFirstDefender = [](const NetworkId &player) -> NetworkId {                                                    // the first entry of TangibleObject::m_defenders
         const TangibleObject *const tangible = dynamic_cast<const TangibleObject *>(objectOf(player));
         if (!tangible || tangible->getDefenders().empty())
             return NetworkId::cms_invalid;
@@ -322,10 +324,10 @@ void GroundHudBindings::bindHudServices(const ConfigFile &config)
             creature->setLookAtTarget(CachedNetworkId(target));
     };
     s.getTargetingRange = &Game::getTargetingRange;
-    s.getMouseLocation = []() -> UIPoint { return UIManager::gUIManager().GetLastMouseCoord(); };                      // UIManager +0x28
-    s.getMouseDragThreshold = []() { return UIManager::gUIManager().GetDragThreshold(); };                             // UIManager +0x48
-    // SwgCuiHud vtable slot 12 returns "reticle visible" = !(UIManager byte +0x5c DrawCursor || CuiManager::getPointerInputActive):
-    // the reticle is the mouselook cursor, so with the pointer up only the UI cursor shows
+    s.getMouseLocation = []() -> UIPoint { return UIManager::gUIManager().GetLastMouseCoord(); };
+    s.getMouseDragThreshold = []() { return UIManager::gUIManager().GetDragThreshold(); };
+    // the SwgCuiHud virtual behind this hook returns "reticle visible" = !(UIManager's DrawCursor flag || CuiManager::getPointerInputActive):
+    // the reticle is the mouselook cursor, so with the pointer up only the UI cursor shows (never two cursors)
     s.isReticleSuppressed = []() { return UIManager::gUIManager().GetDrawCursor() || CuiManager::getPointerInputActive(); };
     s.getGameColor = [](int index) -> UIColor { return CuiGameColorManager::getColorForType(static_cast<CuiGameColorManager::Type>(index)); };
     s.getHudDisabled = []() { return s_hudDisabled; };
@@ -385,8 +387,8 @@ void GroundHudBindings::bindCombatHudActions()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// the CombatHud::Services queries (the target / combat queue / incap / system message windows of the ground HUD) that
-// can be answered here: Game, the player's CreatureObject, the objects by network id, CuiPreferences, the targeting range.  The target bracket seams of
+// the CombatHud::Services queries (the target / combat queue / incap / system message windows of the ground HUD) whose
+// originals the reconstruction has: Game, the player's CreatureObject, the objects by network id, CuiPreferences, the targeting range.  The target bracket seams of
 // SwgCuiAllTargets (camera frame, area scan candidates, CuiObjectTextManager's visibility cache, accuracy, clip planes, waypoints), setCommandIcon and createStatusPanel stay
 // unbound (logged UNIMPLEMENTED once by their first user).  Entries a caller installed before are kept.
 namespace
@@ -400,18 +402,18 @@ namespace
         if (!object)
             return facts;
         facts.exists = true;
-        ClientObject *const clientObject = object->asClientObject();                                             // slot 17
-        TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : nullptr;              // slot 28
+        ClientObject *const clientObject = object->asClientObject();
+        TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : nullptr;
         facts.isTangible = tangible != nullptr;
         CreatureObject *const creature = dynamic_cast<CreatureObject *>(object);
         facts.isCreature = object->getObjectType() == 0x53434f54u || creature != nullptr;                       // 'SCOT'
         facts.isDead = creature && creature->isDead();                                                          // posture 14
-        facts.invulnerable = tangible && (tangible->getCondition() & 0x100u) != 0;                              // condition (+0x38c) bit 8
+        facts.invulnerable = tangible && (tangible->getCondition() & 0x100u) != 0;                              // condition bit 8
         facts.hasMaxHitPoints = tangible && tangible->getMaxHitPoints() != 0;
         return facts;
     }
 
-    // the player's parent cell belongs to a building (CellProperty +0x20, its owner +4) whose template is the newbie hall
+    // the player's parent cell belongs to a building (the owner of the cell's portal property) whose template is the newbie hall
     bool isPlayerInNewbieHall()
     {
         const Object *const player = Game::getPlayer();
@@ -443,14 +445,14 @@ void GroundHudBindings::bindCombatHudServices()
     if (!c.isPlayerIncapacitated)
         c.isPlayerIncapacitated = []() { const CreatureObject *const p = playerCreature(); return p && p->isIncapacitated(); };
     if (!c.getPlayerIncapacitationCount)
-        c.getPlayerIncapacitationCount = []() { const CreatureObject *const p = playerCreature(); return p ? p->getCount() : 0; };   // TangibleObject count +0x378
+        c.getPlayerIncapacitationCount = []() { const CreatureObject *const p = playerCreature(); return p ? p->getCount() : 0; };   // the TangibleObject count
     if (!c.getPlayerLookAtTarget)
-        c.getPlayerLookAtTarget = []() -> CombatHud::ObjectId {                                                   // the CachedNetworkId at CreatureObject +0x598
+        c.getPlayerLookAtTarget = []() -> CombatHud::ObjectId {                                                   // the creature's look-at target id
             const CreatureObject *const p = playerCreature();
             return p ? static_cast<CombatHud::ObjectId>(p->getLookAtTarget().getValue()) : CombatHud::InvalidObjectId;
         };
     if (!c.getPlayerPrimaryDefender)
-        c.getPlayerPrimaryDefender = []() -> CombatHud::ObjectId {                                                // the defender list (+0x2fc / +0x300), first entry
+        c.getPlayerPrimaryDefender = []() -> CombatHud::ObjectId {                                                // the first entry of the defender list
             const CreatureObject *const p = playerCreature();
             if (!p || p->getDefenders().empty())
                 return CombatHud::InvalidObjectId;
@@ -491,8 +493,9 @@ void GroundHudBindings::bindCombatHudServices()
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // the hooks of SwgCuiCommandParserDefault (the root of the chat window's command tree) whose originals the reconstruction has.
-// Still unbound (the command logs UNIMPLEMENTED once and does nothing): serverhelp (ConGenericMessage), memory / garbage collection reports, the graphics commands
+// Not bound here (an unbound command logs UNIMPLEMENTED once and does nothing): serverhelp (ConGenericMessage), the graphics commands
 // (brightness, window size, resource flush, texture reload), mail, who / quick match, the date commands (CuiUtils is not linked here), the template reload.
+// The executable binds the memory / garbage collection reports.
 void GroundHudBindings::bindCommandParserHost()
 {
     SwgCuiCommandParserDefault::Host &h = SwgCuiCommandParserDefault::host();
@@ -566,7 +569,7 @@ void GroundHudBindings::bindPlayerObjectCallbacks()
         Unicode::String languageName;
         GameLanguageManager::getLocalizedLanguageName(p.getLanguage(), languageName);
         CuiStringVariablesData data;
-        data.targetName = languageName;                                                                                   // the copy into data +0x20 (%TT)
+        data.targetName = languageName;                                                                                   // the %TT of the prose
         Unicode::String message;
         CuiStringVariablesManager::process(StringId("game_language", "language_current"), data, message);
         CuiSystemMessageManager::sendFakeSystemMessage(message, false);

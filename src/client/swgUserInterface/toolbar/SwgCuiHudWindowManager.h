@@ -7,11 +7,11 @@
 //   +0x40 NetworkId | +0x48 / +0x4c heap vectors | +0x50 float hud opacity (-1) | +0x54 .. +0x5b the tutorial flags (open / close character sheet, stat migration,
 //   inventory, holocron: the answer the server is waiting for) | +0x5c element being faded | +0x60 fade time.
 //
-// NOT reconstructed: the inventory window spawn (it builds the SwgCuiInventory), the CommandAdded-style transceiver
+// Not in this class (each needs a window class of another library): the CommandAdded-style transceiver
 // callbacks (stat migration, ship
-// component management, request-denied prose, queues of pending (id, name) pairs: each needs a window class of another library), and the spawn helpers of windows owned by
-// other libraries (permission list, consent).  The ones the window manager has to forward to a window of another library
-// go through SwgCuiToolbarHost::handleHudMessage / createWindow / windowAction.
+// component management, request-denied prose, queues of pending (id, name) pairs), which the host connects (SwgCuiToolbarHost::connectWindowCallbacks), and the spawn
+// helpers of windows of other libraries (permission list, consent).  The ones the window manager has to forward to a
+// window of another library go through SwgCuiToolbarHost::handleHudMessage / createWindow / windowAction.  The inventory window spawn is toggleInventory.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TOOLBAR_SWGCUIHUDWINDOWMANAGER_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TOOLBAR_SWGCUIHUDWINDOWMANAGER_H
 
@@ -65,7 +65,7 @@ public:
     // the NewbieTutorialEnableHudElement action on one element: show or hide it (the toolbar and button bar need no "is active" test, the chat window and status do)
     void enableElement(CuiMediator *element, bool enable, bool testActive);
 
-    // ---- update(float) and the container window queues --------------------------------------------------------------------------------------------
+    // ---- update(float) and the container window queues ---------------------------------------------------------------------------------------------
     // One entry of the queues at +0x48 (windows to open, 0x20 bytes: CachedNetworkId, slot name, flag) and +0x4c (windows to close) that the three inventory transceiver
     // callbacks fill and update(float) empties.
     struct PendingContainer
@@ -77,7 +77,7 @@ public:
     // called by SwgCuiHud::update while the HUD is interactive (not virtual in the original): with an element fading (the tutorial blink) only the blink runs; else the
     // secure trade window opens (+0x38), the pending inspection is shown (+0x39) and the container queues are worked off
     void update(float deltaTimeSecs);
-    void queueOpenContainer(const NetworkId &container, const std::string &slotName, bool newWindow);
+    void queueOpenContainer(const NetworkId &container, const std::string &slotName, bool newWindow);   // two functions in the original (newWindow false / true)
     void queueCloseContainer(const NetworkId &container, const std::string &slotName);
     void setTradePending() { m_tradePending = true; }
     void setInspectPending(const NetworkId &target);

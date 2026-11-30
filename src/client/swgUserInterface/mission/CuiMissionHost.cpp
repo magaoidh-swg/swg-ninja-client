@@ -94,7 +94,7 @@ void CuiMissionHost::connectBox(BoxHandle, MessageDispatch::Receiver &) { unimpl
 
 void CuiMissionHost::createInfoBox(const Unicode::String &text)
 {
-    // CuiMessageBox::createInfoBox(text, 0, 1): the info boxes of the other packages go through CuiManagersHost
+    // CuiMessageBox::createInfoBox(text, 0, 1): the info boxes of the other libraries go through CuiManagersHost
     CuiManagersHost::get().createInfoBox(text);
 }
 

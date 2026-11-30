@@ -398,7 +398,7 @@ bool ShipChassis::isSlotTargetable(uint32_t chassisCrc, ShipChassisSlotType::Typ
 
 ShipChassisSlotType::Type ShipChassis::getSlotPowerPriority(int slotIndex) const
 {
-    if (slotIndex < 0 || slotIndex > 0x6f)
+    if (slotIndex < 0 || slotIndex > 111)
         return ShipChassisSlotType::SCST_num_types;
     return static_cast<ShipChassisSlotType::Type>(slotIndex);
 }

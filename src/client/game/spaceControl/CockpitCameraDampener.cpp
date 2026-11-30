@@ -48,7 +48,7 @@ Transform CockpitCameraDampener::updateWithElasticity(const Transform &transform
     const double ySquared = r(static_cast<double>(difference0.y) * difference0.y);
     const double zSquared = r(static_cast<double>(difference0.z) * difference0.z);
     const double xSquared = r(static_cast<double>(difference0.x) * difference0.x);
-    // fsqrt is rounded to the control word's precision before the fdiv
+    // the square root is rounded to the control word's precision before the division
     const float newSpeed = F(r(r(std::sqrt(r(r(ySquared + zSquared) + xSquared))) / elapsedTime));
 
     // the preference slider eases in: the window approaches the desired one at one second per second

@@ -90,11 +90,11 @@ void SwgCuiButtonBar::performActivate()
 void SwgCuiButtonBar::performDeactivate()
 {
     setIsUpdating(false);
-    SwgCuiToolbarHost::cancelEffector(m_effectorNewMail, m_mailButton);           // the effector +0x98 on the button +0x8c
-    SwgCuiToolbarHost::cancelEffector(m_effectorInventoryFull, m_inventoryButton);    // the effector +0x9c on the button +0x90
-    m_effectingNewMail = false;                                                   // +0xa4
-    m_effectingInventoryFull = false;                                             // +0xa5
-    m_journalMissionCount = 0;                                                    // +0xa8
+    SwgCuiToolbarHost::cancelEffector(m_effectorNewMail, m_mailButton);
+    SwgCuiToolbarHost::cancelEffector(m_effectorInventoryFull, m_inventoryButton);
+    m_effectingNewMail = false;
+    m_effectingInventoryFull = false;
+    m_journalMissionCount = 0;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -220,7 +220,7 @@ bool SwgCuiButtonBar::OnMessage(UIWidget *context, const UIMessage &msg)
     if (context != &page || msg.Type != UIMessage::ContextRequest)
         return true;
 
-    UIPopupMenu *const popup = UIPopupMenu::CreatePopupMenu(page);               // the page's popup style
+    UIPopupMenu *const popup = UIPopupMenu::CreatePopupMenu(page);               // with the page's popup style
     if (!popup)
         return true;                                                             // (the original dereferences the null menu)
 
@@ -246,17 +246,17 @@ void SwgCuiButtonBar::OnPopupMenuSelection(UIWidget *context)
     UISize size;
     if (selected == cs_popupHorizontal)
     {
-        size = UISize(page.GetMaximumSize().x, page.GetMinimumSize().y);          // (+0xa4, +0xa0)
+        size = UISize(page.GetMaximumSize().x, page.GetMinimumSize().y);
         resize = true;
     }
     else if (selected == cs_popupVertical)
     {
-        size = UISize(page.GetMinimumSize().x, page.GetMaximumSize().y);          // (+0x9c, +0xa8)
+        size = UISize(page.GetMinimumSize().x, page.GetMaximumSize().y);
         resize = true;
     }
     if (resize)
     {
-        page.SetSize(size);                                                      // vtable +0x78
+        page.SetSize(size);
         CuiSoundManager::play("increment_big");
     }
     if (CuiWorkspaceHost *const workspace = getContainingWorkspace())            // positionMediator(mediator, page location, false)
@@ -264,5 +264,5 @@ void SwgCuiButtonBar::OnPopupMenuSelection(UIWidget *context)
         const UIPoint pt = page.GetLocation();
         workspace->autoPositionMovingRect(page, UIRect(pt.x, pt.y, pt.x + page.GetSize().x, pt.y + page.GetSize().y), false);
     }
-    saveSettings();                                                              // vtable slot 5 of the mediator (0x14)
+    saveSettings();
 }

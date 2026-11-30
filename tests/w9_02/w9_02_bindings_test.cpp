@@ -3,7 +3,7 @@
 // PlayerCreatureController::handleMessage -> the hook bound by PlayerMessageBindings::install -> CuiConversationManager / CuiManagersHost / CuiModifierManager /
 // ExamineMessages / SwgCuiCharacterMessages / DraftSchematicManager.
 //
-// Expectations are hand derived from the original's dispatcher cases (the callee of each case is named per group) and from the callee's own state after the call.
+// Expectations are hand derived from the dispatcher's cases (the callee of each case is named per group) and from the callee's own state after the call.
 #include "TestHarness.h"
 
 #include "CellProperty.h"
@@ -247,8 +247,8 @@ namespace
     }
 
     // The 0x134 hook is bound to CuiCombatManager::receiveCombatSpam, whose line arrives on the CombatSpam transceiver.
-    // A plain text line (empty StringId: the Unicode message is on the wire) is expanded without variables; the colour is the hit case of the switch
-    // with the defender being the client player: 5.
+    // A plain text line (empty StringId: the Unicode message is on the wire) is expanded without variables; the colour is the hit case of the original's
+    // switch with the defender being the client player: 5.
     struct SpamListener
     {
         std::vector<CuiCombatManager::Messages::CombatSpam::Payload> lines;

@@ -2,7 +2,7 @@
 // packages own (game objects, the Game singleton, the camera, the collision world, CuiPreferences, the text manager, the command queue ...).
 //
 // Same approach as CuiChatHost (src/client/swgUserInterface/chat): the overlay code is a faithful
-// translation of the original functions; every call that leaves the translated code (a function outside this library) is one virtual
+// translation of the original functions; every call that leaves the translated code (a function outside the overlay library's address ranges) is one virtual
 // method here.  An object is passed as an opaque ObjectHandle; the questions the original asks an
 // object (its virtual slots, its members at a fixed offset) are answered in one go by describe(), which fills an ObjectInfo.
 //
@@ -194,7 +194,7 @@ namespace CuiOverlay
         // ClientWorld::findObjectsInRange
         virtual void findObjectsInRange(const Vector &position, float range, std::vector<ObjectHandle> &out) = 0;
         // ClientWorld::findObjectByLocalizedAbbrev around a world position
-        virtual ObjectHandle findObjectByLocalizedAbbrev(const Vector &around, const Unicode::String &abbrev, float range, bool flag) = 0;
+        virtual ObjectHandle findObjectByLocalizedAbbrev(const Vector &around, const Unicode::String &abbrev, float range, bool searchQueued) = 0;
         // ClientWorld::collide from start to end with the opaque-solid / high-quality parameters and the flags 0x45
         // (terrain | interior geometry | tangible); true when something was hit, hit is that object
         virtual bool collide(ObjectHandle cell, const Vector &start, const Vector &end, ObjectHandle &hit) = 0;
@@ -248,7 +248,7 @@ namespace CuiOverlay
         virtual void sendConsentResponseLocal(int32_t consentId, bool accepted) = 0;
 
         // ClientObject::addFlyText: the text floats up from the object for fadeTime seconds in the colour (a, r, g, b)
-        virtual void addFlyText(ObjectHandle object, const Unicode::String &text, float fadeTime, const float argb[4], float scale, bool isPlayer, bool a, bool b) = 0;
+        virtual void addFlyText(ObjectHandle object, const Unicode::String &text, float fadeTime, const float argb[4], float scale, bool isPlayer, bool fading, bool distanceScaled) = 0;
         virtual DamageDisplaySettings getDamageDisplaySettings() = 0;
 
         // a place to report work the host could not do

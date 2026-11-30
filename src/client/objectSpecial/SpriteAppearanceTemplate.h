@@ -6,6 +6,7 @@
 #include "AppearanceTemplate.h"
 #include "Colors.h"
 #include "Vector.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class ShaderTemplate;
@@ -42,8 +43,6 @@ private:
     const ShaderTemplate *m_shaderTemplate;  // +0x40
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SpriteAppearanceTemplate) == 0x44, "SpriteAppearanceTemplate is 0x44 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SpriteAppearanceTemplate) == 0x44, "SpriteAppearanceTemplate is 0x44 bytes (operator new)");
 
 #endif

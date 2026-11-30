@@ -1,5 +1,5 @@
-// cuicombat_bindings_test -- the production bindings of the combat feedback code (CuiCombatBindings::install) on the real game classes: every seam is bound, and the bound
-// services answer correctly with no game running (no player creature: no con colour, an invalid intended target, a NULL grammar player).
+// cuicombat_bindings_test -- the production bindings (CuiCombatBindings::install) on the real game classes: every seam is bound, and the bound
+// services answer like the original with no game running (no player creature: no con colour, an invalid intended target, a NULL grammar player).
 #include "TestHarness.h"
 
 #include "CombatHudHost.h"
@@ -46,7 +46,7 @@ int main()
     const CuiCombatManager::Services &m = CuiCombatManager::services();
     CHECK(m.getPlayerCreature && m.getClientPlayer && m.getPlayer && m.findObject && m.getCreatureLevel && m.getLocalizedName);
     CHECK(m.getPrimaryDefender && m.hasCreatureState && m.asTangibleObject && m.setLookAtTarget && m.enqueueCommand && m.getCommand);
-    CHECK(m.setIntendedTarget);                                              // bound to combattarget / combatuntarget through the command queue
+    CHECK(m.setIntendedTarget);                                              // combattarget / combatuntarget through the command queue
 
     CHECK(CombatHud::services().getIntendedTargetAndCombat && CombatHud::services().enqueuePeaceCommand && CombatHud::services().createReticle);
     CHECK(SwgCuiGroundRadarHost::services().getConColor);

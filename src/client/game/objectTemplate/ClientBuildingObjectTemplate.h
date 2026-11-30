@@ -1,5 +1,5 @@
-// ClientBuildingObjectTemplate.h -- the client object template of buildings.  Hand written from on (it was generated with only
-// createObject before); no longer writes this file.
+// ClientBuildingObjectTemplate.h -- the client object template of buildings.  Hand written (unlike the templates with only
+// createObject): does not write this file.
 //
 #ifndef SWG_CLIENT_GAME_OBJECTTEMPLATE_CLIENTBUILDINGOBJECTTEMPLATE_H
 #define SWG_CLIENT_GAME_OBJECTTEMPLATE_CLIENTBUILDINGOBJECTTEMPLATE_H

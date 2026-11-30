@@ -5,6 +5,7 @@
 
 #include "RangedIntCustomizationVariable.h"
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BasicRangedIntCustomizationVariable : public RangedIntCustomizationVariable
 {
@@ -30,8 +31,6 @@ private:
     int m_maxRangeExclusive;   // +0x18
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(BasicRangedIntCustomizationVariable) == 0x1c, "BasicRangedIntCustomizationVariable is 0x1c bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(BasicRangedIntCustomizationVariable) == 0x1c, "BasicRangedIntCustomizationVariable is 0x1c bytes");
 
 #endif

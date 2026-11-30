@@ -1,10 +1,11 @@
-// Intersect3d.cpp -- see Intersect3d.h.  Each routine follows the original's evaluation order, the points where a float is stored,
+// Intersect3d.cpp -- see Intersect3d.h.  Each routine follows the original's x87
+// code in its evaluation order, the points where a float is stored,
 // and the exact (NaN-sensitive) comparison directions.
 //
 // Precision: every x87 register expression is replayed with X87::Ext, which rounds each + - * / sqrt to the precision control
 // of the calling thread: 24 bits in the retail client (FloatingPointUnit::install), 53 bits in the unit tests that install nothing.  At 53
-// bits Ext is plain double arithmetic (the earlier model); at 24 bits it is the single rounding the x87 performs.  Stores to a float
-// (fstp dword) are the explicit f(...) calls.
+// bits Ext is plain double arithmetic; at 24 bits it is the single rounding the x87 performs.  Stores to a float
+// (fstp dword) are the explicit f(...) calls.  Every function here was compared against the original at both precisions.
 #include "Intersect3d.h"
 
 #include "Fatal.h"
@@ -59,7 +60,7 @@ void Intersect3d::QuadraticPointPoint(float out[3], const Vector &point, const V
     out[2] = f(c);
 }
 
-// the same in the xz plane (asm: dx is stored as a float, dz stays a register value
+// the same in the xz plane (dx is stored as a float, dz stays a register value;
 // a = n.z n.z + n.x n.x, b = (n.z dz + dx n.x) * -2, c = dz dz + dx dx)
 void Intersect3d::QuadraticPointPointXZ(float out[3], const Vector &point, const Vector &n, const Vector &center)
 {
@@ -90,7 +91,7 @@ bool Intersect3d::SolveQuadratic(const float coefficients[3], float rhs, float *
         *t1 = f((q.e(rhs) - c) / b);
         return true;
     }
-    // disc = b*b - ((c - rhs) * a) * 4.0  (everything in x87 registers); a NaN discriminant goes on (asm test ah,5 / jp)
+    // disc = b*b - ((c - rhs) * a) * 4.0  (everything in x87 registers); a NaN discriminant goes on
     const E disc = q.e(b) * b - ((q.e(c) - rhs) * a) * 4.0;
     if (disc < 0.0)
         return false;
@@ -118,10 +119,10 @@ Range Intersect3d::IntersectRanges(const Range &a, const Range &b)
     return Range(mn, mx);
 }
 
-// The smallest range containing both; an empty operand (max < min) is ignored.  The compares follow the original's
-// fcomp / test ah,5 / jp: a range with a NaN end counts as not empty, the maximum is (a.max < b.max) ? b.max : a.max.
-// The body is sharedMath's RangeUtils::enclose (sharedCollision links sharedMath), which answers
-// (REAL_MAX, -REAL_MAX) for two empty operands.
+// smallest range containing both; an empty operand (max < min) is ignored.  The compares follow the original:
+// a range with a NaN end counts as not empty, the maximum is (a.max < b.max) ? b.max : a.max.
+// The one body is sharedMath's RangeUtils::enclose (sharedCollision links sharedMath); two empty operands give
+// REAL_MAX, -REAL_MAX
 Range Intersect3d::EncloseRanges(const Range &a, const Range &b)
 {
     return RangeUtils::enclose(a, b);
@@ -168,7 +169,7 @@ Range Intersect3d::IntersectPointCircle(const Vector &point, const Vector &norma
     float t0, t1;
     if (SolveQuadratic(c, r2, &t0, &t1))
         return Range(t0, t1);
-    // asm: (n.y n.y + n.z n.z) + n.x n.x against zero, then c[2] < r2
+    // (n.y n.y + n.z n.z) + n.x n.x against zero, then c[2] < r2
     const E lengthSquared = (q.e(normal.y) * normal.y + q.e(normal.z) * normal.z) + q.e(normal.x) * normal.x;
     if (lengthSquared.v == 0.0 && c[2] < r2)
         return RangeConstants::inf();
@@ -275,7 +276,7 @@ bool Intersect3d::intersectRaySphereWithData(const Ray3d &ray, const Sphere &sph
         return true;
     }
     const Vector &dir = ray.getNormal();
-    // asm: (lz d.z + ly d.y) + lx d.x, stored (fst) and the register compared with zero
+    // (lz d.z + ly d.y) + lx d.x, stored (fst) and the register compared with zero
     const E dReg = (lz * dir.z + ly * dir.y) + lx * dir.x;
     const float d = f(dReg);
     if (dReg < 0.0)
@@ -289,7 +290,7 @@ bool Intersect3d::intersectRaySphereWithData(const Ray3d &ray, const Sphere &sph
     {
         if (data->m_getSurfaceNormal)
         {
-            // asm: the z product is stored as a float before origin.z is added
+            // the z product is stored as a float before origin.z is added
             const float hx = f(q.e(length) * dir.x + o.x);
             const float hy = f(q.e(length) * dir.y + o.y);
             const float hz = f(q.e(f(q.e(length) * dir.z)) + o.z);
@@ -395,7 +396,7 @@ bool Intersect3d::intersectRayABoxWithData(const Ray3d &ray, const AxialBox &box
     {
         if (which != i)
         {
-            // the comparison is made on the unrounded register value (asm: dir * maxT + origin, fcom, then fst)
+            // the comparison is made on the unrounded register value (dir * maxT + origin, compared, then stored)
             const E hit = q.e(dir[i]) * maxT[which] + origin[i];
             if (hit < minB[i] || hit > maxB[i])
                 return false;

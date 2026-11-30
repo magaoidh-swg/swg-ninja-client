@@ -8,6 +8,7 @@
 #include "CuiStringIdsDialogs.h"
 #include "CuiSurveyManager.h"
 #include "CuiSystemMessageManager.h"
+#include "CuiTextUtils.h"
 #include "CuiWidgetGroundRadar.h"
 #include "CraftTreeViewAdapter.h"
 #include "CraftWidgets.h"
@@ -40,13 +41,7 @@ namespace
     const float c_mapBuffer = 1.333333f;
     const float c_pi = 3.1415927f;
 
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     const UILowerString &propText() { static const UILowerString s_name("Text"); return s_name; }
     const UILowerString &propSelectable() { static const UILowerString s_name("Selectable"); return s_name; }
@@ -105,8 +100,8 @@ SwgCuiSurvey::SwgCuiSurvey(UIPage &page)
     iconViewer->setRotateSpeed(0.0f);
 
     getCodeDataObject(TUIPage, m_mapBack, "mapback", false);
-    m_mapWidth = m_mapBack->GetWidth();                                               // +0x34
-    m_mapHeight = m_mapBack->GetHeight();                                             // +0x38
+    m_mapWidth = m_mapBack->GetWidth();
+    m_mapHeight = m_mapBack->GetHeight();
     getCodeDataObject(TUIPage, m_sampleIcon, "sampleIcon", false);
     getCodeDataObject(TUIPage, m_hereIcon, "hereIcon", false);
     getCodeDataObject(TUIText, m_rangeText, "textRange", false);
@@ -132,7 +127,7 @@ SwgCuiSurvey::~SwgCuiSurvey()
     for (std::vector<UIWidget *>::iterator it = m_resourceIcons.begin(); it != m_resourceIcons.end(); ++it)
     {
         if (*it)
-            (*it)->Detach(nullptr);                                                   // vtable +0x14
+            (*it)->Detach(nullptr);
     }
     m_resourceIcons.clear();
     m_icons.clear();
@@ -149,7 +144,7 @@ SwgCuiSurvey *SwgCuiSurvey::createInto(UIPage &parent)
 
 namespace
 {
-    // the survey's face of the real UITreeView: the draft page's calls plus ClearData and RemoveRowSelection
+    // the survey's face of UITreeView: the draft page's calls plus ClearData and RemoveRowSelection
     class SurveyTreeFace : public UITreeViewFace<ResourceTreeFace>
     {
     public:
@@ -299,12 +294,12 @@ void SwgCuiSurvey::setResourceData(const ResourceListForSurveyMessage &message)
     m_resourceType->SetText(UIUnicode::narrowToWide(message.getType()));
 
     ResourceTreeFace *const tree = treeFace();
-    UIDataSourceContainer *const dsc = tree ? tree->getDataSourceContainer() : nullptr;      // tree + 0x120
+    UIDataSourceContainer *const dsc = tree ? tree->getDataSourceContainer() : nullptr;
     if (dsc)
     {
-        dsc->Attach(nullptr);                                                         // vtable +0x10
+        dsc->Attach(nullptr);
         tree->setDataSourceContainer(nullptr, true);
-        dsc->Clear();                                                                 // vtable +0x74
+        dsc->Clear();
     }
 
     const std::vector<NetResourceListDataItem> &resources = message.getData();
@@ -327,7 +322,7 @@ void SwgCuiSurvey::setResourceData(const ResourceListForSurveyMessage &message)
         {
             if (classObject->getResourceClassName() == "resource")
                 break;
-            parents.push_back(UIUnicode::narrowToWide(classObject->getFriendlyName()));      // narrowToWide of the std::string at +0x14
+            parents.push_back(UIUnicode::narrowToWide(classObject->getFriendlyName()));
         }
 
         UIDataSourceContainer *currentParent = dsc;
@@ -345,9 +340,9 @@ void SwgCuiSurvey::setResourceData(const ResourceListForSurveyMessage &message)
 
             UIDataSourceContainer *const node = new UIDataSourceContainer;
             if (currentParent)
-                currentParent->AddChild(node);                                        // vtable +0x40
+                currentParent->AddChild(node);
             node->SetName(UIUnicode::wideToNarrow(current));
-            node->SetProperty(propText(), current);                                   // vtable +0x2c
+            node->SetProperty(propText(), current);
             node->SetProperty(propSelectable(), UIUnicode::narrowToWide("true"));
             node->SetProperty(propColorIndex(), UIUnicode::narrowToWide("1"));
             if (currentParent)
@@ -366,10 +361,10 @@ void SwgCuiSurvey::setResourceData(const ResourceListForSurveyMessage &message)
         return;
     tree->setDataSourceContainer(dsc, true);
     if (dsc)
-        dsc->Detach(nullptr);                                                         // vtable +0x14
+        dsc->Detach(nullptr);
     tree->setAllRowsExpanded(true);
     tree->removeRowSelection(tree->getLastSelectedRow());
-    OnGenericSelectionChanged(m_resourceTree);                                        // vtable +0x6c
+    OnGenericSelectionChanged(m_resourceTree);
 
     if (lastResource)
     {
@@ -396,7 +391,7 @@ void SwgCuiSurvey::setSurveyData(const SurveyMessage &message)
     const int baseRange = getRange(data);
     {
         const X87::Rounder r;
-        m_range = static_cast<int>(r(static_cast<double>(baseRange) * static_cast<double>(c_mapBuffer)));      // fild / fmul 1.333333f / __ftol
+        m_range = static_cast<int>(r(static_cast<double>(baseRange) * static_cast<double>(c_mapBuffer)));
     }
     m_surveyLoc = getDataCenterPoint(data);
     const std::pair<float, float> efficiency = getDataEfficiencyRange(data);
@@ -443,7 +438,7 @@ int SwgCuiSurvey::getRange(const std::vector<NetSurveyDataItem> &data)
             maxZ = it->z;
     }
     const X87::Rounder r;
-    const int xRange = static_cast<int>(r(static_cast<double>(maxX) - static_cast<double>(minX)));       // fsub / __ftol
+    const int xRange = static_cast<int>(r(static_cast<double>(maxX) - static_cast<double>(minX)));
     const int zRange = static_cast<int>(r(static_cast<double>(maxZ) - static_cast<double>(minZ)));
     return xRange > zRange ? xRange : zRange;
 }
@@ -494,7 +489,7 @@ UIPoint SwgCuiSurvey::mapSpaceToUI(int range_, const Vector &surveyLoc, int mapW
     const double upperLeftZ = r(half + static_cast<double>(surveyLoc.z));             // fadd [surveyLoc.z]
     const double yProportion = -r(r(static_cast<double>(worldLoc.z) - upperLeftZ) / range);       // fsub / fdiv / fchs
     const double xProportion = r(r(static_cast<double>(worldLoc.x) - upperLeftX) / range);
-    const int y = static_cast<int>(r(yProportion * static_cast<double>(mapHeight)));              // fimul / __ftol
+    const int y = static_cast<int>(r(yProportion * static_cast<double>(mapHeight)));
     const int x = static_cast<int>(r(xProportion * static_cast<double>(mapWidth)));
     return UIPoint(x, y);
 }
@@ -509,24 +504,24 @@ Vector SwgCuiSurvey::uiToMapSpace(int range_, const Vector &surveyLoc, int mapWi
     const X87::Rounder r;
     const double range = static_cast<double>(range_);
     const double half = r(0.5 * range);
-    const float upperLeftX = static_cast<float>(r(static_cast<double>(surveyLoc.x) - half));      // fstp dword [ebp-8]
+    const float upperLeftX = static_cast<float>(r(static_cast<double>(surveyLoc.x) - half));      // stored as a float in the original
     const double upperLeftZ = r(half + static_cast<double>(surveyLoc.z));
-    const double yMapSpace = r(upperLeftZ - r(r(static_cast<double>(uiLoc.y) / static_cast<double>(mapHeight)) * range));      // fild / fidiv / fmul / fsubp
+    const double yMapSpace = r(upperLeftZ - r(r(static_cast<double>(uiLoc.y) / static_cast<double>(mapHeight)) * range));
     const double xMapSpace = r(r(r(static_cast<double>(uiLoc.x) / static_cast<double>(mapWidth)) * range) + static_cast<double>(upperLeftX));
     return Vector(static_cast<float>(xMapSpace), 0.0f, static_cast<float>(yMapSpace));
 }
 
 void SwgCuiSurvey::addSurveyIcon(const NetSurveyDataItem &item, float efficiency)
 {
-    UIPage *const icon = static_cast<UIPage *>(m_sampleIcon->DuplicateObject());      // vtable +0x6c
-    icon->SetVisible(true);                                                           // vtable +0xb4
+    UIPage *const icon = static_cast<UIPage *>(m_sampleIcon->DuplicateObject());
+    icon->SetVisible(true);
 
     const UIPoint point = convertMapSpacePointToUIPoint(Vector(item.x, item.y, item.z));
     const int size = icon->GetSize().x;
 
-    UIText *const text = dynamic_cast<UIText *>(icon->GetChild("text"));              // vtable +0x4c + dynamic_cast
+    UIText *const text = dynamic_cast<UIText *>(icon->GetChild("text"));              // dynamic_cast
     const X87::Rounder r;
-    int percent = static_cast<int>(std::floor(r(static_cast<double>(efficiency) * 100.0)));       // fmul 100.0, floor, __ftol
+    int percent = static_cast<int>(std::floor(r(static_cast<double>(efficiency) * 100.0)));       // floor
     if (percent > 100)
         percent = 100;
     if (percent < 0)
@@ -545,15 +540,15 @@ void SwgCuiSurvey::addSurveyIcon(const NetSurveyDataItem &item, float efficiency
     if (text)
         text->SetTextColor(CraftWidgets::lerpColor(UIColor::cyan, UIColor::red, rangeValue));
 
-    m_mapBack->AddChild(icon);                                                        // vtable +0x40
-    icon->Link();                                                                     // vtable +0x68
+    m_mapBack->AddChild(icon);
+    icon->Link();
     m_icons.push_back(icon);
 }
 
 void SwgCuiSurvey::clearPoints()
 {
     for (std::vector<UIPage *>::iterator it = m_icons.begin(); it != m_icons.end(); ++it)
-        (*it)->SetVisible(false);                                                     // vtable +0xb4
+        (*it)->SetVisible(false);
     m_icons.clear();
 }
 
@@ -614,6 +609,6 @@ void SwgCuiSurvey::setHere()
         rotation = r(1.0 - (-r(theta / twoPi)));                                      // fdivp / fchs / fsubr 1.0
     char buffer[64];
     _gcvt(rotation, 3, buffer);
-    m_hereIcon->SetProperty(UIWidget::PropertyName::Rotation, UIUnicode::narrowToWide(buffer));       // vtable +0x2c
-    m_hereIcon->SetVisible(true);                                                     // vtable +0xb4
+    m_hereIcon->SetProperty(UIWidget::PropertyName::Rotation, UIUnicode::narrowToWide(buffer));
+    m_hereIcon->SetVisible(true);
 }

@@ -1,4 +1,4 @@
-// w17_04_wire_test -- the byte layouts of missions, mail and waypoints against the Core3 server, no client install needed:
+// w17_04_wire_test -- the byte layouts of the mission, mail and waypoint messages against the Core3 server, no client install needed:
 //   * mail the server sends (ChatPersistentMessageToClient, written with the insertXxx sequence of Core3's ChatPersistentMessageToClient.h) decoded by the client's message class: the
 //     header form (type 1) and the body form (type 0), the mail id, status, timestamp and the trailing int Core3 appends
 //   * mail the client sends (ChatPersistentMessageToServer from CuiPersistentMessageManager::sendMessage, ChatRequestPersistentMessage, ChatDeletePersistentMessage) parsed with the parse

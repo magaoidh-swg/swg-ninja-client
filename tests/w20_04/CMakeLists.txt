@@ -1,6 +1,6 @@
-# Tests of terrain, water, flora and environment.  Every test name starts with "w20_04_" (ctest -R "^w20_04_").  Part of the top-level build: add_subdirectory in
+# Terrain, water and environment tests.  Every test name starts with "w20_04_" (ctest -R "^w20_04_").  Part of the top-level build: add_subdirectory in
 # tests/CMakeLists.txt.
-#   w20_04_unit_test         hand worked scenarios for the water environment map (GroundEnvironment::updateWaterEnvironmentMap) and the blend shader expiry of TerrainShaderManager
+#   w20_04_unit_test         GroundEnvironment::updateWaterEnvironmentMap (the cube map faces) and the blend shader expiry of TerrainShaderManager on hand worked scenarios
 #   w20_04_water_volume_test GameMusicManager::computeWaterVolume over the PRODUCTION world (GameMusicBindings, a real TerrainObject over a stub appearance)
 get_filename_component(SWG_W2004_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 foreach(dep swg_client_game_core swg_client_music swg_client_environment swg_client_terrain_wiring swg_client_audio swg_shared_terrain_appearance)

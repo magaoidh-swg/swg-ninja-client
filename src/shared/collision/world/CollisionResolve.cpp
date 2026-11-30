@@ -1,4 +1,4 @@
-// CollisionResolve.cpp -- see CollisionResolve.h.  The expressions follow the original's evaluation order (x87 intermediates in double,
+// CollisionResolve.cpp -- see CollisionResolve.h.  The expressions follow the original's x87 code (intermediates in double,
 // every float store rounds).
 #include "CollisionResolve.h"
 
@@ -63,7 +63,7 @@ namespace
         tform.matrix[0][3] = f(d(tform.matrix[0][3]) + delta.x);
         tform.matrix[1][3] = f(d(tform.matrix[1][3]) + delta.y);
         tform.matrix[2][3] = f(d(tform.matrix[2][3]) + delta.z);
-        extent->transform(extent, tform, 1.0f);   // vtable +0x2c
+        extent->transform(extent, tform, 1.0f);
     }
 
     void translateExtent(const CellProperty *cell, BaseExtent *extent, const MoveSegment &moveSeg, float moveParam)
@@ -172,7 +172,7 @@ namespace
         const CellProperty *const objectCell = objectA->getParentCell();
         explodeCollider(colliderA, colliderList);
 
-        SimpleExtent *const tempExtent = static_cast<SimpleExtent *>(baseExtentA->clone());   // vtable +0x24
+        SimpleExtent *const tempExtent = static_cast<SimpleExtent *>(baseExtentA->clone());
         const Vector back = moveSeg.getDelta(objectCell);
         translateExtent(objectCell, tempExtent, Vector(-back.x, -back.y, -back.z));
         s_positions.clear();
@@ -181,8 +181,8 @@ namespace
 
         if (result == RR_Resolved)
         {
-            colliderA->hitBy(nullptr);          // vtable +0x28
-            colliderA->setExtentsDirty(true);   // +0xac
+            colliderA->hitBy(nullptr);
+            colliderA->setExtentsDirty(true);
             objectA->setPosition_p(moveSeg.getBegin(moveSeg.m_cellB));
             moveObjectAlong(objectA, s_positions);
         }
@@ -221,7 +221,7 @@ Vector CollisionResolve::MoveSegment::atParam(const CellProperty *relativeCell, 
     return Vector(f((d(end.x) - begin.x) * time + begin.x), f((d(end.y) - begin.y) * time + begin.y), f((d(end.z) - begin.z) * time + begin.z));
 }
 
-double CollisionResolve::MoveSegment::lengthSquared() const   // the sum stays in st0 (no float store before resolve's compare with 0)
+double CollisionResolve::MoveSegment::lengthSquared() const   // the sum stays in an x87 register (no float store before resolve's compare with 0)
 {
     const Vector delta = getDelta_a();
     return (d(delta.x) * delta.x + d(delta.y) * delta.y) + d(delta.z) * delta.z;

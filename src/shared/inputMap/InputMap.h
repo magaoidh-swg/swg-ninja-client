@@ -10,6 +10,7 @@
 #include <list>
 #include <string>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ConfigFile;
 class Iff;
@@ -202,9 +203,7 @@ private:
     StringVector  *m_commandCategories;    // +0xa3c
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(InputMap::Map) == 0x968, "InputMap::Map is 0x968 bytes (zeroes 0x1fe+0x10+0x4c dwords)");
-static_assert(sizeof(InputMap::Map::Joystick) == 0x130, "joystick part of the map");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(InputMap::Map) == 0x968, "InputMap::Map is 0x968 bytes (zeroes 0x1fe+0x10+0x4c dwords)");
+SWG_ORIGINAL_LAYOUT(sizeof(InputMap::Map::Joystick) == 0x130, "joystick part of the map");
 
 #endif

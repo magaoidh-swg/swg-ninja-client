@@ -68,14 +68,14 @@ void CommandTable::loadCommandTables(const std::vector<std::string> &filenames)
     }
 }
 
-void CommandTable::loadCommandRow(const DataTable &t, int row)
+void CommandTable::loadCommandRow(const DataTable &table, int row)
 {
-    const std::string commandName = trimmed(t, "commandName", row);
+    const std::string commandName = trimmed(table, "commandName", row);
     const uint32_t commandHash = CrcString::normalizeAndCalculate(commandName.c_str());
 
     Command &cmd = s_commandMap[commandHash];                                               // inserts a copy of the null command
 
-    if (t.getIntValue("disabled", row) != 0)
+    if (table.getIntValue("disabled", row) != 0)
     {
         cmd = s_nullCommand;
         return;
@@ -85,78 +85,78 @@ void CommandTable::loadCommandRow(const DataTable &t, int row)
     cmd.m_commandHash = commandHash;
 
     {
-        const int priority = t.getIntValue("defaultPriority", row);
+        const int priority = table.getIntValue("defaultPriority", row);
         cmd.m_defaultPriority = (priority < 0 || priority > 3) ? static_cast<int>(Command::CP_Default) : priority;
     }
 
-    cmd.m_scriptHook = trimmed(t, "scriptHook", row);
-    cmd.m_failScriptHook = trimmed(t, "failScriptHook", row);
+    cmd.m_scriptHook = trimmed(table, "scriptHook", row);
+    cmd.m_failScriptHook = trimmed(table, "failScriptHook", row);
 
     {
-        const std::string cppHook = trimmed(t, "cppHook", row);
+        const std::string cppHook = trimmed(table, "cppHook", row);
         cmd.m_cppHook = cppHook.empty() ? 0 : lookupCppFunc(cppHook);
-        const std::string failCppHook = trimmed(t, "failCppHook", row);
+        const std::string failCppHook = trimmed(table, "failCppHook", row);
         cmd.m_failCppHook = failCppHook.empty() ? 0 : lookupCppFunc(failCppHook);
     }
 
-    cmd.m_defaultTime = t.getFloatValue("defaultTime", row);
-    cmd.m_characterAbility = trimmed(t, "characterAbility", row);
+    cmd.m_defaultTime = table.getFloatValue("defaultTime", row);
+    cmd.m_characterAbility = trimmed(table, "characterAbility", row);
 
     for (int i = 0; i < Command::NumberOfLocomotions; ++i)
     {
         char colName[128];
         std::snprintf(colName, sizeof(colName) - 1, "L:%s", CommandNames::getLocomotionName(i));
         colName[sizeof(colName) - 1] = '\0';
-        const int column = t.findColumnNumber(colName);
-        cmd.m_locomotionPermissions[i] = column < 0 ? true : t.getIntValue(column, row) != 0;
+        const int column = table.findColumnNumber(colName);
+        cmd.m_locomotionPermissions[i] = column < 0 ? true : table.getIntValue(column, row) != 0;
     }
     for (int i = 0; i < Command::NumberOfStates; ++i)
     {
         char colName[128];
         std::snprintf(colName, sizeof(colName) - 1, "S:%s", CommandNames::getStateName(i));
         colName[sizeof(colName) - 1] = '\0';
-        const int column = t.findColumnNumber(colName);
-        cmd.m_statePermissions[i] = column < 0 ? true : t.getIntValue(column, row) != 0;
+        const int column = table.findColumnNumber(colName);
+        cmd.m_statePermissions[i] = column < 0 ? true : table.getIntValue(column, row) != 0;
     }
 
-    cmd.m_tempScript = trimmed(t, "tempScript", row);
+    cmd.m_tempScript = trimmed(table, "tempScript", row);
 
     {
-        const int targetType = t.getIntValue("targetType", row);
+        const int targetType = table.getIntValue("targetType", row);
         cmd.m_targetType = (targetType < 0 || targetType > 2) ? 0 : targetType;
     }
 
-    cmd.m_callOnTarget = t.getIntValue("callOnTarget", row) != 0;
+    cmd.m_callOnTarget = table.getIntValue("callOnTarget", row) != 0;
     {
-        const float range = t.getFloatValue("maxRangeToTarget", row);
+        const float range = table.getFloatValue("maxRangeToTarget", row);
         cmd.m_maxRangeToTargetSquared = range * range;               // x87 product of two floats rounded once to float == float multiply
     }
-    cmd.m_godLevel = t.getIntValue("godLevel", row);
+    cmd.m_godLevel = table.getIntValue("godLevel", row);
 
     {
-        const int column = t.findColumnNumber("addToCombatQueue");
+        const int column = table.findColumnNumber("addToCombatQueue");
         if (column >= 0)
-            cmd.m_addToCombatQueue = t.getIntValue(column, row) != 0;
+            cmd.m_addToCombatQueue = table.getIntValue(column, row) != 0;
     }
 
     // The following preserve previously set values when the new row holds the default (empty / zero)
     {
-        const std::string stringId = trimmed(t, "stringId", row);
+        const std::string stringId = trimmed(table, "stringId", row);
         if (!stringId.empty())
             cmd.m_stringId = stringId;
     }
     {
-        const int visible = t.getIntValue("visible", row);
+        const int visible = table.getIntValue("visible", row);
         if (visible != 0)
             cmd.m_visibleToClients = visible;
     }
     {
-        const int commandGroup = t.getIntValue("commandGroup", row);
+        const int commandGroup = table.getIntValue("commandGroup", row);
         if (commandGroup != 0)
             cmd.m_commandGroup = static_cast<uint32_t>(commandGroup);
     }
     {
-        const int displayGroup = t.getIntValue("displayGroup", row);
+        const int displayGroup = table.getIntValue("displayGroup", row);
         if (displayGroup != 0)
             cmd.m_displayGroup = static_cast<uint32_t>(displayGroup);
     }

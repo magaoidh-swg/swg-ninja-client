@@ -76,10 +76,10 @@ SwgCuiWaypointMonitorBox::SwgCuiWaypointMonitorBox(UIPage &page)
     getCodeDataObject(TUIPage, m_comp, "comp", false);
     getCodeDataObject(TUIPage, m_sample, "sample", false);
     getCodeDataObject(TUIOpacityEffector, m_effectorFadeIn, "effectorFadeIn", false);       // type 0x49
-    m_sample->Attach(nullptr);                                                              // vtable +0x10: the template page is held until the destructor
-    m_comp->Clear();                                                                        // vtable +0xf0
-    m_minimumWidth = getPage().GetMinimumSize().x;                                          // page +0x9c
-    m_minimumHeight = getPage().GetMinimumSize().y;                                         // page +0xa0
+    m_sample->Attach(nullptr);                                                              // the template page is held until the destructor
+    m_comp->Clear();
+    m_minimumWidth = getPage().GetMinimumSize().x;
+    m_minimumHeight = getPage().GetMinimumSize().y;
     setStickyVisible(true);
     setSettingsAutoSizeLocation(true, true);
     setState(MS_closeable);                                                                 // states |= 4
@@ -90,7 +90,7 @@ SwgCuiWaypointMonitorBox::SwgCuiWaypointMonitorBox(UIPage &page)
 
 SwgCuiWaypointMonitorBox::~SwgCuiWaypointMonitorBox()
 {
-    // CuiMediator::release (refcount at +0x40) on every entry.  rebuild pads the vector with null pointers to the number of switched-on
+    // CuiMediator::release on every entry.  rebuild pads the vector with null pointers to the number of switched-on
     // waypoints and only fills the slots of visible, active waypoints, so trailing entries can stay null; the original calls release on them
     // anyway (an access violation at address 0x40).  The null entries are skipped here instead of reproducing the crash.
     for (std::vector<SwgCuiWaypointMonitor *>::iterator i = m_monitors->begin(); i != m_monitors->end(); ++i)
@@ -100,7 +100,7 @@ SwgCuiWaypointMonitorBox::~SwgCuiWaypointMonitorBox()
     m_monitors = nullptr;
     delete m_callback;
     m_callback = nullptr;
-    m_sample->Detach(nullptr);                                                              // vtable +0x14
+    m_sample->Detach(nullptr);
     m_sample = nullptr;
 }
 
@@ -149,7 +149,7 @@ void SwgCuiWaypointMonitorBox::rebuild()
 {
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
     m_dirty = false;
-    m_comp->Clear();                                                                        // vtable +0xf0
+    m_comp->Clear();
 
     std::vector<ClientWaypointObject *> monitored;
     host.getWaypointVector(1, monitored);                                                   // the waypoints that are switched on
@@ -166,7 +166,7 @@ void SwgCuiWaypointMonitorBox::rebuild()
             SwgCuiWaypointMonitor *const monitor = *i;
             if (!monitor)
                 continue;
-            remembered[monitor->getWaypoint()] = const_cast<UIPage &>(monitor->getPage()).GetOpacity();   // page +0x1c
+            remembered[monitor->getWaypoint()] = const_cast<UIPage &>(monitor->getPage()).GetOpacity();
             monitor->deactivate();
         }
         if (m_monitors->size() < monitored.size())                                          // padded with null pointers
@@ -176,7 +176,7 @@ void SwgCuiWaypointMonitorBox::rebuild()
         for (std::vector<ClientWaypointObject *>::iterator w = waypoints.begin(); w != waypoints.end(); ++w)
         {
             ClientWaypointObject *const waypoint = *w;
-            if (!waypoint || !waypoint->isWaypointVisible() || !waypoint->isWaypointActive())   // +0x360, +0x2ac
+            if (!waypoint || !waypoint->isWaypointVisible() || !waypoint->isWaypointActive())
                 continue;
             const NetworkId &id = waypoint->getNetworkId();
             if (index >= m_monitors->size())
@@ -186,7 +186,7 @@ void SwgCuiWaypointMonitorBox::rebuild()
             {
                 // the sample page is duplicated below this page ("PackSize" = "1"), a monitor is built on the copy
                 m_sample->SetParent(&getPage());
-                UIBaseObject *const copy = m_sample->DuplicateObject();                     // vtable +0x6c
+                UIBaseObject *const copy = m_sample->DuplicateObject();
                 if (copy)
                 {
                     copy->SetPropertyNarrow(cs_propPackSize, std::string(cs_samplePackSize));
@@ -202,40 +202,40 @@ void SwgCuiWaypointMonitorBox::rebuild()
             if (!monitor)
                 continue;
             UIPage &monitorPage = const_cast<UIPage &>(monitor->getPage());
-            m_comp->AddChild(&monitorPage);                                                 // vtable +0x40
-            monitorPage.SetWidth(m_comp->GetWidth());                                       // vtable +0x7c with page +0x34
+            m_comp->AddChild(&monitorPage);
+            monitorPage.SetWidth(m_comp->GetWidth());
             monitorPage.SetLocation(UIPoint(0, 0), false);
             monitor->activate(nullptr);
             float opacity = 0.0f;
             const std::map<NetworkId, float>::const_iterator found = remembered.find(id);
-            // fcomp 1.0; test ah,5; jp: only a remembered opacity below 1 fades in again (an unordered NaN does not)
+            // only a remembered opacity below 1 fades in again (an unordered NaN does not)
             const bool fade = found == remembered.end() || ((opacity = found->second), opacity < 1.0f);
             if (fade)
             {
                 host.effectorCancel(monitorPage, *m_effectorFadeIn);
-                monitorPage.SetOpacity(opacity);                                            // +0x1c
+                monitorPage.SetOpacity(opacity);
                 host.effectorExecute(monitorPage, *m_effectorFadeIn);
             }
         }
-        m_comp->Link();                                                                     // vtable +0x68
+        m_comp->Link();
     }
 
     // the page grows by one line per waypoint but is not taller than three quarters of its parent
     int height = m_minimumHeight;
     if (!monitored.empty())
-        height += static_cast<int>(monitored.size() - 1) * getPage().GetSizeIncrement().y;   // page +0xb8
+        height += static_cast<int>(monitored.size() - 1) * getPage().GetSizeIncrement().y;
     if (UIWidget *const parent = getPage().GetParentWidget())
     {
         const int limit = (parent->GetHeight() * 3 + ((parent->GetHeight() * 3) >> 31 & 3)) >> 2;   // 3 / 4 of the height (rounded toward zero)
         if (limit < height)
             height = limit;
     }
-    const UISize maximum(getPage().GetMaximumSize().x, height);                             // page +0xa4
+    const UISize maximum(getPage().GetMaximumSize().x, height);
     const UISize minimum(m_minimumWidth, height);
     getPage().SetMaximumSize(maximum);
     getPage().SetMinimumSize(minimum);
     getPage().SetMaximumSize(maximum);
-    getPage().SetHeight(height);                                                            // vtable +0x80
+    getPage().SetHeight(height);
 }
 
 void SwgCuiWaypointMonitorBox::OnPopupMenuSelection(UIWidget *context)
@@ -243,7 +243,7 @@ void SwgCuiWaypointMonitorBox::OnPopupMenuSelection(UIWidget *context)
     UIPopupMenu *const popup = dynamic_cast<UIPopupMenu *>(context);
     if (!popup)
         return;
-    const NetworkId id(popup->GetSelectedName());                                           // popup +0x13c: the name of the chosen item
+    const NetworkId id(popup->GetSelectedName());                                           // the name of the chosen item
     ClientWaypointObject *const waypoint = dynamic_cast<ClientWaypointObject *>(NetworkIdManager::getObjectById(id));
     if (!waypoint)
         return;
@@ -257,7 +257,7 @@ void SwgCuiWaypointMonitorBox::OnPopupMenuSelection(UIWidget *context)
 
 bool SwgCuiWaypointMonitorBox::OnMessage(UIWidget *context, const UIMessage &msg)
 {
-    if (context != &getPage() || msg.Type != UIMessage::ContextRequest)                     // *param_2 == 0x16
+    if (context != &getPage() || msg.Type != UIMessage::ContextRequest)
         return true;
     UIPopupMenu *const popup = UIPopupMenu::CreatePopupMenu(*context);
     if (!popup)
@@ -276,7 +276,7 @@ bool SwgCuiWaypointMonitorBox::OnMessage(UIWidget *context, const UIMessage &msg
         if (!monitor)
             continue;
         UIPage &monitorPage = const_cast<UIPage &>(monitor->getPage());
-        if (monitorPage.GetParent() != m_comp)                                              // page +0x14
+        if (monitorPage.GetParent() != m_comp)
             continue;
         const UIPoint local(localX - monitorPage.GetLocation().x, localY - monitorPage.GetLocation().y);
         if (monitorPage.HitTest(local))
@@ -293,7 +293,7 @@ bool SwgCuiWaypointMonitorBox::OnMessage(UIWidget *context, const UIMessage &msg
     for (std::vector<ClientWaypointObject *>::iterator w = waypoints.begin(); w != waypoints.end(); ++w)
     {
         ClientWaypointObject *const waypoint = *w;
-        if (!waypoint || !waypoint->isWaypointVisible() || (waypoint->isPoi() && !waypoint->isWaypointActive()))   // +0x360, flags +0x3c0 bit 0, +0x2ac
+        if (!waypoint || !waypoint->isWaypointVisible() || (waypoint->isPoi() && !waypoint->isWaypointActive()))
             continue;
         if (!sameScene(*waypoint))                                                          // the waypoint's planet is the current scene
             continue;
@@ -306,7 +306,7 @@ bool SwgCuiWaypointMonitorBox::OnMessage(UIWidget *context, const UIMessage &msg
         // the label: a marker, the colour tag, the name and the distance in metres
         UIString label = SwgCuiDatapadUtil::widen(active ? cs_labelActive : cs_labelInactive);
         const UIColor color = host.colorOfWaypoint(*waypoint);
-        char colorTag[0x80];
+        char colorTag[128];
         std::snprintf(colorTag, sizeof(colorTag), "#%02X%02X%02X", static_cast<unsigned>(color.r), static_cast<unsigned>(color.g), static_cast<unsigned>(color.b));
         label += SwgCuiDatapadUtil::widen(colorTag);
         const Unicode::String &name = waypoint->getLocalizedName();

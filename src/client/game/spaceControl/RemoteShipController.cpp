@@ -1,5 +1,5 @@
-// RemoteShipController.cpp -- see RemoteShipController.h.  The intermediate x87 results of the smoothing keep the evaluation order of the original
-// (X87::Rounder).
+// RemoteShipController.cpp -- see RemoteShipController.h.  The intermediate x87
+// results of the smoothing keep the evaluation order of the binary (X87::Rounder).
 #include "RemoteShipController.h"
 
 #include "AlterResult.h"
@@ -178,7 +178,7 @@ float RemoteShipController::realAlter(float elapsedTime)
                 if (m_killShipWhenFinishedHyperspace)
                 {
                     m_killShipWhenFinishedHyperspace = false;
-                    owner->kill();   // vtable +0x18
+                    owner->kill();
                 }
                 m_shipDynamicsModel->setTransform(owner->getTransform_o2p());
             }

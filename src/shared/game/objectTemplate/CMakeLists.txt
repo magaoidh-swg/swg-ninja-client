@@ -1,5 +1,5 @@
 # Shared*ObjectTemplate classes (24 templates + 6 nested struct templates) and the SharedObjectTemplateInterface.
-# Most files are GENERATED from a specification of the templates; the generator is not part of this repository.
+# Most files are generated code.
 # Integrate from the top level with (after add_subdirectory(src/shared) and add_subdirectory(src/shared/objectTemplate)):
 #     add_subdirectory(src/shared/game/objectTemplate)
 cmake_minimum_required(VERSION 3.16)

@@ -53,7 +53,7 @@ public:
     LogicalPacket const *createPacket(unsigned char const *data, int size);
     void releasePacket(LogicalPacket const *p);
     static bool isPortReserved(unsigned short port);
-    static void onTerminate(Connection *c);
+    static void onTerminate(Connection *ended);
 
     // test seam: clears every process-wide static (services, queues, counters) back to its initial value
     static void resetForTesting();
@@ -73,8 +73,8 @@ protected:
     static void reportBytesReceived(int bytes);
     static void onConnect(void *callback, UdpConnectionMT *connection);
     static void onReceive(Connection *, const unsigned char *, int);
-    static void onReceive(void *, UdpConnectionMT *u, const unsigned char *d, int s);
-    static void onTerminate(void *m, UdpConnectionMT *u);
+    static void onReceive(void *, UdpConnectionMT *from, const unsigned char *bytes, int count);
+    static void onTerminate(void *owner, UdpConnectionMT *ended);
     static uint64_t getCurrentFrame();
 
     void newManager(UdpManagerMT *);

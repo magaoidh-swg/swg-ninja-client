@@ -17,14 +17,14 @@ using LightsaberCollisionManagerNamespace::BladeInfo;
 namespace
 {
     bool s_installed = false;
-    std::vector<BladeInfo *> s_blades;
+    std::vector<BladeInfo *> s_blades;         // begin, end
     ClashCooldownMap *s_cooldowns = nullptr;
 
     const float kRandomScale = 4.656613e-10f;
     const uint32_t kPrimes[28] = { 53u, 97u, 193u, 389u, 769u, 1543u, 3079u, 6151u, 12289u, 24593u, 49157u, 98317u, 196613u, 393241u, 786433u, 1572869u, 3145739u,
                                    6291469u, 12582917u, 25165843u, 50331653u, 100663319u, 201326611u, 402653189u, 805306457u, 1610612741u, 3221225473u, 4294967291u };
 
-    // first prime >= n; the last one when n is larger than all (lower_bound over the prime table, then the 0xfffffffb fallback)
+    // first prime >= n; the last one when n is larger than all (lower_bound over, then the 0xfffffffb fallback)
     uint32_t nextPrime(uint32_t n)
     {
         const uint32_t *p = std::lower_bound(kPrimes, kPrimes + 28, n);
@@ -33,12 +33,12 @@ namespace
 
     uint32_t lowWord(const NetworkId &id) { return static_cast<uint32_t>(static_cast<uint64_t>(id.getValue())); }
 
-    // the three clash events; pickClashEvent picks one
+    // the three clash events (are their static initialisers; picks one)
     const CrcLowerString &eventClashLight() { static const ConstCharCrcLowerString s("clash_light"); return s; }
     const CrcLowerString &eventClashMedium() { static const ConstCharCrcLowerString s("clash_medium"); return s; }
     const CrcLowerString &eventClashHeavy() { static const ConstCharCrcLowerString s("clash_heavy"); return s; }
 
-    // a random value, (float)Random::random() * 2^-31: below 0.7 is light, below 0.97 medium, else heavy (NaN heavy)
+    // (float)Random::random * 2^-31 below 0.7 is light, below 0.97 medium, else heavy (NaN heavy)
     const CrcLowerString &pickClashEvent()
     {
         const X87::Rounder rd;
@@ -59,7 +59,7 @@ namespace
         return static_cast<float>(rd(rd(rd(difference * random) * static_cast<double>(kRandomScale)) + static_cast<double>(0.2f)));
     }
 
-    // the part of update that is done for each of the two blades of a clash
+    // the part of that is done for each of the two blades of a clash
     void handleClash(const BladeInfo &blade)
     {
         LightsaberAppearance *const appearance = blade.getAppearance();
@@ -69,7 +69,7 @@ namespace
         ClashCooldownMap::Node *const entry = s_cooldowns->find(wielder->getNetworkId());
         if (!entry || entry->timer <= 0.0f)
         {
-            Object *const weapon = appearance->getOwner();                        // *(appearance + 0xc)
+            Object *const weapon = appearance->getOwner();
             if (!weapon)
                 return;
             const CrcLowerString hardpoint(LightsaberAppearance::getMiddleHardpoint(blade.getBladeIndex()).getString());
@@ -161,7 +161,7 @@ ClashCooldownMap::Node *ClashCooldownMap::next(const Node *node) const
     return nullptr;
 }
 
-// the tail of update: unlink from the chain, free, --count
+// the tail: unlink from the chain, free, --count
 void ClashCooldownMap::erase(Node *node)
 {
     Node **link = &m_buckets[lowWord(node->key) % m_buckets.size()];
@@ -200,7 +200,7 @@ void LightsaberCollisionManagerNamespace::BladeInfo::swap()
 // ---------------------------------------------------------------------------------------------------------------------------------
 // the manager
 
-// the hash_map itself is a static object built at start up in the original; here install creates it, so update needs install
+// the hash_map itself is a static object built by at start up in the original; here install creates it, so update needs install
 void LightsaberCollisionManager::install()
 {
     s_cooldowns = new ClashCooldownMap();
@@ -313,7 +313,7 @@ void LightsaberCollisionManager::update(float elapsedTime)
             {
                 s_blades[static_cast<size_t>(index)] = s_blades[static_cast<size_t>(count - 1)];
                 s_blades.pop_back();
-                delete blade;   // deviation: the original only overwrites the slot and leaks the record (no observable effect besides memory)
+                delete blade;   // deviation: only overwrites the slot and leaks the record (no observable effect besides memory)
             }
             --count;
             --last;

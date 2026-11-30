@@ -7,6 +7,7 @@
 
 #include "Controller.h"
 #include "Vector.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace ClientWind
 {
@@ -23,7 +24,7 @@ class BannerController : public Controller
 {
 public:
     BannerController(Object *owner, float windScale, float angleScale, float speedLimit);
-    virtual ~BannerController();                                                            // Controller::~Controller
+    virtual ~BannerController();
 
     virtual float realAlter(float time);
 
@@ -65,9 +66,7 @@ private:
     float m_speedLimit;   // +0x10
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(BannerController) == 0x18, "BannerController is 0x18 bytes");
-static_assert(sizeof(FlagController) == 0x14, "FlagController is 0x14 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(BannerController) == 0x18, "BannerController is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(FlagController) == 0x14, "FlagController is 0x14 bytes");
 
 #endif

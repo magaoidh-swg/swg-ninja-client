@@ -31,7 +31,7 @@
 
 namespace
 {
-    // The original calls the CRT _stricmp (C locale: 'A'..'Z' fold to 'a'..'z' before the comparison); only equality is used here
+    // the original uses the CRT _stricmp (C locale: 'A'..'Z' fold to 'a'..'z' before the comparison); only equality is used here
     bool equalsIgnoreCase(const char *a, const char *b)
     {
         for (;; ++a, ++b)

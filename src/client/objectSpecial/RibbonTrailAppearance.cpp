@@ -31,7 +31,7 @@ namespace
 // the pool and the ExitChain entry
 void RibbonTrailAppearance::LocalShaderPrimitive::install()
 {
-    s_primitivePool.install("RibbonTrailAppearance::LocalShaderPrimitive memoryBlockManager", 0x70);
+    s_primitivePool.install("RibbonTrailAppearance::LocalShaderPrimitive memoryBlockManager", memoryBlockElementSize<RibbonTrailAppearance::LocalShaderPrimitive>(0x70));
     ExitChain::add(&RibbonTrailAppearance::LocalShaderPrimitive::remove, "RibbonTrailAppearance::LocalShaderPrimitive::remove", 0, false);
 }
 
@@ -112,7 +112,7 @@ float RibbonTrailAppearance::LocalShaderPrimitive::alter(float elapsedTime)
         const double advanced = rd(d(elapsedTime) + m_killTimeElapsed);
         m_killTimeElapsed = f(advanced);
         bool dead = false;
-        if (advanced >= m_killTime)                                // fcomp; test ah,1 (C0): a smaller or unordered time is not expired
+        if (advanced >= m_killTime)                                // a smaller or unordered time is not expired
         {
             m_killTimeElapsed = 0.0f;
             dead = true;
@@ -151,7 +151,7 @@ float RibbonTrailAppearance::LocalShaderPrimitive::alter(float elapsedTime)
     if (!shouldAdd)
     {
         const double e = SpecialSupport::magnitudeBetweenSquaredRegister(list.back().position, position, rd);
-        shouldAdd = e > static_cast<double>(0.010000001f);         // fcomp; test ah,0x41; jne skips unless greater
+        shouldAdd = e > static_cast<double>(0.010000001f);         // compared with: only a greater (ordered) value adds
     }
     if (shouldAdd)
     {
@@ -226,8 +226,8 @@ void RibbonTrailAppearance::LocalShaderPrimitive::writeVertices(VertexBufferWrit
             fade = 0.0;
         else
             fade = rd(rd(d(m_killTime) - m_killTimeElapsed) / m_killTime);
-        const double halfFade = rd(rd(fade) * 0.5f);
-        const float alpha = f(rd(rd(static_cast<double>(i) / static_cast<double>(static_cast<int>(n) - 1)) * f(halfFade)));    // fild i; fidiv n-1; fmul (stored float)
+        const double halfFade = rd(rd(fade) * 0.5f);                                    // fade * 0.5
+        const float alpha = f(rd(rd(static_cast<double>(i) / static_cast<double>(static_cast<int>(n) - 1)) * f(halfFade)));    // i / (n - 1), times the stored float
         const VectorArgb color(alpha, m_color.r, m_color.g, m_color.b);
         const PackedArgb packed(color);
 
@@ -273,7 +273,7 @@ void RibbonTrailAppearance::LocalShaderPrimitive::kill() { m_kill = true; }
 
 void RibbonTrailAppearance::install()
 {
-    s_pool.install("RibbonTrailAppearance memoryBlockManager", 0x5c);
+    s_pool.install("RibbonTrailAppearance memoryBlockManager", memoryBlockElementSize<RibbonTrailAppearance>(0x5c));
     LocalShaderPrimitive::install();
     ExitChain::add(&RibbonTrailAppearance::remove, "RibbonTrailAppearanceNamespace::remove", 0, false);
 }

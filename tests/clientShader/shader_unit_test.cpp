@@ -1,7 +1,7 @@
 // shader_unit_test.cpp -- behaviour tests for the clientGraphics shader system on hand-built IFF images.
 //
-// Expected values come from the file formats, from the behaviour of the original and from literal numbers chosen here; they are
-// never produced by running the code under test on itself.
+// Expected values come from the file format and from literal numbers chosen here; they are never produced by running the code under
+// test on itself.
 #include "ShaderIffBuilders.h"
 
 #include "GraphicsApi.h"
@@ -481,7 +481,7 @@ namespace
         CHECK(impl->usesAlphaReference(TAG_STR("ARA0")) && !impl->usesAlphaReference(TAG_STR("ARZ0")));
         CHECK(impl->usesStencilReference(TAG_STR("SRB0")) && !impl->usesStencilReference(TAG_STR("SRZ0")));
         CHECK(!impl->usesVertexShader());
-        CHECK(impl->isOpaqueSolid());           // isOpaqueSolid looks at the FIRST pass only: p0 has neither blending nor alpha testing
+        CHECK(impl->isOpaqueSolid());           // looks at the FIRST pass only: p0 has neither blending nor alpha testing
         impl.reset();
         teardownWorld();
     }

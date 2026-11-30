@@ -10,7 +10,7 @@
 
 namespace
 {
-    bool s_firstLoadingScreenPending = true;        // initialised to 1 in the original
+    bool s_firstLoadingScreenPending = true;        // initialised to 1 in the image
 }
 
 std::string CuiLoadingPicker::getTableName(const std::string &planetName, int firstRandom, bool &generic)

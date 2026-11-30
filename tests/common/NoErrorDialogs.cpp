@@ -3,12 +3,13 @@
 // Abort/Retry/Ignore), abort() message boxes, invalid-parameter reports and Windows error boxes
 // are written to stderr instead, and the process fails at once. ctest then records the message
 // in its log rather than hanging until the timeout or depending on a click.
-// Linked as an object into every target under tests/ (see tests/CMakeLists.txt), so each module
+// Linked as an object into the test targets (swg_attach_no_error_dialogs in tests/CMakeLists.txt), so each module
 // (exe and test DLL, each with its own static CRT) installs it before main().
 //
 // user32 MessageBoxA / MessageBoxW / MessageBoxExA / MessageBoxExW are redirected, for the whole process, to a stub that prints the
-// caption and text to stderr and exits with code 3. This also covers code that looks the function up with GetProcAddress, which no
-// import-table patch would catch.
+// caption and text to stderr and exits with code 3. The redirection patches the function entry, so it also covers a C runtime that
+// reports its runtime errors through __crtMessageBoxA: that function looks MessageBoxA up with GetProcAddress, so no import-table
+// patch would catch it.
 
 #include <windows.h>
 
@@ -48,7 +49,7 @@ namespace
     // it is set by a dynamic initialiser that runs after this file's init_seg(lib) object)
     void *volatile s_user32Anchor = reinterpret_cast<void *>(&::MessageBoxA);
 
-    // a 5-byte jmp stub over the entry of the user32 function; the user32 function is never called again. A module that finds the
+    // a 5-byte jmp stub over the entry of the user32 function; the original is never called again. A module that finds the
     // entry already redirected (the exe and a test DLL each run this) leaves it alone.
     void redirect(HMODULE user32, const char *name, const void *stub)
     {

@@ -16,7 +16,7 @@ void AlterResult::incorporateAlterResult(float &accumulator, float newResult)
     }
     if (accumulator != cms_kill)
     {
-        // original: pfVar1 = &accumulator; if (newResult <= accumulator) pfVar1 = &newResult; accumulator = *pfVar1;
+        // the smaller of the two results wins
         if (newResult <= accumulator)
             accumulator = newResult;
     }

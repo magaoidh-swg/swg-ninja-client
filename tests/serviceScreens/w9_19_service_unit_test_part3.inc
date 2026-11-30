@@ -186,7 +186,7 @@ namespace
         CHECK(KBP::titleWithoutPrefix(W("Star Wars Galaxies: ")).empty());
         CHECK(KBP::titleWithoutPrefix(W("Star Wars Galaxies:")) == W("Star Wars Galaxies:"));
         CHECK(KBP::titleWithoutPrefix(Unicode::String()).empty());
-        // the prefix anywhere removes that many characters from the front (uses find, not a prefix test): "My Star Wars Galaxies: x" has 24 characters, 20 go
+        // the prefix anywhere removes that many characters from the front (the function uses find, not a prefix test): "My Star Wars Galaxies: x" has 24 characters, 20 go
         CHECK(KBP::titleWithoutPrefix(W("My Star Wars Galaxies: x")) == W("s: x"));
     }
 

@@ -2,7 +2,7 @@
 // and answers the "quick match" command (a search by category / type name).
 //
 //
-// from keyboard 7, displaying faction rank 9), the preference id is a plain MatchMakingId (no CTS / location search flags), the over-all check order is the same.
+// The PlayerObject queries are the six match making bit tests (anonymous 127, role play 2, helper 1, looking for group 0, away from keyboard 7, displaying faction rank 9); the preference id is a plain MatchMakingId.
 // alter's random pick is the CRT rand -- replaceable (setRandomSource) so that tests are deterministic.
 //
 // Seams (the Host): Game::getPlayer / getConstPlayerObject, ClientWorld::getNumberOfObjects / getObject (the

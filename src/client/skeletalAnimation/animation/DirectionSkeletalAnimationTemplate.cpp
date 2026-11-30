@@ -4,6 +4,7 @@
 #include "ExitChain.h"
 #include "IffWriter.h"
 #include "Log.h"
+#include "MathCommon.h"
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -18,10 +19,9 @@ namespace
     bool s_installed = false;
 
     // static initialisers (float arithmetic, one rounding per statement)
-    const float kPi = 3.1415927410125732f;
-    const float kPiOver180 = kPi * 0.0055555556900799274f;
-    const float kMinYaw = kPiOver180 * -180.0f;
-    const float kMaxYaw = kPiOver180 * 180.0f;
+    // pi (the float) is SharedMath::PI; pi * (1/180), which the first initialiser stores, is SharedMath::PI_OVER_180
+    const float kMinYaw = SharedMath::PI_OVER_180 * -180.0f;
+    const float kMaxYaw = SharedMath::PI_OVER_180 * 180.0f;
 
     struct ThetaEntry
     {
@@ -29,16 +29,16 @@ namespace
         int   encodedDirection;
     };
 
-    // the x/z magnitude columns of the original entries are never read by the code in this package
+    // the x/z magnitude columns of the original entries are never read by the code in this directory
     const ThetaEntry kThetaEntries[7] =
     {
-        { kMinYaw,              10 },
-        { kPiOver180 * -90.0f,   2 },
-        { kPiOver180 * -45.0f,   6 },
-        { kPiOver180 * 0.0f,     4 },
-        { kPiOver180 * 45.0f,    5 },
-        { kPiOver180 * 90.0f,    1 },
-        { kMaxYaw,               9 }
+        { kMinYaw,                           10 },
+        { SharedMath::PI_OVER_180 * -90.0f,   2 },
+        { SharedMath::PI_OVER_180 * -45.0f,   6 },
+        { SharedMath::PI_OVER_180 * 0.0f,     4 },
+        { SharedMath::PI_OVER_180 * 45.0f,    5 },
+        { SharedMath::PI_OVER_180 * 90.0f,    1 },
+        { kMaxYaw,                            9 }
     };
 
     const char *const kDirectionNames[16] = { nullptr, "right", "left", nullptr, "forward", "forwardRight", "forwardLeft", nullptr,
@@ -49,7 +49,7 @@ namespace
     inline double absoluteValue(double value) { return value < 0.0 ? -value : value; }
 }
 
-float DirectionSkeletalAnimationTemplate::getPiOver180() { return kPiOver180; }
+float DirectionSkeletalAnimationTemplate::getPiOver180() { return SharedMath::PI_OVER_180; }
 float DirectionSkeletalAnimationTemplate::getMinYaw() { return kMinYaw; }
 float DirectionSkeletalAnimationTemplate::getMaxYaw() { return kMaxYaw; }
 int   DirectionSkeletalAnimationTemplate::getThetaMagnitudeEntryCount() { return 7; }
@@ -64,7 +64,7 @@ int DirectionSkeletalAnimationTemplate::findEncodedDirectionByName(const char *d
     throw SkeletalAnimationError(std::string("failed to find an encoded direction match for directionName [") + directionName + "].");
 }
 
-// without the XML element registration "directionAnimation" -> and the MemoryBlockManager
+// The original also registers the XML element "directionAnimation" and a MemoryBlockManager; this install does neither.
 void DirectionSkeletalAnimationTemplate::install()
 {
     if (s_installed)
@@ -231,7 +231,7 @@ void DirectionSkeletalAnimationTemplate::calculateSupportedLocomotionDirections(
 
 void DirectionSkeletalAnimationTemplate::getClosestAvailableEncodedDirections(float targetYaw, int &index1, int &index2, float &blendFactor) const
 {
-    // clamp to [minYaw, maxYaw] (`test ah,5; jp` / `test ah,0x41; jne`: a NaN yaw is left as it is)
+    // clamp to [minYaw, maxYaw] (a NaN yaw is left as it is)
     if (targetYaw < kMinYaw)
         targetYaw = kMinYaw;
     else if (targetYaw > kMaxYaw)
@@ -253,7 +253,7 @@ void DirectionSkeletalAnimationTemplate::getClosestAvailableEncodedDirections(fl
     }
 
     int secondEntryIndex = -1;
-    if (!(kThetaEntries[closestEntryIndex].yaw > targetYaw))      // `test ah,0x41; jne`: below, equal or unordered -> upper side
+    if (!(kThetaEntries[closestEntryIndex].yaw > targetYaw))      // below, equal or unordered -> upper side
     {
         // second blend partner on the upper side
         for (int i = closestEntryIndex + 1; i < 7; ++i)

@@ -6,7 +6,7 @@
 //   +0x06 uint16 flags: bits 0..1 childIndex, bit 2 world extent initialised, bits 3..6 hasLargerNeighborFlags, bit 7 selectedForRender, bit 8 outsideBuildRange
 //   +0x08 float minChunkWidthInMeters    +0x0c Chunk *chunk    +0x10 Node *subNodes[4]    +0x20 Node *parent    +0x24 Node *neighbors[4]
 //   0x34 int numberOfChunks  +0x38 BoxExtent worldExtent (0x34)  sizeof 0x6c = the element size of the node block manager
-// The nodes come from a MemoryBlockManager "TerrainQuadTree::Node memoryBlockManager" (private blocks of 0x100 elements); the original re-installs it in every TerrainQuadTree
+// The nodes come from a MemoryBlockManager "TerrainQuadTree::Node memoryBlockManager" (private blocks of 256 elements); the original re-installs it in every TerrainQuadTree
 // constructor and removes it in every destructor.  Here the manager is reference counted, so a second tree does not disturb the first one.
 #ifndef SWG_SHARED_TERRAIN_APPEARANCE_TERRAINQUADTREE_H
 #define SWG_SHARED_TERRAIN_APPEARANCE_TERRAINQUADTREE_H
@@ -16,6 +16,7 @@
 #include "Vector.h"
 
 #include <cstddef>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class TerrainQuadTree
 {
@@ -26,7 +27,11 @@ public:
         static void install();
         static void remove();
         static void *operator new(size_t size);
-        static void *operator new(size_t size, void *placement) { (void)size; return placement; }
+        static void *operator new(size_t size, void *placement)
+        {
+            (void)size;
+            return placement;
+        }
         static void operator delete(void *pointer);
         static void operator delete(void *, void *) {}
 
@@ -72,9 +77,9 @@ public:
         int getHalfQuadrant(int ax, int az) const;
         int getHalfQuadrant(const Vector &v) const;
 
-        // The squared distance from a position to the node's world extent.  The original returns it in ST0 (extended precision); distanceSquaredExtended is that value.
+        // The squared distance from a position to the node's world extent.  The original returns it in the x87 register (extended precision); distanceSquaredExtended is that value.
         float getDistanceSquared(const Vector &v) const;
-        double getDistanceSquaredExtended(const Vector &v) const;
+        double getDistanceSquaredExtended(const Vector &position) const;
 
         const Node *getNeighbor(int index) const { return m_neighbors[index]; }
         Node *getNeighbor(int index) { return m_neighbors[index]; }
@@ -148,8 +153,16 @@ public:
     class IteratorTemplate
     {
     public:
-        explicit IteratorTemplate(T node) : depth(1) { s[0] = nullptr; s[1] = node; }
-        void reset(T node) { s[1] = node; depth = 1; }
+        explicit IteratorTemplate(T node) : depth(1)
+        {
+            s[0] = nullptr;
+            s[1] = node;
+        }
+        void reset(T node)
+        {
+            s[1] = node;
+            depth = 1;
+        }
         void push(T node) { s[++depth] = node; }
         T advance() { return s[--depth]; }
         bool isEmpty() const { return depth == 0; }
@@ -208,8 +221,6 @@ private:
     Node *m_nodes;     // +0
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TerrainQuadTree::Node) == 0x6c, "TerrainQuadTree::Node is 0x6c bytes (the node block manager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TerrainQuadTree::Node) == 0x6c, "TerrainQuadTree::Node is 0x6c bytes (the node block manager element size)");
 
 #endif

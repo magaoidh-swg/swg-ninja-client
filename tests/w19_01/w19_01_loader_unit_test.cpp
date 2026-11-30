@@ -1,7 +1,7 @@
 // w19_01_loader_unit_test.cpp -- the asynchronous loader (src/shared/sharedFile/asynchronousLoader) with a DETERMINISTIC worker, and the
 // client TreeFile's file caches (src/shared/file/TreeFile.cpp: TreeFile::open / addCachedFile / clearCachedFiles / cacheFile).
 //
-// The expectations come from the behaviour of the original client, not from the code under test:
+// The expectations are derived by hand, not from the code under test:
 //   1. install                  nothing without [SharedFile] enableAsynchronousLoader / without the data file; the extension table (a name that carries a whole file
 //                               name keeps the part after its last '.'), one file map entry per LOAD list keyed by its first record (first insertion wins)
 //   2. add                      an unknown name runs the callback at once; a known one (after TreeFile::fixUpFileName: case, '\') queues a request; nothing is
@@ -9,13 +9,13 @@
 //   3. the worker               a record with a fetch function that finds the resource keeps the resource (no read); one without reads the file; a read file of
 //                               an extension with a fetch function marks the record alreadyCached, so a second request sharing it does not read it again while
 //                               the first holds it; FIFO
-//   4. processCallbacks         the request's files are handed to the TreeFile (addCachedFile) for the callback and cleared after it; resources are released;
+//   4. processCallbacks         the request's files are handed to the TreeFile (addCachedFile) for the callback and cleared after it; resources are released,
 //                               alreadyCached is reset; the cached byte count returns to 0; [SharedFile] asynchronousLoaderCallbacksPerFrame limits the callbacks of
 //                               one call
 //   5. remove                   cancels the callback of a pending / completed request; its files are still freed and its resources released
 //   6. postponing               above 0x800000 cached bytes a request waits (getNumberOfPostponedRequests) until processCallbacks frees the bytes and signals
-//   7. enable / disable         move one counter; isEnabled is installed && counter == 0
-//   8. the thread priority      the switch of install + Thread::setPriority (the table { -15, -2, 0, 2, 15 })
+//   7. enable / disable         the two calls move one counter; isEnabled is installed && counter == 0
+//   8. the thread priority      the priority switch + Thread::setPriority (the table { -15, -2, 0, 2, 15 })
 //   9. the client TreeFile      readCachedFile (stored bytes), addCachedFile / open (served once, then the disk), clearCachedFiles, cacheFile (the search cache:
 //                               served before the disk for the rest of the run; 0 for a cached or missing file)
 //  10. the client binding       AsynchronousLoaderTreeFile::install reads the ASYN file through the client TreeFile / Iff and [SharedFile] from the client
@@ -451,7 +451,7 @@ namespace
         CHECK_EQ(file.length, 5u);
         CHECK(!vfs.readCachedFile("data/none.txt", file));
 
-        // addCachedFile: open takes it once (empties the map entry), then reads the disk again
+        // addCachedFile: open() takes it once (it empties the map entry), then reads the disk again
         std::unique_ptr<TreeFile::CachedFile> handed(new TreeFile::CachedFile);
         handed->data = std::vector<uint8_t>{ 'c', 'a', 'c', 'h', 'e', 'd' };
         handed->length = 6;

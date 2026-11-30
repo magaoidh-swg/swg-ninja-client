@@ -10,6 +10,8 @@
 
 #include <cstdint>
 #include <map>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../ClientGraphics/EngineObjectLayout.h"      // the fields the graphics plugin reads, per architecture
 
 class Iff;
 class MemoryBlockManager;
@@ -104,12 +106,23 @@ private:
     StencilReferenceValueMap   *m_stencilReferenceValueMap;     // +0x34
     mutable const StaticShader *m_staticShader;                 // +0x38
     bool                        m_addedDot3Placeholder;         // +0x3c
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(StaticShaderTemplate, m_effect) == EngineObjectLayout::StaticShaderTemplate::effect, "StaticShaderTemplate: the effect the plugin reads");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(StaticShaderTemplate::TextureData) == 0x24, "TextureData is 9 dwords (StaticShader::getTextureData)");
-static_assert(sizeof(StaticShaderTemplate) == 0x40, "StaticShaderTemplate is 0x40 bytes (MemoryBlockManager element size)");
-static_assert(offsetof(StaticShaderTemplate::TextureData, texture) == 0x20, "TextureData::texture");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(StaticShaderTemplate::TextureData) == 0x24, "TextureData is 9 dwords (StaticShader::getTextureData)");
+SWG_ORIGINAL_LAYOUT(sizeof(StaticShaderTemplate) == 0x40, "StaticShaderTemplate is 0x40 bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(offsetof(StaticShaderTemplate::TextureData, texture) == 0x20, "TextureData::texture");
+// the plugin copies the whole value (StaticShader::getTextureData), so its size and fields are the plugin's on every architecture
+SWG_PORTABLE_LAYOUT(sizeof(StaticShaderTemplate::TextureData) == EngineObjectLayout::StaticShaderTemplateTextureData::size &&
+                    offsetof(StaticShaderTemplate::TextureData, addressU) == EngineObjectLayout::StaticShaderTemplateTextureData::addressU &&
+                    offsetof(StaticShaderTemplate::TextureData, maxAnisotropy) == EngineObjectLayout::StaticShaderTemplateTextureData::maxAnisotropy &&
+                    offsetof(StaticShaderTemplate::TextureData, texture) == EngineObjectLayout::StaticShaderTemplateTextureData::texture,
+                    "StaticShaderTemplate::TextureData as the plugin reads it");
 
 #endif

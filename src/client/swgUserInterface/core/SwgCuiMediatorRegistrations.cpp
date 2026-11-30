@@ -1,6 +1,6 @@
 // SwgCuiMediatorRegistrations.cpp -- the ordered list of the registrations SwgCuiMediatorFactorySetup::install makes.
-// The entries are the name, path and constructor vtable of every CuiMediatorFactory::addConstructor call of the original install, in
-// the order of the calls; see tests/swgcuiCore for the differential test that runs the original install against a recording factory and compares this list.
+// The list holds the name, path and constructor vtable of every CuiMediatorFactory::addConstructor call of the original install, in
+// the order of the calls.
 // Columns: mediator name (the string passed to addConstructor), page path below the UI root (the Constructor<T> path; "DO NOT USE" marks the unused pages),
 // duplicateOnly (Constructor<T> +4: true for the workspace windows), the mediator class, the vtable address of CuiMediatorFactory::Constructor<class>.
 #include "SwgCuiMediatorFactorySetup.h"

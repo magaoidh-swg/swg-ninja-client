@@ -24,15 +24,23 @@ namespace
 {
     const Shader *s_dot3ShaderKey = nullptr;
 
-    // the shader manager is injected (the TerrainShaderManager is not reconstructed); a chunk created without one gets no shaders
+    // the shader manager is injected (TerrainShaderManager, src/client/terrain/wiring); a chunk created without one gets no shaders
     class NullResolver : public ClientTerrainBlend::Resolver
     {
     public:
-        virtual void getTextures(const swg::terrain::ShaderInfo &, const void *&texture0, const void *&texture1) { texture0 = nullptr; texture1 = nullptr; }
+        virtual void getTextures(const swg::terrain::ShaderInfo &, const void *&texture0, const void *&texture1)
+        {
+            texture0 = nullptr;
+            texture1 = nullptr;
+        }
         virtual const void *getOneQuarterShader() { return nullptr; }
         virtual const void *getOneHalfShader() { return nullptr; }
         virtual const void *getThreeQuarterShader() { return nullptr; }
-        virtual bool getMainTexture(const void *, const void *&texture) { texture = nullptr; return false; }
+        virtual bool getMainTexture(const void *, const void *&texture)
+        {
+            texture = nullptr;
+            return false;
+        }
         virtual const void *getShader(const ClientTerrainBlend::Result &) { return nullptr; }
     };
 }
@@ -49,7 +57,7 @@ ClientCreateChunkData::ClientCreateChunkData(swg::terrain::CreateChunkBuffer *ne
 {
 }
 
-// the destructor: vptr, +0x48 = 0, base destructor
+// the vptr, +0x48 = 0, then the base destructor
 ClientCreateChunkData::~ClientCreateChunkData() { shaderManager = nullptr; }
 
 // =====================================================================================================================================
@@ -85,7 +93,7 @@ ClientChunk::~ClientChunk()
 // the data half is ClientTerrainChunk::create; the Chunk base then shows the same chunk coordinates, extent, neighbour byte and maps
 void ClientChunk::create(const ClientCreateChunkData &data)
 {
-    data.validate();                                          // vtable +4
+    data.validate();
 
     ClientTerrainChunk::CreateParameters parameters;
     parameters.maps = data.createChunkBuffer;
@@ -93,8 +101,8 @@ void ClientChunk::create(const ClientCreateChunkData &data)
     parameters.chunkZ = data.chunkZ;
     parameters.tilesPerChunk = data.numberOfTilesPerChunk;
     parameters.chunkWidth = data.chunkWidthInMeters;
-    parameters.pad = data.numberOfPoles;                      // +0x28
-    parameters.neighbourMask = data.hasLargerNeighborFlags;   // +0x44
+    parameters.pad = data.numberOfPoles;
+    parameters.neighbourMask = data.hasLargerNeighborFlags;
     parameters.shaderManager = data.shaderManager;
     parameters.excludeEnabled = data.excludeEnabled;
 
@@ -167,7 +175,7 @@ void ClientChunk::addChunkToWorld()
 {
     if (!m_dpvsObject)
     {
-        DPVS::Model *model = RenderWorld::createObbModel(AxialBox(m_boxExtent.getMin(), m_boxExtent.getMax()));        // on the box at +0x88
+        DPVS::Model *model = RenderWorld::createObbModel(AxialBox(m_boxExtent.getMin(), m_boxExtent.getMax()));
         m_dpvsObject = RenderWorld::createObject(this, model);
         model->release();
         if (m_occluder)
@@ -195,7 +203,7 @@ void ClientChunk::removeChunkFromWorld()
 }
 
 // The debug drawing of the original (Chunk::getDrawExtent: ShaderSet debug no-op; Chunk::getDrawVertexNormals: the extent box through the debug
-// draw) are UNIMPLEMENTED; the shadow blob call goes through ClientProceduralTerrainAppearance::getRenderShadowBlobsFunction.
+// draw) is not implemented; the shadow blob call goes through ClientProceduralTerrainAppearance::getRenderShadowBlobsFunction.
 void ClientChunk::render() const
 {
     if (!ClientProceduralTerrainAppearance::getRenderTerrain())
@@ -226,13 +234,13 @@ void ClientChunk::getPolygonSoup(const float rect[4], IndexedTriangleList &soup)
         sets[i]->getPolygonSoup(rect, soup);
 }
 
-// Chunk::findStaticFlora on the non collidable map (+0xc8)
+// Chunk::findStaticFlora on the non collidable map
 bool ClientChunk::findStaticNonCollidableFlora(float x, float z, StaticFloraData &data, bool &floraAllowed) const
 {
     return findStaticFlora(*m_data.getFloraStaticNonCollidableMap(), x, z, data, floraAllowed);
 }
 
-// passes the near map +0xcc and near = 1, the far map +0xd0 and near = 0
+// passes the near map and near = 1, the far map and near = 0
 bool ClientChunk::findDynamicFlora(float x, float z, bool isNear, DynamicFloraResult &result, bool &inside) const
 {
     // the chunk width gate: far flora lives on chunks up to 128 m, near flora on chunks up to 16 m
@@ -254,9 +262,9 @@ bool ClientChunk::findDynamicFlora(float x, float z, bool isNear, DynamicFloraRe
     findMapXz(position, mapX, mapZ);
     const Array2d<FloraInfo> *map = isNear ? m_data.getFloraDynamicNearMap() : m_data.getFloraDynamicFarMap();
     const FloraInfo info = map->data[map->width * mapZ + mapX];
-    if (info.a == 0)                                                                           // FloraInfo family id
+    if (info.a == 0)                                                                           // the FloraInfo family id
         return false;
-    const Array2d<swg::terrain::PackedRgb> *colors = m_data.getColorMap();                                  // +0xc4
+    const Array2d<swg::terrain::PackedRgb> *colors = m_data.getColorMap();
     result.color = colors->data[colors->width * mapZ + mapX];
     result.info = info;
     result.familyChildData = &m_proceduralTerrainAppearance->getTemplate()->getRadialGroup().createRadial(info);
@@ -267,7 +275,7 @@ bool ClientChunk::findEnvironment(const Vector &position, int &environmentFamily
 {
     int x = 0, z = 0;
     findMapXz(position, x, z);
-    const Array2d<swg::terrain::EnvironmentInfo> *map = m_data.getEnvironmentMap();           // +0xd4
+    const Array2d<swg::terrain::EnvironmentInfo> *map = m_data.getEnvironmentMap();
     const int value = map->data[map->width * z + x].a;
     if (value == 0)
         return false;

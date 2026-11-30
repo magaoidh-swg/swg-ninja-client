@@ -117,7 +117,7 @@ void ConnectionServerConnection::sendLagReport()
     }
     if (threshold > 0 && (threshold < m_gameServerLag || threshold < m_connectionServerLag))
     {
-        // LOG("Network", (...)): LogManager::setArgs("Network") + LogManager::log with the format (no newline)
+        // LOG("Network", (...)): LogManager::setArgs("Network") + LogManager::log with the format below (no newline)
         LogManager::setArgs(std::string("Network"));
         LogManager::log("Lag Report: ConnectionServer(%s)=%d, GameServer=%d", getRemoteAddress().c_str(), m_connectionServerLag, m_gameServerLag);
     }

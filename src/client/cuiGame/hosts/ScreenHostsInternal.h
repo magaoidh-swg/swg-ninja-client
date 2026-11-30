@@ -1,6 +1,6 @@
 // ScreenHostsInternal.h -- the per-screen production hosts of the client application.  Each install function binds one default
-// host of the screen libraries to the managers and Game; ClientScreenHosts::installAll runs them all.  Nothing in here answers on its own: every override
-// forwards to the class named next to it, and a seam whose original is not implemented keeps the library default (which logs UNIMPLEMENTED once).
+// host of the screen libraries to the reconstructed managers and Game; ClientScreenHosts::installAll runs them all.  Nothing in here answers on its own: every override
+// forwards to the reconstructed class named next to it, and a seam whose original is not reconstructed keeps the library default (which logs UNIMPLEMENTED once).
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_SCREENHOSTSINTERNAL_H
 #define SWG_CLIENT_CUIGAME_HOSTS_SCREENHOSTSINTERNAL_H
 
@@ -68,7 +68,7 @@ namespace ScreenHostsInternal
     // (CuiInventoryManager::splitContainer), "survey" and "getSample" (CuiActionManager::performAction of the action of the same
     // name); installed by installAll beside the host list (the host count stays 16)
     void installResourceCommands(); void removeResourceCommands(); bool isResourceCommandsInstalled();
-    // CommandHandlerBindings.cpp, CommandHandlers*.cpp, GroupInviteManager.cpp: the remaining client command functions of CommandCppFuncs (open, openNewWindow, examine
+    // CommandHandlerBindings.cpp, CommandHandlers*.cpp, GroupInviteManager.cpp: the remaining client command functions of CommandCppFuncs (open, openNewWindow, examine,
     // pickup, equip, unequip, drop, destroyObject, activate, deactivate, conversationStart / Stop, itemMail, join, decline, addMapLocation, getMapLocations, consider, language,
     // the friend and ignore commands, notepad, questJournal, sysgroup, emptyMail, mailSave, chatterSpeech and the CSR / debug commands), bound under their original addresses, and
     // GroupManager's group invitation handler; installed by installAll beside the host list (the host count stays 16)
@@ -76,7 +76,7 @@ namespace ScreenHostsInternal
     // CommerceFlowBindings.cpp: the links of the commerce flows -- the client command functions trade / tradeAccept / auctionUse (CommandCppFuncs
     // the CuiManagerManager update step of AuctionManagerClient, the item type list request of the world entry (GroundScene) and
     // after the HUD bound its router (installAfterGame), the HUD action routes terminalAuctionUse / vendorUse of SwgCuiHudAction::performAction.  Installed by installAll
-    // beside the host list (the host count of the tests stays 16).
+    // beside the host list (the host count the tests check stays 16).
     void installCommerceFlow();     void removeCommerceFlow();     bool isCommerceFlowInstalled();
     void installCommerceRoutes();                                  bool isCommerceRoutesInstalled();     // wraps SwgCuiToolbarHost::Services::routeAction; binds ClientWorld's executeClientCommands
     bool isClientCommandExecutionBound();
@@ -98,7 +98,7 @@ namespace ScreenHostsInternal
     // that the server's ImageDesignStart message (controller message 0x23a, PlayerCreatureController::handleMessage) performs open the two image designer windows
     void installImageDesignerRoutes();    void removeImageDesignerRoutes();    bool isImageDesignerRoutesInstalled();
     bool routeImageDesignerAction(const std::string &id, const Unicode::String &params);                   // the action route alone (test support): true for the two ids
-    // SpaceNavigationBindings.cpp, SpaceCommandHandlers.cpp: the ten space command functions of CommandCppFuncs (manageShipComponents, componentDetail, boosterToggle, throttle
+    // SpaceNavigationBindings.cpp, SpaceCommandHandlers.cpp: the ten space command functions of CommandCppFuncs (manageShipComponents, componentDetail, boosterToggle, throttle,
     // matchSpeed, waypointAutopilot, hyperspaceMap, zoneMap, openCloseWings, weaponGroupAssignment) bound under their original addresses, the "nebula" console parser below the default
     // command parser, and (after the HUD bound its router, installAfterGame) the zone map branches of SwgCuiHudAction::performAction ("planetMap" in a ship, "spaceZoneMap")
     void installSpaceNavigation();  void removeSpaceNavigation();  bool isSpaceNavigationInstalled();
@@ -132,7 +132,7 @@ namespace ScreenHostsInternal
     // ChatPrefsHooks.cpp: the production ChatLogManager::Host (Game::getPlayerPath, the [ClientGame] enableChatLogging key, CuiUtils, TextIterator, the
     // system message colour, the chat line), the chat window's command line callouts (emoticons, chat room send, the result line, the socials parser),
     // the tangible objects' preference callbacks, the HUD's startChatReply text and trade request inspection line.  Installed by
-    // installAll beside the host list (the host count of the tests stays 16); the ChatLogManager host is never removed (its exit chain flush needs it).
+    // installAll beside the host list (the host count the tests check stays 16); the ChatLogManager host is never removed (its exit chain flush needs it).
     void installChatLogHost();                                   // ChatLogManager::setHost when none is set
     void installChatLogManager();                                // ChatLogManager::install (after Game, ClientScreenHosts::installAfterGame)
     // AwayFromKeyBoardHost.cpp: the production AwayFromKeyBoardManager::Host, CuiIoWin's touch service and AwayFromKeyBoardManager::install (installAfterGame)
@@ -143,7 +143,7 @@ namespace ScreenHostsInternal
     // SocialChatBinding.cpp: CuiSocialsManager::Messages::SocialReceived -> SwgCuiChatWindow::onSocialReceived of every chat window; installed by installAll beside the host list
     void installSocialChatBinding(); void removeSocialChatBinding(); bool isSocialChatBindingInstalled();
     // SinglePlayerBindings.cpp: SwgCuiLoginHost's startGroundScene (SwgCuiSceneSelection::loadScene -> GroundScene + Game::setScene) and its
-    // single player flag (now Game's); installed by installAll beside the host list, after the application bound the login host
+    // single player flag (Game's); installed by installAll beside the host list, after the application bound the login host
     void installSinglePlayerBindings(); void removeSinglePlayerBindings(); bool isSinglePlayerBindingsInstalled();
     bool startSinglePlayerScene(const std::string &terrainFile, const std::string &avatarTemplate);   // the body of the startGroundScene hook (tests)
     size_t getTangibleReceiverCount();                            // the receivers attached to the interesting appearance callback (test support)

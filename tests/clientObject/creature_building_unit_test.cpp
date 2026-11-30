@@ -1,5 +1,5 @@
 // creature_building_unit_test.cpp -- behaviour tests of the creature / building / cell / player object classes and the client / remote creature controllers that
-// need no client assets.  Expectations follow the behaviour of the original, never the code under test itself.
+// need no client assets.  Expectations derive from the behaviour of the original, never from the implementation itself.
 #include "TestHarness.h"
 
 #include "BuildingObject.h"
@@ -421,7 +421,7 @@ namespace
             return;
         CreatureController *cc = new CreatureController(c);
         c->setController(cc);
-        // tilted by 0.3 rad around its x axis at (10, 2, 30): the frame rebuilt around the up vector differs by more than 0.005 (the comparison fails twice), so the
+        // tilted by 0.3 rad around its x axis at (10, 2, 30): the frame rebuilt around the up vector differs by more than 0.005 (fails twice), so the
         // original slerps a quarter of the way and then copies the owner's current translation into m03 / m13 / m23 of the
         // blended transform before it stores the transform: the position does not change
         Transform tilted;

@@ -6,6 +6,7 @@
 #include "Intersect3d.h"
 
 #include <cmath>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -15,7 +16,7 @@ namespace
     inline float f(double v) { return static_cast<float>(v); }
 }
 
-static_assert(sizeof(DetailExtent) == 0x38, "DetailExtent is 0x38 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(DetailExtent) == 0x38, "DetailExtent is 0x38 bytes");
 
 void DetailExtent::install()
 {
@@ -170,7 +171,7 @@ int DetailExtent::countExtents(const BaseExtent *extent)
     return count;
 }
 
-// at least two levels, with strictly increasing leaf counts
+// valid with at least two levels and strictly increasing leaf counts
 bool DetailExtent::validate() const
 {
     const int count = getExtentCount();

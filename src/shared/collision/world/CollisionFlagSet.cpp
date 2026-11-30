@@ -1,4 +1,4 @@
-// CollisionFlagSet.cpp -- see CollisionFlagSet.h.
+// CollisionFlagSet.cpp -- see CollisionFlagSet.h.  Original range.
 #include "CollisionFlagSet.h"
 
 #include "SharedObjectTemplate.h"
@@ -33,7 +33,7 @@ bool CollisionFlagSet::passesMaterial(const CollisionFlagSet &other) const
     return true;
 }
 
-// the field at +0xc of the third argument is the actor's action mask; the tests mix this set's pass mask with the other set's material mask exactly as the original does
+// the actor's field at +0xc is its action mask; the tests mix this set's pass mask with the other set's material mask exactly as the original does
 bool CollisionFlagSet::passesAction(unsigned char action, const CollisionFlagSet &other, const CollisionFlagSet &actor) const
 {
     const unsigned bit = 1u << (action & 0x1f);

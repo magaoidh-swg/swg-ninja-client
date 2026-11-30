@@ -1,6 +1,7 @@
-// SharedCreatureObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedCreatureObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SCOT   operator new size 0x788
 //   base class: SharedTangibleObjectTemplate   highest known template version: 0013
 //   parameters (name : kind : original offset):
@@ -26,8 +27,8 @@
 //     collisionOffsetZ                         Float          +0x734
 //     collisionLength                          Float          +0x74c
 //     cameraHeight                             Float          +0x764
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 #ifndef SWG_SHARED_GAME_SHAREDCREATUREOBJECTTEMPLATE_H
 #define SWG_SHARED_GAME_SHAREDCREATUREOBJECTTEMPLATE_H
 
@@ -158,7 +159,7 @@ private:
     FloatParam m_collisionLength;  // orig +0x74c
     FloatParam m_cameraHeight;  // orig +0x764
 
-    MovementTable *m_movementTable = 0;                     // +0x784, built by postLoad from movementDatatable (MovementTable, 0x20 bytes)
+    MovementTable *m_movementTable = 0;                     // 0x784, built by postLoad from movementDatatable (MovementTable, 0x20 bytes, ctor)
 };
 
 #endif

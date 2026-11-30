@@ -87,7 +87,13 @@ public:
     bool getHyperspace() const { return m_hyperspace.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_transform); addVariable(m_templateCrc); addVariable(m_hyperspace); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_transform);
+        addVariable(m_templateCrc);
+        addVariable(m_hyperspace);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<NetTransform> m_transform;
     Archive::AutoVariable<uint32_t> m_templateCrc;
@@ -109,7 +115,13 @@ public:
     bool getHyperspace() const { return m_hyperspace.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_transform); addVariable(m_templateName); addVariable(m_hyperspace); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_transform);
+        addVariable(m_templateName);
+        addVariable(m_hyperspace);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<NetTransform> m_transform;
     Archive::AutoVariable<std::string> m_templateName;
@@ -137,7 +149,11 @@ public:
     bool getHyperspace() const { return m_hyperspace.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_hyperspace); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_hyperspace);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<bool> m_hyperspace;
 };
@@ -153,7 +169,12 @@ public:
     int32_t getSlot() const { return m_slot.get(); } // -1 = none/cell content, 4 = inventory slot seen for equipment (capture)
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_containerId); addVariable(m_slot); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_containerId);
+        addVariable(m_slot);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<int64_t> m_containerId;
     Archive::AutoVariable<int32_t> m_slot;
@@ -181,7 +202,16 @@ public:
     int8_t getDirection() const { return m_direction.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_x); addVariable(m_y); addVariable(m_z); addVariable(m_sequence); addVariable(m_speed); addVariable(m_direction); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_x);
+        addVariable(m_y);
+        addVariable(m_z);
+        addVariable(m_sequence);
+        addVariable(m_speed);
+        addVariable(m_direction);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<int16_t> m_x, m_y, m_z;
     Archive::AutoVariable<int32_t> m_sequence;
@@ -210,7 +240,17 @@ public:
     int8_t getDirection() const { return m_direction.get(); }
 
 private:
-    void init() { addVariable(m_cellId); addVariable(m_objectId); addVariable(m_x); addVariable(m_y); addVariable(m_z); addVariable(m_sequence); addVariable(m_speed); addVariable(m_direction); }
+    void init()
+    {
+        addVariable(m_cellId);
+        addVariable(m_objectId);
+        addVariable(m_x);
+        addVariable(m_y);
+        addVariable(m_z);
+        addVariable(m_sequence);
+        addVariable(m_speed);
+        addVariable(m_direction);
+    }
     Archive::AutoVariable<int64_t> m_cellId, m_objectId;
     Archive::AutoVariable<int16_t> m_x, m_y, m_z;
     Archive::AutoVariable<int32_t> m_sequence;
@@ -228,7 +268,12 @@ public:
     int64_t getObjectId() const { return m_objectId.get(); }
 
 private:
-    void init() { addVariable(m_flags); addVariable(m_factionCrc); addVariable(m_objectId); }
+    void init()
+    {
+        addVariable(m_flags);
+        addVariable(m_factionCrc);
+        addVariable(m_objectId);
+    }
     Archive::AutoVariable<uint32_t> m_flags, m_factionCrc;
     Archive::AutoVariable<int64_t> m_objectId;
 };
@@ -242,7 +287,11 @@ public:
     int64_t getCellId() const { return m_cellId.get(); }
 
 private:
-    void init() { addVariable(m_allowed); addVariable(m_cellId); }
+    void init()
+    {
+        addVariable(m_allowed);
+        addVariable(m_cellId);
+    }
     Archive::AutoVariable<bool> m_allowed;
     Archive::AutoVariable<int64_t> m_cellId;
 };
@@ -258,7 +307,11 @@ public:
     const std::vector<AttributeEntry> &getAttributes() const { return m_attributes.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_attributes); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_attributes);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoArray<AttributeEntry> m_attributes;
 };
@@ -272,7 +325,11 @@ public:
     const NetworkVector &getWind() const { return m_wind.get(); }
 
 private:
-    void init() { addVariable(m_weatherId); addVariable(m_wind); }
+    void init()
+    {
+        addVariable(m_weatherId);
+        addVariable(m_wind);
+    }
     Archive::AutoVariable<int32_t> m_weatherId;
     Archive::AutoVariable<NetworkVector> m_wind;
 };
@@ -289,7 +346,12 @@ public:
     const std::u16string &getOutOfBand() const { return m_outOfBand.get(); }
 
 private:
-    void init() { addVariable(m_flags); addVariable(m_message); addVariable(m_outOfBand); }
+    void init()
+    {
+        addVariable(m_flags);
+        addVariable(m_message);
+        addVariable(m_outOfBand);
+    }
     Archive::AutoVariable<uint8_t> m_flags;
     Archive::AutoVariable<std::u16string> m_message, m_outOfBand;
 };
@@ -318,7 +380,13 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_to); addVariable(m_message); addVariable(m_outOfBand); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_to);
+        addVariable(m_message);
+        addVariable(m_outOfBand);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<ChatAvatarId> m_to;
     Archive::AutoVariable<std::u16string> m_message, m_outOfBand;
     Archive::AutoVariable<uint32_t> m_sequence;
@@ -335,7 +403,12 @@ public:
     const std::u16string &getOutOfBand() const { return m_outOfBand.get(); }
 
 private:
-    void init() { addVariable(m_from); addVariable(m_message); addVariable(m_outOfBand); }
+    void init()
+    {
+        addVariable(m_from);
+        addVariable(m_message);
+        addVariable(m_outOfBand);
+    }
     Archive::AutoVariable<ChatAvatarId> m_from;
     Archive::AutoVariable<std::u16string> m_message, m_outOfBand;
 };
@@ -349,7 +422,11 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<uint32_t> m_result, m_sequence;
 };
 
@@ -365,7 +442,13 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_message); addVariable(m_outOfBand); addVariable(m_roomId); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_message);
+        addVariable(m_outOfBand);
+        addVariable(m_roomId);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<std::u16string> m_message, m_outOfBand;
     Archive::AutoVariable<uint32_t> m_roomId, m_sequence;
 };
@@ -382,7 +465,13 @@ public:
     const std::u16string &getOutOfBand() const { return m_outOfBand.get(); }
 
 private:
-    void init() { addVariable(m_from); addVariable(m_roomId); addVariable(m_message); addVariable(m_outOfBand); }
+    void init()
+    {
+        addVariable(m_from);
+        addVariable(m_roomId);
+        addVariable(m_message);
+        addVariable(m_outOfBand);
+    }
     Archive::AutoVariable<ChatAvatarId> m_from;
     Archive::AutoVariable<uint32_t> m_roomId;
     Archive::AutoVariable<std::u16string> m_message, m_outOfBand;
@@ -402,7 +491,15 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_isPublic); addVariable(m_isModerated); addVariable(m_reserved); addVariable(m_path); addVariable(m_title); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_isPublic);
+        addVariable(m_isModerated);
+        addVariable(m_reserved);
+        addVariable(m_path);
+        addVariable(m_title);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<bool> m_isPublic, m_isModerated;
     Archive::AutoVariable<std::string> m_reserved, m_path, m_title;
     Archive::AutoVariable<uint32_t> m_sequence;
@@ -417,7 +514,11 @@ public:
     uint32_t getRoomId() const { return m_roomId.get(); }
 
 private:
-    void init() { addVariable(m_sequence); addVariable(m_roomId); }
+    void init()
+    {
+        addVariable(m_sequence);
+        addVariable(m_roomId);
+    }
     Archive::AutoVariable<uint32_t> m_sequence, m_roomId;
 };
 
@@ -430,7 +531,11 @@ public:
     const std::string &getPath() const { return m_path.get(); }
 
 private:
-    void init() { addVariable(m_sequence); addVariable(m_path); }
+    void init()
+    {
+        addVariable(m_sequence);
+        addVariable(m_path);
+    }
     Archive::AutoVariable<uint32_t> m_sequence;
     Archive::AutoVariable<std::string> m_path;
 };
@@ -453,7 +558,12 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_room); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_room);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<uint32_t> m_result;
     Archive::AutoVariable<ChatRoomData> m_room;
     Archive::AutoVariable<uint32_t> m_sequence;
@@ -471,10 +581,20 @@ public:
 protected:
     ChatRoomEventMessage(const char *name, const ChatAvatarId &avatar, uint32_t result, uint32_t roomId, uint32_t sequence)
         : GameNetworkMessage(name), m_avatar(avatar), m_result(result), m_roomId(roomId), m_sequence(sequence) { init(); }
-    ChatRoomEventMessage(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name) { init(); unpack(source); }
+    ChatRoomEventMessage(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name)
+    {
+        init();
+        unpack(source);
+    }
 
 private:
-    void init() { addVariable(m_avatar); addVariable(m_result); addVariable(m_roomId); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_avatar);
+        addVariable(m_result);
+        addVariable(m_roomId);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<ChatAvatarId> m_avatar;
     Archive::AutoVariable<uint32_t> m_result, m_roomId, m_sequence;
 };
@@ -524,7 +644,15 @@ public:
     const ChatRoomData &getRoom() const { return m_room.get(); }
 
 private:
-    void init() { addVariable(m_participants); addVariable(m_invitees); addVariable(m_moderators); addVariable(m_banned); addVariable(m_sequence); addVariable(m_room); }
+    void init()
+    {
+        addVariable(m_participants);
+        addVariable(m_invitees);
+        addVariable(m_moderators);
+        addVariable(m_banned);
+        addVariable(m_sequence);
+        addVariable(m_room);
+    }
     Archive::AutoArray<ChatAvatarId> m_participants, m_invitees, m_moderators, m_banned;
     Archive::AutoVariable<uint32_t> m_sequence;
     Archive::AutoVariable<ChatRoomData> m_room;
@@ -539,10 +667,18 @@ public:
 
 protected:
     ChatOnGetNameList(const char *name, int64_t playerId, const std::vector<ChatAvatarId> &names) : GameNetworkMessage(name), m_playerId(playerId), m_names(names) { init(); }
-    ChatOnGetNameList(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name) { init(); unpack(source); }
+    ChatOnGetNameList(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name)
+    {
+        init();
+        unpack(source);
+    }
 
 private:
-    void init() { addVariable(m_playerId); addVariable(m_names); }
+    void init()
+    {
+        addVariable(m_playerId);
+        addVariable(m_names);
+    }
     Archive::AutoVariable<int64_t> m_playerId;
     Archive::AutoArray<ChatAvatarId> m_names; // element layout inferred (only count 0 seen)
 };
@@ -612,7 +748,11 @@ public:
     uint32_t getCount() const { return m_count.get(); }
 
 private:
-    void init() { addVariable(m_ok); addVariable(m_count); }
+    void init()
+    {
+        addVariable(m_ok);
+        addVariable(m_count);
+    }
     Archive::AutoVariable<bool> m_ok;
     Archive::AutoVariable<uint32_t> m_count;
 };
@@ -626,7 +766,11 @@ public:
     const RawTail &getCategories() const { return m_categories.get(); } // u32 count + elements (layout not recovered)
 
 private:
-    void init() { addVariable(m_result); addVariable(m_categories); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_categories);
+    }
     Archive::AutoVariable<int32_t> m_result;
     Archive::AutoVariable<RawTail> m_categories;
 };
@@ -640,7 +784,11 @@ public:
     const RawTail &getEntries() const { return m_entries.get(); } // u32 count + elements (layout not recovered)
 
 private:
-    void init() { addVariable(m_version); addVariable(m_entries); }
+    void init()
+    {
+        addVariable(m_version);
+        addVariable(m_entries);
+    }
     Archive::AutoVariable<std::string> m_version;
     Archive::AutoVariable<RawTail> m_entries;
 };
@@ -678,7 +826,15 @@ public:
     const std::vector<float> &getValues() const { return m_values.get(); }
 
 private:
-    void init() { addVariable(m_faction); addVariable(m_a); addVariable(m_b); addVariable(m_c); addVariable(m_names); addVariable(m_values); }
+    void init()
+    {
+        addVariable(m_faction);
+        addVariable(m_a);
+        addVariable(m_b);
+        addVariable(m_c);
+        addVariable(m_names);
+        addVariable(m_values);
+    }
     Archive::AutoVariable<std::string> m_faction;
     Archive::AutoVariable<int32_t> m_a, m_b, m_c;
     Archive::AutoArray<std::string> m_names;
@@ -694,7 +850,11 @@ public:
     int32_t getCash() const { return m_cash.get(); }
 
 private:
-    void init() { addVariable(m_bank); addVariable(m_cash); }
+    void init()
+    {
+        addVariable(m_bank);
+        addVariable(m_cash);
+    }
     Archive::AutoVariable<int32_t> m_bank, m_cash;
 };
 
@@ -715,7 +875,12 @@ public:
     const std::string &getAbbrev() const { return m_abbrev.get(); }
 
 private:
-    void init() { addVariable(m_id); addVariable(m_name); addVariable(m_abbrev); }
+    void init()
+    {
+        addVariable(m_id);
+        addVariable(m_name);
+        addVariable(m_abbrev);
+    }
     Archive::AutoVariable<int64_t> m_id;
     Archive::AutoVariable<std::string> m_name, m_abbrev;
 };
@@ -742,9 +907,18 @@ public:
 private:
     void init()
     {
-        addVariable(m_spacer0); addVariable(m_spacer1); addVariable(m_bind); addVariable(m_bindPlanet); addVariable(m_bank);
-        addVariable(m_bankPlanet); addVariable(m_home); addVariable(m_homePlanet); addVariable(m_spouse); addVariable(m_lots);
-        addVariable(m_faction); addVariable(m_status);
+        addVariable(m_spacer0);
+        addVariable(m_spacer1);
+        addVariable(m_bind);
+        addVariable(m_bindPlanet);
+        addVariable(m_bank);
+        addVariable(m_bankPlanet);
+        addVariable(m_home);
+        addVariable(m_homePlanet);
+        addVariable(m_spouse);
+        addVariable(m_lots);
+        addVariable(m_faction);
+        addVariable(m_status);
     }
     Archive::AutoVariable<int32_t> m_spacer0, m_spacer1;
     Archive::AutoVariable<NetworkVector> m_bind, m_bank, m_home;
@@ -762,7 +936,11 @@ public:
     const std::vector<uint32_t> &getBitmasks() const { return m_bitmasks.get(); }
 
 private:
-    void init() { addVariable(m_playerId); addVariable(m_bitmasks); }
+    void init()
+    {
+        addVariable(m_playerId);
+        addVariable(m_bitmasks);
+    }
     Archive::AutoVariable<int64_t> m_playerId;
     Archive::AutoArray<uint32_t> m_bitmasks;
 };
@@ -777,7 +955,11 @@ public:
     uint8_t getSelection() const { return m_selection.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_selection); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_selection);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<uint8_t> m_selection;
 };

@@ -1,5 +1,5 @@
-// w21_02_status_update_test -- SwgCuiStatusGround::handleMfdStatusUpdate, onMfdStatusUpdate and the replay of the held message in update,
-// with expectations derived by hand from the behaviour of the original:
+// w21_02_status_update_test -- SwgCuiStatusGround::handleMfdStatusUpdate, onMfdStatusUpdate and the replay of the held message in update
+// with expectations derived by hand:
 //   * onMfdStatusUpdate gives the ClientMfdStatusUpdateMessage to every status panel whose target is the message's source id;
 //   * handleMfdStatusUpdate keeps a copy of the message (+0xf4); the message's scene equals the current scene id: slot 22 turns the direction arrow (atan2 of the direction to the
 //     coordinates minus the heading of the viewer, over 2 pi, minus a quarter), with the distance shown (sqrt of the squared distance to the player, "\#ffffff  (%.0fm)\#.", the

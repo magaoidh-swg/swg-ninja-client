@@ -56,7 +56,7 @@ WaitForBoltActionTemplate::WaitForBoltActionTemplate(int attackerActorIndex, int
 
 PlaybackAction *WaitForBoltActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_waitForBolt, *this, "WaitForBoltAction", 0x6fb1d0);   // original: new WaitForBoltAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_waitForBolt, *this, "WaitForBoltAction", 0x6fb1d0);   // original: new WaitForBoltAction; here the factory creates the runtime class
 }
 
 void WaitForBoltActionTemplate::load_0002(Iff &iff)

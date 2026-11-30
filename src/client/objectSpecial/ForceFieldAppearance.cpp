@@ -5,6 +5,7 @@
 #include "ClientObjectServices.h"
 #include "DynamicColorPolyPrimitive.h"
 #include "X87Precision.h"
+#include "ClientX87.h"
 
 namespace
 {
@@ -23,8 +24,8 @@ namespace
 
 }
 
-// All six colours start as the colour given, then the force field colours are set; a DynamicColorPolyPrimitive (0x2c bytes in the original) of the
-// polygon is attached and the DPVS object of its box is made.
+// All six colours start as the colour given, then the force field colours are set; a DynamicColorPolyPrimitive of the polygon is attached and the DPVS
+// object of its box is made.
 ForceFieldAppearance::ForceFieldAppearance(const VertexList &verts, const VectorArgb &color)
 : SimpleAppearance(),
   Tweakable(),
@@ -59,7 +60,7 @@ ForceFieldAppearance::ForceFieldAppearance(const VertexList &verts, const Vector
     m_dpvsObject = ClientObjectDpvs::createObject(this, box);
 }
 
-// The DPVS object is released, then the Tweakable and SimpleAppearance destructors run.
+// the DPVS object is released, then the Tweakable and SimpleAppearance destructors run
 ForceFieldAppearance::~ForceFieldAppearance()
 {
     ClientObjectDpvs::release(m_dpvsObject);
@@ -73,43 +74,21 @@ DPVS::Object *ForceFieldAppearance::getDpvsObject() const { return m_dpvsObject;
 // computed on the x87 stack at the precision control the thread runs at (fcos is not affected by it); the primitive then gets the new colour.  Answer: alter again next frame.
 float ForceFieldAppearance::alter(float time)
 {
-    SimpleAppearance::alter(time);                                              // the result is dropped (fstp st(0))
+    SimpleAppearance::alter(time);                                              // the result is discarded
     float newTime = m_time;
     float lerpS = 0.0f;
     float lerpT = 0.0f;
-#if defined(_M_IX86)
-    const float pi = cms_pi, six = cms_six, pointFour = cms_pointFour, one = cms_one, half = cms_half;     // locals: the inline assembler addresses them
-    __asm
     {
-        fld dword ptr [time]
-        fadd dword ptr [newTime]
-        fst dword ptr [newTime]
-        fld dword ptr [pi]
-        fmul st(0), st(1)
-        fmul dword ptr [six]
-        fcos
-        fadd dword ptr [one]
-        fmul dword ptr [half]
-        fstp dword ptr [lerpS]
-        fmul dword ptr [pi]
-        fmul dword ptr [pointFour]
-        fcos
-        fadd dword ptr [one]
-        fmul dword ptr [half]
-        fstp dword ptr [lerpT]
+        // x64: the block above as an ml64 routine (the x87 stack holds the sum between the two oscillations)
+        ClientX87::ForceFieldArgs args = {time, newTime, cms_pi, cms_six, cms_pointFour, cms_one, cms_half, 0.0f, 0.0f};
+        ClientX87::forceField(args);
+        newTime = args.newTime;
+        lerpS = args.lerpS;
+        lerpT = args.lerpT;
     }
-#else
-    {
-        const X87::Rounder rd;
-        const double sum = rd(d(time) + d(newTime));
-        newTime = f(sum);
-        lerpS = f(rd(rd(std::cos(rd(rd(d(cms_pi) * sum) * d(cms_six))) + d(cms_one)) * d(cms_half)));
-        lerpT = f(rd(rd(std::cos(rd(rd(sum * d(cms_pi)) * d(cms_pointFour))) + d(cms_one)) * d(cms_half)));
-    }
-#endif
-    m_time = newTime;                                                           // +0x5c
-    m_lerpS = lerpS;                                                            // +0x68
-    m_lerpT = lerpT;                                                            // +0x6c
+    m_time = newTime;
+    m_lerpS = lerpS;
+    m_lerpT = lerpT;
 
     if (DynamicColorPolyPrimitive *const primitive = dynamic_cast<DynamicColorPolyPrimitive *>(getPrimitive()))
         primitive->setColor(getColor());                                        // slots 52 and 23
@@ -154,7 +133,7 @@ void ForceFieldAppearance::setFadeColor(VectorArgb color) { m_fadeColor = color;
 void ForceFieldAppearance::setBlockColor(VectorArgb color) { m_blockColor = color; }
 
 // lerp(lerp(A, B, lerpS), lerp(C, D, lerpS), lerpT), then toward the block colour by the block value when it is above zero, else toward the fade colour by the fade
-// value (a value that is not above zero, an unordered one included, takes the fade branch); every step is "(to - from) * t + from".  The machine code stores some results as floats
+// value (a value that is not above zero, an unordered one included, takes the fade branch); every step is "(to - from) * t + from".  The original stores some results as floats
 // (the four components of lerp(C, D), the red, green and blue of lerp(A, B), the alpha, red and green of the mix and every component of the answer) and keeps two in the x87
 // registers: the alpha of lerp(A, B) and the blue of the mix.  At 24 bit precision a register holds a float's worth of significand anyway; at 53 bit it does not, and the value
 // that is not rounded to a float feeds the next step (the differential test runs both precisions).

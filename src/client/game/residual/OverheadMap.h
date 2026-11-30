@@ -8,6 +8,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CellProperty;
 
@@ -36,7 +37,7 @@ public:
     public:
         virtual ~Host() {}
         virtual void *createRadarCamera() = 0;                    // new ObjectListCamera(1)
-        virtual void destroyRadarCamera(void *camera) = 0;        // its deleting destructor (vtable +0)
+        virtual void destroyRadarCamera(void *camera) = 0;        // deletes the camera
         virtual void requestEntries() = 0;                        // PlanetMapManagerClient::requestEntries
         virtual void playZoomSound(ZoomSound sound) = 0;          // CuiSoundManager::play of the zoom in / zoom out sound
         virtual void refreshLocationList(OverheadMap &map) = 0;
@@ -62,7 +63,7 @@ public:
     void clearClientPath();
     void avoidScreenOverlap(Vector &location) const;
 
-    // accessors that are not in the original
+    // additional accessors (not in the original)
     void *getRadarCamera() const { return m_radarCamera; }
     int getRadarZoomSetting() const { return m_radarZoomSetting; }
     float getNormalizedRadarZoom() const { return m_normalizedRadarZoom; }
@@ -100,6 +101,6 @@ private:
     PointList *m_screenOverlapLocations;                          // +0x3c
 };
 
-static_assert(sizeof(OverheadMap) == 0x40, "OverheadMap is 0x40 bytes (ctor)");
+SWG_ORIGINAL_LAYOUT(sizeof(OverheadMap) == 0x40, "OverheadMap is 0x40 bytes (ctor)");
 
 #endif

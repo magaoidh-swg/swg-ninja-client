@@ -1,9 +1,8 @@
 // CraftingScreenHost.cpp -- the production CraftingHost (draft / assembly pages) and CraftResultHost::Host (experiment / customize / option / summary pages).  Both build on the
-// hosts that already forward the session state and the requests to CuiCraftManager; this adds what those left on the defaults: the single player flag (Game, instead of
+// library hosts that already forward the session state and the requests to CuiCraftManager; this adds what those left on the defaults: the single player flag (Game, instead of
 // the CuiManagersHost the application might not have), the pages' info mediator (SwgCuiInventoryInfo), the message box, the game object type names and the object factory.
-// binds the rest of the CraftingHost seams: DraftSchematicInfo's text / rating builders (DraftSchematicText.cpp) and DraftSchematicManager
-// formatDescriptionIfNewer, the experiment / summary tooltip seam of CraftResultHost, and installs the server message bindings of the session (CraftSessionBindings.cpp).  Still logged by the defaults: the UITreeView of the
-// draft page.
+// It also binds the rest of the CraftingHost seams: DraftSchematicInfo's text / rating builders (DraftSchematicText.cpp) and DraftSchematicManager
+// formatDescriptionIfNewer, the experiment / summary tooltip seam of CraftResultHost, and installs the server message bindings of the session (CraftSessionBindings.cpp).
 #include "CraftResultManagerHost.h"
 #include "CraftSessionBindings.h"
 #include "DraftSchematicText.h"
@@ -27,11 +26,11 @@ namespace
     public:
         bool isSinglePlayer() override { return Game::getSinglePlayer(); }
         void createMessageBox(const Unicode::String &text) override { CuiMessageBox::createMessageBox(text, nullptr, true, false); }   // text, 0, true, false
-        CuiMediator *createInfoMediator(UIPage &page, bool flag) override { return new SwgCuiInventoryInfo(page, flag); }
-        void infoSetObject(CuiMediator &info, ClientObject *object, bool flag) override
+        CuiMediator *createInfoMediator(UIPage &page, bool alterObjects) override { return new SwgCuiInventoryInfo(page, alterObjects); }
+        void infoSetObject(CuiMediator &info, ClientObject *object, bool requestUpdate) override
         {
             if (SwgCuiInventoryInfo *const i = dynamic_cast<SwgCuiInventoryInfo *>(&info))
-                i->setObject(object, flag);
+                i->setObject(object, requestUpdate);
         }
         void infoConnectSelection(CuiMediator &info, CuiContainerSelectionChanged::TransceiverType &transceiver) override
         {

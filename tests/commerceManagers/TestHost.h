@@ -1,6 +1,7 @@
 // TestHost.h -- TEST-ONLY recording Host for AuctionManagerClient, used by commercemanagers_unit_test.
 //
-// Every service the manager reaches through the Host is a plain, deterministic function of its arguments:
+// Every service the manager reaches through the Host is a plain, deterministic function of its arguments, so the expected output of a scenario can be
+// written down by hand:
 //   process(sid, oob, actor, target, di, df)  -> "P(<table>:<text>|<oob>|<actor>|<target>|<di>|<df bits>)"
 //   filterText(text)                          -> ASCII upper case
 //   StringId::localize (library, no host)     -> "[<table>]:<text>"  (a LocalizationManager whose file factory finds no table)

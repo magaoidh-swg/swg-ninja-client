@@ -3,6 +3,7 @@
 #define SWG_SHARED_INPUTMAP_INPUTMAP_SPARSEMAP_H
 
 #include "InputMap.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct InputMap::SparseMap
 {
@@ -57,8 +58,6 @@ private:
     SparseMap &operator=(const SparseMap &);
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(InputMap::SparseMap) == 0x3c, "SparseMap is 0x3c bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(InputMap::SparseMap) == 0x3c, "SparseMap is 0x3c bytes");
 
 #endif

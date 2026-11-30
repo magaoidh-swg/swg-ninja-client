@@ -1,11 +1,11 @@
 // SwgCuiCharacterHost.h -- what the character sheet / skills / experience monitor screens need from the rest of the client.
 //
-// The screens (SwgCuiCharacterSheet, SwgCuiSkills2 and its pages, SwgCuiExpMonitor, CuiDeleteSkillConfirmation) reach some widgets (UIComboBox, UITable, UITreeView)
-// and the game objects that expose no change messages (the PlayerObject experience
-// map) through this single interface, like other screens do with their Host classes (CuiManagersHost, SwgCuiLoginHost,
-// CuiChatHost).  Every method has a default that logs "UNIMPLEMENTED: <what>" once (to stderr) and answers neutrally -- nothing ever succeeds silently.  A host backed
-// by Game / CreatureObject / PlayerObject is installed by the
-// executable's setup, together with hooks for the widgets; tests install a recording host with plain data (tests/swgCuiCharacter/CharTestSupport.h).
+// The screens (SwgCuiCharacterSheet, SwgCuiSkills2 and its pages, SwgCuiExpMonitor, CuiDeleteSkillConfirmation) talk to widgets of other libraries (UIComboBox,
+// UITable, UITreeView) and to game objects (the local player's creature and PlayerObject).  Those neighbours are reached through this single interface, as other
+// screens do with their Host classes (CuiManagersHost, SwgCuiLoginHost, CuiChatHost).  Every method has a default that answers neutrally; the defaults that cannot
+// do their work log "UNIMPLEMENTED: <what>" once (to stderr) -- nothing ever succeeds silently.  The tree view methods of the default drive the real UITreeView.
+// The production host (CharacterScreenHost, backed by Game / CreatureObject / PlayerObject and the UIComboBox / UITable widgets) is installed by the executable's
+// setup; tests install a recording host with plain data (tests/swgCuiCharacter/CharTestSupport.h).
 //
 // The player's skills, skill points, experience and jedi state come through CuiManagersHost, which the CuiSkillManager the screens sit on already
 // uses; this host adds only what that interface does not have.  The original function behind every method is named.
@@ -91,19 +91,19 @@ public:
     virtual void requestBiography();                                           // "requestBiography" command, once per session for the local player
     virtual void requestBadges();
 
-    // badges (the badge map of datatables/badge/badge_map.iff)
+    // badges (the badge map of datatables/badge/badge_map.iff; BadgeManager in the production host)
     // the localized badge names of the set bits of a bit mask of exactly 15 words, in bit order (the names
-    // come from the string table "badge_n" when unearned is false and from "badge_d" when it is true); an empty list for any other mask size
+    // come from the string table "badge_n" for earned and "badge_d" for unearned badges); an empty list for any other mask size
     virtual void getBadgeNames(const std::vector<uint32_t> &words, bool unearned, std::vector<Unicode::String> &out);
     virtual bool isBadgeNameDisplayed(const Unicode::String &name);
 
     // the creature attribute table (CuiCreatureAttributeTable, ham/wound bars)
     virtual CuiMediator *createAttributeTable(UIPage &page);                   // nullptr when the class is not available
     virtual void setAttributeTableFlag(CuiMediator &table, bool on);
-    virtual void updateAttributeTable(CuiMediator &table);                     // updates the table with the player creature
+    virtual void updateAttributeTable(CuiMediator &table);                     // updates the table from the player creature
 
-    // ---- widgets that are not reconstructed yet ---------------------------------------------------------------------------------------------------------------
-    // UIComboBox (type 0x10): Clear vtable +0xf0, AddItem, GetItemAt (selection index at +0x15c), SetSelectedIndex
+    // ---- widgets of other libraries ----------------------------------------------------------------------------------------------------------------------------
+    // UIComboBox (type 0x10): Clear (virtual), AddItem, GetItemAt (selection index at +0x15c), SetSelectedIndex
     virtual void comboClear(UIWidget &combo);
     virtual void comboAddItem(UIWidget &combo, const Unicode::String &text, const std::string &value);
     virtual bool comboGetSelectedValue(UIWidget &combo, std::string &value);   // false when nothing is selected

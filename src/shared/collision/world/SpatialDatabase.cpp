@@ -34,7 +34,7 @@ namespace
 
     // the sphere + delta capsule: point B = center + delta, length = fsqrt
     // ((z*z + x*x) + y*y, unrounded), stored as a float; the zero test uses the unrounded root; the normal is: 1.0f / length stored to a float
-    // (fst [ebp+0xc]) and multiplied into each component.  Main's Capsule(Sphere, Vector) divides by the length instead, which can differ in the last bit.
+    // and multiplied into each component.  The Capsule(Sphere, Vector) constructor divides by the length instead, which can differ in the last bit.
     Capsule capsuleOf(const Sphere &sphere, const Vector &delta)
     {
         const Vector &center = sphere.getCenter();
@@ -107,7 +107,7 @@ bool SpatialDatabase::canCollideWithStatics(CollisionProperty *collision) const
     const float newX = o2p.matrix[0][3];
     const float newY = o2p.matrix[1][3];
     const float newZ = o2p.matrix[2][3];
-    // asm: dx is stored to a float, dy and dz stay in registers, the squares are added z, y, x
+    // dx is stored to a float, dy and dz stay in registers, the squares are added z, y, x
     const float dxStored = f(d(newX) - oldPosition.x);
     const double dy = d(newY) - oldPosition.y;
     const double dz = d(newZ) - oldPosition.z;

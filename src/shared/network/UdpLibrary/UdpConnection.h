@@ -1,6 +1,6 @@
 // UdpConnection.h -- one SOE session (client side; minimal server role for loopback tests).
 //
-// The functions of the original connection code:
+// The connection code follows the original function by function.  What each function does:
 //   ctor (client)  UdpConnection(manager, ip, port, timeout): InitCommon, random connect code
 //                                     (rand << 16 | rand), registers with the manager and gives itself time at once,
 //                                     which sends the first Connect packet.
@@ -19,7 +19,7 @@
 //                                     Unreliable -> BufferedSend, UnreliableUnbuffered -> PhysicalSend, Ordered/OrderedUnbuffered -> "00 1B stampBE16"
 //                                     + data (stamp = ++counter at +0x164), Reliable1..4 (4..7) -> UdpReliableChannel::Send (channel created on demand)
 //   GetChannelStatus  zeroes 12 ints; channels 4..7 only
-//   ProcessRawPacket  (see UdpCodec.h); resets the unreachable/ICMP timers, stamps lastReceive, ignores 00 06 early, reschedules
+//   ProcessRawPacket  see UdpCodec.h; resets the unreachable/ICMP timers, stamps lastReceive, ignores 00 06 early, reschedules
 //   CallbackRoutePacket  only while Connected: statistics, handler->OnRoutePacket
 //   CallbackCorruptPacket  statistics, handler->OnCorruptPacket(reason)
 //   ProcessCookedPacket  dispatch (switch on byte 1 for types 0x00..0x1D when byte 0 == 0 and len > 1; everything else is an
@@ -37,7 +37,7 @@
 //       00 09..10             -> reliable channel (type-9)&3 created on demand; 00 11..14 Ack / 00 15..18 AckAll; 00 19 Group {varlen, cooked}*
 //       00 1A / 00 1B Ordered -> 16-bit stamp, newer-than-last within 30000 delivered from byte 4 (separate last-stamp per type)
 //       00 1D Unreachable     -> allowPortRemapping: RequestRemap (00 1E code encryptCode, unencrypted RawSend) for 5 s from the first, else disconnect(7)
-//   PhysicalSend  (UdpCodec::encode); only while Connected/DisconnectPending
+//   PhysicalSend  UdpCodec::encode; only while Connected/DisconnectPending
 //   BufferedSend  packets (<= 0xFF bytes, fit in min(maxRaw, Params.maxDataHoldSize)) are appended to the multi
 //                                     buffer "00 03" {u8 len, packet}; a full/oversize situation flushes it first; the multi packet ALWAYS keeps the 00 03
 //                                     wrapper (also with a single entry); returns the buffered address for ack dedupe
@@ -47,7 +47,7 @@
 //                                     channels + reliableOverflowBytes, multi-buffer hold, keep-alive, port-alive, disconnect-pending flush, noDataTimeout)
 //   SetupEncryptModel  UdpCodec::setupEncryptModel (XorBuffer key buffer from the PRNG)
 //   PortUnreachable  ICMP port unreachable: after Params.icmpErrorRetryPeriod of continuous errors InternalDisconnect(IcmpError)
-// Live-capture check: the 2005 client resent ClockSync every ~10 s
+// Against a Core3 server the 2005 client resends ClockSync every ~10 s,
 // because Core3's 00 08 replies carry no CRC (engine3 NetStatusResponse sets CRC checking off) and are CRC-rejected.
 #ifndef SWG_NETWORK_UDPCONNECTION_H
 #define SWG_NETWORK_UDPCONNECTION_H
@@ -119,7 +119,7 @@ public:
     void SetNoDataTimeout(int noDataTimeout) { m_noDataTimeout = noDataTimeout; }   // +0xFC
     UdpReliableChannel *PeekReliable(int index) const { return m_reliable[index].get(); }
 
-    // ---- called by UdpManager / UdpReliableChannel (public for the reconstruction's tests) ----
+    // ---- called by UdpManager / UdpReliableChannel (public for the tests) ----
     void ProcessRawPacket(const uint8_t *data, int dataLen);
     void ProcessCookedPacket(const uint8_t *data, int dataLen) override;
     void PhysicalSend(const uint8_t *data, int dataLen);

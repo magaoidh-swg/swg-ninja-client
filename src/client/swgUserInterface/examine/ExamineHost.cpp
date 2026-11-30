@@ -85,9 +85,9 @@ void ExamineHost::Host::sendGuildRequest(const NetworkId &id)
 
 std::vector<Unicode::String> ExamineHost::Host::getBadgeDescriptions(const std::vector<uint32_t> &bitmasks)
 {
-    // BadgeManager is part of this package: a Host only overrides it for tests
+    // BadgeManager is part of this library: a Host only overrides it for tests
     if (!BadgeManager::isInstalled())
-        report("ExamineHost::getBadgeDescriptions: BadgeManager::install (a step of CuiManagerManager::install) did not run: no badges");
+        report("ExamineHost::getBadgeDescriptions: BadgeManager::install (CuiManagerManager::install) did not run: no badges");
     return BadgeManager::getBadgeDescriptions(bitmasks);
 }
 

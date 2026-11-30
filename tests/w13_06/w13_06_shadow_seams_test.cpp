@@ -1,6 +1,6 @@
 // w13_06_shadow_seams_test -- the ClientObjectHost shadow seams that SoftwareBlendSkeletalShaderPrimitive::prepareToDraw calls for the skeletal ShadowVolume, as bound by
-// SetupClientObjectSpecial::bindClientObjectHost.  The expectations are hand-derived:
-//   * skeletal shadow type 2 (volumetric) is what shadowSkeletalShadowsIsVolumetric reports; types 0 / 1 are not;
+// SetupClientObjectSpecial::bindClientObjectHost.  The expectations are derived by hand:
+//   * skeletal shadow type 2 (volumetric) is reported as volumetric; types 0 / 1 are not;
 //   * the volume is created with the primitive type 1 (animating) and the shader type 1 when the shader uses a vertex shader, else 0;
 //   * ShadowManager::updateShadows: blobs on for skeletalShadows == 1, volumes on for meshShadows || skeletalShadows == 2.
 // Without a bound host the seams are the safe defaults (no volume).
@@ -52,7 +52,7 @@ int main()
         CHECK(ShadowVolume::getEnabled());                                       // meshShadows alone enables the volumes
         ShadowManager::resetForTesting();
 
-        // the ShadowVolume constructor with (shaderType, primitive type 1, name)
+        // the volume is created with (shaderType, primitive type 1, name)
         for (int vertexShader = 0; vertexShader < 2; ++vertexShader)
         {
             void *const volume = bound.shadowVolumeCreateAnimating(vertexShader != 0, "appearance/test.mgn");

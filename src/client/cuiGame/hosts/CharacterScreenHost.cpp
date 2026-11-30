@@ -1,6 +1,6 @@
 // CharacterScreenHost.cpp -- the production SwgCuiCharacterHost: the character sheet, the skills window, the experience monitor and the community window's character page over
 // the local player's creature and PlayerObject, the badge table, the preferences and the combo box / table widgets.
-// Not reconstructed and therefore still logged by the default: the UITreeView members (the skills tree), CuiCreatureAttributeTable, the command icon path
+// The UITreeView members (the skills tree) stay on the library default; this host binds CuiCreatureAttributeTable, the command icon path
 // (CuiDragInfo + CuiIconManager) and DraftSchematicInfo::formatDescription.
 #include "SwgCuiCharacterHost.h"
 
@@ -82,7 +82,7 @@ namespace
             return p && p->isInitialized();
         }
         int getTotalSkillPoints() override { const CreatureObject *const c = Game::getPlayerCreature(); return c ? c->getTotalSkillPoints() : 0; }
-        void getSkillMods(std::vector<SkillMod> &out) override                                                                          // +0x77c
+        void getSkillMods(std::vector<SkillMod> &out) override
         {
             out.clear();
             const CreatureObject *const c = Game::getPlayerCreature();
@@ -131,7 +131,7 @@ namespace
             if (out.hasSpecies)
                 out.speciesName = Species::getLocalizedName(c->getSpecies());
             out.rankName = CreatureObject::getRankName(c->getRank());
-            out.shockWounds = c->getShockWounds();                                                                                      // +0x4f0
+            out.shockWounds = c->getShockWounds();
             return true;
         }
         bool getPlayerGhostInfo(SwgCuiCharacterGhostInfo &out) override
@@ -146,8 +146,8 @@ namespace
             out.foodMax = p->getMaxFood();
             out.drink = p->getDrink();
             out.drinkMax = p->getMaxDrink();
-            out.forcePower = p->getForcePower();                                                                                        // +0x380
-            out.maxForcePower = p->getMaxForcePower();                                                                                  // +0x36c
+            out.forcePower = p->getForcePower();
+            out.maxForcePower = p->getMaxForcePower();
             out.biography = p->getBiography();
             out.biographyRetrieved = p->isBiographyRetrieved();
             return true;
@@ -171,7 +171,7 @@ namespace
         bool isBadgeNameDisplayed(const Unicode::String &name) override { return BadgeManager::isBadgeShown(name); }
 
         // ---- widgets -------------------------------------------------------------------------------------------------------------------------------
-        void comboClear(UIWidget &combo) override { if (UIComboBox *const c = dynamic_cast<UIComboBox *>(&combo)) c->Clear(); }          // vtable +0xf0
+        void comboClear(UIWidget &combo) override { if (UIComboBox *const c = dynamic_cast<UIComboBox *>(&combo)) c->Clear(); }
         void comboAddItem(UIWidget &combo, const Unicode::String &text, const std::string &value) override
         {
             if (UIComboBox *const c = dynamic_cast<UIComboBox *>(&combo))
@@ -206,7 +206,7 @@ namespace
     ProductionCharacterHost s_characterHost;
 }
 
-// PlayerObject::requestBiography / requestBadges are members of the reconstructed PlayerObject now (the local player asks for its biography once, in the +0x410 byte
+// PlayerObject::requestBiography / requestBadges are members of the reconstructed PlayerObject (the local player asks for its biography once, in the +0x410 byte
 // of the object; the commands go to the creature that holds the object)
 void ScreenHostsInternal::requestBiography(const PlayerObject &player) { player.requestBiography(); }
 void ScreenHostsInternal::requestBadges(const PlayerObject &player) { player.requestBadges(); }

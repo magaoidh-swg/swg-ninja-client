@@ -1,5 +1,5 @@
 # HUD basics and radial menu tests: CuiWorkspace (glass pane, icon), CuiMenuInfoHelper, CuiRadialMenuManager, SwgCuiHud*.
-#   hud_unit_test           CuiWorkspace / glass pane / icon with hand-derived expectations (no client install needed)
+#   hud_unit_test           CuiWorkspace / glass pane / icon with hand-derived expectations
 #   hud_radial_unit_test    CuiMenuInfoHelper and the radial menu cache / request / answer / timeout handling
 #   hud_menu_unit_test      populateMenu, menu creation, selection flow, default and double click actions
 # As part of the top-level build: add_subdirectory(swgUserInterface/hud) (via src/client) and add_subdirectory(tests/hud).

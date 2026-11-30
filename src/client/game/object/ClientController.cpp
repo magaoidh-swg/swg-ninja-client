@@ -1,4 +1,4 @@
-// ClientController.cpp -- see ClientController.h.  Every member carries the address of the original function it was reconstructed from.
+// ClientController.cpp -- see ClientController.h.
 #include "ClientController.h"
 
 #include "CellProperty.h"
@@ -96,7 +96,7 @@ void ClientController::sendNetUpdateTransform(const Transform &transform, bool r
 
 void ClientController::sendNetUpdateTransform(const Transform &transform, const NetworkId &parentId, bool reliable)
 {
-    if (parentId.isValid())   // *param_2 != 0 || param_2[1] != 0
+    if (parentId.isValid())
         sendTransformMessage(s_messageDataTransformWithParent, transform, &parentId, reliable);
     else
         sendTransformMessage(s_messageDataTransform, transform, 0, reliable);
@@ -168,10 +168,10 @@ void ClientController::handleNetUpdateTransform(const MessageQueueDataTransform 
     }
 
     if (owner->getAttachedTo())
-        owner->setParentCell(CellProperty::getWorldCellProperty());   // vtable +0x34
+        owner->setParentCell(CellProperty::getWorldCellProperty());
 
     CellProperty::setPortalTransitionsEnabled(false);
-    owner->setTransform_o2p(transform);                  // copy of the 12 floats into +0x50, vtable +0x58 positionAndRotationChanged(false, oldPosition)
+    owner->setTransform_o2p(transform);                  // then positionAndRotationChanged(false, oldPosition)
     CellProperty::setPortalTransitionsEnabled(true);
 }
 
@@ -213,7 +213,7 @@ void ClientController::handleNetUpdateTransformWithParent(const MessageQueueData
         CellProperty *const cell = parent->getCellProperty();
         if (!cell)
             return;
-        owner->setParentCell(cell);                                          // vtable +0x34
+        owner->setParentCell(cell);
     }
 
     CellProperty::setPortalTransitionsEnabled(false);
@@ -244,7 +244,7 @@ void ClientController::handleMessage(int message, float value, const MessageQueu
         // 0x103, 0x10c, 0x113, 0x140 weapon ranges (stores the five words into the WeaponObject the message names, +0x3c8 ..)
         // 0x1bd fly text (ClientObject::addFlyText), 0x1be, 0x1c2, 0x22b (CuiRadialMenuManager::setObjectMenuDirty of the
         // owner's id), 0x22c (ObjectAttributeManager::setObjectAttributesDirty of the owner's id).  The consumers live in libraries above this one: 0x140 / 0x22b
-        // 0x22c are bound by ControllerMessageBindings (swgUserInterface/core; final dropped the identical second 0x140 consumer of CombatFlowBindings); the others by
+        // 0x22c are bound by ControllerMessageBindings (swgUserInterface/core); the others by
         // their hosts' install functions.
         hooks().clientControllerMessage(*this, message, data);
         return;

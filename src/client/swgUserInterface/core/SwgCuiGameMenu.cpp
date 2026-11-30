@@ -32,7 +32,7 @@ SwgCuiGameMenu::SwgCuiGameMenu(UIPage &page)
     registerMediatorObject(*m_buttonExit, true);
     registerMediatorObject(*m_buttonCredits, true);
     registerMediatorObject(*m_buttonDisconnect, true);
-    m_buttonLocations->SetVisible(false);                                           // vtable +0xb4
+    m_buttonLocations->SetVisible(false);
 }
 
 SwgCuiGameMenu::~SwgCuiGameMenu()

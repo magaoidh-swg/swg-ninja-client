@@ -43,8 +43,8 @@ static int g_checks = 0;
 #define CHECK_THROWS(expr, text) do { ++g_checks; bool threw = false; std::string what; try { expr; } catch (const SkeletalAnimationError &e) { threw = true; what = e.what(); } \
     if (!threw || what.find(text) == std::string::npos) { ++g_failures; std::printf("FAIL %s:%d  expected SkeletalAnimationError containing \"%s\" from %s (got \"%s\")\n", __FILE__, __LINE__, text, #expr, what.c_str()); } } while (0)
 
-// AnimationEnvironment is the real class of src/client/skeletalAnimation/animation; the isMoving query belongs to the animation controller,
-// so the test answers it from its own table of "moving" environments
+// AnimationEnvironment is the real class of src/client/skeletalAnimation/animation; the isMoving query belongs to the animation controller
+// library, so the test answers it from its own table of "moving" environments
 static std::set<const AnimationEnvironment *> g_movingEnvironments;
 static void setMoving(const AnimationEnvironment &env, bool moving)
 {
@@ -334,7 +334,7 @@ static void testStatePath()
     p2.appendState(root); p2.appendState(a); p2.appendState(c);
     CHECK(p1.getPathLength() == 3);
     CHECK(p1.getPathString() == "root.pa.pb" && p1.getPathString(2) == "root.pa" && p1.getPathString(0).empty() && p1.getPathString(99) == "root.pa.pb");
-    // clamps the length with an unsigned comparison: a negative length is larger than every path, so the whole path is returned
+    // getPathString clamps the length with an unsigned comparison: a negative length is larger than every path, so the whole path is returned
     CHECK(p1.getPathString(-1) == "root.pa.pb");
     CHECK(AnimationStatePath::getCommonPathLength(p1, p2) == 2 && AnimationStatePath::getCommonPathLength(p2, p1) == 2);
     CHECK(AnimationStatePath::getCommonPathLength(p1, p3) == 0);
@@ -569,7 +569,7 @@ static void testAshErrors()
         Iff tooLong(buildAsh(s));
         CHECK_THROWS(EditableAnimationStateHierarchyTemplate(PersistentCrcString("long.ash", true), tooLong), "does not fit the 1024 byte buffer");
     }
-    // bytes left over in the STAT INFO chunk are an error in this (strict) implementation
+    // bytes left over in the STAT INFO chunk are an error in this (strict) loader
     {
         AshSpec s = makeSpec(2);
         std::vector<uint8_t> b = buildAsh(s);
@@ -781,7 +781,7 @@ static void testMovementAction()
     CrcLowerStringSet refs;
     m->addReferencedLogicalAnimationNames(refs);
     CHECK(refs.size() == 2);
-    // without the controller package's query: UNIMPLEMENTED
+    // without the controller library's query: UNIMPLEMENTED
     const EditableMovementAnimationAction::IsMovingFunction previous = EditableMovementAnimationAction::setIsMovingFunction(nullptr);
     CHECK_THROWS(m->getLogicalAnimationName(env), "UNIMPLEMENTED");
     EditableMovementAnimationAction::setIsMovingFunction(previous);
@@ -901,7 +901,7 @@ static void testLogicalAnimationTable()
         g_files["appearance/test4.lat"] = b;
         CHECK_THROWS(LogicalAnimationTableTemplateList::fetch(PersistentCrcString("appearance/test4.lat", true)), "unsupported LogicalAnimationTableTemplate version [0001]");
     }
-    // string lengths: load_0000 reads into char buffer[2048] (every other loader uses 1024 bytes), so a 1500 character name loads intact
+    // string lengths: load_0000 reads into char buffer[2048] (every other loader uses 1024 bytes), so a 1500 character name loads intact;
     // a name that does not fit the buffer (the original overruns its stack) is a data error
     {
         const std::string longName(1500, 'q');

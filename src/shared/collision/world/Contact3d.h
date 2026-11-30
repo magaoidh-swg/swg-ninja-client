@@ -7,6 +7,7 @@
 #include "MultiShape.h"
 #include "ShapeUtils.h"
 #include "Vector.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BaseExtent;
 class CellProperty;
@@ -30,7 +31,7 @@ struct Contact
     static const Contact cantResolve;    // does not exist, not resolvable, time FLT_MAX
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(Contact) == 0x34, "Contact is 13 words");
+SWG_ORIGINAL_LAYOUT(sizeof(Contact) == 0x34, "Contact is 13 words");
 
 namespace Contact3d
 {

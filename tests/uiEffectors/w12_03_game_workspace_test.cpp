@@ -2,7 +2,7 @@
 // windows that open in it by name (CuiMediatorFactory::activateInWorkspace / toggleInWorkspace, which the HUD window manager's window keys and by-name routes
 // reach), with the UI effectors the workspace and its windows run (CuiWorkspace::setEffectors / updateOpacities / addMediator).
 //
-// The service CuiMediatorHost::services().getGameWorkspace used to be bound only while HudTargeting::examineObject ran, so these routes answered true
+// Before the service CuiMediatorHost::services.getGameWorkspace was bound only while HudTargeting::examineObject ran, so these routes answered true
 // and opened nothing; the test pins that the binding exists as soon as a game workspace has been set and that a window opens, toggles and animates.
 #include "TestHarness.h"
 #include "CuiCoreTestSupport.h"

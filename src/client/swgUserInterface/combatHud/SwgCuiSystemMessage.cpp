@@ -33,18 +33,18 @@ SwgCuiSystemMessage::SwgCuiSystemMessage(UIPage &page, int mode)
   m_dirty(false),
   m_mode(mode)
 {
-    getCodeDataObject(TUIComposite, m_composite, "composite", false);        // type 0x11
-    getCodeDataObject(TUIText, m_sampleText, "sampleText", false);           // type 0x23
+    getCodeDataObject(TUIComposite, m_composite, "composite", false);
+    getCodeDataObject(TUIText, m_sampleText, "sampleText", false);
     if (m_sampleText)
     {
         m_sampleText->SetPreLocalized(false);
-        m_sampleText->SetVisible(false);                                     // vtable +0xb4
+        m_sampleText->SetVisible(false);
     }
     if (m_composite)
-        m_composite->Clear();                                                // vtable +0xf0
+        m_composite->Clear();
 
-    // OwnedTransceiver<CuiInstantMessageManagerElement const &, SwgCuiSystemMessage, CuiInstantMessageManager::Messages::MessageReceived> with the empty callback:
-    // CuiInstantMessageManager is not reconstructed (and the callback does nothing), so there is nothing to connect.
+    // OwnedTransceiver<CuiInstantMessageManagerElement const &, SwgCuiSystemMessage, CuiInstantMessageManager::Messages::MessageReceived> with the empty callback
+    // the callback does nothing, so there is nothing to connect.
     // OwnedTransceiver<CuiSystemMessageManagerData const &, SwgCuiSystemMessage, CuiSystemMessageManager::Messages::Received>
     m_callback->connect(*this, &SwgCuiSystemMessage::onSystemMessage, static_cast<CuiSystemMessageManager::Messages::Received *>(nullptr));
 }
@@ -59,7 +59,7 @@ SwgCuiSystemMessage::~SwgCuiSystemMessage()
 
 float SwgCuiSystemMessage::displayTime() const
 {
-    // CuiPreferences::getSystemMessageDuration * (mode 1 ? 6.0 : 4.0): both products are float (fmul dword)
+    // CuiPreferences::getSystemMessageDuration * (mode 1 ? 6.0 : 4.0): both products are computed as floats
     return CombatHud::getSystemMessageDuration() * (m_mode == M_newbieHall ? s_newbieHallDurationScale : s_normalDurationScale);
 }
 
@@ -93,7 +93,7 @@ void SwgCuiSystemMessage::onSystemMessage(const CuiSystemMessageManagerData &dat
     // the player stands in a cell of the starting hall: only the new-player instance shows the message, otherwise only the normal one
     const bool show = CombatHud::isPlayerInNewbieHall() ? (m_mode == M_newbieHall) : (m_mode == M_normal);
     if (show)
-        addMessage(data.translated);                                         // the Unicode::String at Data +0x1c
+        addMessage(data.translated);
 }
 
 void SwgCuiSystemMessage::addMessage(const Unicode::String &translated)
@@ -102,45 +102,45 @@ void SwgCuiSystemMessage::addMessage(const Unicode::String &translated)
         return;
 
     const bool wasEmpty = m_composite->GetChildrenRef().empty();
-    UIText *const line = static_cast<UIText *>(m_sampleText->DuplicateObject());     // vtable +0x6c
+    UIText *const line = static_cast<UIText *>(m_sampleText->DuplicateObject());
     if (!line)
         return;
-    m_composite->AddChild(line);                                             // vtable +0x40
-    line->Link();                                                            // vtable +0x68
-    line->SetVisible(true);                                                  // vtable +0xb4
+    m_composite->AddChild(line);
+    line->Link();
+    line->SetVisible(true);
 
-    const Unicode::String colored = ClientTextManager::colorAndFilterText(translated, ClientTextManager::TT_systemMessage, CombatHud::isProfanityFiltered());      // type 0xb
+    const Unicode::String colored = ClientTextManager::colorAndFilterText(translated, ClientTextManager::TT_systemMessage, CombatHud::isProfanityFiltered());
     line->SetText(UIString(colored.begin(), colored.end()));
-    line->SetWidth(0);                                                       // vtable +0x7c
+    line->SetWidth(0);
     CombatHudUi::sizeToContent(*line);
-    line->SetOpacity(0.0f);                                                  // +0x1c
+    line->SetOpacity(0.0f);
     line->SetEnabled(false);
     line->SetEnabled(true);
     line->SetProperty(UIText::PropertyName::TextUnroll, UIString(u"true"));          // SetTextUnroll(true)
     line->SetProperty(UIText::PropertyName::TextUnrollOnce, UIString(u"true"));      // the unroll-once flag
-    if (m_composite->GetWidth() < line->GetWidth())                          // composite +0x34 < line +0x34
+    if (m_composite->GetWidth() < line->GetWidth())
         line->SetWidth(m_composite->GetWidth());
     line->SetLocation((m_composite->GetWidth() - line->GetWidth()) / 2, line->GetLocation().y, false);     // centred horizontally
-    m_composite->Pack();                                                     // vtable +0xec
+    m_composite->Pack();
     CombatHudUi::scrollToBottom(*m_composite);
 
     if (wasEmpty)
     {
-        m_nextTime = displayTime() + CombatHud::getElapsedTime();            // fadd [ebp+8] after the multiply
+        m_nextTime = displayTime() + CombatHud::getElapsedTime();            // the elapsed time is added after the multiply, as in the original
         setIsUpdating(true);
     }
     else
     {
         // the older lines that scrolled out of the view are dropped
-        const int scrollY = m_composite->GetScrollLocation().y;              // composite +0x40
-        std::vector<UIBaseObject *> children(m_composite->GetChildrenRef().begin(), m_composite->GetChildrenRef().end());       // vtable +0x50 (a copy of the list)
+        const int scrollY = m_composite->GetScrollLocation().y;
+        std::vector<UIBaseObject *> children(m_composite->GetChildrenRef().begin(), m_composite->GetChildrenRef().end());       // a copy of the list
         bool removed = false;
         for (size_t i = 0; i < children.size(); ++i)
         {
             UIWidget *const widget = asWidget(children[i]);
-            if (widget && widget->GetLocation().y < scrollY)                 // [0xc] = +0x30
+            if (widget && widget->GetLocation().y < scrollY)
             {
-                m_composite->RemoveChild(widget);                            // vtable +0x44
+                m_composite->RemoveChild(widget);
                 removed = true;
             }
         }
@@ -169,12 +169,12 @@ void SwgCuiSystemMessage::step()
         UIPage *const parent = dynamic_cast<UIPage *>(getPage().GetParent());
         if (parent)
         {
-            UIWidget *const focused = parent->GetFocusedLeafWidget();        // vtable +0xbc
+            UIWidget *const focused = parent->GetFocusedLeafWidget();
             if (focused)
-                focused->Attach(nullptr);                                    // vtable +0x10
-            parent->MoveChild(&getPage(), UIBaseObject::Top);                // vtable +100, direction 2
+                focused->Attach(nullptr);
+            parent->MoveChild(&getPage(), UIBaseObject::Top);
             if (focused)
-                focused->Detach(nullptr);                                    // vtable +0x14
+                focused->Detach(nullptr);
         }
         m_dirty = false;
     }
@@ -189,7 +189,7 @@ void SwgCuiSystemMessage::step()
         {
             if (first->GetOpacity() == 0.0f)
             {
-                m_composite->RemoveChild(first);                             // vtable +0x44
+                m_composite->RemoveChild(first);
                 if (m_composite->GetChildrenRef().empty())
                     setIsUpdating(false);
                 else

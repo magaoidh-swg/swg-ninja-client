@@ -10,11 +10,11 @@ void ClientTerrainBlend::select(const Array2d<ShaderInfo> &shaderMap, int x, int
 {
     std::memset(&result, 0, sizeof(result));
 
-    // the 3 x 3 block, column major: g[column * 3 + row], column = x-2, x, x+2 and row = z+2, z, z-2 (the order of the original's local array)
-    ShaderInfo g[9];
+    // the 3 x 3 block, column major: grid[column * 3 + row], column = x-2, x, x+2 and row = z+2, z, z-2 (the order of the original's local array)
+    ShaderInfo grid[9];
     for (int column = 0; column < 3; ++column)
         for (int row = 0; row < 3; ++row)
-            g[column * 3 + row] = shaderMap.at(x - 2 + column * 2, z + 2 - row * 2);
+            grid[column * 3 + row] = shaderMap.at(x - 2 + column * 2, z + 2 - row * 2);
     const int CENTRE = 4;
 
     // layers: sorted by priority, one per priority value.  The original keeps them in a 3 entry stack buffer (a fourth distinct priority would
@@ -28,17 +28,21 @@ void ClientTerrainBlend::select(const Array2d<ShaderInfo> &shaderMap, int x, int
         for (int i = 0; i < 9; ++i)
         {
             if (useFirstChildOnly)
-                g[i].childChoice = 0;
-            const int centrePriority = g[CENTRE].priority;
-            if (g[i].priority <= centrePriority)
+                grid[i].childChoice = 0;
+            const int centrePriority = grid[CENTRE].priority;
+            if (grid[i].priority <= centrePriority)
                 continue;
-            const int priority = g[i].priority;
-            const int family = g[i].familyId;
+            const int priority = grid[i].priority;
+            const int family = grid[i].familyId;
             int position = 0;
             bool duplicate = false;
             while (position < count)
             {
-                if (priorityOfLayer[position] == priority) { duplicate = true; break; }
+                if (priorityOfLayer[position] == priority)
+                {
+                    duplicate = true;
+                    break;
+                }
                 if (priorityOfLayer[position] > priority)
                     break;
                 ++position;
@@ -58,42 +62,42 @@ void ClientTerrainBlend::select(const Array2d<ShaderInfo> &shaderMap, int x, int
         }
     }
 
-    resolver.getTextures(g[CENTRE], result.texture0, result.texture1);       // on the centre
+    resolver.getTextures(grid[CENTRE], result.texture0, result.texture1);       // on the centre
     result.layerCount = count;
 
     if (count != 0)
     {
         // families of the eight neighbours (idx 0 = north-west ... see the grid above)
-        const int f0 = g[0].familyId, f3 = g[3].familyId, f6 = g[6].familyId, f1 = g[1].familyId;
-        const int f7 = g[7].familyId, f2 = g[2].familyId, f5 = g[5].familyId, f8 = g[8].familyId;
+        const int f0 = grid[0].familyId, f3 = grid[3].familyId, f6 = grid[6].familyId, f1 = grid[1].familyId;
+        const int f7 = grid[7].familyId, f2 = grid[2].familyId, f5 = grid[5].familyId, f8 = grid[8].familyId;
 
         for (int layer = 0; layer < count; ++layer)
         {
-            const int F = familyOfLayer[layer];
-            ShaderInfo info = g[CENTRE];
+            const int layerFamily = familyOfLayer[layer];
+            ShaderInfo info = grid[CENTRE];
             const bool forceFirstChild = useFirstChildOnly || layer != count - 1;
             const void *shader = nullptr;
             int orientation = 0;
 
-            // The decision tree of (side neighbours first: three quarter coverage when two adjacent side neighbours are
+            // The decision tree (side neighbours first: three quarter coverage when two adjacent side neighbours are
             // of the family, one half when one side neighbour is, one quarter for a corner neighbour only).
-            if (f1 == F && f3 == F)
+            if (f1 == layerFamily && f3 == layerFamily)
             {
-                info = g[3];
+                info = grid[3];
                 shader = resolver.getThreeQuarterShader();
                 orientation = 0;
             }
-            else if (f7 == F)
+            else if (f7 == layerFamily)
             {
-                if (f3 == F)
+                if (f3 == layerFamily)
                 {
-                    info = g[3];
+                    info = grid[3];
                     shader = resolver.getThreeQuarterShader();
                     orientation = 3;
                 }
-                else if (f5 == F)
+                else if (f5 == layerFamily)
                 {
-                    info = g[5];
+                    info = grid[5];
                     shader = resolver.getThreeQuarterShader();
                     orientation = 2;
                 }
@@ -103,60 +107,60 @@ void ClientTerrainBlend::select(const Array2d<ShaderInfo> &shaderMap, int x, int
             else
             {
             singleSide:
-                if (f1 == F)
+                if (f1 == layerFamily)
                 {
-                    if (f5 == F)
+                    if (f5 == layerFamily)
                     {
-                        info = g[5];
+                        info = grid[5];
                         shader = resolver.getThreeQuarterShader();
                         orientation = 1;
                     }
                     else
                     {
-                        info = g[1];
+                        info = grid[1];
                         shader = resolver.getOneHalfShader();
                         orientation = 0;
                     }
                 }
-                else if (f3 == F)
+                else if (f3 == layerFamily)
                 {
-                    info = g[3];
+                    info = grid[3];
                     shader = resolver.getOneHalfShader();
                     orientation = 3;
                 }
-                else if (f7 == F)
+                else if (f7 == layerFamily)
                 {
-                    info = g[7];
+                    info = grid[7];
                     shader = resolver.getOneHalfShader();
                     orientation = 2;
                 }
-                else if (f5 == F)
+                else if (f5 == layerFamily)
                 {
-                    info = g[5];
+                    info = grid[5];
                     shader = resolver.getOneHalfShader();
                     orientation = 1;
                 }
-                else if (f0 == F)
+                else if (f0 == layerFamily)
                 {
-                    info = g[0];
+                    info = grid[0];
                     shader = resolver.getOneQuarterShader();
                     orientation = 0;
                 }
-                else if (f6 == F)
+                else if (f6 == layerFamily)
                 {
-                    info = g[6];
+                    info = grid[6];
                     shader = resolver.getOneQuarterShader();
                     orientation = 3;
                 }
-                else if (f8 == F)
+                else if (f8 == layerFamily)
                 {
-                    info = g[8];
+                    info = grid[8];
                     shader = resolver.getOneQuarterShader();
                     orientation = 2;
                 }
-                else if (f2 == F)
+                else if (f2 == layerFamily)
                 {
-                    info = g[2];
+                    info = grid[2];
                     shader = resolver.getOneQuarterShader();
                     orientation = 1;
                 }

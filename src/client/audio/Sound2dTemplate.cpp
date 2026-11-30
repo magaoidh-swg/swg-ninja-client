@@ -16,9 +16,14 @@ namespace
     const Tag TAG_0002 = TAG_STR("0002");
     const Tag TAG_0003 = TAG_STR("0003");
 
-    // ---- byte writer (the Iff writer of the original is not part of the file library) -------------------------------
+    // ---- byte writer (the Iff writer of the original is not part of the recon file library) -------------------------------
     void putU32LE(std::vector<uint8_t> &b, uint32_t v) { for (int i = 0; i < 4; ++i) b.push_back(static_cast<uint8_t>(v >> (8 * i))); }
-    void putFloat(std::vector<uint8_t> &b, float f) { uint32_t v; std::memcpy(&v, &f, 4); putU32LE(b, v); }
+    void putFloat(std::vector<uint8_t> &b, float f)
+    {
+        uint32_t v;
+        std::memcpy(&v, &f, 4);
+        putU32LE(b, v);
+    }
     void putTagBE(std::vector<uint8_t> &b, uint32_t tag) { for (int i = 3; i >= 0; --i) b.push_back(static_cast<uint8_t>(tag >> (8 * i))); }
     void putU32BE(std::vector<uint8_t> &b, uint32_t v) { for (int i = 3; i >= 0; --i) b.push_back(static_cast<uint8_t>(v >> (8 * i))); }
 
@@ -78,7 +83,7 @@ SoundTemplateData::SoundTemplateData()
 {
 }
 
-// The anonymous template: same field initialisation as the named constructor below.
+// The anonymous template: the same field initialisation as the named constructor below.
 Sound2dTemplate::Sound2dTemplate()
     : SoundTemplate()
     , m_startDelayMin(0), m_startDelayMax(0), m_fadeInMin(0), m_fadeInMax(0)

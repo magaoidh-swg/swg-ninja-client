@@ -1,8 +1,10 @@
-// SpaceAllTargetsMath.h -- the arithmetic of the space target screen (SwgCuiAllTargetsSpace) kept free of widgets and world objects, so that it can be tested alone.
+// SpaceAllTargetsMath.h -- the arithmetic of the space target screen (SwgCuiAllTargetsSpace) kept free of widgets and world objects, so a differential test
+// can run it next to the original machine code.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_ALLTARGETS_SPACEALLTARGETSMATH_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_ALLTARGETS_SPACEALLTARGETSMATH_H
 
 #include "X87Precision.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 
 #include <cmath>
 #include <cstdint>
@@ -10,7 +12,7 @@
 
 namespace SpaceAllTargetsMath
 {
-    // __ftol: the rounding control set to chop, `fistp qword`, the low dword returned in eax.  A value beyond the int range keeps the low 32 bits of
+    // __ftol: truncates towards zero through a 64 bit integer and returns its low 32 bits.  A value beyond the int range keeps the low 32 bits of
     // its 64 bit truncation; beyond the 64 bit range (and NaN) the qword is the integer indefinite 0x8000000000000000, whose low dword is 0.
     inline int ftol(double v)
     {
@@ -19,32 +21,12 @@ namespace SpaceAllTargetsMath
         return static_cast<int>(static_cast<uint32_t>(static_cast<uint64_t>(static_cast<int64_t>(v))));
     }
 
-    // the divisor of the arrow rotations: pi as a float, added to itself (fld; fadd st0, st0; fstp)
+    // the divisor of the arrow rotations: the static initialiser doubles pi as a float and stores it
     inline float twoPi() { return 3.14159274101257324f + 3.14159274101257324f; }
 
     // `fld x; fld y; fpatan; fdiv dword; fstp dword`: the angle of (x, y) at full precision, divided by 2pi at the precision control's width, stored
     // as a float
-#if defined(_M_IX86)
-    __declspec(noinline) inline float turns(float x, float y)
-    {
-        const float divisor = twoPi();
-        float result;
-        __asm {
-            fld dword ptr [x]
-            fld dword ptr [y]
-            fpatan
-            fdiv dword ptr [divisor]
-            fstp dword ptr [result]
-        }
-        return result;
-    }
-#else
-    inline float turns(float x, float y)
-    {
-        const X87::Rounder q;
-        return static_cast<float>(q(std::atan2(static_cast<double>(x), static_cast<double>(y)) / static_cast<double>(twoPi())));
-    }
-#endif
+    inline float turns(float x, float y) { return X87Client::turns(x, y, twoPi()); }   // x64: the same instructions as an ml64 routine
 
     // cdecl: out, a, b, t: out = a + ftol(fild(b - a) * t) per component (the integer differences wrap like the 32 bit sub)
     inline void lerpPoint(const int32_t a[2], const int32_t b[2], float t, int32_t out[2])
@@ -84,7 +66,7 @@ namespace SpaceAllTargetsMath
         if (farPlane < p[2])
         {
             const X87::Rounder q;
-            const double factor = q(q(static_cast<double>(farPlane) * static_cast<double>(0.9f)) / static_cast<double>(p[2]));     // fld far; fmul 0.9f; fdiv z
+            const double factor = q(q(static_cast<double>(farPlane) * static_cast<double>(0.9f)) / static_cast<double>(p[2]));
             p[0] = static_cast<float>(q(factor * static_cast<double>(p[0])));
             p[1] = static_cast<float>(q(factor * static_cast<double>(p[1])));
             p[2] = static_cast<float>(q(factor * static_cast<double>(p[2])));
@@ -92,20 +74,20 @@ namespace SpaceAllTargetsMath
         return volumeContains(planes, count, p);
     }
 
-    // The octagonal distance of the three absolute differences: sorted by the
-    // compare-and-swap sequence of the original (first x / y, then z against the smaller, then the survivor against the larger), then
+    // The octagonal distance of for the three absolute differences: sorted by the
+    // compare-and-swap sequence of the machine code (first x / y, then z against the smaller, then the survivor against the larger), then
     // (smallest * 0.25 + middle * 0.34375) + largest.  The result stays in the register (both callers use it unstored), hence the double.
     inline double octagonalDistance(float ax, float ay, float az)
     {
-        float lowest = ax;                           // [ebp-0x38]
-        float middle = ay;                           // [ebp-0x14]
+        float lowest = ax;
+        float middle = ay;
         if (middle < lowest)
         {
             const float t = lowest;
             lowest = middle;
             middle = t;
         }
-        float highest = az;                          // the register
+        float highest = az;
         if (highest < lowest)
         {
             const float t = highest;
@@ -122,7 +104,7 @@ namespace SpaceAllTargetsMath
         return q(q(q(static_cast<double>(lowest) * 0.25) + q(static_cast<double>(middle) * 0.34375)) + static_cast<double>(highest));
     }
 
-    // min(deltaTime, 1): `fld 1.0; fcomp dt; test ah, 5; jp` keeps the frame time unless it is larger than 1 (NaN keeps it)
+    // min(deltaTime, 1): keeps the frame time unless it is larger than 1 (a NaN is kept)
     inline float clampedFactor(float deltaTime) { return 1.0f < deltaTime ? 1.0f : deltaTime; }
 
     // (target - current) * factor + current, one rounding per operation, stored as a float
@@ -152,7 +134,7 @@ namespace SpaceAllTargetsMath
         else
         {
             result.distance = approach(current, leadDistance, factor);
-            // fcom max; test ah, 0x41; je -> beyond; else fcomp min; test ah, 5; jnp -> nearer
+            // out of range when the lead distance is beyond the maximum or nearer than the minimum
             result.outOfRange = leadDistance > maximum || leadDistance < minimum;
         }
         if (result.distance < minimum)
@@ -171,14 +153,14 @@ namespace SpaceAllTargetsMath
             out[i] = static_cast<float>(q(static_cast<double>(muzzle[i]) + static_cast<double>(static_cast<float>(q(static_cast<double>(forward[i]) * static_cast<double>(distance))))));
     }
 
-    // ftol(v + 0.5f) (fadd dword; call __ftol)
+    // ftol(v + 0.5f)
     inline int roundToInt(float v)
     {
         const X87::Rounder q;
         return ftol(q(static_cast<double>(v) + 0.5));
     }
 
-    // One image of the virtual joystick trail as reads it: location (+0x2c / +0x30) and size (+0x34 / +0x38)
+    // One image of the virtual joystick trail as reads it: location and size
     struct JoystickImage
     {
         bool present;
@@ -199,12 +181,12 @@ namespace SpaceAllTargetsMath
             const JoystickImage &image = images[i];
             if (!image.present)
                 continue;
-            const int32_t halfWidth = image.width / 2;         // cdq; sub eax, edx; sar eax, 1
+            const int32_t halfWidth = image.width / 2;         // signed division, rounding towards zero
             const int32_t halfHeight = image.height / 2;
             if (!snap && i != 0)
             {
-                const float k = static_cast<float>(q(7.0 * static_cast<double>(deltaTime)));                              // fld 7.0f; fmul dt; fstp [ebp-4]
-                const float t = static_cast<float>(q(static_cast<double>(0.2f) * static_cast<double>(k)));                // fld 0.2f; fmul [ebp-4]; fstp [esp]
+                const float k = static_cast<float>(q(7.0 * static_cast<double>(deltaTime)));
+                const float t = static_cast<float>(q(static_cast<double>(0.2f) * static_cast<double>(k)));
                 const int32_t imageCenter[2] = { image.x + halfWidth, image.y + halfHeight };
                 int32_t towardsCenter[2];
                 lerpPoint(imageCenter, center, t, towardsCenter);

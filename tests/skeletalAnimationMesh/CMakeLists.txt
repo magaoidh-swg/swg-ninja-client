@@ -1,4 +1,4 @@
-# Tests of the skeletal mesh layer (src/client/skeletalAnimation/mesh).  Part of the top-level build (add_subdirectory(tests/skeletalAnimationMesh)).
+# clientSkeletalAnimation MESH layer tests (src/client/skeletalAnimation/mesh).  Part of the top-level build (add_subdirectory(tests/skeletalAnimationMesh)).
 #
 # Tests
 #   mesh_unit_test    synthetic IFF files (built in memory) through the real loaders: .mgn versions 0002/0003/0004, blend targets, hardpoints, occlusion zones,

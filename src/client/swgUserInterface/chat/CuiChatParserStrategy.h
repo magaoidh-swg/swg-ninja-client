@@ -1,7 +1,7 @@
 // CuiChatParserStrategy.h -- the object a chat box / console line is handed to: "/command ..." goes to the command parsers in turn, everything else (and a
 // command nobody knows as a chat room send) to the chat line parser CuiChatParser.
 //
-// Command resolution (the original calls the parsers in the order +0xc, +4, +8):
+// Command resolution (the original calls the parsers at +0xc, +4, +8, in that order):
 //   a typed "/word ..." line is handed to the COMMANDS parser (+0xc: every row of the command table, "t" = tell, "sit", "target" ...) first, then to the DEFAULT parser (+4:
 //   help, who, alias ... and the user aliases), then to the SOCIALS parser (+8: "tmi", "hug" ...).  Each parser takes the first of its nodes, in the code unit order of the
 //   node names, whose name starts with the typed word (ASCII case-insensitive: CommandParser::isAbbrev); the first parser that does not answer "command not found" (error

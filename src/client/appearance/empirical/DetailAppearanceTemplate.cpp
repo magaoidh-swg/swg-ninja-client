@@ -45,7 +45,9 @@ DetailAppearanceTemplate DetailAppearanceTemplate::load(Iff &iff)
     while (iff.getChunkLengthLeft())
     {
         Child c;
-        c.id = iff.read_int32(); c.nearDistance = iff.read_float(); c.farDistance = iff.read_float();
+        c.id = iff.read_int32();
+        c.nearDistance = iff.read_float();
+        c.farDistance = iff.read_float();
         d.children.push_back(c);
     }
     exitChunk(iff);
@@ -58,7 +60,12 @@ DetailAppearanceTemplate DetailAppearanceTemplate::load(Iff &iff)
         exitChunk(iff);
         bool found = false;
         for (Child &c : d.children)
-            if (c.id == id) { c.appearanceName = name; found = true; break; }   // DetailAppearanceTemplate::findChild: first match
+            if (c.id == id)   // DetailAppearanceTemplate::findChild: first match
+            {
+                c.appearanceName = name;
+                found = true;
+                break;
+            }
         if (!found) throw AppearanceError("CHLD id " + std::to_string(id) + " has no INFO entry");
     }
     exitForm(iff);

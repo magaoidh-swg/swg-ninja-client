@@ -1,4 +1,4 @@
-// SharedResourceContainerObjectTemplate.cpp -- generated from the object template specification; see SharedResourceContainerObjectTemplate.h.
+// SharedResourceContainerObjectTemplate.cpp -- generated code (see SharedResourceContainerObjectTemplate.h).
 #include "SharedResourceContainerObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

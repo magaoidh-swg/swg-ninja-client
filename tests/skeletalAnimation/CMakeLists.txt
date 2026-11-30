@@ -6,6 +6,7 @@
 # Tests
 #   skeletal_unit_test    synthetic IFF files (built in memory) through the real loaders and kernels: layouts, key search, interpolation, locomotion,
 #                         message thinning, template list reference counting, the 0002 Euler path and every error path
+# SyntheticAnimations.h builds the synthetic files; the tests of the other animation libraries include it too.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_skeletal_animation_tests CXX)

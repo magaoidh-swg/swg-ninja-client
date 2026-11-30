@@ -31,16 +31,16 @@ public:
     void setContainerMediator(SwgCuiInventoryContainer *containerMediator);
     SwgCuiInventoryContainer *getContainerMediator() const { return m_containerMediator; }
 
-    virtual bool GetValueAtText(int row, int col, UIString &value) const;
-    virtual bool GetValueAtBool(int row, int col, bool &value) const;
-    virtual bool GetValueAtInteger(int row, int col, int &value) const;
-    virtual bool GetValueAtWidget(int row, int col, UIWidget *&value) const;
+    virtual bool GetValueAtText(int visualRow, int col, UIString &value) const;
+    virtual bool GetValueAtBool(int visualRow, int col, bool &value) const;
+    virtual bool GetValueAtInteger(int visualRow, int col, int &value) const;
+    virtual bool GetValueAtWidget(int visualRow, int col, UIWidget *&value) const;
 
     virtual UIBaseObject *Clone() const { return nullptr; }
 
     virtual bool GetLocalizedColumnName(int col, UIString &str) const;
     virtual bool GetLocalizedColumnTooltip(int col, UIString &str) const;
-    virtual UIWidget *GetDragWidgetAt(int row, int col);
+    virtual UIWidget *GetDragWidgetAt(int visualRow, int col);
 
     void setType(int type);
     int getType() const { return m_type; }

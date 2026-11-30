@@ -1,8 +1,8 @@
 // w24_03_unit_test -- behaviour of the particle description classes
 // (ParticleEmitterDescription, ParticleDescription / ParticleDescriptionMesh, LightningAppearanceTemplate).
 //
-// The expected values below are those of the original client: the constructor, the copy
-// constructor, the assignment operator, initializeDefault, ParticleDescription, the mesh description
+// The expected values below are those of the original executable: the constructor, the copy
+// constructor, operator=, initializeDefault, ParticleDescription, the mesh description
 // and the lightning template.  No asset is needed.
 #include "ColorRamp.h"
 #include "CrcStrings.h"
@@ -97,7 +97,7 @@ namespace
         CHECK(d.m_emitterTranslationX.getControlPointCount() == 0 && d.m_particleWeight.getControlPointCount() == 0);   // the curves start empty
     }
 
-    // ---- initializeDefault ---------------------------------------------------------------------------------------------------------
+    // initializeDefault
     void testEmitterInitializeDefault()
     {
         g_section = "emitter initializeDefault";
@@ -143,7 +143,7 @@ namespace
                 CHECK(i->getValue() == 0.0f);
     }
 
-    // ---- copy constructor and assignment -------------------------------------------------------------------------------------------
+    // copy constructor and assignment
     void fillWithValues(ParticleEmitterDescription &d)
     {
         d.initializeDefault();
@@ -252,7 +252,7 @@ namespace
         CHECK(source.getSoundPath() == "sound/w24_03_copy.snd" && copy.getSoundPath() == "sound/another.snd");
     }
 
-    // ---- ParticleDescription and the mesh description ------------------------------------------------------------------------------
+    // ParticleDescription and the mesh description
     void testDescriptions()
     {
         g_section = "particle descriptions";
@@ -299,7 +299,7 @@ namespace
         CHECK(sameCurve(static_cast<ParticleDescriptionMesh *>(meshTwin.get())->m_scale, mesh.m_scale));
     }
 
-    // ---- the lightning template ----------------------------------------------------------------------------------------------------
+    // the lightning template
     void testLightningDefaults()
     {
         g_section = "lightning template defaults";

@@ -216,7 +216,7 @@ std::unique_ptr<ControllerMessageData> unpackControllerData(int32_t id, Archive:
     case Posture: return make<PostureData>(source);
     case Biography: return make<BiographyData>(source);
     default:
-        // every other registered id; unregistered ids come back as UnknownControllerData
+        // every other registered id (b05-messages-objcontroller-payloads); unregistered ids come back as UnknownControllerData
         return unpackExtendedControllerData(id, source);
     }
 }

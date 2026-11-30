@@ -1,6 +1,6 @@
-// RenderWorld.cpp -- see RenderWorld.h.  The control flow, the x87 operation order and the constants follow the original; the globals are
-// the file-scope statics of the original.  Floating point intermediates that stay on the x87 stack are modelled in double (PC_53 convention
-// of the other packages).
+// see RenderWorld.h
+// RenderWorld.cpp -- the control flow, the x87 operation order and the constants follow the original.  The globals are the file-scope statics of the
+// original.  Floating point intermediates that stay on the x87 stack are modelled in double (the PC_53 convention).
 #include "RenderWorld.h"
 
 #include "Appearance.h"
@@ -8,8 +8,10 @@
 #include "CellProperty.h"
 #include "Colors.h"
 #include "clientGraphics/ConfigClientGraphics.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // improvement: SWG_W33_01_STATS
 #include "DpvsBridge.h"
 #include "ExitChain.h"
+#include "FastAlters.h"   // improvement: [ClientImprovements] fastObjectWork
 #include "Fatal.h"
 #include "IndexedTriangleList.h"
 #include "NetworkId.h"
@@ -26,6 +28,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 
@@ -64,7 +67,7 @@ namespace
 
     // The exe's ShaderPrimitiveSorter calls CellProperty directly (reads the environment texture, the fog and fires the three render hook lists); in this
     // code base the sorter library does not link sharedObject, so RenderWorld::install hands it these accessors (the same CellProperty members, see
-    // ShaderPrimitiveSorter::CellPropertyHooks: and the callback list triggers).
+    // ShaderPrimitiveSorter::CellPropertyHooks).
     const Texture *sorterGetEnvironmentTexture(const CellProperty &cell) { return cell.getEnvironmentTexture(); }
     bool sorterIsFogEnabled(const CellProperty &cell) { return cell.isFogEnabled(); }
     const PackedArgb &sorterGetFogColor(const CellProperty &cell) { return cell.getFogColor(); }
@@ -96,6 +99,7 @@ namespace
         const Object::DpvsObjects *dpvsObjects = object.getDpvsObjects();
         if (!dpvsObjects)
             return;
+        FastAlters::countWork(FastAlters::WC_occlusionUpdates);   // measurement only
         DPVS::Matrix4x4 matrix;
         const Vector &scale = getNotificationScale(object);
         const Transform o2c = object.getTransform_o2c();
@@ -104,12 +108,21 @@ namespace
             (*i)->setObjectToCellMatrix(matrix);
     }
 
-    // The original's NaN check, one per element.  The format strings are the originals (Fatal's text carries the CRC of the format string); the original builds the
+    // the original's NaN check, one per element.  The format strings are the originals (Fatal's text carries the CRC of the format string); the original builds the
     // debug string of the object only when the check fails.
     void checkValid(float value, const char *format, const Object &object)
     {
         if (std::isnan(static_cast<double>(value)))
             Fatal(format, RenderWorld::getObjectDebugString(object).c_str());
+    }
+
+    // Improvement ([ClientImprovements] fastObjectWork; no original counterpart): std::isnan of the float's double as a bit test (exponent all ones, a mantissa bit
+    // set: exactly the floats whose double is a NaN), inline
+    inline bool isNanBits(float value)
+    {
+        uint32_t bits = 0;
+        std::memcpy(&bits, &value, sizeof(bits));
+        return (bits & 0x7f800000u) == 0x7f800000u && (bits & 0x007fffffu) != 0;
     }
 }
 
@@ -158,7 +171,7 @@ RenderWorld::OcclusionNotification::~OcclusionNotification() {}
 
 int RenderWorld::OcclusionNotification::getPriority() const { return 5; }
 
-// the virtual cellChanged (vtable slot 6) with (object, false)
+// calls the virtual cellChanged(object, false)
 void RenderWorld::OcclusionNotification::addToWorld(Object &object) const { cellChanged(object, false); }
 
 void RenderWorld::OcclusionNotification::removeFromWorld(Object &object) const
@@ -188,6 +201,7 @@ void RenderWorld::OcclusionNotification::cellChanged(Object &object, bool) const
     const Object::DpvsObjects *dpvsObjects = object.getDpvsObjects();
     if (!dpvsObjects)
         return;
+    FastAlters::countWork(FastAlters::WC_occlusionCellChanges);   // measurement only
     DPVS::Cell *cell = object.getParentCell()->getDpvsCell();
     DPVS::Matrix4x4 matrix;
     const Vector &scale = getNotificationScale(object);
@@ -227,7 +241,7 @@ std::string RenderWorld::getObjectDebugString(const Object &object)
     if (!objectTemplateName)
         objectTemplateName = nullText;
     const std::string id = object.getNetworkId().getValueString();
-    char buffer[0x200];
+    char buffer[512];
     std::snprintf(buffer, sizeof(buffer), "[ptr=%p, id=%s, ot=%s, at=%s]", static_cast<const void *>(&object), id.c_str(), objectTemplateName, appearanceTemplateName);
     return std::string(buffer);
 }
@@ -239,11 +253,32 @@ void RenderWorld::transformToDpvsMatrix(const Transform &transform, const Vector
         "matrix element 10 is invalid for %s", "matrix element 11 is invalid for %s", "matrix element 12 is invalid for %s", "matrix element 13 is invalid for %s",
         "matrix element 20 is invalid for %s", "matrix element 21 is invalid for %s", "matrix element 22 is invalid for %s", "matrix element 23 is invalid for %s" };
     const float *const m = &transform.matrix[0][0];
-    for (int i = 0; i < 12; ++i)
-        checkValid(m[i], elementMessage[i], object);
-    checkValid(scale.x, "scale.x is invalid for %s", object);
-    checkValid(scale.y, "scale.y is invalid for %s", object);
-    checkValid(scale.z, "scale.z is invalid for %s", object);
+    FastAlters::countWork(FastAlters::WC_dpvsMatrices);   // measurement: a count with SWG_W35_01_COUNTS, nothing else
+    // Improvement ([ClientImprovements] fastObjectWork): the fifteen checks as inline bit tests; only when one of them finds a NaN do the v1.0 checks run (in their order,
+    // so the first NaN's Fatal is the same).  Off: the v1.0 checks.
+    bool runChecks = true;
+    if (FastAlters::isObjectWorkOn())
+    {
+        bool nan = isNanBits(scale.x) | isNanBits(scale.y) | isNanBits(scale.z);
+        for (int i = 0; i < 12; ++i)
+            nan |= isNanBits(m[i]);
+        if (FastAlters::isObjectWorkVerifying())
+        {
+            bool nanV1 = std::isnan(static_cast<double>(scale.x)) || std::isnan(static_cast<double>(scale.y)) || std::isnan(static_cast<double>(scale.z));
+            for (int i = 0; i < 12; ++i)
+                nanV1 = nanV1 || std::isnan(static_cast<double>(m[i]));
+            FastAlters::noteVerify(nan == nanV1, "RenderWorld::transformToDpvsMatrix checks");
+        }
+        runChecks = nan;
+    }
+    if (runChecks)
+    {
+        for (int i = 0; i < 12; ++i)
+            checkValid(m[i], elementMessage[i], object);
+        checkValid(scale.x, "scale.x is invalid for %s", object);
+        checkValid(scale.y, "scale.y is invalid for %s", object);
+        checkValid(scale.z, "scale.z is invalid for %s", object);
+    }
 
     float *const out = &matrix.m[0][0];
     out[0] = m[0] * scale.x;
@@ -334,7 +369,7 @@ DPVS::Model *RenderWorld::getInfiniteModel()
     return s_infiniteModel;
 }
 
-// `fcomp 0.0; test ah, 0x41; jp` falls through for radius < 0 and radius == 0 (exactly one of C0 / C3), keeps NaN and positive radii
+// a radius below or equal to zero becomes 0.1; a NaN or a positive radius is kept, as the original's x87 compare does
 DPVS::Model *RenderWorld::createSphereModel(float radius)
 {
     if (radius <= 0.0f)
@@ -356,7 +391,7 @@ DPVS::Model *RenderWorld::createObbModel(const AxialBox &box)
 {
     Vector minimum = box.getMin();
     Vector maximum = box.getMax();
-    // `test ah, 5 ; jnp` after fcomp: taken (to the invalid case) when the compare was ordered and "less": maximum < minimum on any axis
+    // the invalid case is taken only for an ordered "less" (a NaN never takes it): maximum < minimum on any axis
     if (maximum.x < minimum.x || maximum.y < minimum.y || maximum.z < minimum.z)
     {
         minimum = Vector(-0.05f, -0.05f, -0.05f);                                    // 0xbd4ccccd
@@ -364,7 +399,7 @@ DPVS::Model *RenderWorld::createObbModel(const AxialBox &box)
     }
     else
     {
-        // `test ah, 0x44 ; jp` falls through when the operands are ordered and equal: a flat box gets a thickness (only the minimum moves)
+        // ordered and equal operands (a NaN never compares equal): a flat box gets a thickness (only the minimum moves)
         const double thickness = static_cast<double>(0.05f);
         if (minimum.x == maximum.x)
             minimum.x = static_cast<float>(static_cast<double>(minimum.x) - thickness);
@@ -568,7 +603,7 @@ void RenderWorld::install()
 {
     s_installed = true;
     CellProperty::setDeleteVisibleCellProperty(&RenderWorld::removeVisibleCell);
-    ShaderPrimitiveSorter::setCellPropertyHooks(&s_sorterCellHooks);                                // direct calls in the exe
+    ShaderPrimitiveSorter::setCellPropertyHooks(&s_sorterCellHooks);                                // wiring (direct calls in the original exe)
 
     if (!DpvsBridge::initialize())                                                                  // new RenderWorldServices + DPVS::Library::init(1, services)
         Fatal("RenderWorld::install: dpvs.dll is not loaded (DpvsBridge::load)");
@@ -599,8 +634,8 @@ void RenderWorld::install()
     CellProperty *worldCell = CellProperty::getWorldCellProperty();
     worldCell->m_dpvsCell = createDpvsCell(worldCell);
 
-    if (s_visibleCells.capacity() < 0x80)
-        s_visibleCells.reserve(0x80);
+    if (s_visibleCells.capacity() < 128)
+        s_visibleCells.reserve(128);
     ExitChain::add(&RenderWorld::remove, "RenderWorld::Remove", 0, false);
 }
 
@@ -618,9 +653,9 @@ void RenderWorld::remove()
     delete s_commander;
     s_dpvsCamera = nullptr;
     s_commander = nullptr;
-    s_lastDpvsFlags = s_lastDpvsWidth = s_lastDpvsHeight = 0;     // (the next DPVS camera has no parameters yet; the original never installs twice)
+    s_lastDpvsFlags = s_lastDpvsWidth = s_lastDpvsHeight = 0;     // (hygiene: the next DPVS camera has no parameters yet; the original never installs twice)
     DpvsBridge::shutdown();                                                                         // DPVS::Library::exit + delete services
-    // (the original exits right after this; a second install must not find hooks that create DPVS objects before the library is initialised)
+    // (hygiene: the original exits right after this; a second install must not find hooks that create DPVS objects before the library is initialised)
     Object::setDpvsObjectHookFunctions(nullptr, nullptr, nullptr);
     CellProperty::setCreateAndDestroyDpvsCellHookFunctions(nullptr, nullptr);
     Portal::setHookFunctions(nullptr, nullptr, nullptr, false);
@@ -636,7 +671,7 @@ void RenderWorld::remove()
 // (x87: float + float, stored as float) and the virtual positionChanged (slot 20) is called with the old position.
 void RenderWorld::moveObjectByCameraPosition(Object &object, bool add)
 {
-    const Vector &cameraPosition = ShaderPrimitiveSorter::getCurrentCameraPosition();
+    const Vector &cameraPosition = ShaderPrimitiveSorter::getCurrentCameraPosition();    // the original reads directly
     const Vector oldPosition = object.m_objectToParent.getPosition_p();
     Vector newPosition;
     if (add)
@@ -657,6 +692,7 @@ void RenderWorld::moveObjectByCameraPosition(Object &object, bool add)
 
 void RenderWorld::drawScene(const Camera &camera)
 {
+    const RenderCpuStatistics::Scope statistics(RenderCpuStatistics::S_worldScene);   // statistics only (SWG_W33_01_STATS)
     s_cameraObject = &camera;
     s_cameraCellProperty = camera.getParentCell();
     s_cameraDpvsCell = s_cameraCellProperty->getDpvsCell();
@@ -686,7 +722,7 @@ void RenderWorld::drawScene(const Camera &camera)
     frustum.type = 0;
     s_dpvsCamera->setFrustum(frustum);
 
-    const int flags = s_dpvsCameraFlag ? 1 : 3;                    // (flag != 0) - 1 & 2 | 1
+    const int flags = s_dpvsCameraFlag ? 1 : 3;
     if (s_cameraWidth != s_lastDpvsWidth || s_cameraHeight != s_lastDpvsHeight || flags != s_lastDpvsFlags)
     {
         s_lastDpvsWidth = s_cameraWidth;

@@ -91,7 +91,7 @@ private:
 
     void applyStates() const;
 
-    CuiMediator *m_eqMediator;                                                        // 88 SwgCuiInventoryEquipment (package)
+    CuiMediator *m_eqMediator;                                                        // +88 SwgCuiInventoryEquipment
     SwgCuiInventoryContainer *m_containerMediator;                                    // +8C
     UIButton *m_togglePaperdollButton;                                                // +90 "TogglePaperdollButton"
     UIButton *m_toggleExamineButton;                                                  // +94 "ToggleExamineButton"
@@ -102,7 +102,7 @@ private:
     float m_timeSinceLastRangeCheck;                                                  // +A4
     bool m_sendClose;                                                                 // +A8
     bool m_alreadyNotifiedUnsetContainer;                                             // +A9
-    CuiMediator *m_info;                                                              // AC SwgCuiInventoryInfo (package)
+    CuiMediator *m_info;                                                              // +AC SwgCuiInventoryInfo
     MessageDispatch::Callback *m_callback;                                            // +B0
 };
 

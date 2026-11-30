@@ -1,6 +1,6 @@
 // CuiWidget3dObjectListViewer.cpp -- construction, objects, input, the per-frame update and the scene of CuiWidget3dObjectListViewer.  The camera / extent part is in
-// CuiWidget3dObjectListViewerCamera.cpp, the properties in CuiWidget3dObjectListViewerProperties.cpp.
-// x87: X87::Rounder q() rounds an intermediate to the precision control, F() is the fstp to a float; the expressions follow the operation order of the original.
+// CuiWidget3dObjectListViewerCamera.cpp, the properties in CuiWidget3dObjectListViewerProperties.cpp.  See CuiWidget3dObjectListViewer.h.
+// x87: X87::Rounder q() rounds an intermediate to the precision control, F() is the fstp to a float; the expressions follow the machine code of the listed function.
 #include "CuiWidget3dObjectListViewer.h"
 
 #include "AlterResult.h"
@@ -60,14 +60,14 @@ namespace
     float piThird()
     {
         const X87::Rounder q;
-        return F(q(static_cast<double>(CuiWidget3d::kPi) * static_cast<double>(0.33333334f)));
+        return F(q(static_cast<double>(SharedMath::PI) * static_cast<double>(0.33333334f)));
     }
 
     // initialiser: pi * 0.125 (the default field of view)
     float defaultFieldOfView()
     {
         const X87::Rounder q;
-        return F(q(static_cast<double>(CuiWidget3d::kPi) * 0.125));
+        return F(q(static_cast<double>(SharedMath::PI) * 0.125));
     }
 
     // the empty wide string
@@ -79,7 +79,7 @@ namespace
 
     bool s_installed = false;
 
-    // the override shader cache: a map (shader template, MAIN texture) -> the modifiable static shader with that texture, and the
+    // the override shader cache (a map (shader template, MAIN texture) -> the modifiable static shader with that texture) and the
     // shader template of the viewer that is drawing
     typedef std::map<std::pair<const ShaderTemplate *, const Texture *>, StaticShader *> OverrideCache;
     OverrideCache &overrideCache()
@@ -93,7 +93,7 @@ namespace
     // drawn with the override template's static shader carrying that texture (one shader per (template, texture), cached)
     const StaticShader &overridePrepareToView(const ShaderPrimitive &primitive)
     {
-        const StaticShader &shader = primitive.prepareToView();                               // vtable +0xc
+        const StaticShader &shader = primitive.prepareToView();
         if (!s_overrideShaderTemplate)
             return shader;
         const Texture *texture = nullptr;
@@ -103,8 +103,8 @@ namespace
         const OverrideCache::iterator found = overrideCache().find(key);
         if (found != overrideCache().end())
             return *found->second;
-        Shader *const modifiable = s_overrideShaderTemplate->fetchModifiableShader();         // vtable +0x24
-        StaticShader *const staticShader = modifiable->getStaticShader();                    // vtable +0x1c
+        Shader *const modifiable = s_overrideShaderTemplate->fetchModifiableShader();
+        StaticShader *const staticShader = modifiable->getStaticShader();
         if (!staticShader)
         {
             modifiable->release();
@@ -113,7 +113,7 @@ namespace
         texture->fetch();                                                                    // the cache key holds a reference
         staticShader->setTexture(kTagMain, *texture);
         overrideCache().insert(OverrideCache::value_type(key, staticShader));
-        return staticShader->prepareToView();                                                // vtable +0x14
+        return staticShader->prepareToView();
     }
 
     void clearOverrideCache()
@@ -156,7 +156,7 @@ Viewer::DebugFlagValues &Viewer::debugFlags()
     return s;
 }
 
-// the memory block manager of the original is the C++ heap here
+// the memory block manager is the C++ heap here
 void Viewer::install()
 {
     if (s_installed)
@@ -190,14 +190,14 @@ Viewer::CuiWidget3dObjectListViewer()
   m_camera(new ObjectWatcherListCamera()),
   m_lookAt(0.0f, 0.0f, 0.0f),
   m_lookAtTarget(0.0f, 0.0f, 0.0f),
-  m_yaw(CuiWidget3d::kPi),
+  m_yaw(SharedMath::PI),
   m_pitch(0.0f),
   m_distance(0.0f),
   m_roll(0.0f),
-  m_lastYaw(CuiWidget3d::kPi),
+  m_lastYaw(SharedMath::PI),
   m_lastPitch(0.0f),
   m_lastDistance(0.0f),
-  m_targetYaw(CuiWidget3d::kPi),
+  m_targetYaw(SharedMath::PI),
   m_targetPitch(0.0f),
   m_targetDistance(0.0f),
   m_entries(new std::vector<Entry>()),
@@ -362,10 +362,10 @@ void Viewer::addObject(Object *object)
     m_renderList->addObject(object);
     setCameraDirty(true);
     setViewDirty(true);
-    if ((m_flags & F_AlterObjects) && object && object->isInitialized())   // vtable +4
+    if ((m_flags & F_AlterObjects) && object && object->isInitialized())
     {
-        if (object->alter(1.0f) != AlterResult::cms_kill)                 // vtable +0x10
-            object->conclude();                                        // vtable +0x14
+        if (object->alter(1.0f) != AlterResult::cms_kill)
+            object->conclude();
     }
     if (dynamic_cast<CreatureObject *>(object))                         // __RTDynamicCast
         ++m_creatureCount;
@@ -454,7 +454,7 @@ void Viewer::setPaused(bool paused)
     setFlag(F_Paused, paused);
     UIClock &clock = UIClock::gUIClock();
     if (paused)
-        clock.StopListening(this);
+        clock.StopListening(this);                                     // the UINotification base
     else
         clock.ListenPerFrame(this);
 }
@@ -552,10 +552,10 @@ void Viewer::updateLastNameLabel()
         Object *const last = getLastObject();
         if (last)
         {
-            ClientObject *const clientObject = last->asClientObject();          // vtable +0x40
+            ClientObject *const clientObject = last->asClientObject();
             if (clientObject)
             {
-                TangibleObject *const tangible = clientObject->asTangibleObject();   // vtable +0x6c
+                TangibleObject *const tangible = clientObject->asTangibleObject();
                 const UIColor &color = (tangible && tangible->hasCondition(0x20)) ? services().attackableNameColor : services().normalNameColor;
                 setLabelText(TO_bottom, clientObject->getLocalizedName(), color);
                 return;
@@ -571,9 +571,9 @@ void Viewer::setRStyleOverlay(UIRectangleStyle *style)
     if (style == m_rStyleOverlay)
         return;
     if (style)
-        style->Attach(this);                                           // vtable +0x10
+        style->Attach(this);
     if (m_rStyleOverlay)
-        m_rStyleOverlay->Detach(this);                                 // vtable +0x14
+        m_rStyleOverlay->Detach(this);
     m_rStyleOverlay = style;
 }
 
@@ -888,7 +888,7 @@ void Viewer::renderScene(UICanvas &canvas)
     CuiLayerRenderer::flush();
     const X87::Rounder q;
 
-    const UIPoint canvasTranslation = canvas.GetTranslation();         // canvas +0x38 / +0x3c
+    const UIPoint canvasTranslation = canvas.GetTranslation();
     int translationX = canvasTranslation.x;
     int translationY = canvasTranslation.y;
     const int height = GetHeight();
@@ -1014,7 +1014,7 @@ void Viewer::renderScene(UICanvas &canvas)
         if (!object)
             continue;
         ClientObject *const clientObject = object->asClientObject();
-        if (!clientObject || !clientObject->asShipObject())            // vtable +0x78 (twice)
+        if (!clientObject || !clientObject->asShipObject())
             continue;
         for (int c = 0; c < object->getNumberOfChildObjects(); ++c)
         {
@@ -1023,7 +1023,7 @@ void Viewer::renderScene(UICanvas &canvas)
             {
                 cockpit = child;
                 cockpitActive = child->isActive();
-                child->setActive(false);                               // vtable +0x30
+                child->setActive(false);
                 break;
             }
         }
@@ -1057,7 +1057,7 @@ void Viewer::renderScene(UICanvas &canvas)
     if (m_flags & F_Wireframe)
         Graphics::setFillMode(fillMode);
 
-    const UISize size = GetSize();                                     // the widget size at +0x34
+    const UISize size = GetSize();
     for (int i = 0; i < 3; ++i)
         if (m_labels[i])
             m_labels[i]->render(size, canvas, i);
@@ -1120,7 +1120,7 @@ void Viewer::renderOverlay(UICanvas &canvas)
     canvas.ModifyColor(m_rStyleOverlayColor);
     canvas.ModifyOpacity(m_rStyleOverlayOpacity);
     UISize size(0, 0);
-    GetScrollExtent(size);                                             // vtable +0x8c
+    GetScrollExtent(size);
     m_rStyleOverlay->Render(UIManager::gUIManager().GetAnimationState(), canvas, size);
     canvas.SetColor(savedColor);
     canvas.SetOpacity(savedOpacity);

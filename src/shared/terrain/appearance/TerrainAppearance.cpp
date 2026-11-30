@@ -18,8 +18,16 @@ bool TerrainAppearance::approximateCollideObjects(const Vector &, const Vector &
 bool TerrainAppearance::getPauseEnvironment() const { return false; }
 void TerrainAppearance::setPauseEnvironment(bool) {}
 float TerrainAppearance::getEnvironmentCycleTime() const { return 0.0f; }
-swg::terrain::PackedRgb TerrainAppearance::getClearColor() const { swg::terrain::PackedRgb black = { 0, 0, 0 }; return black; }
-swg::terrain::PackedRgb TerrainAppearance::getFogColor() const { swg::terrain::PackedRgb black = { 0, 0, 0 }; return black; }
+swg::terrain::PackedRgb TerrainAppearance::getClearColor() const
+{
+    swg::terrain::PackedRgb black = { 0, 0, 0 };
+    return black;
+}
+swg::terrain::PackedRgb TerrainAppearance::getFogColor() const
+{
+    swg::terrain::PackedRgb black = { 0, 0, 0 };
+    return black;
+}
 float TerrainAppearance::getFogDensity() const { return 0.0f; }
 void TerrainAppearance::getTime(int &, int &) const {}
 float TerrainAppearance::getTime() const { return 0.0f; }

@@ -4,6 +4,7 @@
 #include "EnvironmentExternals.h"
 
 #include <cstring>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 EnvironmentRampImage::EnvironmentRampImage(int width, int height, int bytesPerPixel, PixelFormat format) :
     m_width(width),
@@ -17,7 +18,7 @@ EnvironmentRampImage::EnvironmentRampImage(int width, int height, int bytesPerPi
 
 bool EnvironmentRampImage::isValidColorRamp() const
 {
-    if (m_width != 0x100)
+    if (m_width != 256)
         return false;
     if (m_height != 8)
         return false;
@@ -67,7 +68,7 @@ namespace
         uint8_t imageDescriptor;
     };
 #pragma pack(pop)
-    static_assert(sizeof(TargaHeader) == 18, "Targa header is 18 bytes");
+    SWG_PORTABLE_LAYOUT(sizeof(TargaHeader) == 18, "Targa header is 18 bytes");
 }
 
 std::unique_ptr<EnvironmentRampImage> EnvironmentRampImage::loadTarga(const std::vector<uint8_t> &file)

@@ -1,4 +1,4 @@
-// SkillObject.cpp -- see SkillObject.h for the layout.
+// SkillObject.cpp -- reconstruction of SkillObject. See SkillObject.h for the layout.
 #include "SkillObject.h"
 
 #include "DataTable.h"
@@ -46,7 +46,7 @@ SkillObject::SkillData::SkillData() :
     apprenticeshipsRequired(0),
     moneyRequired(0),
     jediStateRequired(0),
-    graphType(4),                                                       // param_1[0x1a] = 4 (fourByFour); found by the differential test
+    graphType(4),                                                       // 4 = fourByFour
     skillName("UNINITIALIZED SKILL"),
     pointsRequired(0),
     prevSkill(0),

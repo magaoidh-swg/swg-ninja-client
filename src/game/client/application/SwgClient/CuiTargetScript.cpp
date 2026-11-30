@@ -4,6 +4,7 @@
 #include "ClientObject.h"
 #include "ClientWorld.h"
 #include "ControllerWireBridge.h"
+#include "GameNetworkWireLog.h"   // test infrastructure: the outgoing message stream of an offline run
 #include "CreatureObject.h"
 #include "CuiActionManager.h"
 #include "CuiCombatActions.h"
@@ -84,8 +85,10 @@ namespace
     int s_targetUpdates = 0;
     int64_t s_lastTargetUpdate = 0;
 
-    void sink(const ObjControllerMessage &message, bool)
+    void sink(const ObjControllerMessage &message, bool reliable)
     {
+        if (GameNetworkWireLog::enabled())   // the message the production sink hands to GameNetwork::send (the replay has no connection)
+            GameNetworkWireLog::record(GameNetworkWireLog::D_none, message.pack(), reliable);
         if (message.getMessageId() == ControllerMessageId::ObjectMenuRequest)
         {
             if (const ObjectMenuData *const d = message.dataAs<ObjectMenuData>())
@@ -221,7 +224,7 @@ namespace
             if (rect.right - rect.left < 16 || rect.bottom - rect.top < 16 || rect.left < width * 0.15f || rect.right > width * 0.85f || rect.top < height * 0.15f || rect.bottom > height * 0.8f)
                 continue;
             // and visible: an object hidden behind a wall (answers no centre, CuiObjectTextManager::canSee) cannot be hovered, the pick ray
-            // names the wall (the collision can move the replayed player so that the nearest box to the centre is an occluded commoner)
+            // names the wall (the nearest box to the centre can be an occluded creature)
             UIPoint visibleCentre;
             if (!HudTargeting::projectObjectCenter(object->getNetworkId(), visibleCentre))
                 continue;
@@ -321,13 +324,19 @@ namespace
     }
 
     // tab targeting: a quick click (press and release within 0.25 s) targets the hovered object
+    float s_tabPressSeconds = 0.0f;    // diagnostics: the game time of the tab press (the quick click must be shorter than 0.25 s of it)
     void beginTabPress(GroundScene &)
     {
         s_targetUpdates = 0;
         scriptTabMode(true);
+        s_tabPressSeconds = Game::getElapsedTime();
         CuiActionManager::performAction("targetAtCursor", Unicode::String());
     }
-    void beginTabRelease(GroundScene &) { CuiActionManager::performAction("targetAtCursorStop", Unicode::String()); }
+    void beginTabRelease(GroundScene &)
+    {
+        record("tabClick released %.3f s of game time after the press (a quick click is shorter than 0.25 s)", static_cast<double>(Game::getElapsedTime() - s_tabPressSeconds));
+        CuiActionManager::performAction("targetAtCursorStop", Unicode::String());
+    }
     void beginUntarget(GroundScene &) { CuiActionManager::performAction("untarget", Unicode::String()); }
     void endUntarget(GroundScene &scene)
     {
@@ -431,7 +440,7 @@ namespace
         check("releaseClosesRadial", !CuiRadialMenuManager::isActive(), detail);
     }
 
-    // the routes of the HUD action handler
+    // the routes of the HUD action handler -
     int s_routeRequests = 0;
     void beginRadialRoute(GroundScene &)
     {
@@ -488,7 +497,7 @@ namespace
         check("examineOpens", active, detail);
     }
 
-    // the combat manager's target cycling: CuiCombatManager::install registered the twelve CuiActions through the CuiManagerManager step
+    // the combat manager's target cycling: CuiCombatManager::install registered the twelve CuiActions through the CuiManagerManager step -
     int s_combatTargetUpdates = 0;
     bool s_combatCycleHandled = false;
     void beginCombatCycle(GroundScene &)
@@ -582,7 +591,10 @@ namespace
         { "find4", 4, beginFind, nullptr }, { "find5", 4, beginFind, nullptr }, { "find6", 4, beginFind, nullptr }, { "find7", 4, beginFind, endFind },
         { "project", 2, nullptr, endProject },
         { "hover", 12, beginHover, endHover },
-        { "tabPress", 2, beginTabPress, beginTabRelease },
+        // The quick click of tab targeting must be shorter than 0.25 s of game time.  The script runs once per frame of the original's pacing
+        // (WorldReplay) and the hidden window of an automated run can draw frames of about 250 ms, so a press and a release two script frames apart would be
+        // a hold, not a click.  Pressed and released in one script frame the click is quick at any frame rate.
+        { "tabPress", 1, beginTabPress, beginTabRelease },
         { "tabSettle", 6, nullptr, endClickTargets },
         { "untarget", 6, beginUntarget, endUntarget },
         { "click", 4, beginClick, nullptr },

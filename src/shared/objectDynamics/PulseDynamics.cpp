@@ -1,4 +1,4 @@
-// PulseDynamics.cpp -- see PulseDynamics.h.  alter read from the assembly.
+// PulseDynamics.cpp -- see PulseDynamics.h.  alter follows the assembly.
 #include "PulseDynamics.h"
 #include "DynamicsCommon.h"
 #include "Object.h"
@@ -25,7 +25,7 @@ float PulseDynamics::alter(float elapsedTime)
     if (m_owner)
     {
         m_currentSize = f(d(elapsedTime) * d(m_speed) * d(m_pulseGrowDirection) + d(m_currentSize));
-        // out of range?  (fcomp min: C0 -> out;  fcomp max: C3 or C0 clear and not "equal" -> out, i.e. !(size <= max))
+        // out of range?  (below the minimum, or not "less or equal" to the maximum: a NaN size is out of range)
         if (m_currentSize < m_minimumSize || !(m_currentSize <= m_maximumSize))
         {
             // clamp(min, size, max)

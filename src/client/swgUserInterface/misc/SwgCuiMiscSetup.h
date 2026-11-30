@@ -1,4 +1,4 @@
-// SwgCuiMiscSetup.h -- the registrations of the small screens of this library in SwgCuiMediatorFactorySetup::install.
+// SwgCuiMiscSetup.h -- the registrations of the small screens (News, the IME indicators) in SwgCuiMediatorFactorySetup::install.
 // "News" -> "/News" (SwgCuiNews, Constructor vtable) and "WS_IMEIndicator" -> "/pda.ime" (SwgCuiIMEIndicator, a workspace window).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_MISC_SWGCUIMISCSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_MISC_SWGCUIMISCSETUP_H

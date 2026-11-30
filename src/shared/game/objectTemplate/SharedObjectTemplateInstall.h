@@ -1,5 +1,5 @@
-// SharedObjectTemplateInstall.h -- GENERATED. Registers every Shared*ObjectTemplate (and nested struct) with the
-// ObjectTemplateList, in the order of the original registerMe calls (addresses in SharedObjectTemplateInstall.cpp).
+// SharedObjectTemplateInstall.h -- generated code. Registers every Shared*ObjectTemplate (and nested struct) with the
+// ObjectTemplateList, in the order of the original registerMe calls.
 #ifndef SWG_SHARED_GAME_OBJECTTEMPLATE_INSTALL_H
 #define SWG_SHARED_GAME_OBJECTTEMPLATE_INSTALL_H
 

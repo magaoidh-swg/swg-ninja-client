@@ -22,7 +22,7 @@ class UIWidget;
 class CuiPopupHelp : public CuiMediator, public UIEventCallback
 {
 public:
-    static const char *const MediatorName;       // "PopupHelp" (CuiMediatorTypes, 0x18...)
+    static const char *const MediatorName;       // "PopupHelp" (CuiMediatorTypes)
     static const char *const PagePath;           // "/craft.help"
 
     explicit CuiPopupHelp(UIPage &page);

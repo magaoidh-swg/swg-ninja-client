@@ -1,7 +1,7 @@
 // ObjectTemplate.h -- base class of every object template (and of the template "struct" sub-objects).
 //
-// Behaviour
-//   Members: ctor (DataResource(name), m_baseData = 0, records "ObjectTemplate_Constructor: %s"
+// Original class:
+//   ctor (DataResource(name), m_baseData = 0, records "ObjectTemplate_Constructor: %s"
 //     in a crash-report buffer), dtor (releases m_baseData then ~DataResource), addReference
 //     (base->addReference then DataResource::addReference), releaseReference (base->releaseReference then
 //     DataResource::releaseReference), release (-> DataResourceList<ObjectTemplate>::release),
@@ -21,7 +21,7 @@
 #include "Iff.h"
 #include <string>
 
-class Object;                       // forward declaration only
+class Object;                       // sharedObject (which depends on this library) -- forward declaration only
 class ServerObjectTemplate;         // never instantiated by the client
 class SharedObjectTemplate;
 
@@ -45,7 +45,7 @@ public:
 
     static Object *createObject(const char *fileName);              // fetch, createObject, releaseReference
 
-    // The two crash-report text buffers of 0x208 bytes ("ObjectTemplate_Constructor: ...", "ObjectTemplate_Iff: ...").
+    // The two crash-report text buffers of 520 bytes ("ObjectTemplate_Constructor: ...", "ObjectTemplate_Iff: ...").
     // SetupSharedObject::install step clears them and registers them with CrashReportInformation::addDynamicText; the exit chain entry
     // "ObjectTemplate" removes both again.
     static char *getConstructorCrashBuffer();

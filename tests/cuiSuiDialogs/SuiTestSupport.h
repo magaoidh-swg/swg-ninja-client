@@ -1,5 +1,5 @@
-// SuiTestSupport.h -- TEST-ONLY helpers of the tests: the loader tags of the widgets the SUI pages and the dialogs create, a volume page stand-in (the UI library has no
-// UIVolumePage class), page loading from text and a recording CuiDialogsHost.
+// SuiTestSupport.h -- TEST-ONLY helpers of the SUI and dialog tests: the loader tags of the widgets the SUI pages and the dialogs create, a volume page stand-in (the UI library
+// has no UIVolumePage class), page loading from text and a recording CuiDialogsHost.
 #ifndef SWG_TESTS_CUISUIDIALOGS_SUPPORT_H
 #define SWG_TESTS_CUISUIDIALOGS_SUPPORT_H
 

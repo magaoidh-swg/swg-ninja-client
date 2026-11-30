@@ -63,9 +63,9 @@ private:
 };
 
 // 0xa74 bytes: the engine sound state machine of one engine -- idle, accelerating, decelerating and running samples of the client data file's
-// thruster sounds, cross faded as the ship's speed fraction passes the running threshold.  It is the code of VehicleHoverDynamicsClient's engine sound set
+// thruster sounds, cross faded as the ship's speed fraction passes the running threshold.  The code of VehicleHoverDynamicsClient's engine sound set,
 // with these differences in the ship copy: the sounds are attached to an owner object (a watcher, +0xa60) at the hardpoint of the data (+0xa68) and only
-// while the owner exists; the running threshold is a tenth of +0xa5c (setMaxSpeed sets it; nothing calls that, so it stays 0: any speed fraction above 0 runs); a
+// while the owner exists; the running threshold is a tenth of +0xa5c (its setter is never called, so it stays 0: any speed fraction above 0 runs); a
 // transition ends when less than a quarter of the transition sample (clamped to 0.5 .. 2 s) is left; a reversal whose sample does not play starts the reverse sample at
 // once.
 class ShipEngineSounds
@@ -75,7 +75,7 @@ public:
 
     ShipEngineSounds();
     void setOwner(Object *owner);
-    void setMaxSpeed(float maxSpeed) { m_maxSpeed = maxSpeed; }         // never called
+    void setMaxSpeed(float maxSpeed) { m_maxSpeed = maxSpeed; }         // never called in the original
     void copySoundNames(const VehicleThrusterSoundData &sounds, bool damaged);
     void update(float elapsedTime, float speed);
     void stop();

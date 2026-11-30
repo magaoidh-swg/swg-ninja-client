@@ -1,17 +1,17 @@
 // ShaderImplementation.h -- the FORM IMPL data of a shader: its render passes, the fixed-function / vertex-shader / pixel-shader pieces of
 // a pass, the texture stages and samplers, plus the empty GraphicsData base classes that the Direct3D plugin derives from.
 //
-//   class                                               object size
-//   ShaderImplementation                                0x18
-//   ShaderImplementationPass                            0x80   (PASS 0000..0009)
-//   ShaderImplementationPassFixedFunctionPipeline       0x18
-//   ShaderImplementationPassVertexShader                0x20
-//   ShaderImplementationPassStage                       0x60   (STAG 0000/0001)
-//   ShaderImplementationPassPixelShader                 0x0c   (PPSH 0001)
-//   ShaderImplementationPassPixelShaderProgram          0x1c
-//   ShaderImplementationPassPixelShaderTextureSampler   0x20   (PTXM 0000/0001/0002)
+//   class                                              object size
+//   ShaderImplementation                               0x18
+//   ShaderImplementationPass                           0x80   (PASS 0000..0009)
+//   ShaderImplementationPassFixedFunctionPipeline      0x18
+//   ShaderImplementationPassVertexShader               0x20
+//   ShaderImplementationPassStage                      0x60   (STAG 0000/0001)
+//   ShaderImplementationPassPixelShader                0x0c   (PPSH 0001)
+//   ShaderImplementationPassPixelShaderProgram         0x1c
+//   ShaderImplementationPassPixelShaderTextureSampler  0x20   (PTXM 0000/0001/0002)
 //
-// What this client does not have: IMPL versions 0000..0007 only, PASS versions 0000..0009, no option-tag list that
+// Limits of this client: IMPL versions 0000..0007 only, PASS versions 0000..0009, no option-tag list that
 // survives a load, no heat pass.  A FORM with an unknown version is skipped silently, as the retail exe does (the one call it makes only
 // formats a location string); the number of skipped forms is available from unknownVersionCount().
 #ifndef SWG_CLIENT_GRAPHICS_SHADER_SHADERIMPLEMENTATION_H
@@ -24,6 +24,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../ClientGraphics/EngineObjectLayout.h"      // the fields the graphics plugin reads, per architecture
 
 class Iff;
 class StaticShaderTemplate;
@@ -44,7 +46,8 @@ public:
         MS_Material, MS_VertexColor0, MS_VertexColor1
     };
 
-    ShaderImplementationPassFixedFunctionPipeline(Iff &source, bool legacyLayout); ~ShaderImplementationPassFixedFunctionPipeline();
+    ShaderImplementationPassFixedFunctionPipeline(Iff &iff, bool legacyLayout);
+    ~ShaderImplementationPassFixedFunctionPipeline();
 
     bool           m_lighting, m_lightingSpecularEnable, m_lightingColorVertex;    // +0, +1, +2
     Tag m_deprecated_lightingMaterialTag;                                          // +4
@@ -52,10 +55,10 @@ public:
     MaterialSource m_lightingSpecularColorSource, m_lightingEmissiveColorSource;   // +0x10, +0x14
 
 private:
-    void load(Iff &source);
-    void load_old(Iff &source);
-    void load_0000(Iff &source);
-    void load_0001(Iff &source);
+    void load(Iff &iff);
+    void load_old(Iff &iff);
+    void load_0000(Iff &iff);
+    void load_0001(Iff &iff);
     ShaderImplementationPassFixedFunctionPipeline(const ShaderImplementationPassFixedFunctionPipeline &) = delete;
     ShaderImplementationPassFixedFunctionPipeline &operator=(const ShaderImplementationPassFixedFunctionPipeline &) = delete;
 };
@@ -69,17 +72,22 @@ public:
     static void reportDangling();                                                        // no original: the retail exe has none
     static int  liveCount();                                                             // test support: vertex shaders still in the registry
 
-    void fetch() const; void release() const;
+    void fetch() const;
+    void release() const;
     bool usesTextureCoordinateSet(Tag) const { return true; }                            // always true in the original
     const char *getFilename() const { return m_fileName.getString(); }                  // (not in the retail function list)
 
     // +0 reference count, +4 file name (0x10 bytes), +0x14 text, +0x18 text length, +0x1c plugin data
-    mutable int m_referenceCount; PersistentCrcString m_fileName; char *m_text; int m_textLength;
+    mutable int m_referenceCount;
+    PersistentCrcString m_fileName;
+    char *m_text;
+    int m_textLength;
     ShaderImplementationPassVertexShaderGraphicsData *m_graphicsData;
 
 private:
-    explicit ShaderImplementationPassVertexShader(const CrcString &name); ~ShaderImplementationPassVertexShader();
-    void load(const CrcString &name);
+    explicit ShaderImplementationPassVertexShader(const CrcString &fileName);
+    ~ShaderImplementationPassVertexShader();
+    void load(const CrcString &fileName);
     static const ShaderImplementationPassVertexShader *fetch(const char *path, bool createIfMissing);
     ShaderImplementationPassVertexShader(const ShaderImplementationPassVertexShader &) = delete;
     ShaderImplementationPassVertexShader &operator=(const ShaderImplementationPassVertexShader &) = delete;
@@ -115,26 +123,36 @@ public:
         TA_current, TA_diffuse, TA_specular, TA_temp, TA_texture, TA_textureFactor
     };
 
-    explicit ShaderImplementationPassStage(Iff &source); ~ShaderImplementationPassStage();
+    explicit ShaderImplementationPassStage(Iff &iff);
+    ~ShaderImplementationPassStage();
     bool usesTexture(Tag t) const { return t == m_textureTag; }
     bool usesTextureCoordinateSet(Tag t) const { return t == m_textureCoordinateSetTag; }
 
     // color blend: operation, then three (argument, complement, alpha-replicate) triples; alpha blend: operation, then three (argument, complement) pairs
-    TextureOperation m_colorOperation; TextureArgument m_colorArgument0; bool m_colorArgument0Complement, m_colorArgument0AlphaReplicate;   // +0, +4, +8, +9
-    TextureArgument m_colorArgument1; bool m_colorArgument1Complement, m_colorArgument1AlphaReplicate;     // +0xc, +0x10, +0x11
-    TextureArgument m_colorArgument2; bool m_colorArgument2Complement, m_colorArgument2AlphaReplicate;     // +0x14, +0x18, +0x19
-    TextureOperation m_alphaOperation; TextureArgument m_alphaArgument0; bool m_alphaArgument0Complement;   // +0x1c, +0x20, +0x24
-    TextureArgument m_alphaArgument1; bool m_alphaArgument1Complement;                                     // +0x28, +0x2c
-    TextureArgument m_alphaArgument2; bool m_alphaArgument2Complement;                                     // +0x30, +0x34
-    TextureArgument m_resultArgument; Tag m_textureTag, m_textureCoordinateSetTag;                         // +0x38, +0x3c, +0x40
+    TextureOperation m_colorOperation;                                                                     // +0
+    TextureArgument m_colorArgument0;                                                                      // +4
+    bool m_colorArgument0Complement, m_colorArgument0AlphaReplicate;                                       // +8, +9
+    TextureArgument m_colorArgument1;                                                                      // +0xc
+    bool m_colorArgument1Complement, m_colorArgument1AlphaReplicate;                                       // +0x10, +0x11
+    TextureArgument m_colorArgument2;                                                                      // +0x14
+    bool m_colorArgument2Complement, m_colorArgument2AlphaReplicate;                                       // +0x18, +0x19
+    TextureOperation m_alphaOperation;                                                                     // +0x1c
+    TextureArgument m_alphaArgument0;                                                                      // +0x20
+    bool m_alphaArgument0Complement;                                                                       // +0x24
+    TextureArgument m_alphaArgument1;                                                                      // +0x28
+    bool m_alphaArgument1Complement;                                                                       // +0x2c
+    TextureArgument m_alphaArgument2;                                                                      // +0x30
+    bool m_alphaArgument2Complement;                                                                       // +0x34
+    TextureArgument m_resultArgument;                                                                      // +0x38
+    Tag m_textureTag, m_textureCoordinateSetTag;                                                           // +0x3c, +0x40
     TextureAddress m_textureAddressU, m_textureAddressV, m_textureAddressW;                                // +0x44, +0x48, +0x4c
     TextureFilter m_textureMipFilter, m_textureMinificationFilter, m_textureMagnificationFilter;           // +0x50, +0x54, +0x58
     CoordinateGeneration m_textureCoordinateGeneration;                                                     // +0x5c
 
 private:
-    void load(Iff &source);
-    void load_0000(Iff &source);
-    void load_0001(Iff &source);
+    void load(Iff &iff);
+    void load_0000(Iff &iff);
+    void load_0001(Iff &iff);
     ShaderImplementationPassStage(const ShaderImplementationPassStage &) = delete;
     ShaderImplementationPassStage &operator=(const ShaderImplementationPassStage &) = delete;
 };
@@ -145,18 +163,20 @@ class ShaderImplementationPassPixelShaderTextureSampler
 public:
     using Stage = ShaderImplementationPassStage;      // the sampler shares the stage's address and filter enums
 
-    explicit ShaderImplementationPassPixelShaderTextureSampler(Iff &source); ~ShaderImplementationPassPixelShaderTextureSampler();
+    explicit ShaderImplementationPassPixelShaderTextureSampler(Iff &iff);
+    ~ShaderImplementationPassPixelShaderTextureSampler();
     bool usesTexture(Tag t) const { return t == m_textureTag; }
 
-    int m_textureIndex; Tag m_textureTag;                                    // +0, +4
+    int m_textureIndex;                                                      // +0
+    Tag m_textureTag;                                                        // +4
     Stage::TextureAddress m_textureAddressU, m_textureAddressV, m_textureAddressW;   // +8, +0xc, +0x10
     Stage::TextureFilter  m_textureMipFilter, m_textureMinificationFilter, m_textureMagnificationFilter;   // +0x14, +0x18, +0x1c
 
 private:
-    void load(Iff &source);
-    void load_0000(Iff &source);
-    void load_0001(Iff &source);
-    void load_0002(Iff &source);
+    void load(Iff &iff);
+    void load_0000(Iff &iff);
+    void load_0001(Iff &iff);
+    void load_0002(Iff &iff);
     ShaderImplementationPassPixelShaderTextureSampler(const ShaderImplementationPassPixelShaderTextureSampler &) = delete;
     ShaderImplementationPassPixelShaderTextureSampler &operator=(const ShaderImplementationPassPixelShaderTextureSampler &) = delete;
 };
@@ -169,20 +189,25 @@ public:
     static const ShaderImplementationPassPixelShaderProgram *fetchNoCreate(const char *path);
     static int liveCount();
 
-    void fetch() const; void release() const;
+    void fetch() const;
+    void release() const;
     const char *getFileName() const { return m_fileName.getString(); }   // DllExport (imported by the plugin)
     int getVersionMajor() const;                                         // (m_exe[0] >> 8) & 0xff
     int getVersionMinor() const;                                         // m_exe[0] & 0xff
 
     // +0 reference count, +4 file name, +0x14 the compiled token stream (chunk PEXE), +0x18 plugin data,
     // +0x1c the stream length (an addition: the original keeps only the pointer)
-    mutable int m_referenceCount; PersistentCrcString m_fileName; uint32_t *m_exe;
-    ShaderImplementationPassPixelShaderProgramGraphicsData *m_graphicsData; int m_exeLength;
+    mutable int m_referenceCount;
+    PersistentCrcString m_fileName;
+    uint32_t *m_exe;
+    ShaderImplementationPassPixelShaderProgramGraphicsData *m_graphicsData;
+    int m_exeLength;
 
 private:
-    explicit ShaderImplementationPassPixelShaderProgram(const CrcString &name); ~ShaderImplementationPassPixelShaderProgram();
-    void load(Iff &source);
-    void load_0000(Iff &source);
+    explicit ShaderImplementationPassPixelShaderProgram(const CrcString &fileName);
+    ~ShaderImplementationPassPixelShaderProgram();
+    void load(Iff &iff);
+    void load_0000(Iff &iff);
     static const ShaderImplementationPassPixelShaderProgram *fetch(const char *path, bool createIfMissing);
     ShaderImplementationPassPixelShaderProgram(const ShaderImplementationPassPixelShaderProgram &) = delete;
     ShaderImplementationPassPixelShaderProgram &operator=(const ShaderImplementationPassPixelShaderProgram &) = delete;
@@ -194,15 +219,18 @@ public:
     using TextureSampler = ShaderImplementationPassPixelShaderTextureSampler;
     using TextureSamplers = std::vector<TextureSampler *>;
 
-    explicit ShaderImplementationPassPixelShader(Iff &source); ~ShaderImplementationPassPixelShader();
+    explicit ShaderImplementationPassPixelShader(Iff &iff);
+    ~ShaderImplementationPassPixelShader();
     bool usesTexture(Tag t) const;
 
     // +0 program, +4 samplers, +8 highest sampler index
-    const ShaderImplementationPassPixelShaderProgram *m_program; TextureSamplers *m_textureSamplers; int m_maxTextureSampler;
+    const ShaderImplementationPassPixelShaderProgram *m_program;
+    TextureSamplers *m_textureSamplers;
+    int m_maxTextureSampler;
 
 private:
-    void load(Iff &source);
-    void load_0001(Iff &source);
+    void load(Iff &iff);
+    void load_0001(Iff &iff);
     ShaderImplementationPassPixelShader(const ShaderImplementationPassPixelShader &) = delete;
     ShaderImplementationPassPixelShader &operator=(const ShaderImplementationPassPixelShader &) = delete;
 };
@@ -245,9 +273,11 @@ public:
         FM_Normal, FM_Black, FM_White
     };
 
-    explicit ShaderImplementationPass(Iff &source); ~ShaderImplementationPass();
+    explicit ShaderImplementationPass(Iff &iff);
+    ~ShaderImplementationPass();
 
-    bool hasAlphaBlending() const { return m_alphaBlendEnable; } bool hasAlphaTesting() const { return m_alphaTestEnable; }
+    bool hasAlphaBlending() const { return m_alphaBlendEnable; }
+    bool hasAlphaTesting() const { return m_alphaTestEnable; }
     bool usesVertexShader() const { return m_vertexShader != nullptr; }                 // tests +4 against zero
     bool usesMaterial(Tag t) const { return t == m_materialTag; }
     bool usesTexture(Tag t) const;
@@ -257,9 +287,12 @@ public:
     bool usesAlphaReference(Tag t) const { return t == m_alphaTestReferenceValueTag; }
     bool usesStencilReference(Tag t) const { return t == m_stencilReferenceValueTag; }
 
-    FixedFunctionPipeline *m_fixedFunctionPipeline; const VertexShader *m_vertexShader;   // +0, +4
-    Stages *m_stage; PixelShader *m_pixelShader;                                          // +8, +0xc
-    ShadeMode m_shadeMode; FogMode m_fogMode;                                             // +0x10, +0x14
+    FixedFunctionPipeline *m_fixedFunctionPipeline;                                 // +0
+    const VertexShader    *m_vertexShader;                                          // +4
+    Stages                *m_stage;                                                 // +8
+    PixelShader           *m_pixelShader;                                           // +0xc
+    ShadeMode              m_shadeMode;                                             // +0x10
+    FogMode                m_fogMode;                                               // +0x14
     bool                   m_ditherEnable, m_zEnable, m_zWrite;                     // +0x18, +0x19, +0x1a
     Compare                m_zCompare;                                              // +0x1c
     bool                   m_alphaBlendEnable;                                      // +0x20
@@ -281,18 +314,18 @@ public:
     Tag                    m_materialTag;                                           // +0x7c
 
 private:
-    void load(Iff &source);
-    void load_0000(Iff &source);
-    void load_0001(Iff &source);
-    void load_0002(Iff &source);
-    void load_0003(Iff &source);
-    void load_0004(Iff &source);
-    void load_0005(Iff &source);
-    void load_0006(Iff &source);
-    void load_0007(Iff &source);
-    void load_0008(Iff &source);
-    void load_0009(Iff &source);
-    void loadTransformUnitAndStages(Iff &source, int stageCount, bool ffpDefinesMaterial);
+    void load(Iff &iff);
+    void load_0000(Iff &iff);
+    void load_0001(Iff &iff);
+    void load_0002(Iff &iff);
+    void load_0003(Iff &iff);
+    void load_0004(Iff &iff);
+    void load_0005(Iff &iff);
+    void load_0006(Iff &iff);
+    void load_0007(Iff &iff);
+    void load_0008(Iff &iff);
+    void load_0009(Iff &iff);
+    void loadTransformUnitAndStages(Iff &iff, int stageCount, bool ffpDefinesMaterial);
     ShaderImplementationPass(const ShaderImplementationPass &) = delete;
     ShaderImplementationPass &operator=(const ShaderImplementationPass &) = delete;
 };
@@ -307,15 +340,19 @@ public:
     static void install();   // an empty function in the retail exe, kept so the call sites read the same
     static void remove();
 
-    ShaderImplementation(const char *name, Iff &source); ~ShaderImplementation();
+    ShaderImplementation(const char *name, Iff &iff);
+    ~ShaderImplementation();
 
     bool        isSupported() const { return m_graphicsData != nullptr; }
-    const char *getName() const { return m_name; } int getPhase() const { return m_phase; }
-    void fetch() const; void release() const;
+    const char *getName() const { return m_name; }
+    int         getPhase() const { return m_phase; }
+    void        fetch() const;
+    void        release() const;
     int         getNumberOfPasses() const { return static_cast<int>(m_pass->size()); }
     bool        isOpaqueSolid() const;
     bool        usesVertexShader() const;
-    bool        castsShadows() const { return m_castsShadows; } bool isCollidable() const { return m_isCollidable; }
+    bool        castsShadows() const { return m_castsShadows; }
+    bool        isCollidable() const { return m_isCollidable; }
     bool        usesMaterial(Tag t) const;
     bool        usesTexture(Tag t) const;
     bool        usesTextureCoordinateSet(Tag t) const;
@@ -330,66 +367,127 @@ public:
     static int unknownVersionCount();   // IMPL / PASS / STAG ... forms skipped because of an unknown version tag (retail behaviour)
     static int liveCount();
 
-    mutable int m_users; ShaderImplementationGraphicsData *m_graphicsData; char *m_name; Passes *m_pass;   // +0, +4, +8, +0xc
-    int m_phase; bool m_castsShadows, m_isCollidable;                                                      // +0x10, +0x14, +0x15
+    mutable int m_users;                                 // +0
+    ShaderImplementationGraphicsData *m_graphicsData;    // +4
+    char *m_name;                                        // +8
+    Passes *m_pass;                                      // +0xc
+    int m_phase;                                         // +0x10
+    bool m_castsShadows, m_isCollidable;                 // +0x14, +0x15
 
 private:
-    void load(Iff &source);
-    void load_0000(Iff &source);
-    void load_0001(Iff &source);
-    void load_0002(Iff &source);
-    void load_0003(Iff &source);
-    void load_0004(Iff &source);
-    void load_0005(Iff &source);
-    void load_0006(Iff &source);
-    void load_0007(Iff &source);
+    void load(Iff &iff);
+    void load_0000(Iff &iff);
+    void load_0001(Iff &iff);
+    void load_0002(Iff &iff);
+    void load_0003(Iff &iff);
+    void load_0004(Iff &iff);
+    void load_0005(Iff &iff);
+    void load_0006(Iff &iff);
+    void load_0007(Iff &iff);
     void checkOldVersionForSupport();
-    bool readSupportedCapabilityChunk(Iff &source, int (*remap)(int));   // the SCAP loop that 0004..0007 share
-    bool optionTagsAllEnabled(Iff &source);                              // the OPTN loop that 0003..0007 share
-    void loadPasses(Iff &source, int passCount);
+    bool readSupportedCapabilityChunk(Iff &iff, int (*remap)(int));      // the SCAP loop that 0004..0007 share
+    bool optionTagsAllEnabled(Iff &iff);                                 // the OPTN loop that 0003..0007 share
+    void loadPasses(Iff &iff, int passCount);
     ShaderImplementation(const ShaderImplementation &) = delete;
     ShaderImplementation &operator=(const ShaderImplementation &) = delete;
 };
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-#if defined(_M_IX86) || defined(__i386__)
 // object sizes (the constructors' allocation sizes)
-static_assert(sizeof(ShaderImplementation) == 0x18, "ShaderImplementation size");
-static_assert(sizeof(ShaderImplementationPass) == 0x80, "ShaderImplementationPass size");
-static_assert(sizeof(ShaderImplementationPassStage) == 0x60, "ShaderImplementationPassStage size");
-static_assert(sizeof(ShaderImplementationPassFixedFunctionPipeline) == 0x18, "ShaderImplementationPassFixedFunctionPipeline size");
-static_assert(sizeof(ShaderImplementationPassPixelShader) == 0xc, "ShaderImplementationPassPixelShader size");
-static_assert(sizeof(ShaderImplementationPassPixelShaderTextureSampler) == 0x20, "ShaderImplementationPassPixelShaderTextureSampler size");
-static_assert(sizeof(ShaderImplementationPassVertexShader) == 0x20, "ShaderImplementationPassVertexShader size");
-static_assert(sizeof(ShaderImplementationPassPixelShaderProgram) == 0x20, "0x1c in the original plus m_exeLength");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementation) == 0x18, "ShaderImplementation is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPass) == 0x80, "ShaderImplementationPass is 0x80 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPassStage) == 0x60, "ShaderImplementationPassStage is 0x60 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPassFixedFunctionPipeline) == 0x18, "ShaderImplementationPassFixedFunctionPipeline is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPassPixelShader) == 0xc, "ShaderImplementationPassPixelShader is 0xc bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPassPixelShaderTextureSampler) == 0x20, "ShaderImplementationPassPixelShaderTextureSampler is 0x20 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPassVertexShader) == 0x20, "ShaderImplementationPassVertexShader is 0x20 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderImplementationPassPixelShaderProgram) == 0x20, "0x1c in the original plus m_exeLength");
 
 // member offsets, one assert per class
-static_assert(offsetof(ShaderImplementation, m_graphicsData) == 0x04 && offsetof(ShaderImplementation, m_name) == 0x08 &&
-              offsetof(ShaderImplementation, m_pass) == 0x0c && offsetof(ShaderImplementation, m_phase) == 0x10 &&
-              offsetof(ShaderImplementation, m_castsShadows) == 0x14 && offsetof(ShaderImplementation, m_isCollidable) == 0x15,
-              "ShaderImplementation members");
-static_assert(offsetof(ShaderImplementationPass, m_shadeMode) == 0x10 && offsetof(ShaderImplementationPass, m_fogMode) == 0x14 &&
-              offsetof(ShaderImplementationPass, m_ditherEnable) == 0x18 && offsetof(ShaderImplementationPass, m_zCompare) == 0x1c &&
-              offsetof(ShaderImplementationPass, m_alphaBlendEnable) == 0x20 && offsetof(ShaderImplementationPass, m_alphaBlendDestination) == 0x2c &&
-              offsetof(ShaderImplementationPass, m_alphaTestEnable) == 0x30 && offsetof(ShaderImplementationPass, m_alphaTestFunction) == 0x38 &&
-              offsetof(ShaderImplementationPass, m_writeEnable) == 0x3c && offsetof(ShaderImplementationPass, m_textureFactorTag) == 0x40 &&
-              offsetof(ShaderImplementationPass, m_textureScrollTag) == 0x48 && offsetof(ShaderImplementationPass, m_stencilEnable) == 0x4c &&
-              offsetof(ShaderImplementationPass, m_stencilReferenceValueTag) == 0x50 &&
-              offsetof(ShaderImplementationPass, m_stencilFailOperation) == 0x60 &&
-              offsetof(ShaderImplementationPass, m_stencilCounterClockwiseFailOperation) == 0x70 &&
-              offsetof(ShaderImplementationPass, m_stencilWriteMask) == 0x74 && offsetof(ShaderImplementationPass, m_materialTag) == 0x7c,
-              "ShaderImplementationPass members");
-static_assert(offsetof(ShaderImplementationPassStage, m_colorArgument2Complement) == 0x18 &&
-              offsetof(ShaderImplementationPassStage, m_alphaOperation) == 0x1c && offsetof(ShaderImplementationPassStage, m_resultArgument) == 0x38 &&
-              offsetof(ShaderImplementationPassStage, m_textureTag) == 0x3c && offsetof(ShaderImplementationPassStage, m_textureAddressU) == 0x44 &&
-              offsetof(ShaderImplementationPassStage, m_textureCoordinateGeneration) == 0x5c,
-              "ShaderImplementationPassStage members");
-static_assert(offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureAddressU) == 0x08 &&
-              offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureMagnificationFilter) == 0x1c, "sampler members");
-static_assert(offsetof(ShaderImplementationPassPixelShaderProgram, m_exe) == 0x14 &&
-              offsetof(ShaderImplementationPassPixelShaderProgram, m_graphicsData) == 0x18, "pixel shader program members");
-static_assert(offsetof(ShaderImplementationPassVertexShader, m_text) == 0x14 &&
-              offsetof(ShaderImplementationPassVertexShader, m_graphicsData) == 0x1c, "vertex shader members");
-#endif
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderImplementation, m_graphicsData) == 0x04 && offsetof(ShaderImplementation, m_name) == 0x08 &&
+                    offsetof(ShaderImplementation, m_pass) == 0x0c && offsetof(ShaderImplementation, m_phase) == 0x10 &&
+                    offsetof(ShaderImplementation, m_castsShadows) == 0x14 && offsetof(ShaderImplementation, m_isCollidable) == 0x15,
+                    "ShaderImplementation members");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderImplementationPass, m_shadeMode) == 0x10 && offsetof(ShaderImplementationPass, m_fogMode) == 0x14 &&
+                    offsetof(ShaderImplementationPass, m_ditherEnable) == 0x18 && offsetof(ShaderImplementationPass, m_zCompare) == 0x1c &&
+                    offsetof(ShaderImplementationPass, m_alphaBlendEnable) == 0x20 && offsetof(ShaderImplementationPass, m_alphaBlendDestination) == 0x2c &&
+                    offsetof(ShaderImplementationPass, m_alphaTestEnable) == 0x30 && offsetof(ShaderImplementationPass, m_alphaTestFunction) == 0x38 &&
+                    offsetof(ShaderImplementationPass, m_writeEnable) == 0x3c && offsetof(ShaderImplementationPass, m_textureFactorTag) == 0x40 &&
+                    offsetof(ShaderImplementationPass, m_textureScrollTag) == 0x48 && offsetof(ShaderImplementationPass, m_stencilEnable) == 0x4c &&
+                    offsetof(ShaderImplementationPass, m_stencilReferenceValueTag) == 0x50 &&
+                    offsetof(ShaderImplementationPass, m_stencilFailOperation) == 0x60 &&
+                    offsetof(ShaderImplementationPass, m_stencilCounterClockwiseFailOperation) == 0x70 &&
+                    offsetof(ShaderImplementationPass, m_stencilWriteMask) == 0x74 && offsetof(ShaderImplementationPass, m_materialTag) == 0x7c,
+                    "ShaderImplementationPass members");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderImplementationPassStage, m_colorArgument2Complement) == 0x18 &&
+                    offsetof(ShaderImplementationPassStage, m_alphaOperation) == 0x1c && offsetof(ShaderImplementationPassStage, m_resultArgument) == 0x38 &&
+                    offsetof(ShaderImplementationPassStage, m_textureTag) == 0x3c && offsetof(ShaderImplementationPassStage, m_textureAddressU) == 0x44 &&
+                    offsetof(ShaderImplementationPassStage, m_textureCoordinateGeneration) == 0x5c,
+                    "ShaderImplementationPassStage members");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureAddressU) == 0x08 &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureMagnificationFilter) == 0x1c, "sampler members");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderImplementationPassPixelShaderProgram, m_exe) == 0x14 &&
+                    offsetof(ShaderImplementationPassPixelShaderProgram, m_graphicsData) == 0x18, "pixel shader program members");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderImplementationPassVertexShader, m_text) == 0x14 &&
+                    offsetof(ShaderImplementationPassVertexShader, m_graphicsData) == 0x1c, "vertex shader members");
+// the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+SWG_PORTABLE_LAYOUT(offsetof(ShaderImplementation, m_graphicsData) == EngineObjectLayout::ShaderImplementation::graphicsData &&
+                    offsetof(ShaderImplementation, m_pass) == EngineObjectLayout::ShaderImplementation::passes,
+                    "ShaderImplementation: the fields the plugin reads");
+SWG_PORTABLE_LAYOUT(offsetof(ShaderImplementationPass, m_vertexShader) == EngineObjectLayout::ShaderImplementationPass::vertexShader &&
+                    offsetof(ShaderImplementationPass, m_pixelShader) == EngineObjectLayout::ShaderImplementationPass::pixelShader &&
+                    offsetof(ShaderImplementationPass, m_shadeMode) == EngineObjectLayout::ShaderImplementationPass::shadeMode &&
+                    offsetof(ShaderImplementationPass, m_fogMode) == EngineObjectLayout::ShaderImplementationPass::fogMode &&
+                    offsetof(ShaderImplementationPass, m_ditherEnable) == EngineObjectLayout::ShaderImplementationPass::ditherEnable &&
+                    offsetof(ShaderImplementationPass, m_zEnable) == EngineObjectLayout::ShaderImplementationPass::zEnable &&
+                    offsetof(ShaderImplementationPass, m_zWrite) == EngineObjectLayout::ShaderImplementationPass::zWrite &&
+                    offsetof(ShaderImplementationPass, m_zCompare) == EngineObjectLayout::ShaderImplementationPass::zCompare &&
+                    offsetof(ShaderImplementationPass, m_alphaBlendEnable) == EngineObjectLayout::ShaderImplementationPass::alphaBlendEnable &&
+                    offsetof(ShaderImplementationPass, m_alphaBlendOperation) == EngineObjectLayout::ShaderImplementationPass::alphaBlendOperation &&
+                    offsetof(ShaderImplementationPass, m_alphaBlendSource) == EngineObjectLayout::ShaderImplementationPass::alphaBlendSource &&
+                    offsetof(ShaderImplementationPass, m_alphaBlendDestination) == EngineObjectLayout::ShaderImplementationPass::alphaBlendDestination &&
+                    offsetof(ShaderImplementationPass, m_alphaTestEnable) == EngineObjectLayout::ShaderImplementationPass::alphaTestEnable &&
+                    offsetof(ShaderImplementationPass, m_alphaTestReferenceValueTag) == EngineObjectLayout::ShaderImplementationPass::alphaTestReferenceValueTag &&
+                    offsetof(ShaderImplementationPass, m_alphaTestFunction) == EngineObjectLayout::ShaderImplementationPass::alphaTestFunction &&
+                    offsetof(ShaderImplementationPass, m_writeEnable) == EngineObjectLayout::ShaderImplementationPass::writeEnable &&
+                    offsetof(ShaderImplementationPass, m_textureFactorTag) == EngineObjectLayout::ShaderImplementationPass::textureFactorTag &&
+                    offsetof(ShaderImplementationPass, m_textureFactorTag2) == EngineObjectLayout::ShaderImplementationPass::textureFactorTag2 &&
+                    offsetof(ShaderImplementationPass, m_textureScrollTag) == EngineObjectLayout::ShaderImplementationPass::textureScrollTag &&
+                    offsetof(ShaderImplementationPass, m_stencilEnable) == EngineObjectLayout::ShaderImplementationPass::stencilEnable &&
+                    offsetof(ShaderImplementationPass, m_stencilTwoSidedMode) == EngineObjectLayout::ShaderImplementationPass::stencilTwoSidedMode &&
+                    offsetof(ShaderImplementationPass, m_stencilReferenceValueTag) == EngineObjectLayout::ShaderImplementationPass::stencilReferenceValueTag &&
+                    offsetof(ShaderImplementationPass, m_stencilCompareFunction) == EngineObjectLayout::ShaderImplementationPass::stencilCompareFunction &&
+                    offsetof(ShaderImplementationPass, m_stencilPassOperation) == EngineObjectLayout::ShaderImplementationPass::stencilPassOperation &&
+                    offsetof(ShaderImplementationPass, m_stencilZFailOperation) == EngineObjectLayout::ShaderImplementationPass::stencilZFailOperation &&
+                    offsetof(ShaderImplementationPass, m_stencilFailOperation) == EngineObjectLayout::ShaderImplementationPass::stencilFailOperation &&
+                    offsetof(ShaderImplementationPass, m_stencilCounterClockwiseCompareFunction) == EngineObjectLayout::ShaderImplementationPass::stencilCounterClockwiseCompareFunction &&
+                    offsetof(ShaderImplementationPass, m_stencilCounterClockwisePassOperation) == EngineObjectLayout::ShaderImplementationPass::stencilCounterClockwisePassOperation &&
+                    offsetof(ShaderImplementationPass, m_stencilCounterClockwiseZFailOperation) == EngineObjectLayout::ShaderImplementationPass::stencilCounterClockwiseZFailOperation &&
+                    offsetof(ShaderImplementationPass, m_stencilCounterClockwiseFailOperation) == EngineObjectLayout::ShaderImplementationPass::stencilCounterClockwiseFailOperation &&
+                    offsetof(ShaderImplementationPass, m_stencilWriteMask) == EngineObjectLayout::ShaderImplementationPass::stencilWriteMask &&
+                    offsetof(ShaderImplementationPass, m_stencilMask) == EngineObjectLayout::ShaderImplementationPass::stencilMask &&
+                    offsetof(ShaderImplementationPass, m_materialTag) == EngineObjectLayout::ShaderImplementationPass::materialTag,
+                    "ShaderImplementationPass: the fields the plugin reads");
+SWG_PORTABLE_LAYOUT(offsetof(ShaderImplementationPassPixelShader, m_program) == EngineObjectLayout::ShaderImplementationPassPixelShader::program &&
+                    offsetof(ShaderImplementationPassPixelShader, m_textureSamplers) == EngineObjectLayout::ShaderImplementationPassPixelShader::textureSamplers &&
+                    offsetof(ShaderImplementationPassPixelShader, m_maxTextureSampler) == EngineObjectLayout::ShaderImplementationPassPixelShader::maxTextureSampler,
+                    "ShaderImplementationPassPixelShader: the fields the plugin reads");
+SWG_PORTABLE_LAYOUT(offsetof(ShaderImplementationPassPixelShaderProgram, m_fileName) == EngineObjectLayout::ShaderImplementationPassPixelShaderProgram::fileName &&
+                    offsetof(ShaderImplementationPassPixelShaderProgram, m_exe) == EngineObjectLayout::ShaderImplementationPassPixelShaderProgram::exe &&
+                    offsetof(ShaderImplementationPassPixelShaderProgram, m_graphicsData) == EngineObjectLayout::ShaderImplementationPassPixelShaderProgram::graphicsData,
+                    "ShaderImplementationPassPixelShaderProgram: the fields the plugin reads");
+SWG_PORTABLE_LAYOUT(offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureIndex) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureIndex &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureTag) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureTag &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureAddressU) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureAddressU &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureAddressV) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureAddressV &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureAddressW) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureAddressW &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureMipFilter) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureMipFilter &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureMinificationFilter) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureMinificationFilter &&
+                    offsetof(ShaderImplementationPassPixelShaderTextureSampler, m_textureMagnificationFilter) == EngineObjectLayout::ShaderImplementationPassPixelShaderTextureSampler::textureMagnificationFilter,
+                    "ShaderImplementationPassPixelShaderTextureSampler: the fields the plugin reads");
+SWG_PORTABLE_LAYOUT(offsetof(ShaderImplementationPassVertexShader, m_fileName) == EngineObjectLayout::ShaderImplementationPassVertexShader::fileName &&
+                    offsetof(ShaderImplementationPassVertexShader, m_text) == EngineObjectLayout::ShaderImplementationPassVertexShader::text &&
+                    offsetof(ShaderImplementationPassVertexShader, m_graphicsData) == EngineObjectLayout::ShaderImplementationPassVertexShader::graphicsData,
+                    "ShaderImplementationPassVertexShader: the fields the plugin reads");
 
 #endif

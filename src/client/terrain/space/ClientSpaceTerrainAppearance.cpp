@@ -6,44 +6,42 @@
 #include "ExitChain.h"
 #include "SpaceEnvironment.h"
 
-typedef ClientSpaceTerrainAppearanceTemplate CSTAT;
-
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // ClientSpaceTerrainAppearanceTemplate
 
-void CSTAT::install()
+void ClientSpaceTerrainAppearanceTemplate::install()
 {
-    AppearanceTemplateList::assignBinding(cms_spaceTerrainAppearanceTemplateTag, &CSTAT::create);
-    ExitChain::add(&CSTAT::remove, "ClientSpaceTerrainAppearanceTemplate::remove", 0, false);
+    AppearanceTemplateList::assignBinding(cms_spaceTerrainAppearanceTemplateTag, &ClientSpaceTerrainAppearanceTemplate::create);
+    ExitChain::add(&ClientSpaceTerrainAppearanceTemplate::remove, "ClientSpaceTerrainAppearanceTemplate::remove", 0, false);
 }
 
 // AppearanceTemplateList::removeBinding('STAT')
-void CSTAT::remove() { AppearanceTemplateList::removeBinding(cms_spaceTerrainAppearanceTemplateTag); }
+void ClientSpaceTerrainAppearanceTemplate::remove() { AppearanceTemplateList::removeBinding(cms_spaceTerrainAppearanceTemplateTag); }
 
-AppearanceTemplate *CSTAT::create(const char *fileName, Iff *iff) { return new CSTAT(fileName, iff); }
+AppearanceTemplate *ClientSpaceTerrainAppearanceTemplate::create(const char *fileName, Iff *iff) { return new ClientSpaceTerrainAppearanceTemplate(fileName, iff); }
 
 // the space template base loads the file, then the vtable
-CSTAT::ClientSpaceTerrainAppearanceTemplate(const char *name, Iff *iff) : SpaceTerrainAppearanceTemplate(name, iff) {}
+ClientSpaceTerrainAppearanceTemplate::ClientSpaceTerrainAppearanceTemplate(const char *name, Iff *iff) : SpaceTerrainAppearanceTemplate(name, iff) {}
 
-CSTAT::~ClientSpaceTerrainAppearanceTemplate() {}
+ClientSpaceTerrainAppearanceTemplate::~ClientSpaceTerrainAppearanceTemplate() {}
 
-Appearance *CSTAT::createAppearance() const { return new ClientSpaceTerrainAppearance(this); }
+Appearance *ClientSpaceTerrainAppearanceTemplate::createAppearance() const { return new ClientSpaceTerrainAppearance(this); }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // ClientSpaceTerrainAppearance
 
 ClientSpaceTerrainAppearance::ClientSpaceTerrainAppearance(const ClientSpaceTerrainAppearanceTemplate *clientSpaceTerrainAppearanceTemplate)
     : SpaceTerrainAppearance(clientSpaceTerrainAppearanceTemplate),
-      m_spaceEnvironment(nullptr),                                          // +0x58 := 0
-      m_dpvsObject(nullptr)                                                 // +0x5c := 0
+      m_spaceEnvironment(nullptr),
+      m_dpvsObject(nullptr)
 {
-    m_spaceEnvironment = new SpaceEnvironment(*this);                       // operator new(0x18)
+    m_spaceEnvironment = new SpaceEnvironment(*this);                       // 0x18 bytes in the original
     m_dpvsObject = ClientObjectDpvs::createGlobalObject(this);
 }
 
 ClientSpaceTerrainAppearance::~ClientSpaceTerrainAppearance()
 {
-    delete m_spaceEnvironment;                                              // operator delete
+    delete m_spaceEnvironment;
     m_spaceEnvironment = nullptr;
     ClientObjectDpvs::release(m_dpvsObject);                                // DPVS::ReferenceCount::release
     m_dpvsObject = nullptr;

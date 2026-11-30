@@ -7,9 +7,11 @@
 
 #include <cmath>
 
-// Precision: the x87 register expressions of the point / sphere tests and of ShapeUtils::transform are replayed with X87::Ext
-// (rounded to the precision control of the calling thread: 24 bits in the retail client, 53 in tests that install nothing); the Enclose*
-// helpers keep the 53-bit model of the extents package.
+// Precision: the x87 register expressions are replayed with X87::Ext, rounded to the precision control of the calling thread after every
+// fadd / fsub / fmul / fdiv / fsqrt -- 24 bits in the retail client, whose collision update CollisionWorld::update runs under
+// FloatingPointUnit::setPrecision at PC_24; identity at 53 bits (tests that install nothing).  This covers the point / sphere
+// tests, ShapeUtils::transform and the EncloseSphere helpers.  Only the values the
+// original stores (fstp dword) are floats; everything else stays a register value.
 
 namespace
 {
@@ -117,7 +119,7 @@ int Containment::ComposeAxisTests(int a, int b, int c)
 // ======================================================================
 // Containment3d
 
-// the offsets and both squared values are stored floats here (asm)
+// the offsets and both squared values are stored floats here
 int Containment3d::TestPointSphere(const Vector &p, const Sphere &s)
 {
     const X87::Rounder q;
@@ -130,7 +132,7 @@ int Containment3d::TestPointSphere(const Vector &p, const Sphere &s)
     return Containment1d::TestFloatBelow(d2, r2);
 }
 
-// the horizontal offsets stay on the x87 stack, sqrt(dz dz + dx dx) is stored to a float (asm)
+// the horizontal offsets stay on the x87 stack, sqrt(dz dz + dx dx) is stored to a float
 int Containment3d::TestPointCylinder(const Vector &p, const Cylinder &cyl)
 {
     const X87::Rounder q;
@@ -143,7 +145,7 @@ int Containment3d::TestPointCylinder(const Vector &p, const Cylinder &cyl)
     return Containment::ComposeAxisTests(tube, slab);
 }
 
-// classifies sphere a against sphere b (asm: the squared distance is stored, the squared radius sum
+// classifies sphere a against sphere b (the squared distance is stored, the squared radius sum
 // stays a register value)
 int Containment3d::TestSphereSphere(const Sphere &a, const Sphere &b)
 {
@@ -233,65 +235,78 @@ AxialBox Containment3d::EncloseABox(const AxialBox &a, const AxialBox &b)
     return result;
 }
 
+// the half height is formed twice (fld height; fmul 0.5), one copy for the centre's y (stored), the
+// other stays in a register for the radius sqrt(hh*hh + r*r) (faddp: the squared half height plus the squared radius)
 Sphere Containment3d::EncloseSphere(const Cylinder &c)
 {
-    const float r = c.getRadius(), h = c.getHeight();
-    const float cy = f(static_cast<double>(h) * 0.5 + c.getBase().y);
-    const double hh = static_cast<double>(h) * 0.5;
-    const float radius = f(std::sqrt(static_cast<double>(r) * r + hh * hh));
+    const X87::Rounder q;
+    const E r = q.e(c.getRadius());
+    const E hh = q.e(c.getHeight()) * 0.5;
+    const float cy = f(hh + c.getBase().y);
+    const float radius = f(q.sqrt(hh * hh + r * r));
     checkRadius(radius);
     return Sphere(Vector(c.getBase().x, cy, c.getBase().z), radius);
 }
 
+// the half extents (max - min) * 0.5 stay in registers, the centre sums (max + min) * 0.5 are stored (the z sum
+// once more as a float before its halving), and the radius is sqrt((ez*ez + ey*ey) + ex*ex) -- z first
 Sphere Containment3d::EncloseSphere(const AxialBox &box)
 {
+    const X87::Rounder q;
     const Vector &mn = box.getMin();
     const Vector &mx = box.getMax();
-    const double ex = (static_cast<double>(mx.x) - mn.x) * 0.5;
-    const double ey = (static_cast<double>(mx.y) - mn.y) * 0.5;
-    const double ez = (static_cast<double>(mx.z) - mn.z) * 0.5;
-    const float cx = f((static_cast<double>(mx.x) + mn.x) * 0.5);
-    const float cy = f((static_cast<double>(mx.y) + mn.y) * 0.5);
-    const float cz = f((static_cast<double>(mx.z) + mn.z) * 0.5);
-    const float radius = f(std::sqrt((ex * ex + ey * ey) + ez * ez));
+    const E ex = (q.e(mx.x) - mn.x) * 0.5;
+    const E ey = (q.e(mx.y) - mn.y) * 0.5;
+    const E ez = (q.e(mx.z) - mn.z) * 0.5;
+    const float sz = f(q.e(mx.z) + mn.z);
+    const float cx = f((q.e(mx.x) + mn.x) * 0.5);
+    const float cy = f((q.e(mx.y) + mn.y) * 0.5);
+    const float cz = f(q.e(sz) * 0.5);
+    const float radius = f(q.sqrt((ez * ez + ey * ey) + ex * ex));
     checkRadius(radius);
     return Sphere(Vector(cx, cy, cz), radius);
 }
 
-// asm: the z sum is stored as a float before it is halved
+// the x and y sums stay in registers, the z sum is stored as a float before it is halved; the differences
+// b - a stay in registers for sqrt((dz*dz + dy*dy) + dx*dx) * 0.5
 Sphere Containment3d::EncloseSphere(const Vector &a, const Vector &b)
 {
-    const double sx = static_cast<double>(a.x) + b.x;
-    const double sy = static_cast<double>(a.y) + b.y;
-    const float sz = f(static_cast<double>(a.z) + b.z);
-    const float cx = f(sx * 0.5), cy = f(sy * 0.5), cz = f(static_cast<double>(sz) * 0.5);
-    const double dx = static_cast<double>(b.x) - a.x, dy = static_cast<double>(b.y) - a.y, dz = static_cast<double>(b.z) - a.z;
-    const float radius = f(std::sqrt((dz * dz + dy * dy) + dx * dx) * 0.5);
+    const X87::Rounder q;
+    const E sx = q.e(a.x) + b.x;
+    const E sy = q.e(a.y) + b.y;
+    const float sz = f(q.e(a.z) + b.z);
+    const float cx = f(sx * 0.5), cy = f(sy * 0.5), cz = f(q.e(sz) * 0.5);
+    const E dx = q.e(b.x) - a.x, dy = q.e(b.y) - a.y, dz = q.e(b.z) - a.z;
+    const float radius = f(q.sqrt((dz * dz + dy * dy) + dx * dx) * 0.5);
     checkRadius(radius);
     return Sphere(Vector(cx, cy, cz), radius);
 }
 
+// the direction v - centre is stored and normalised (Vector::normalize); r * n.x stays in a register
+// r * n.y and r * n.z are stored; the far point p = centre - r n keeps x and y in registers and stores z; the new centre is (p + v) * 0.5 per
+// component, the radius sqrt((dz*dz + dy*dy) + dx*dx) * 0.5 with dx = v.x - p.x stored and dy, dz in registers
 Sphere Containment3d::EncloseSphere(const Sphere &s, const Vector &v)
 {
     const int test = TestPointSphere(v, s);
     if (test == CR_Inside || test == CR_TouchingInside || test == CR_Boundary)
         return s;
-    Vector normal(f(static_cast<double>(v.x) - s.getCenter().x), f(static_cast<double>(v.y) - s.getCenter().y), f(static_cast<double>(v.z) - s.getCenter().z));
+    const X87::Rounder q;
+    Vector normal(f(q.e(v.x) - s.getCenter().x), f(q.e(v.y) - s.getCenter().y), f(q.e(v.z) - s.getCenter().z));
     normal.normalize();
-    const double r = s.getRadius();
-    const double nxr = normal.x * r;                       // stays in a register
-    const float nyr = f(normal.y * r);                     // stored
-    const float nzr = f(normal.z * r);                     // stored
-    const double px = static_cast<double>(s.getCenter().x) - nxr;
-    const double py = static_cast<double>(s.getCenter().y) - nyr;
-    const float pz = f(static_cast<double>(s.getCenter().z) - nzr);
+    const E r = q.e(s.getRadius());
+    const E nxr = q.e(normal.x) * r;                       // stays in a register
+    const float nyr = f(q.e(normal.y) * r);                // stored
+    const float nzr = f(q.e(normal.z) * r);                // stored
+    const E px = q.e(s.getCenter().x) - nxr;
+    const E py = q.e(s.getCenter().y) - nyr;
+    const float pz = f(q.e(s.getCenter().z) - nzr);
     const float cx = f((px + v.x) * 0.5);
     const float cy = f((py + v.y) * 0.5);
-    const float cz = f((static_cast<double>(pz) + v.z) * 0.5);
-    const float dx = f(static_cast<double>(v.x) - px);
-    const double dy = static_cast<double>(v.y) - py;
-    const double dz = static_cast<double>(v.z) - pz;
-    const float radius = f(std::sqrt((dz * dz + dy * dy) + static_cast<double>(dx) * dx) * 0.5);
+    const float cz = f((q.e(pz) + v.z) * 0.5);
+    const float dx = f(q.e(v.x) - px);
+    const E dy = q.e(v.y) - py;
+    const E dz = q.e(v.z) - pz;
+    const float radius = f(q.sqrt((dz * dz + dy * dy) + q.e(dx) * dx) * 0.5);
     checkRadius(radius);
     return Sphere(Vector(cx, cy, cz), radius);
 }
@@ -304,26 +319,29 @@ Sphere Containment3d::EncloseSphere(const Sphere &a, const Sphere &b)
     test = TestSphereSphere(b, a);
     if (test == CR_Inside || test == CR_TouchingInside || test == CR_Boundary)
         return a;
-    Vector normal(f(static_cast<double>(b.getCenter().x) - a.getCenter().x), f(static_cast<double>(b.getCenter().y) - a.getCenter().y), f(static_cast<double>(b.getCenter().z) - a.getCenter().z));
+    const X87::Rounder q;
+    Vector normal(f(q.e(b.getCenter().x) - a.getCenter().x), f(q.e(b.getCenter().y) - a.getCenter().y), f(q.e(b.getCenter().z) - a.getCenter().z));
     normal.normalize();
-    const double ra = a.getRadius(), rb = b.getRadius();
     // point on A opposite to B
-    const double ax = static_cast<double>(a.getCenter().x) - normal.x * ra;                    // register
-    const float anyr = f(normal.y * ra), anzr = f(normal.z * ra);                              // stored products
-    const double ay = static_cast<double>(a.getCenter().y) - anyr;                             // register
-    const float az = f(static_cast<double>(a.getCenter().z) - anzr);                           // stored
+    const E ra = q.e(a.getRadius());
+    const E ax = q.e(a.getCenter().x) - q.e(normal.x) * ra;                                   // register
+    const float anyr = f(q.e(normal.y) * ra), anzr = f(q.e(normal.z) * ra);                   // stored products
+    const E ay = q.e(a.getCenter().y) - anyr;                                                  // register
+    const float az = f(q.e(a.getCenter().z) - anzr);                                           // stored
     // point on B beyond B
-    const float bnyr = f(rb * normal.y), bnzr = f(normal.z * rb);
-    const double bx = normal.x * rb + b.getCenter().x;                                         // register
-    const float by = f(static_cast<double>(bnyr) + b.getCenter().y);                           // stored
-    const float bz = f(static_cast<double>(bnzr) + b.getCenter().z);                           // stored
+    const E rb = q.e(b.getRadius());
+    const E bnx = q.e(normal.x) * rb;                                                          // register
+    const float bnyr = f(rb * normal.y), bnzr = f(q.e(normal.z) * rb);                         // stored products
+    const E bx = bnx + b.getCenter().x;                                                        // register
+    const float by = f(q.e(bnyr) + b.getCenter().y);                                           // stored
+    const float bz = f(q.e(bnzr) + b.getCenter().z);                                           // stored
     const float cx = f((bx + ax) * 0.5);
-    const float cy = f((static_cast<double>(by) + ay) * 0.5);
-    const float cz = f((static_cast<double>(bz) + az) * 0.5);
+    const float cy = f((q.e(by) + ay) * 0.5);
+    const float cz = f((q.e(bz) + az) * 0.5);
     const float dx = f(bx - ax);
-    const double dy = static_cast<double>(by) - ay;
-    const double dz = static_cast<double>(bz) - az;
-    const float radius = f(std::sqrt((dz * dz + dy * dy) + static_cast<double>(dx) * dx) * 0.5);
+    const E dy = q.e(by) - ay;
+    const E dz = q.e(bz) - az;
+    const float radius = f(q.sqrt((dz * dz + dy * dy) + q.e(dx) * dx) * 0.5);
     checkRadius(radius);
     return Sphere(Vector(cx, cy, cz), radius);
 }
@@ -346,8 +364,8 @@ Sphere Containment3d::EncloseSphere(const std::vector<Vector> &v)
 namespace
 {
     // The rigid part of transform(Sphere) / transform(Cylinder): x = ((m01 y + m02 z) + x m00) + m03, y and z as
-    // ((m_i1 y + m_i0 x) + m_i2 z) + m_i3, each stored to a float.  Summing the rows in another order
-    // only agrees with the original for rotations about one axis (one product zero).
+    // ((m_i1 y + m_i0 x) + m_i2 z) + m_i3, each stored to a float.  The order matters: another
+    // summation order only agrees with the original for rotations about one axis (one product zero).
     Vector rigidTransformPoint(const Vector &p, const Transform &t)
     {
         const X87::Rounder q;

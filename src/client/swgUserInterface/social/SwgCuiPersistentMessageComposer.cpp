@@ -32,7 +32,6 @@
 
 namespace
 {
-    typedef CuiPersistentMessageManager CPMM;
     typedef SwgCuiPersistentMessageComposer Composer;
 
     // the process-wide state of the original
@@ -52,7 +51,7 @@ namespace
     // the receiver of the AttachObject message (the anonymous MyCallback class of the original: vtable, receiver vtable)
     struct AttachReceiver
     {
-        void onAttachObject(const ClientObject &object) { Composer::onAttachObject(object); }       // through the receiver's slot 0x40/4
+        void onAttachObject(const ClientObject &object) { Composer::onAttachObject(object); }
     };
     AttachReceiver s_attachReceiver;
 
@@ -94,7 +93,7 @@ SwgCuiPersistentMessageComposer::SwgCuiPersistentMessageComposer(UIPage &page)
     m_textBody->SetPreLocalized(true);
     m_textBody->SetMaxLength(4000);
     m_textBody->SetLocalText(UIString());                                           // UIText::Clear
-    m_volumeAttach->Clear();                                                        // vtable +0xf0
+    m_volumeAttach->Clear();
 
     if (!s_defaultRecipients.empty())
         m_textboxRecipient->SetText(Unicode::narrowToWide(s_defaultRecipients));    // UITextbox::SetText
@@ -107,12 +106,12 @@ SwgCuiPersistentMessageComposer::SwgCuiPersistentMessageComposer(UIPage &page)
 
     m_textMaxReached->SetVisible(m_textBody->IsAtMaxLength());
 
-    setState(MS_closeable);                                                         // states |= 4
+    setState(MS_closeable);
     registerMediatorObject(*m_textBody, true);
     registerMediatorObject(*m_volumeAttach, true);
     registerMediatorObject(*m_buttonOk, true);
     registerMediatorObject(*m_buttonCancel, true);
-    registerMediatorObject(getPage(), true);                                        // *(this + 0x10): the page itself (Control+Enter sends)
+    registerMediatorObject(getPage(), true);                                        // the page itself (Control+Enter sends)
 }
 
 SwgCuiPersistentMessageComposer::~SwgCuiPersistentMessageComposer()
@@ -140,15 +139,15 @@ void SwgCuiPersistentMessageComposer::performActivate()
     }
     focus->SetFocus();
     m_textBody->MoveCaretToStart();
-    m_volumeAttach->SetVisible(true);                                               // vtable +0xb4
+    m_volumeAttach->SetVisible(true);
 
     if (!s_attachCallback)
     {
         s_attachCallback = new MessageDispatch::Callback;
-        s_attachCallback->connect(s_attachReceiver, &AttachReceiver::onAttachObject, static_cast<CPMM::Messages::AttachObject *>(nullptr));
+        s_attachCallback->connect(s_attachReceiver, &AttachReceiver::onAttachObject, static_cast<CuiPersistentMessageManager::Messages::AttachObject *>(nullptr));
     }
     s_composers.push_back(this);
-    CPMM::setCompositionWindowCount(static_cast<int>(s_composers.size()));
+    CuiPersistentMessageManager::setCompositionWindowCount(static_cast<int>(s_composers.size()));
 }
 
 void SwgCuiPersistentMessageComposer::performDeactivate()
@@ -160,7 +159,7 @@ void SwgCuiPersistentMessageComposer::performDeactivate()
         delete s_attachCallback;                                                    // virtual deleting destructor
         s_attachCallback = nullptr;
     }
-    CPMM::setCompositionWindowCount(static_cast<int>(s_composers.size()));
+    CuiPersistentMessageManager::setCompositionWindowCount(static_cast<int>(s_composers.size()));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -189,18 +188,18 @@ const Unicode::String &SwgCuiPersistentMessageComposer::getDefaultOutOfBand() { 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
 void SwgCuiPersistentMessageComposer::send()
 {
-    const UIString recipientsText = m_textboxRecipient->GetLocalText();            // +0x114 of the text box
+    const UIString recipientsText = m_textboxRecipient->GetLocalText();
     if (recipientsText.empty())
     {
         CuiManagersHost::get().createInfoBox(CuiStringIdsPersistentMessage::err_no_recipients().localize());
         return;
     }
     const std::string recipients = Unicode::wideToNarrow(recipientsText);
-    if (CPMM::validateRecepientsString(recipients))
+    if (CuiPersistentMessageManager::validateRecepientsString(recipients))
     {
         Unicode::String oob;
         m_attachments->appendToOutOfBand(oob);
-        CPMM::sendMessageToMultiple(recipients, m_textboxSubject->GetLocalText(), m_textBody->GetLocalText(), oob);
+        CuiPersistentMessageManager::sendMessageToMultiple(recipients, m_textboxSubject->GetLocalText(), m_textBody->GetLocalText(), oob);
         if (UIButton *const cancel = dynamic_cast<UIButton *>(m_buttonCancel))
             cancel->Press();                                                        // closes the window
     }
@@ -224,7 +223,7 @@ bool SwgCuiPersistentMessageComposer::addAttachment(const AttachmentData &attach
 
 bool SwgCuiPersistentMessageComposer::addAttachmentFromObject(Object &object)
 {
-    AttachmentData attachment;                                                      // the original constructs AttachmentData(Object *)
+    AttachmentData attachment;                                                      // the original constructs it from the object (AttachmentData(Object *))
     if (!SocialHost::get().makeAttachmentFromObject(object, attachment))
         return false;
     return addAttachment(attachment);
@@ -241,14 +240,14 @@ void SwgCuiPersistentMessageComposer::createAttachmentWidget(int index)
     // `dec eax; push eax`: the Name property is the index of the last attachment (the list size - 1), not `index`
     widget->SetPropertyInteger(UIBaseObject::PropertyName::Name, m_attachments->size() - 1);
     widget->SetDropToParent(true);
-    m_volumeAttach->AddChild(widget);                                               // vtable +0x40
+    m_volumeAttach->AddChild(widget);
 }
 
 void SwgCuiPersistentMessageComposer::clearAttachmentWidgets()
 {
     CuiIconManager::unregisterIconsForPage(*m_volumeAttach);                        // the icons of the page
     SocialHost::get().releaseAttachmentWidgets(*m_volumeAttach);                    // the host frees the waypoint objects its icons showed
-    m_volumeAttach->Clear();                                                        // vtable +0xf0
+    m_volumeAttach->Clear();
 }
 
 void SwgCuiPersistentMessageComposer::removeAttachment(int index)

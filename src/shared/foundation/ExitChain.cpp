@@ -3,7 +3,7 @@
 #include "PerThreadData.h"
 #include "Fatal.h"
 
-// Entry layout from (size 0x14).
+// Entry layout (size 0x14).
 struct PerThreadData::ExitChainEntry
 {
     ExitChainEntry *m_next;        // +0x00

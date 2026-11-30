@@ -4,6 +4,7 @@
 #define SWG_CLIENT_PARTICLE_TEMPLATE_PARTICLETEXTURE_H
 
 #include "CrcStrings.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class ShaderTemplate;
@@ -54,8 +55,6 @@ private:
     bool                  m_textureVisible;         // +0x2c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ParticleTexture) == 0x30, "ParticleTexture is 0x30 bytes in the original");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ParticleTexture) == 0x30, "ParticleTexture is 0x30 bytes in the original");
 
 #endif

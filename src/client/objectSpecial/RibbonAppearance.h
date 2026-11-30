@@ -4,7 +4,7 @@
 //   (get3dVertexColorAZStaticShader -> StaticShader::prepareToView)  4 getPosition_w  5 getDepthSquaredSortKey  6 getVertexBufferSortKey
 //   (m_vertexBuffer.getSortKey)  7 prepareToDraw  8 draw (cull none, triangle strip)  19 getSphere.
 //   Pool "RibbonAppearance::LocalShaderPrimitive memoryBlockManager", element 0x5c.
-//   Non-virtual: ctor(owner, pointList, width, color, closed), getPointList, setPointList (sphere from the point cloud), shouldRender.
+//   Members: ctor(owner, pointList, width, color, closed), getPointList, setPointList (sphere from the point cloud), shouldRender.
 // LocalShaderPrimitive layout: +4 owner  +8 point list (three pointers)  +0x14 width  +0x18 color (VectorArgb)  +0x28 closed  +0x2c sphere  +0x3c DynamicVertexBuffer (0x20).
 // The vertex format is position + color0 (flags 9).
 #ifndef SWG_CLIENT_OBJECTSPECIAL_RIBBONAPPEARANCE_H
@@ -18,6 +18,7 @@
 #include "clientGraphics/ShaderPrimitive.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class RibbonAppearance : public Appearance
 {
@@ -99,12 +100,10 @@ private:
     DPVS::Object         *m_dpvsObject;             // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(RibbonAppearance) == 0x5c, "RibbonAppearance is 0x5c bytes (MemoryBlockManager element size)");
-#endif
-// the point list is a std::vector: its size is the retail one only without the checked iterators of a Debug build (the Debug build failed here)
-#if defined(_M_IX86) && defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-static_assert(sizeof(RibbonAppearance::LocalShaderPrimitive) == 0x5c, "RibbonAppearance::LocalShaderPrimitive is 0x5c bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(RibbonAppearance) == 0x5c, "RibbonAppearance is 0x5c bytes (MemoryBlockManager element size)");
+// the point list is a std::vector: its size is the retail one only without the checked iterators of a Debug build
+#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
+SWG_ORIGINAL_LAYOUT(sizeof(RibbonAppearance::LocalShaderPrimitive) == 0x5c, "RibbonAppearance::LocalShaderPrimitive is 0x5c bytes");
 #endif
 
 #endif

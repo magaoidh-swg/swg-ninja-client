@@ -13,7 +13,7 @@
 // ShaderSet::Primitive::PlaneArray (0x80 bytes, MemoryBlockManager "...::ShaderSet::Primitive::PlaneArray memoryBlockManager"): 8 Planes,
 //   default-constructed as Plane(Vector::unitZ, 0).
 //
-// Functions:
+// Function map (original -> here):
 //   PlaneArray memoryBlockManager install remove PlaneArray::operator new operator delete
 //   PlaneArray::getPlanes (identity) ShaderSet mbm install remove
 //   ShaderSet::operator new operator delete ShaderSet::install (the nine index lists, + the two pools above)
@@ -36,23 +36,26 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Camera;
 class IndexedTriangleList;
 class Shader;
 
-// The part of the original CollisionInfo (sharedCollision, not reconstructed) that the terrain code reads and writes
+// The part of the original CollisionInfo (sharedCollision; src/shared/collision/CollisionInfo.h) that the terrain code reads and writes
 // +0 unknown (never touched here), +4 point, +0x10 normal, +0x1c distance from the segment start.
+// The callers hand a real CollisionInfo through a void pointer, whose first member is the object pointer: the first member here is pointer-sized, so
+// point / normal / distance sit where CollisionInfo has m_point / m_normal / m_time on both builds (x86: +4 / +0x10 / +0x1c, the original layout;
+// x64: +8 / +0x14 / +0x20).  With an int first member the x64 build would write the hit 4 bytes too low.  The offsets are asserted against CollisionInfo
+// in ClientTerrainAppearance.cpp.
 struct TerrainCollisionInfo
 {
-    int    unknown;                                                  // +0x00
+    const void *unknown;                                             // +0x00 (CollisionInfo::m_object)
     Vector point;                                                    // +0x04
     Vector normal;                                                   // +0x10
     float  distance;                                                 // +0x1c
 };
-#if defined(_M_IX86)
-static_assert(sizeof(TerrainCollisionInfo) == 0x20, "CollisionInfo fields used by the terrain: point @4, normal @0x10, distance @0x1c");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TerrainCollisionInfo) == 0x20, "CollisionInfo fields used by the terrain: point @4, normal @0x10, distance @0x1c");
 
 class ClientProceduralTerrainAppearance::ShaderSet
 {
@@ -100,11 +103,11 @@ public:
     // sink of addToSorter: ClientTerrainSorter::add
     typedef void (*SorterAddFunction)(const Shader *shader, const Primitive *primitive);
 
-    // one record of ClientChunk::create's per tile blend result, the part that ShaderSet::addPrimitive stores (params 8..10)
+    // one record of ClientChunk::create's per tile blend result, the part that ShaderSet::addPrimitive stores
     struct BlendRecord
     {
-        int          orientation[3];                                 // p[12..14]
-        const Shader *shader;                                        // p[15]
+        int          orientation[3];
+        const Shader *shader;
     };
 
     static void install();                                           // also the pool installs, which have no state here
@@ -113,7 +116,7 @@ public:
     static void getTextureCoordinates(int orientation, int vertex, float &u, float &v);
 
     explicit ShaderSet(const Shader *shader);
-    ~ShaderSet();
+    ~ShaderSet();                                                    // returns the primitives and their plane arrays to the pools
 
     const Shader *getShader() const { return m_shader; }
     const std::vector<Primitive *> &getPrimitives() const { return m_primitives; }
@@ -136,7 +139,7 @@ public:
     // appends the vertices (9 per hit tile) and the indices of every tile whose x/z rectangle intersects `rect` (minX, minZ, maxX, maxZ)
     void getPolygonSoup(const float rect[4], IndexedTriangleList &soup) const;
     // for every tile whose x/z rectangle lies within `radius` (>= 0.25) of `position`, hands each vertex of the tile's index list
-    // to the shadow blob manager (not reconstructed -> injected) with its blob texture coordinates
+    // to the shadow blob manager (ShadowBlobManager::addVertex, injected) with its blob texture coordinates
     // ((vertex - position) * (1 / radius) + 0.5 as float values, NOT integers: the blob texture coordinates)
     typedef void (*ShadowBlobFunction)(const Vector *vertex, float u, float v);
     void renderShadowBlob(const Vector &position, float radius, ShadowBlobFunction function) const;

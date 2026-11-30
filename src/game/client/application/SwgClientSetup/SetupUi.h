@@ -4,7 +4,7 @@
 // portable toolchain (no atlmfc) and is library code, so the reconstruction drives the same dialog templates (SwgClientSetup.rc, rebuilt
 // from the original's resources) with plain Win32: SetupDialog replaces CDialog (modal and modeless), SetupPage replaces CPropertyPage and
 // the main dialog hosts the pages in a tab control the way the original's child CPropertySheet does (pages are created on first activation,
-// OnSetActive / OnKillActive are called on tab changes). Each handler carries the address of the original handler it reproduces.
+// OnSetActive / OnKillActive are called on tab changes).
 #ifndef SWG_CLIENT_SETUP_SETUP_UI_H
 #define SWG_CLIENT_SETUP_SETUP_UI_H
 

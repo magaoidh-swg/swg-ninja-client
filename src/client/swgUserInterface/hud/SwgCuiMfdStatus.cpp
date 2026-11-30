@@ -1,6 +1,7 @@
 // SwgCuiMfdStatus.cpp -- see SwgCuiMfdStatus.h.
 #include "SwgCuiMfdStatus.h"
 
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "SwgCuiHudServices.h"
 #include "UIBaseObject.h"
@@ -19,7 +20,7 @@ namespace
         return w ? dynamic_cast<UIPage *>(w->GetParent()) : nullptr;
     }
 
-    UIString toUi(const char *s) { return UIUnicode::narrowToWide(s); }
+    using CuiTextUtils::narrowToUi;
 
     // the cast of the original's __ftol: truncation toward zero
     int ftol(float v) { return static_cast<int>(v); }
@@ -143,14 +144,14 @@ void SwgCuiMfdStatusBar::setValue(int overallMax, int max, int currentMax, int c
     {
         char text[32];
         std::snprintf(text, sizeof(text), "%d", current);
-        m_valueText->SetLocalText(toUi(text));
+        m_valueText->SetLocalText(narrowToUi(text));
     }
 
     if (current != m_lastCurrent || currentMax != m_lastCurrentMax || max != m_lastMax)
     {
         char text[64];
         std::snprintf(text, sizeof(text), "%d/%d (%d)", current, currentMax, max);
-        UIString tooltip = toUi(text);
+        UIString tooltip = narrowToUi(text);
         if (m_showName && m_attributeIndex >= 0 && m_attributeIndex < 10)
         {
             UIString name;
@@ -161,7 +162,7 @@ void SwgCuiMfdStatusBar::setValue(int overallMax, int max, int currentMax, int c
                 SwgCuiHudServices::unimplemented("SwgCuiMfdStatusBar::setValue: Attributes::getAttributeName / StringId::localize");
             if (services.attributeDescription)
                 description = services.attributeDescription(m_attributeIndex);
-            tooltip = name + toUi(": ") + tooltip;
+            tooltip = name + narrowToUi(": ") + tooltip;
             tooltip.push_back(static_cast<UIChar>('\n'));
             tooltip += description;
         }
@@ -190,8 +191,8 @@ void SwgCuiMfdStatusBar::setValue(int overallMax, int max, int currentMax, int c
         UIPage *const page = parentPage(m_currentMax);
         if (page)
         {
-            const int marginY = static_cast<int>(m_currentMaxMargin.y);                 // +0xcc
-            const int marginX = static_cast<int>(m_currentMaxMargin.x);                 // +0xc8
+            const int marginY = static_cast<int>(m_currentMaxMargin.y);
+            const int marginX = static_cast<int>(m_currentMaxMargin.x);
             const int minimum = m_horizontal == 0 ? static_cast<int>(m_currentMax->GetMinimumSize().y) : static_cast<int>(m_currentMax->GetMinimumSize().x);
             const int total = axisSize(*page);
             if (max == 0)
@@ -215,7 +216,7 @@ void SwgCuiMfdStatusBar::setValue(int overallMax, int max, int currentMax, int c
                 if (currentMaxF >= m_recentMaxValue || max == 0)
                 {
                     m_recentMaxValue = currentMaxF;
-                    m_recentMax->SetVisible(false);                                    // vtable +0xb4
+                    m_recentMax->SetVisible(false);
                 }
                 else
                 {
@@ -251,8 +252,8 @@ void SwgCuiMfdStatusBar::setValue(int overallMax, int max, int currentMax, int c
     // ---- current (the value), recentCurrent (the fading difference) ---------------------------------------------------------------------------------------
     if (UIPage *const page = parentPage(m_current))
     {
-        const int marginY = static_cast<int>(m_currentMargin.y);                       // +0xc4
-        const int marginX = static_cast<int>(m_currentMargin.x);                       // +0xc0
+        const int marginY = static_cast<int>(m_currentMargin.y);
+        const int marginX = static_cast<int>(m_currentMargin.x);
         const int total = axisSize(*page);
         const int base = m_currentMax ? axisPosition(*m_currentMax, total) : total;
         const int available = (base - marginY) - marginX;

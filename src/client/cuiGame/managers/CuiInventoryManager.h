@@ -48,7 +48,7 @@ public:
     static bool itemIsEquipped(const Object &item, const Object &creature);
     // the creature has a slotted container and it has at least one valid arrangement for the item (getValidArrangements(item, list, error, returnOnFirst = true))
     static bool canPotentiallyEquip(const Object &item, const Object &creature);
-    // Of the valid arrangements of the item in the creature's slotted container the one whose slots hold the fewest objects (every contained object counted
+    // of the valid arrangements of the item in the creature's slotted container the one whose slots hold the fewest objects (every contained object counted
     // once, by max(volume, 1)), ties broken by the fewest slots; an arrangement that holds nothing in a single slot ends the search.  False when the creature has no
     // slotted container, the item no slotted containment or no arrangement is valid.
     static bool findLeastOccupiedArrangementForEquipping(const Object &item, const Object &creature, int &arrangementIndex, int &occupancy);
@@ -65,7 +65,7 @@ public:
     static void pickupObject(const NetworkId &id);     // into the player's inventory (not for installations, buildings and vehicles, nor for what the player already holds)
     static void equipObject(const NetworkId &id);      // equipItem(tangible, player)
     static void unequipObject(const NetworkId &id);    // unequipItem(tangible, player)
-    static void dropObject(const NetworkId &id);       // moves the object from the player's inventory / equipment to the world in front of the player (terrain height) or into the player's cell
+    static void dropObject(const NetworkId &id);       // from the player's inventory / equipment to the world in front of the player (terrain height) or into the player's cell
 
     static void destroyObject(const NetworkId &id, bool confirmed);
     static void onConfirmDeleteAnswered(bool affirmative);

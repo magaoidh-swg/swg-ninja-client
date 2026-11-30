@@ -38,8 +38,8 @@ namespace ClientWorldNamespace
         Vector m_position_w;
     };
 
-    // in internalCollideObjects: std::stable_sort(objects, CollisionObjectSorter(start_w)) with the original's STLport stable sort
-    // (StlportSort::stableSort).  Named so that the differential test runs exactly the call the collision query makes.
+    // in internalCollideObjects: std::stable_sort(objects, CollisionObjectSorter(start_w)), the original's STLport stable sort
+    // StlportSort::stableSort.  Named so that the differential test runs exactly the call the collision query makes.
     void sortCollisionObjects(std::vector<Object *> &objects, const Vector &start_w);
 
     typedef SphereTree<Object *, ObjectSphereExtentAccessor> ObjectSphereTree;

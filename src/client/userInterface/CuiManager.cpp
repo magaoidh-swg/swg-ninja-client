@@ -58,9 +58,9 @@ namespace
             CuiMediatorHost::reportUnimplemented("CuiManager NetworkStatusManager: NewbieTutorialResponse(changeMouseMode) is not sent (no GameNetwork hook)");
     }
 
-    // CuiManagerNamespace::NetworkStatusManager (RTTI .?AVNetworkStatusManager@?%c:\work\...\clientUserInterface\src\shared\core\CuiManager.cpp1751317421, vtable
-    // { deleting destructor, receiveMessage }, 0x10 bytes: the Receiver (+0 vptr, +4 emitter targets, +8 flag) and +0xc the message box it shows).  The
-    // constructor connects it to "ErrorMessage" and "NewbieTutorialRequest"; CuiManager::install creates it, CuiManager::remove deletes it.
+    // CuiManagerNamespace::NetworkStatusManager (vtable { deleting destructor, receiveMessage }; 0x10 bytes: the Receiver (+0 vptr, +4 emitter targets, +8 flag)
+    // and +0xc the message box it shows).  The constructor connects it to "ErrorMessage" and "NewbieTutorialRequest"; CuiManager::install creates it,
+    // CuiManager::remove deletes it.
     class NetworkStatusManager : public MessageDispatch::Receiver
     {
     public:
@@ -76,7 +76,7 @@ namespace
             (void)source;
             if (message.isType("ErrorMessage"))
             {
-                // the previous box of this listener is closed first (its CLOSED message comes back through this function and clears +0xc)
+                // the previous box of this listener is closed first (its CLOSED message comes back through this function and clears m_messageBox)
                 if (m_messageBox)
                     m_messageBox->closeMessageBox();
                 const MessageDispatch::Message<Archive::ByteStream> *const payload = dynamic_cast<const MessageDispatch::Message<Archive::ByteStream> *>(&message);
@@ -161,7 +161,7 @@ namespace
     CuiManager::ImplementationInstallFunction s_removeFunction = nullptr;
     CuiManager::ImplementationUpdateFunction s_updateFunction = nullptr;
     CuiManager::ImplementationTestFunction s_testFunction = nullptr;
-    // the update steps of other packages, by the address of the original function
+    // the update steps of other libraries, by the address of the original function
     const unsigned int kUpdateStepAddresses[] = { 0x9051e0, 0x89a4c0, 0x953a50, 0x9568e0, 0x916290, 0x4ad440 };
     CuiManager::UpdateStepFunction s_updateSteps[6] = { nullptr, nullptr, nullptr, nullptr, nullptr, nullptr };
     bool s_updateStepReported[6] = { false, false, false, false, false, false };
@@ -209,13 +209,13 @@ bool CuiManager::install(const InstallData &data)
     }
 
     UIManager &manager = UIManager::gUIManager();
-    manager.SetLocale(data.locale);                              // +0xf0 <- shared locale
+    manager.SetLocale(data.locale);                              // the shared locale
 
     CuiLayer::install();
     s_canvas = new CuiLayer::EngineCanvas;                       // constructed from the UICanvas constructor
     manager.SetDrawCursor(false);
     s_soundCanvas = new CuiLayer::SoundCanvas;
-    manager.SetSoundCanvas(s_soundCanvas);                       // one UISoundCanvas class for both packages
+    manager.SetSoundCanvas(s_soundCanvas);
     manager.SetScriptEngineEnabled(true);                        // install before loading the root UI
     s_cursorInterface = new CuiLayer::CursorInterface;
     manager.SetCursorInterface(s_cursorInterface);
@@ -231,9 +231,9 @@ bool CuiManager::install(const InstallData &data)
         CuiManager::remove();
         return false;
     }
-    // every widget child of the root page is hidden (IsA(TUIWidget 0xb), vtable +0xb4 SetVisible(false)) -- the mediators show their pages when they
-    // activate -- and the child named "Console" (UIBaseObject, a case insensitive compare of the name) is moved to the top of the root page (vtable +0x64
-    // MoveChild(console, Top))
+    // every widget child of the root page is hidden (IsA(TUIWidget 0xb), SetVisible(false)) -- the mediators show their pages when they
+    // activate -- and the child named "Console" (UIBaseObject, a case insensitive compare of the name) is moved to the top of the root page
+    // (MoveChild(console, Top))
     {
         UIBaseObject *console = nullptr;
         const UIBaseObject::UIObjectList &children = root->GetChildrenRef();
@@ -250,12 +250,12 @@ bool CuiManager::install(const InstallData &data)
     }
 
     UITextStyleManager::GetInstance().LoadFonts(*root, loader);
-    root->Link();                                                // vtable +0x68
+    root->Link();
 
     s_stringFactory = new CuiLayer::StringFactory;
     manager.AddStringFactory(s_stringFactory);
 
-    // the root page covers the render target (SetSize, vtable +0x78)
+    // the root page covers the render target
     int width = data.width > 0 ? data.width : Graphics::getCurrentRenderTargetWidth();
     int height = data.height > 0 ? data.height : Graphics::getCurrentRenderTargetHeight();
     root->SetSize(UISize(width, height));
@@ -266,7 +266,7 @@ bool CuiManager::install(const InstallData &data)
     CuiManagerManager::install(root);
     s_managersInstalled = true;
 
-    root->ResetLocalizedStrings();                               // the "Strings" step: root page vtable +0x38, localizes every text now that the factory exists
+    root->ResetLocalizedStrings();                               // the "Strings" step: localizes every text now that the factory exists
 
     if (data.createIoWin)
     {
@@ -285,8 +285,8 @@ bool CuiManager::install(const InstallData &data)
 
 void CuiManager::remove()
 {
-    // Partial, mirroring the partial install: the original also deletes the objects this install does not create (the Console page
-    // among them), clears the UIManager slots, deletes the UIManager singleton itself
+    // Partial, mirroring the partial install: the original also deletes the objects this install does not create (the Console page among them),
+    // clears the UIManager slots, deletes the UIManager singleton itself,
     // and finally runs the UI library teardown; the "CuiManager::remove ..." progress lines are printed under a debug flag.
     CuiMediatorHost::reportUnimplemented("CuiManager::remove: teardown of the objects the partial install does not create, UIManager singleton delete");
     if (s_installed || s_managersInstalled || s_canvas)
@@ -305,7 +305,7 @@ void CuiManager::remove()
     }
 
     UIManager &manager = UIManager::gUIManager();
-    manager.SetScriptEngineEnabled(false);                       // the script engine is off during CuiManager::remove
+    manager.SetScriptEngineEnabled(false);
     manager.SetCursorInterface(nullptr);
     delete s_cursorInterface;
     s_cursorInterface = nullptr;
@@ -388,7 +388,7 @@ void CuiManager::update(float elapsedSeconds, float totalSeconds, int frameNumbe
     }
 
     CuiMessageBox::update();
-    // the order of the extra update steps: one after the message boxes, one after the canvas use stamp and before the UIManager clock,
+    // the update steps keep the original's order: one after the message boxes, one after the canvas use stamp and before the UIManager clock,
     // three between CuiMediator::updateAll and CuiManagerManager::update, and one (a 5 second timer) after the canvas sweep
     runUpdateStep(0x9051e0, elapsedSeconds);
     CuiLayer::TextureCanvas::SetUseStamp(totalSeconds, frameNumber);        // time, Graphics::getFrameNumber
@@ -433,7 +433,7 @@ void CuiManager::render()
 {
     if (!s_installed || !s_canvas)
         return;
-    // the viewport covers the render target (0, 0, width, height, 0, 1)
+    // the viewport covers the render target
     Graphics::setViewport(0, 0, Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight(), 0.0f, 1.0f);
     // the UI is drawn solid whatever the fill mode of the world was
     const GlFillMode fillMode = Graphics::getFillMode();
@@ -592,7 +592,7 @@ bool CuiManager::getLocalizedString(const std::string &name, UIString &dest)
         return UIManager::gUIManager().LocalizeString(key, dest);
     if (!s_stringFactory)
         return false;
-    return s_stringFactory->GetLocalizedString(key, dest);
+    return s_stringFactory->GetLocalizedString(key, dest);                        // the string factory
 }
 
 UIString CuiManager::getLocalizedString(const std::string &name)
@@ -618,7 +618,7 @@ void CuiManager::exitGame(bool confirmed)
 
 void CuiManager::resetLocalizedStrings()
 {
-    // reload the localization tables, then the root page re-localizes every text (vtable +0x38)
+    // reload the localization tables, then the root page re-localizes every text
     UIManager::reportUnimplemented("CuiManager::resetLocalizedStrings: LocalizationManager reload");
     if (s_rootPage)
         s_rootPage->ResetLocalizedStrings();
@@ -640,8 +640,8 @@ void CuiManager::stopMusic(float fadeout)
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // playUiEffect: the server's UiPlayEffect message (PlayerCreatureController) names a UI effect as text, e.g.
 //   "page=SwgCuiHud effect=blink active=true duration=2"
-// The text is split at the characters " ," with the characters "=:+" as tokens of their own (Unicode::tokenize).  A value is
-// found as follows: the first token that STARTS with the key (a prefix compare, wcsncmp over the key's length) followed by a token that starts with "=" gives the token after it.
+// The text is split at the characters of the global (" ,") with the characters ("=:+") as tokens of their own (Unicode::tokenize).  A value is
+// found: the first token that STARTS with the key (a prefix compare, wcsncmp over the key's length) followed by a token that starts with "=" gives the token after it.
 // The words come from UIManager's table (the map, filled by from the pointers; looks one up): 0 "active", 1 "=", 2 "cancel"
 // 3 "effect", 4 "page", 5 "reset", 6 "ui:".
 namespace
@@ -679,8 +679,8 @@ namespace
     // the value is "true" for wcsncmp(value, "true", 4) == 0
     bool isTrue(const Unicode::String &value) { return startsWith(value, Unicode::narrowToWide("true")); }
 
-    // Finds the effector the page's CodeData names (a property naming a path from the page, else the page's child of that name).  When there is none, the
-    // UI library logs through the Report system (flags 3) and returns null.
+    // the effector the page's CodeData names (a property naming a path from the page, else the page's child of that name); the UI library logs through
+    // the Report system (flags 3) and returns null
     UIBaseObject *findEffector(UIPage &page, const UIBaseObject *codeData, const char *name)
     {
         UIBaseObject *effector = nullptr;
@@ -726,7 +726,7 @@ void CuiManager::playUiEffect(const std::string &effectText)
     {
         const std::string mediatorName = Unicode::wideToNarrow(value);
         if (CuiMediator *const mediator = CuiMediatorFactory::get(mediatorName.c_str(), false))
-            target = &mediator->getPage();                       // +0x10
+            target = &mediator->getPage();
         else
             Warning("playUiEffect - Mediator (%s) not found.", mediatorName.c_str());
     }
@@ -740,7 +740,7 @@ void CuiManager::playUiEffect(const std::string &effectText)
     if (findEffectValue(tokens, effectWord(EW_cancel), value))
         cancel = isTrue(value);
     if (findEffectValue(tokens, effectWord(EW_active), value))
-        target->SetVisible(isTrue(value));                       // vtable +0xb4
+        target->SetVisible(isTrue(value));
 
     if (reset)
     {
@@ -764,10 +764,10 @@ void CuiManager::playUiEffect(const std::string &effectText)
     }
     // every property of the effector that the text names (name=value) is set before it runs
     UIBaseObject::UIPropertyNameVector names;
-    effector->GetPropertyNames(names, false);                    // vtable +0x18
+    effector->GetPropertyNames(names, false);
     for (size_t i = 0; i < names.size(); ++i)
         if (findEffectValue(tokens, Unicode::narrowToWide(names[i].c_str()), value))
-            effector->SetProperty(names[i], UIString(value.begin(), value.end()));      // vtable +0x2c
+            effector->SetProperty(names[i], UIString(value.begin(), value.end()));
     target->ExecuteEffector(*static_cast<UIEffector *>(effector));                       // UIManager::ExecuteEffector with the duplicate check on
 }
 

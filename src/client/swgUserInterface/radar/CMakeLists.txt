@@ -1,6 +1,6 @@
 # swgUserInterface/radar: SwgCuiGroundRadar (the HUD ground radar mediator, its action, the per planet range limits and the settings),
-# SwgCuiGroundRadar::BlipPane (blips, brackets, rings, tooltip hit list), SwgCuiGroundRadar::WaypointPane (the edge arrows) and the two colour helpers they need
-# (CuiGameColorManager::findTypeForObject, CuiUtils::convertColor).
+# SwgCuiGroundRadar::BlipPane (blips, brackets, rings, tooltip hit list), SwgCuiGroundRadar::WaypointPane (the edge arrows) and the two colour helpers they need:
+# CuiGameColorManager::findTypeForObject, CuiUtils::convertColor.
 if(NOT TARGET swg_client_cui_widget_ground_radar)
     message(FATAL_ERROR "src/client/swgUserInterface/radar needs swg_client_cui_widget_ground_radar (src/client/cuiWidgets/groundRadar): add it first")
 endif()

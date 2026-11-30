@@ -36,7 +36,7 @@ void SwgCuiGroupLootLotteryNamespace::IconCallback::overrideTooltip(const Client
 bool SwgCuiGroupLootLotteryNamespace::IconCallback::overrideDoubleClick(const UIWidget &) const { return false; }
 
 SwgCuiGroupLootLotteryNamespace::ContainerFilter::ContainerFilter()
-: SwgCuiInventoryContainerFilter(new IconCallback)                                  // a 4 byte object
+: SwgCuiInventoryContainerFilter(new IconCallback)
 {
 }
 
@@ -49,9 +49,9 @@ SwgCuiGroupLootLotteryNamespace::ContainerFilter::~ContainerFilter()
 bool SwgCuiGroupLootLotteryNamespace::ContainerFilter::overrideMessage(const UIWidget *, const UIMessage &msg) const
 {
     const int type = static_cast<int>(msg.Type);
-    if (type >= 0x18 && type <= 0x1d)                                               // DragFirst .. DragLast
+    if (type >= 24 && type <= 29)                                                   // DragFirst .. DragLast
         return true;
-    if (type >= 0xb && type <= 0xd)                                                 // the three mouse double clicks
+    if (type >= 11 && type <= 13)                                                   // the three mouse double clicks
         return true;
     return false;
 }
@@ -66,7 +66,7 @@ SwgCuiGroupLootLottery::SwgCuiGroupLootLottery(UIPage &page, ClientObject *conta
   m_timerHolster(nullptr),
   m_timer(nullptr),
   m_viewer(nullptr),
-  m_provider(new SwgCuiContainerProviderDefault),                                   // a 0x2c byte object
+  m_provider(new SwgCuiContainerProviderDefault),
   m_filter(new SwgCuiGroupLootLotteryNamespace::ContainerFilter),
   m_elapsed(0.0f)
 {
@@ -90,12 +90,12 @@ SwgCuiGroupLootLottery::SwgCuiGroupLootLottery(UIPage &page, ClientObject *conta
         m_viewer->setProvider(m_provider);
         m_viewer->setFilter(m_filter);
     }
-    // provider slot 4.  The slot name is built, the static empty string of the STLport basic_string default constructor (the address is
+    // The slot name is built, the static empty string of the STLport basic_string default constructor (the address is
     // read by over two hundred string constructors; the bytes the export shows at it belong to the table around it): the loot is the content of the container, not of a slot
     m_provider->setContainerObject(container, std::string());
 
-    setState(MS_closeable);                                                         // states |= 4
-    setState(MS_closeDeactivates);                                                  // states |= 0x4000
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
     if (!s_manipulationRegistered)
     {
         CuiRadialMenuManager::registerCanBeManipulated(&SwgCuiGroupLootLottery::canBeManipulated);
@@ -117,9 +117,9 @@ SwgCuiGroupLootLottery::~SwgCuiGroupLootLottery()
         m_viewer->getMediator().release();
         m_viewer = nullptr;
     }
-    delete m_provider;                                                              // virtual deleting destructor (slot 7)
+    delete m_provider;                                                              // virtual deleting destructor
     m_provider = nullptr;
-    delete m_filter;                                                                // virtual deleting destructor (slot 1)
+    delete m_filter;                                                                // virtual deleting destructor
     m_filter = nullptr;
 }
 
@@ -134,7 +134,7 @@ void SwgCuiGroupLootLottery::performActivate()
         m_viewer->getMediator().activate(nullptr);
         if (UIWidget *const parent = m_viewer->getMediator().getPage().GetParentWidget())
             if (UIPage *const parentPage = dynamic_cast<UIPage *>(parent))
-                parentPage->Pack();                                                 // vtable +0xec
+                parentPage->Pack();
     }
     s_windows.push_back(this);
 }
@@ -164,19 +164,19 @@ void SwgCuiGroupLootLottery::OnButtonPressed(UIWidget *context)
 
 void SwgCuiGroupLootLottery::update(float deltaTimeSecs)
 {
-    // fld delta; fadd [elapsed]; fst [elapsed]; fcomp 30.0f: the comparison uses the register sum (rounded to the precision control), the
-    // member the float store
+    // the timeout compare (30.0f) uses the x87 sum, rounded only to the precision control
+    // the member gets the same sum rounded to a float
     const X87::Rounder q;
     const X87::Ext sum = q.e(deltaTimeSecs) + static_cast<double>(m_elapsed);
     m_elapsed = sum.toFloat();
     if (sum > static_cast<double>(TimeoutSeconds))
         sendSelection(1);
-    // the bar counts DOWN: fld [elapsed]; fdiv 30.0f; fsubr 1.0f; fimul timerHolster.width (+0x34); __ftol -- the width of the timer
+    // the bar counts DOWN: (1.0f - elapsed / 30.0f) * the width of the timer holster, truncated by __ftol -- the width of the timer
     // is the remaining fraction of the holster's width, truncated; the height stays the timer's own
     const X87::Ext remaining = 1.0 - q.e(m_elapsed) / static_cast<double>(TimeoutSeconds);
     const X87::Ext width = remaining * static_cast<double>(m_timerHolster->GetSize().x);
     const UISize size(static_cast<UIScalar>(ftolTruncate(width.v)), m_timer->GetSize().y);
-    m_timer->SetSize(size);                                                         // vtable +0x78
+    m_timer->SetSize(size);
     m_timer->SetMaximumSize(size);
     m_timer->SetMinimumSize(size);
     if (m_viewer && getContainerObject() == nullptr)
@@ -185,7 +185,7 @@ void SwgCuiGroupLootLottery::update(float deltaTimeSecs)
 
 ClientObject *SwgCuiGroupLootLottery::getContainerObject() const
 {
-    return m_viewer ? m_provider->getContainerObject() : nullptr;                   // viewer +0xd4 -> provider slot 2
+    return m_viewer ? m_provider->getContainerObject() : nullptr;
 }
 
 bool SwgCuiGroupLootLottery::containsObject(const Object *object) const
@@ -210,7 +210,7 @@ void SwgCuiGroupLootLottery::sendSelection(int scheme)
     if (scheme == 1)
     {
         std::vector<Object *> selected;
-        m_viewer->getSelectedObjects(selected);                                     // viewer +0xb0
+        m_viewer->getSelectedObjects(selected);
         for (std::vector<Object *>::const_iterator i = selected.begin(); i != selected.end(); ++i)
             if (*i)
                 ids.push_back((*i)->getNetworkId());
@@ -218,7 +218,7 @@ void SwgCuiGroupLootLottery::sendSelection(int scheme)
     else if (scheme == 2)
     {
         SwgCuiContainerProvider::ObjectWatcherVector objects;
-        m_provider->getObjectVector(objects);                                       // viewer +0xac
+        m_provider->getObjectVector(objects);
         for (SwgCuiContainerProvider::ObjectWatcherVector::const_iterator i = objects.begin(); i != objects.end(); ++i)
             if (i->getPointer())
                 ids.push_back(i->getPointer()->getNetworkId());
@@ -226,9 +226,9 @@ void SwgCuiGroupLootLottery::sendSelection(int scheme)
     ClientObject *const container = getContainerObject();
     const NetworkId containerId = container ? container->getNetworkId() : NetworkId::cms_invalid;
     SocialHost &host = SocialHost::get();
-    if (host.hasPlayerCreature())                                                   // the controller at +0x2c
+    if (host.hasPlayerCreature())
     {
-        host.sendLotterySelection(containerId, ids);
+        host.sendLotterySelection(containerId, ids);                                // controller message 0x43f with the flags 0x23
         closeNextFrame();
     }
 }

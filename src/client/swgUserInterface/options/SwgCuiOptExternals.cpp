@@ -88,7 +88,7 @@ namespace SwgCuiOptExternals
             s.getDefaultInt = def;
         }
 
-        // a setting whose owner has no setter: the value is kept here; `initial` reads the owner's current value when there is a getter
+        // a setting whose owner has no reconstructed setter: the value is kept here; `initial` reads the owner's current value when there is a getter
         void standInBool(Id id, bool initial, bool def, const char *what)
         {
             Slot &s = s_slots[id];
@@ -106,13 +106,24 @@ namespace SwgCuiOptExternals
             s.bound = false;
             s.standInFloat = 0.0f;
             const std::string message = std::string(what) + ": the change is not applied";
-            s.setFloat = [id, message](float v) { s_slots[id].standInFloat = v; s_slots[id].standInInt = 1; unimplemented(message.c_str()); };
-            s.getFloat = [id, initial]() { Slot &slotRef = s_slots[id]; if (!slotRef.standInInt) { slotRef.standInFloat = initial(); } return slotRef.standInFloat; };
+            s.setFloat = [id, message](float v) {
+                s_slots[id].standInFloat = v;
+                s_slots[id].standInInt = 1;
+                unimplemented(message.c_str());
+            };
+            s.getFloat = [id, initial]() {
+                Slot &slotRef = s_slots[id];
+                if (!slotRef.standInInt)
+                {
+                    slotRef.standInFloat = initial();
+                }
+                return slotRef.standInFloat;
+            };
             s.getDefaultFloat = def;
             s.standInInt = 0;      // 0: the stand-in has not been written yet and follows the owner's getter
         }
 
-        // the owner has a setter but no getter: the setter is called and the value is mirrored here (the original reads the owner's global)
+        // the owner has a setter but no reconstructed getter: the setter is called and the value is mirrored here (the original reads the owner's global)
         void bindBoolMirror(Id id, bool initial, std::function<void(bool)> set, std::function<bool()> def)
         {
             Slot &s = s_slots[id];
@@ -218,15 +229,36 @@ namespace SwgCuiOptExternals
                       []() { return 0.0f; });
             bindFloat(EO_shadowDetail, [](float v) { ShadowManager::setShadowDetailLevel(v); }, []() { return ShadowManager::getShadowDetailLevel(); }, []() { return 0.0f; });
             bindBool(EO_batchRenderer,
-                     [](bool v) { bool enabled = true; float fraction = 0.0f; SkeletalAppearance2::getBatchRenderScreenFraction(enabled, fraction); SkeletalAppearance2::setBatchRenderScreenFraction(v, fraction); },
-                     []() { bool enabled = true; float fraction = 0.0f; SkeletalAppearance2::getBatchRenderScreenFraction(enabled, fraction); return enabled; }, getFalse);
+                     [](bool v) {
+                         bool enabled = true;
+                         float fraction = 0.0f;
+                         SkeletalAppearance2::getBatchRenderScreenFraction(enabled, fraction);
+                         SkeletalAppearance2::setBatchRenderScreenFraction(v, fraction);
+                     },
+                     []() {
+                         bool enabled = true;
+                         float fraction = 0.0f;
+                         SkeletalAppearance2::getBatchRenderScreenFraction(enabled, fraction);
+                         return enabled;
+                     },
+                     getFalse);
             bindBool(EO_characterLodManager,
-                     [](bool v) { bool enabled = ConfigClientSkeletalAnimation::getLodManagerEnable(); float first = ConfigClientSkeletalAnimation::getLodManagerFirstLodCount();
-                                  int every = ConfigClientSkeletalAnimation::getLodManagerEveryOtherFrameSkinningCharacterCount(); int hard = ConfigClientSkeletalAnimation::getLodManagerHardSkinningCharacterCount();
-                                  CharacterLodManager::getConfiguration(enabled, first, every, hard); CharacterLodManager::setConfiguration(v, first, every, hard); },
-                     []() { bool enabled = ConfigClientSkeletalAnimation::getLodManagerEnable(); float first = ConfigClientSkeletalAnimation::getLodManagerFirstLodCount();
-                            int every = ConfigClientSkeletalAnimation::getLodManagerEveryOtherFrameSkinningCharacterCount(); int hard = ConfigClientSkeletalAnimation::getLodManagerHardSkinningCharacterCount();
-                            CharacterLodManager::getConfiguration(enabled, first, every, hard); return enabled; },
+                     [](bool v) {
+                         bool enabled = ConfigClientSkeletalAnimation::getLodManagerEnable();
+                         float first = ConfigClientSkeletalAnimation::getLodManagerFirstLodCount();
+                         int every = ConfigClientSkeletalAnimation::getLodManagerEveryOtherFrameSkinningCharacterCount();
+                         int hard = ConfigClientSkeletalAnimation::getLodManagerHardSkinningCharacterCount();
+                         CharacterLodManager::getConfiguration(enabled, first, every, hard);
+                         CharacterLodManager::setConfiguration(v, first, every, hard);
+                     },
+                     []() {
+                         bool enabled = ConfigClientSkeletalAnimation::getLodManagerEnable();
+                         float first = ConfigClientSkeletalAnimation::getLodManagerFirstLodCount();
+                         int every = ConfigClientSkeletalAnimation::getLodManagerEveryOtherFrameSkinningCharacterCount();
+                         int hard = ConfigClientSkeletalAnimation::getLodManagerHardSkinningCharacterCount();
+                         CharacterLodManager::getConfiguration(enabled, first, every, hard);
+                         return enabled;
+                     },
                      []() { return ConfigClientSkeletalAnimation::getLodManagerEnable(); });
             bindBoolMirror(EO_simpleCameraCollision, false, [](bool v) { FreeChaseCamera::setSingleRayCollision(v); }, getFalse);
             bindBool(EO_screenshotBmp, [](bool v) { if (v) Graphics::setScreenShotFormat(static_cast<GlScreenShotFormat>(1)); },
@@ -256,8 +288,8 @@ namespace SwgCuiOptExternals
             bindBool(EO_shipAutolevelDefault, [](bool) {}, &CuiPreferences::getShipAutolevelDefault, &CuiPreferences::getShipAutolevelDefault);
 
             // ---- combat -------------------------------------------------------------------------------------------------------------------------------
-            // SwgCuiOptCombat: setter / getter / default of each control.  The owner is CuiCombatManager;
-            // CuiDamageManager reads the same globals (OverlayScreenHost)
+            // SwgCuiOptCombat: setter / getter / default of each control, bound to the reconstructed owner CuiCombatManager
+            // the getters read / 39 / 38 and CuiDamageManager reads the same globals (OverlayScreenHost)
             bindFloat(EO_damageNumSize, [](float v) { CuiCombatManager::setDamageOverHeadSizeModifier(v); }, []() { return CuiCombatManager::getDamageOverHeadSizeModifier(); },
                       []() { return ConfigClientUserInterface::getDamageOverHeadSizeModifier(); });
             bindBool(EO_damageNumOthers, [](bool v) { CuiCombatManager::setShowDamageOverHeadOthers(v); }, []() { return CuiCombatManager::getShowDamageOverHeadOthers(); },

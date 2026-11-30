@@ -24,7 +24,7 @@ namespace
     // function-local statics: ClientObjects may be destroyed after the statics of this translation unit during process shutdown
     bool s_viewer = false;
     uint32_t s_nextUniqueId = 1;
-    // client side fake network ids start at 1,000,000,000,000,000 (also the initial value of the next fake id)
+    // client side fake network ids start at 1,000,000,000,000,000
     const NetworkId::NetworkIdType s_firstFakeNetworkId = 1000000000000000LL;
     NetworkId::NetworkIdType s_nextFakeNetworkId = 1000000000000000LL;
 
@@ -60,7 +60,7 @@ namespace
     // ContainerInterface: the object the ContainedByProperty of `object` points at (NULL when there is none)
     Object *getContainedByObject(const Object &object)
     {
-        const ContainedByProperty *const containedBy = object.getContainedByProperty();   // vtable slot 9 (+0x24)
+        const ContainedByProperty *const containedBy = object.getContainedByProperty();
         if (!containedBy)
             return 0;
         return ObjectExternals::hooks().containedByPropertyGetContainedBy(containedBy);
@@ -70,7 +70,7 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // ClientSynchronizedUi
 
-// package->unpack(source) (vtable +0xc of the AutoDeltaByteStream at +8), then slot 1
+// package->unpack(source), then the virtual endBaselines
 void ClientSynchronizedUi::applyBaselines(Archive::ReadIterator &source)
 {
     m_package->unpack(source);
@@ -87,7 +87,7 @@ void ClientSynchronizedUi::applyDeltas(Archive::ReadIterator &source)
 // ---------------------------------------------------------------------------------------------------------------------------------------
 // install
 
-// The original: InstallTimer("ClientObject::install"); the viewer flag = viewer; ExitChain::add(an empty function, "ClientObject::remove")
+// InstallTimer("ClientObject::install"); the viewer flag = viewer; ExitChain::add(an empty function, "ClientObject::remove")
 void ClientObject::install(bool viewer)
 {
     s_viewer = viewer;
@@ -284,7 +284,7 @@ ClientObject::~ClientObject()
     if (m_containedByChange)
     {
         handleContainerChange();
-        delete m_containedByChange;             // destroys both NetworkIds, then operator delete
+        delete m_containedByChange;             // destroys both NetworkIds + operator delete
         m_containedByChange = 0;
     }
 
@@ -335,7 +335,7 @@ float ClientObject::alter(float time)
         {
             if (*i)
             {
-                const float auxAlterResult = (*i)->alter(time);   // vtable slot 4
+                const float auxAlterResult = (*i)->alter(time);
                 AlterResult::incorporateAlterResult(alterResult, auxAlterResult);
             }
         }
@@ -423,8 +423,8 @@ void ClientObject::applyDeltas(uint8_t packageId, Archive::ReadIterator &ri)
     default:
         return;
     }
-    stream->unpackDeltas(ri);    // vtable +0x18
-    stream->clearDeltas();       // vtable +0x1c
+    stream->unpackDeltas(ri);
+    stream->clearDeltas();
 }
 
 const Archive::AutoDeltaByteStream *ClientObject::getPackage(uint8_t packageId) const
@@ -445,7 +445,7 @@ void ClientObject::beginBaselines() { setBeginBaselines(true); }
 void ClientObject::setBeginBaselines(bool beginBaselines) { m_beginBaselines = beginBaselines; }
 bool ClientObject::isSettingBaselines() const { return m_beginBaselines; }
 
-// the variable registration helpers: AutoDeltaByteStream::addVariable (vtable slot 4, +0x10)
+// the variable registration helpers: AutoDeltaByteStream::addVariable
 void ClientObject::addClientServerVariable(Archive::AutoDeltaVariableBase &source) { m_authoritativeClientServerPackage.addVariable(source); }
 void ClientObject::addClientServerVariable_np(Archive::AutoDeltaVariableBase &source) { m_authoritativeClientServerPackage_np.addVariable(source); }
 void ClientObject::addFirstParentClientServerVariable(Archive::AutoDeltaVariableBase &source) { m_firstParentAuthClientServerPackage.addVariable(source); }
@@ -458,7 +458,7 @@ void ClientObject::updateContainment(const NetworkId &containerId, int slotArran
 {
     if (!hooks().getObjectById(containerId))
         hooks().requestUnknownObject(containerId);
-    hooks().containedBySetNetworkId(getContainedByProperty(), containerId, false);   // vtable slot 8 (+0x20), ContainedByProperty::setContainedBy
+    hooks().containedBySetNetworkId(getContainedByProperty(), containerId, false);   // ContainedByProperty::setContainedBy
     Property *const slotted = getProperty(s_slottedContainmentPropertyId);
     hooks().slottedContainmentSetCurrentArrangement(slotted, slotArrangement, false);
 }
@@ -493,23 +493,23 @@ void ClientObject::endBaselines()
         if (cellProperty && (!getAttachedTo() || getAttachedTo() != container))
         {
             const Vector worldPosition = getTransform_o2w().getPosition_p();
-            setParentCell(cellProperty);                                                    // vtable slot 13
+            setParentCell(cellProperty);
             hooks().cellSetPortalTransitionsEnabled(false);
             Vector newPosition = worldPosition;
             if (cellProperty != ObjectExternals::hooks().getWorldCellProperty())
                 newPosition = container->getTransform_o2w().rotateTranslate_p2l(worldPosition);   // d . (column vectors of the cell transform)
-            setPosition_p(newPosition);                                                     // writes +0x5c/+0x6c/+0x7c, then positionChanged(false, old) (vtable slot 20)
+            setPosition_p(newPosition);                                                     // then positionChanged(false, old)
             hooks().cellSetPortalTransitionsEnabled(true);
         }
     }
 
-    hooks().controllerEndBaselines(getController());   // dynamic_cast<ClientController *> then vtable slot 11 (+0x2c)
+    hooks().controllerEndBaselines(getController());   // dynamic_cast<ClientController *>, then its endBaselines
 
     if (const ClientDataFile *const clientData = getClientData())
         hooks().clientDataFileApplyEndBaselines(clientData, *this);
 
     if (isInWorld())
-        scheduleForAlter();                                                                  // vtable slot 15 (+0x3c)
+        scheduleForAlter();
 }
 
 // new ClientController(this), Object::setController
@@ -537,7 +537,7 @@ void ClientObject::setObjectName(const Unicode::String &newName)
 {
     m_localizedNameDirty = true;
     if (newName != m_objectName.get())
-        m_objectName.set(newName);   // vtable slot 7 (+0x1c)
+        m_objectName.set(newName);
 }
 
 void ClientObject::setObjectNameStringId(const StringId &id)
@@ -566,7 +566,7 @@ void ClientObject::updateLocalizedName() const
     }
     else
         m_localizedName = m_objectName.get();
-    filterLocalizedName(m_localizedName);   // vtable slot 38 (+0x98)
+    filterLocalizedName(m_localizedName);
 }
 
 const Unicode::String &ClientObject::getLocalizedName() const
@@ -618,7 +618,7 @@ bool ClientObject::getLocalizedDescription(Unicode::String &out) const
 ClientObject *ClientObject::getContainedBy() const
 {
     Object *const containedBy = getContainedByObject(*this);
-    return containedBy ? containedBy->asClientObject() : 0;     // vtable +0x44 (slot 17)
+    return containedBy ? containedBy->asClientObject() : 0;
 }
 
 void ClientObject::setVolumeClientSideOnly(int newVolume)
@@ -666,7 +666,7 @@ Object *ClientObject::getAuxilliaryObject(int index) { return (*m_auxilliaryObje
 const Object *ClientObject::getAuxilliaryObject(int index) const { return (*m_auxilliaryObjectVector)[static_cast<size_t>(index)]; }
 
 // dynamic_cast<ClientDataFile *>(SharedObjectTemplateClientData *) of the template's client data (+0x350, resolved by SharedObjectTemplate::postLoad
-// through a hook that the object template package leaves unbound): the hook decides
+// through the hook): the hook decides
 const ClientDataFile *ClientObject::getClientData() const
 {
     const SharedObjectTemplate *const t = dynamic_cast<const SharedObjectTemplate *>(getObjectTemplate());
@@ -747,8 +747,8 @@ void ClientObject::depersistContainedBy(const NetworkId &oldParent, const Networ
     ClientObject *const oldContainer = dynamic_cast<ClientObject *>(hooks().getObjectById(oldParent));
     if (oldContainer)
     {
-        if (Property *const container = oldContainer->getContainerProperty())          // +0x88
-            hooks().containerRemoveItem(container, *this);                              // vtable slot 13 (+0x34)
+        if (Property *const container = oldContainer->getContainerProperty())
+            hooks().containerRemoveItem(container, *this);
     }
 
     ClientObject *const newContainer = dynamic_cast<ClientObject *>(hooks().getObjectById(newParent));
@@ -767,10 +767,10 @@ void ClientObject::depersistContainedBy(const NetworkId &oldParent, const Networ
 
     if (this == hooks().getPlayer() && isInitialized())
     {
-        ClientObject *const owner = container->getOwner().asClientObject();              // vtable +0x44
+        ClientObject *const owner = container->getOwner().asClientObject();
         if (!owner)
             return;
-        if (!owner->asCreatureObject())                                                   // vtable +0x60
+        if (!owner->asCreatureObject())
             return;
     }
 
@@ -779,7 +779,7 @@ void ClientObject::depersistContainedBy(const NetworkId &oldParent, const Networ
         hooks().cellAddItem(container, *this);
         return;
     }
-    hooks().containerAddItem(container, *this);                                           // vtable slot 12 (+0x30)
+    hooks().containerAddItem(container, *this);
 }
 
 // adds / removes the object from the world according to the world state of its new container
@@ -804,16 +804,16 @@ void ClientObject::handleContainerChangeWithWorld()
         }
     }
 
-    if (ObjectExternals::hooks().alterSchedulerIsInstalled())
+    if (ObjectExternals::hooks().worldIsInstalled())
     {
         if (!inWorld)
         {
             if (shouldBeInWorld)
-                addToWorld();                                                              // vtable slot 2
+                addToWorld();
         }
         else if (!shouldBeInWorld)
         {
-            removeFromWorld();                                                             // vtable slot 3
+            removeFromWorld();
         }
     }
 }
@@ -838,7 +838,7 @@ void ClientObject::handleContainerChange()
     if (!m_containedByChange)
     {
         if (newContainer)
-            newContainer->removedFromContainer(*this);                                      // vtable slot 36 (+0x90)
+            newContainer->removedFromContainer(*this);
     }
     else if (!m_transferInProgress || m_containedByChange->m_oldParent != NetworkId::cms_invalid)
     {
@@ -848,7 +848,7 @@ void ClientObject::handleContainerChange()
     }
 
     if (newContainer && slottedContainment)
-        newContainer->addedToContainer(*this, hooks().slottedContainmentGetCurrentArrangement(slottedContainment));   // vtable slot 35 (+0x8c)
+        newContainer->addedToContainer(*this, hooks().slottedContainmentGetCurrentArrangement(slottedContainment));
 
     delete m_containedByChange;
     m_containedByChange = 0;
@@ -878,7 +878,7 @@ void ClientObject::removedFromContainer(ClientObject &containedObject)
 
 void ClientObject::Callbacks::NameChange::modified(ClientObject &target, const Unicode::String &, const Unicode::String &, bool) const
 {
-    target.m_localizedNameDirty = true;                  // param_1[0x184] = 1
+    target.m_localizedNameDirty = true;
     nameChangedTransceiver().emitMessage(target);
 }
 

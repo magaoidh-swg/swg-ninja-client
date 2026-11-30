@@ -1,5 +1,5 @@
-// ServiceTestSupport.h -- TEST-ONLY helpers of the help screen tests: the page loader that knows the widgets of the help pages (the tree view is a
-// stand-in), the recording SwgCuiServiceHost, a stand-in message box, the recording CustomerServiceManager host and the synthetic knowledge base tables.
+// ServiceTestSupport.h -- TEST-ONLY helpers of the help screen tests: the page loader that knows the widgets of the help pages (the tree view is a stand-in: the code base has no
+// UITreeView), the recording SwgCuiServiceHost, a stand-in message box, the recording CustomerServiceManager host and the synthetic knowledge base tables.
 #ifndef SWG_TESTS_SERVICESCREENS_SUPPORT_H
 #define SWG_TESTS_SERVICESCREENS_SUPPORT_H
 
@@ -301,7 +301,7 @@ namespace SvcTest
         }
     };
 
-    // the customer service manager's host: the recording host of the tests, with the messages described
+    // the customer service manager's host: the recording host of the customer service tests (tests/customerService), with the messages described
     struct CsmHost : public CsTest::RecordingHost
     {
         std::vector<std::string> described;

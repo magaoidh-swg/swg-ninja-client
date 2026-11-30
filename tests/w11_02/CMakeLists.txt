@@ -1,5 +1,5 @@
-# Inventory, equip and container transfer tests (ContainerInterface transfers, CuiInventoryManager equip / unequip / pickup / drop, CuiDragManager).
-# Every test name starts with "w11_02".
+# Tests of the inventory code (ContainerInterface transfers, CuiInventoryManager equip / unequip / pickup / drop, CuiDragManager).
+# Every test name starts with "w11_02_" (ctest -R w11_02_).
 #   w11_02_unit_test     behaviour with hand derived expectations on real ClientObjects / containers (no assets)
 # As part of the top-level build: add_subdirectory(tests/w11_02) (after src/client/cuiGame/icons, src/client/game/object).
 get_filename_component(SWG_W1102_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

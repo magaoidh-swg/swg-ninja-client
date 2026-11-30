@@ -1,7 +1,8 @@
-// SwgCuiDatapadUtil.h -- small helpers shared by the screens of this library.
+// SwgCuiDatapadUtil.h -- small helpers shared by the datapad screens.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_DATAPAD_SWGCUIDATAPADUTIL_H
 #define SWG_CLIENT_SWGUSERINTERFACE_DATAPAD_SWGCUIDATAPADUTIL_H
 
+#include "CuiTextUtils.h"
 #include "UIString.h"
 #include "Unicode.h"
 #include "X87Precision.h"
@@ -31,7 +32,7 @@ namespace SwgCuiDatapadUtil
     }
     inline UIString widen(const std::string &ascii) { return widen(ascii.c_str()); }
 
-    inline UIString toUi(const Unicode::String &s) { return UIString(s.begin(), s.end()); }
+    using CuiTextUtils::toUi;
     inline Unicode::String fromUi(const UIString &s) { return Unicode::String(s.begin(), s.end()); }
 
     inline std::string narrow(const UIString &s)
@@ -45,7 +46,7 @@ namespace SwgCuiDatapadUtil
 
     inline UIString formatInt(const char *format, int a)
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), format, a);
         return widen(buffer);
     }

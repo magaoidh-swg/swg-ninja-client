@@ -53,7 +53,7 @@ bool ParticleEffectAppearanceTemplate::isInstalled() { return s_installed; }
 
 Tag ParticleEffectAppearanceTemplate::getTag() { return TAG_PEFT; }
 
-void ParticleEffectAppearanceTemplate::setCreateAppearanceFunction(CreateAppearanceFunction f) { s_createAppearance = f; }
+void ParticleEffectAppearanceTemplate::setCreateAppearanceFunction(CreateAppearanceFunction factory) { s_createAppearance = factory; }
 
 // new ParticleEffectAppearance(this)
 Appearance *ParticleEffectAppearanceTemplate::createAppearance() const

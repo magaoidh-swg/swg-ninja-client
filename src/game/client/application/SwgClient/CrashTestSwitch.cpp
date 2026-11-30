@@ -96,4 +96,3 @@ void CrashTestSwitch::trigger(std::string const &kind)
         }
     }
 }
-

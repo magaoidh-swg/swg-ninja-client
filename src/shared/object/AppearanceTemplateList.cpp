@@ -1,4 +1,4 @@
-// AppearanceTemplateList.cpp -- the process-wide cache of appearance templates; the file adapter is described in
+// AppearanceTemplateList.cpp -- the process-wide cache of appearance templates; the globals and the file adapter are described in
 // AppearanceTemplateList.h.
 //
 // A template is either named (found again by its file name) or anonymous (built from an Iff by the caller).  Named templates whose
@@ -13,6 +13,7 @@
 #include "CrcStrings.h"
 #include "ExitChain.h"
 #include "Fatal.h"
+#include "FrameStutter.h"
 #include "Iff.h"
 #include "ObjectExternals.h"
 #include "Random.h"
@@ -58,7 +59,7 @@ namespace
     };
     Cache g_cache;
 
-    // diagnostics (see the header): the requests the default appearance answered
+    // reconstruction diagnostics (see the header): the requests the default appearance answered
     struct Fallbacks
     {
         std::map<std::string, int> byName;                                   // "<reason>: <name>" -> requests
@@ -116,7 +117,7 @@ namespace
     // parked for keepTime + random / 2^31 * keepEpsilon seconds (an entry of the same name stays)
     void park(AppearanceTemplate *appearanceTemplate)
     {
-        const int32_t draw = Random::generator() != nullptr ? Random::generator()->random() : 0;
+        const int32_t draw = Random::generator() != nullptr ? Random::generator()->random() : 0;   // RandomGenerator::random on the global generator
         const double spread = static_cast<double>(draw) * static_cast<double>(g_cache.keepEpsilon) * 4.656613e-10f;
         const Parked entry = { static_cast<float>(spread + static_cast<double>(g_cache.keepTime)), appearanceTemplate };
         g_cache.parked.insert(std::make_pair(&appearanceTemplate->getCrcName(), entry));
@@ -145,8 +146,8 @@ namespace
         iff.enterForm(TAG_0000);
         iff.enterChunk(TAG_NAME);
         std::string target = iff.read_string();
-        if (target.size() > 0x1ff)
-            target.resize(0x1ff);   // the original reads into a 512-byte buffer
+        if (target.size() > 511)
+            target.resize(511);   // the original reads into a 512-byte buffer
         if (std::strstr(target.c_str(), kRedirectorExtension) != nullptr)
             Fatal("multiple levels of indirection found for appearance template redirector files %s(%s)", redirectorFile, target.c_str());
 
@@ -204,7 +205,10 @@ namespace
             }
         }
         if (result == nullptr)
+        {
+            FrameStutter::Scope stutterScope("appearanceTemplate");     // diagnostics: a template loaded in a long frame
             result = load(key.getString());
+        }
 
         if (result != nullptr)
             keepNamed(result);
@@ -431,7 +435,7 @@ const char *AppearanceTemplateList::getRedirectTarget(const char *redirectorFile
 }
 
 // ----------------------------------------------------------------------
-// diagnostics
+// reconstruction diagnostics (no counterpart in the original)
 
 void AppearanceTemplateList::setDefaultFallbackObserver(DefaultFallbackObserver observer)
 {

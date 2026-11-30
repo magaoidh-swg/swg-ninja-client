@@ -5,6 +5,7 @@
 #include "CuiStringIdsWho.h"
 #include "Crc.h"
 #include "Ftol.h"
+#include "GameObjectTypes.h"
 #include "Message.h"
 #include "Receiver.h"
 #include "UIImageStyle.h"
@@ -38,7 +39,6 @@ namespace
     const char *const s_groupIconPath = "/Styles.Icon.Misc.match_group";
     const float s_timeoutFadeOut = 0.5f;
 
-    const int32_t kSignGameObjectType = 0x200f;     // GOT_misc_sign
     const uint32_t kBuildingObjectTag = 0x53424f54; // 'SBOT'
     const uint32_t kTangibleObjectTag = 0x53544f54; // 'STOT'
 
@@ -632,7 +632,7 @@ void CuiObjectTextManager::renderTextAbove(ObjectHandle object, ObjectHandle cam
     enqueue.imageStyle = imageStyle;
     enqueue.imageStyle2 = imageStyle2;
     enqueue.id = info.id;
-    if (info.gameObjectType == static_cast<uint32_t>(kSignGameObjectType))
+    if (info.gameObjectType == static_cast<uint32_t>(GameObjectTypes::GOT_misc_sign))
     {
         enqueue.textWeight = CuiOverlay::TextEnqueueInfo::TW_heavy;
         enqueue.worldDistance = static_cast<float>(q(enqueue.worldDistance * 0.25));
@@ -766,7 +766,7 @@ void CuiObjectTextManager::drawObjectLabels(ObjectHandle camera)
             {
                 if (prefs.drawNetworkIds < 1)
                 {
-                    if (gameObjectType != static_cast<uint32_t>(kSignGameObjectType))
+                    if (gameObjectType != static_cast<uint32_t>(GameObjectTypes::GOT_misc_sign))
                         continue;
                     haveTangible = true;
                 }
@@ -809,7 +809,7 @@ void CuiObjectTextManager::drawObjectLabels(ObjectHandle camera)
                 showThis = false;
                 if (!object.isPlayerCharacter)
                 {
-                    if ((prefs.drawSigns && gameObjectType == static_cast<uint32_t>(kSignGameObjectType)) || (creature && prefs.drawNpcs))
+                    if ((prefs.drawSigns && gameObjectType == static_cast<uint32_t>(GameObjectTypes::GOT_misc_sign)) || (creature && prefs.drawNpcs))
                         showThis = true;
                 }
                 else
@@ -840,7 +840,7 @@ void CuiObjectTextManager::drawObjectLabels(ObjectHandle camera)
 
             const Vector objectPosition = object.o2w.getPosition_p();
             float distance2 = distanceSquared(cameraPosition, objectPosition);
-            if (gameObjectType == static_cast<uint32_t>(kSignGameObjectType))
+            if (gameObjectType == static_cast<uint32_t>(GameObjectTypes::GOT_misc_sign))
                 distance2 = static_cast<float>(q(distance2 * 0.25));
             if (prefs.drawNetworkIds != 0)
             {
@@ -927,7 +927,7 @@ void CuiObjectTextManager::drawObjectLabels(ObjectHandle camera)
                     text.assign(object.name.begin(), object.name.end());       // the name replaces the flag prefix (is basic_string::assign)
                     if (creature)
                         postFormatCreatureFlags(text, object, playerObject, object.player, objectHandle);
-                    // an object that is not a TangibleObject (vtable +0x70) gets opaque white and no faction icon
+                    // an object that is not a TangibleObject gets opaque white and no faction icon
                     const bool tangible = object.isClientObject && object.isTangible;
                     const UIColor color = tangible ? host.findColorForObject(objectHandle, true) : UIColor::white;
                     UIImageStyle *const factionIcon = tangible ? getObjFactionIcon(object.pvpFaction) : nullptr;

@@ -3,9 +3,9 @@
 // the world overlays (CuiObjectTextManager, CuiDamageManager), the inventory (CuiInventoryManager, CuiIconManager, CuiRadialMenuManager), the character (CuiSkillManager,
 // BadgeManager, CuiModifierManager), the mail (CuiPersistentMessageManager), the missions (CuiMissionManager), the points of interest (CuiPoiManager), the server driven pages
 // (CuiDataDrivenPageManager), the conversation (CuiConversationManager) and the combat manager (CuiCombatManager::install / remove).
-// The steps other libraries own stay as they are (the login managers, the instant messages, the customer service and knowledge base, the crafting / resource / survey
-// managers, the keymap, the message queue, the chat rooms and the auction manager; CuiSettings / CuiPreferences are installed by the start-up code of
-// package).  Steps whose manager is not reconstructed (CuiActionManager, CuiTextManager, CuiWorkspace, ...) keep logging.
+// The steps bound elsewhere stay as they are (the login managers, the instant messages, the customer service and knowledge base, the crafting / resource / survey
+// managers, the keymap, the message queue, the chat rooms and the auction manager; CuiSettings / CuiPreferences are installed by the start-up code;
+// CuiActionManager and the step are bound by GroundHudBindings).  A step that nothing binds keeps logging.
 #include "BadgeManager.h"
 #include "CuiChatBubbleManager.h"
 #include "CuiChatManager.h"

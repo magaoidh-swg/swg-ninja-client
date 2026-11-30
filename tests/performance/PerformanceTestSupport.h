@@ -1,5 +1,5 @@
 // PerformanceTestSupport.h -- TEST-ONLY helpers of the performance tests: an in-memory IFF provider with the performance / particle data tables, the creature environment of the
-// creature tests, a recording clientAudio, and real particle effect appearances (an effect without emitter groups, built through the particle template loader).
+// creature tests, a recording clientAudio, and real particle effect appearances (an effect without emitter groups, built through the loader of the data package).
 #ifndef SWG_TESTS_PERFORMANCE_PERFORMANCETESTSUPPORT_H
 #define SWG_TESTS_PERFORMANCE_PERFORMANCETESTSUPPORT_H
 

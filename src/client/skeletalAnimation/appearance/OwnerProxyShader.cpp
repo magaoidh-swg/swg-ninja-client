@@ -61,7 +61,10 @@ void OwnerProxyShaderTemplate::operator delete(void *data)
 
 void OwnerProxyShaderTemplate::install()
 {
-    s_templateManager = new MemoryBlockManager("OwnerProxyShaderTemplate", true, 0x1c, 0, 0, 0);
+    s_templateManager = new MemoryBlockManager("OwnerProxyShaderTemplate", true, memoryBlockElementSize<OwnerProxyShaderTemplate>(0x1c), 0, 0, 0);
+#if !defined(_DEBUG)
+    SWG_ORIGINAL_LAYOUT(sizeof(OwnerProxyShaderTemplate) <= 0x1c, "pool element 0x1c holds an OwnerProxyShaderTemplate");
+#endif
     ShaderTemplateList::registerShaderTemplateType(TAG_OPST, OwnerProxyShaderTemplate::create);
     s_noRenderShader = ShaderTemplateList::fetchModifiableShader(ConstCharCrcString(cs_noRenderShaderTemplateName));
     s_templateInstalled = true;
@@ -171,7 +174,10 @@ void OwnerProxyShader::operator delete(void *data)
 
 void OwnerProxyShader::install(bool stitchedSkinInheritsFromSelf)
 {
-    s_shaderManager = new MemoryBlockManager("OwnerProxyShader memoryBlockManager", true, 0x10, 0, 0, 0);
+    s_shaderManager = new MemoryBlockManager("OwnerProxyShader memoryBlockManager", true, memoryBlockElementSize<OwnerProxyShader>(0x10), 0, 0, 0);
+#if !defined(_DEBUG)
+    SWG_ORIGINAL_LAYOUT(sizeof(OwnerProxyShader) <= 0x10, "pool element 0x10 holds an OwnerProxyShader");
+#endif
     s_shaderNoRenderShader = &OwnerProxyShaderTemplate::fetchNoRenderShader();
     s_enabled = true;
     s_shaderInstalled = true;

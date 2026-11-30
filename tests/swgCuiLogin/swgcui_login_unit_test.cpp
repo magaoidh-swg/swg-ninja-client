@@ -1,5 +1,4 @@
-// swgcui_login_unit_test -- behaviour of the login / character-select screens with hand-derived expectations.
-// No client install needed.  Credentials are never used here.
+// swgcui_login_unit_test -- behaviour of the login / character-select package with hand-derived expectations.
 #include "TestHarness.h"
 #include "SwgCuiLoginTestSupport.h"
 

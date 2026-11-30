@@ -3,7 +3,7 @@
 // whose 'MAIN' texture is the planet's gradient texture and whose vertex shader gets the normalized time of day as user constant 0.
 //
 //
-// Functions:
+// Function map (original -> here):
 //   LocalShaderPrimitive(textureName) deleting dtor / dtor alter (slot 2: shader->alter) setAlpha
 //   setTime getPosition_w (zero) depth key (0.0) vertex buffer sort key prepareToView prepareToDraw
 //   draw (shader capability above 0x100: user constant 0 = time; drawIndexedTriangleList)
@@ -15,6 +15,7 @@
 #define SWG_CLIENT_ENVIRONMENT_SKY_GRADIENTSKYAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ShaderPrimitive;
 namespace DPVS { class Object; }
@@ -47,8 +48,6 @@ private:
     DPVS::Object         *m_dpvsObject;             // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(GradientSkyAppearance) == 0x5c, "GradientSkyAppearance is 0x5c bytes (Appearance 0x54 + 2 members)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(GradientSkyAppearance) == 0x5c, "GradientSkyAppearance is 0x5c bytes (Appearance 0x54 + 2 members)");
 
 #endif

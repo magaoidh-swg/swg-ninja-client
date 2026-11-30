@@ -1,5 +1,4 @@
 // ShipHitEffectsManagerClient.cpp -- see ShipHitEffectsManagerClient.h.
-// is the naming hint; the 2005 binary matches it).
 #include "ShipHitEffectsManagerClient.h"
 
 #include "Appearance.h"
@@ -15,6 +14,7 @@
 #include "DataTableManager.h"
 #include "ExitChain.h"
 #include "Fatal.h"
+#include "GameObjectTypes.h"
 #include "ObjectAudioAdapter.h"
 #include "ShaderPrimitiveSetTemplate.h"
 #include "ShipChassis.h"
@@ -113,7 +113,7 @@ namespace
                 if (!group.sounds[type])
                     Warning("ShipHitEffectsManagerClient failed to load SND [%s] for row/col [%d,%d]", soundName.c_str(), row, column);
             }
-            s_sounds[chassisSoundName] = group;   // an existing row is overwritten (the node values at +0x1c .. +0x28)
+            s_sounds[chassisSoundName] = group;   // an existing row is overwritten
         }
         DataTableManager::close(filename);
     }
@@ -193,7 +193,7 @@ Vector ShipHitEffectsManagerClient::findPlayPoint_o(Object &object, const Vector
     {
         CollideParameters parameters(0, 0);   // CollideParameters::cms_default (quality 0, type 0)
         CollisionInfo info;
-        if (appearance->collide(start_o, end_o, &parameters, &info))   // vtable +0xc
+        if (appearance->collide(start_o, end_o, &parameters, &info))
             return info.m_point;
     }
     return Vector::zero;
@@ -315,8 +315,8 @@ void ShipHitEffectsManagerClient::handleShipHit(ShipObject &ship, const MessageQ
                         scale = 1.0f;
                     effect->setUniformScale(scale);
                 }
-                effect->execute();   // vtable +4
-                delete effect;       // vtable +0
+                effect->execute();
+                delete effect;
             }
         }
     }
@@ -325,7 +325,7 @@ void ShipHitEffectsManagerClient::handleShipHit(ShipObject &ship, const MessageQ
     if (const SoundTemplate *const soundTemplate = findSoundTemplateForShip(ship, message.type))
     {
         const int gameObjectType = ship.getGameObjectType();
-        if (gameObjectType == 0x20000002 || gameObjectType == 0x20000003)   // GOT_ship_capital / GOT_ship_station
+        if (gameObjectType == GameObjectTypes::GOT_ship_capital || gameObjectType == GameObjectTypes::GOT_ship_station)
         {
             const Transform &t = ship.getTransform_o2w();
             const float (*const m)[4] = t.getMatrix();

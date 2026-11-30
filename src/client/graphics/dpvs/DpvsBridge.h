@@ -1,6 +1,7 @@
-// DpvsBridge.h -- the DPVS library lifetime and the exe's Services subclass.
+// DPVS library lifetime + the exe's Services subclass
+// DpvsBridge.h
 //
-//   RenderWorldServices  (RTTI "RenderWorldServices")
+//   RenderWorldServices  vtable (RTTI "RenderWorldServices")
 //        ctor (DPVS::LibraryDefs::Services::Services + a critical-section wrapper object at +4), deleting dtor / dtor
 //        error ("DPVS error: %s" unless ExitChain::isFataling), allocateMemory -> MemoryManager::allocate
 //        releaseMemory -> MemoryManager::free, getTime = the library's own default, enterMutex, leaveMutex

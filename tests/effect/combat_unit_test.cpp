@@ -1,6 +1,6 @@
 // combat_unit_test -- behaviour of the combat playback manager (ClientCombatPlaybackManager, ClientCombatActionInfo, the variable fillers and script selectors) on
-// synthetic combat manager files, synthetic playback script templates and real CreatureObjects.  The expectations are derived by hand from the behaviour of
-// the original client.
+// synthetic combat manager files, synthetic playback script templates and real CreatureObjects.  Expectations are hand derived from the behaviour of
+// the original, not from the implementation.
 #include "ClientCombatActionInfo.h"
 #include "ClientCombatPlaybackManager.h"
 #include "ClientCreatureObjectTemplate.h"

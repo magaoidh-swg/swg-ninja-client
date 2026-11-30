@@ -4,7 +4,7 @@
 // unit; the original repeats the whole CuiStringIdsMission table in every translation unit that includes the header and every copy is initialised; the accessors return
 // the one object per id of CuiStringIdsMissionUi (CuiStringIdsOverlays.h), the copies differ only in their address).
 //
-// The copy of the TU that is named in the comment is the one the function at the given address reads
+// The accessors are grouped by the translation unit (TU) of the original whose functions read them:
 //   CuiMissionManager TU (wait / confirm texts), SwgCuiMissionBrowser TU (tabs, no-selection error)
 //   SwgCuiMissionDetails TU (waypoint buttons, dynamic mission, unknown planet, success rate), SwgCuiMissionBrowser::TableModel TU.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_MISSION_CUISTRINGIDSMISSION_H

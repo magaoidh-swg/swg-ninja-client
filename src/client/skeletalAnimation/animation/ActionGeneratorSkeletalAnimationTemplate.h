@@ -1,5 +1,4 @@
 // ActionGeneratorSkeletalAnimationTemplate.h -- AGAT: an idle (looping) animation that now and then fires a random action by name.
-//
 #ifndef SWG_CLIENT_SKELETALANIMATION_ACTIONGENERATORSKELETALANIMATIONTEMPLATE_H
 #define SWG_CLIENT_SKELETALANIMATION_ACTIONGENERATORSKELETALANIMATIONTEMPLATE_H
 

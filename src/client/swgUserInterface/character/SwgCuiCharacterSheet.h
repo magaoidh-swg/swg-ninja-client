@@ -10,6 +10,9 @@
 //   | +0x11c UITable "tableFactions" | +0x120 std::map<std::string,int> faction standing | +0x12c MessageDispatch::Callback *
 // The reconstruction keeps the members in the same order; the creature watcher (+0x94) is replaced by a query of the player creature through SwgCuiCharacterHost, which
 // answers from Game::getPlayerCreature (the watcher always pointed at that creature).
+// The first opening of a session (not in offline mode) stays hidden for 2 s of the sheet's updates (isShowEnabled below): that wait is the lag of the first
+// opening.  The "SwgCuiCharacterSheet: first opening" log lines (diagnostics, new code, both paths) time the page's build, its activation and the wait;
+// [ClientImprovements] fastCharacterSheet shows it once the server's answer has arrived (setShowOnAnswer below).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERSHEET_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERSHEET_H
 
@@ -93,6 +96,13 @@ public:
     // the sheet stays hidden until two seconds after the first update when not in offline mode; shared by every sheet
     static bool isShowEnabled();
     static void resetEnabledTimerForTest();
+    // [ClientImprovements] fastCharacterSheet (new code, an improvement; no counterpart in the original).  The client's start up sets it (ClientMain); off -- the
+    // default here -- is the v1.0 path.  On: the hidden first opening is shown as soon as the server's CharacterSheetResponseMessage has filled the sheet (one round
+    // trip) instead of only when the 2 s timer above has run out; the timer still shows it when no answer comes.  Later openings are not affected (shown at once
+    // in both paths).
+    static void setShowOnAnswer(bool on);
+    static bool isShowOnAnswer();
+
 
 protected:
     virtual ~SwgCuiCharacterSheet();

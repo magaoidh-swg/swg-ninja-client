@@ -1,4 +1,4 @@
-// SharedTerrainSurfaceObjectTemplate.cpp -- generated from the object template specification; see SharedTerrainSurfaceObjectTemplate.h.
+// SharedTerrainSurfaceObjectTemplate.cpp -- generated code (see SharedTerrainSurfaceObjectTemplate.h).
 #include "SharedTerrainSurfaceObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

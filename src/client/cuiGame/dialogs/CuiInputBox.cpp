@@ -47,7 +47,7 @@ void CuiInputBox::OnButtonPressed(UIWidget *context)
 {
     if (context == m_buttonYes)
     {
-        onResult(true, m_text->GetLocalText());                                      // slot 12
+        onResult(true, m_text->GetLocalText());
         deactivate();
     }
     else if (context == m_buttonNo)
@@ -89,7 +89,7 @@ void CuiSetName::onResult(bool yes, const Unicode::String &text)
     CuiInputBox::onResult(yes, text);
     if (!yes)
         return;
-    ClientObject *const object = CuiManagersHost::get().findClientObject(getTarget());   // Object vtable +0x40
+    ClientObject *const object = CuiManagersHost::get().findClientObject(getTarget());   // Object::asClientObject
     if (!object)
         return;
     if (dynamic_cast<ClientWaypointObject *>(object))

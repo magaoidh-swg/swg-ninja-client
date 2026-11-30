@@ -24,12 +24,12 @@ void PlaybackAction::notifyActorAdded(PlaybackScript &, int) {}
 void PlaybackAction::notifyRemovingActor(PlaybackScript &, int) {}
 void PlaybackAction::cleanup(PlaybackScript &) {}
 
-// `mov ecx,[this+4]; test; je; call [vtbl+8](script)` -- the template's stop (slot 2)
+// forwards to the template's stop when a template is set
 void PlaybackAction::stop(PlaybackScript &script)
 {
     if (m_playbackActionTemplate)
         m_playbackActionTemplate->stop(script);
 }
 
-// `fld dword ptr` == 5.0f
+// the constant 5.0f
 float PlaybackAction::getMaxReasonableUpdateTime() const { return 5.0f; }

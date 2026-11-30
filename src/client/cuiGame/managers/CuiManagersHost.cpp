@@ -156,7 +156,7 @@ Object *CuiManagersHost::getPlayerCreatureMutable() { return const_cast<Object *
 bool CuiManagersHost::getTerrainHeight(const Vector &, float &) { return false; }   // no terrain: the object is dropped at the creature's height
 const Object *CuiManagersHost::getCreatureInventory(const Object *) { return nullptr; }
 const Object *CuiManagersHost::getCreatureDatapad(const Object *) { return nullptr; }
-const Object *CuiManagersHost::getCreatureAppearanceInventory(const Object *) { return nullptr; }
+const Object *CuiManagersHost::getCreatureBank(const Object *) { return nullptr; }
 bool CuiManagersHost::askConfirmDelete() { return services().askConfirmDelete ? services().askConfirmDelete() : false; }
 void CuiManagersHost::showConfirmDelete(const Unicode::String &text)
 {
@@ -167,8 +167,8 @@ void CuiManagersHost::showConfirmDelete(const Unicode::String &text)
 }
 void CuiManagersHost::destroyObjectLocally(const NetworkId &) { unimplemented("CuiManagersHost::destroyObjectLocally (object virtual slot 6)"); }
 bool CuiManagersHost::isPlayerObjectId(const NetworkId &) { return false; }
-// the lookups of CuiInventoryManager::splitContainer itself, with the reconstructed classes (the production host of the application never overrode this, so the
-// radial "split" of a resource container -- command "split" -- ended here and the splitter never opened)
+// the lookups of CuiInventoryManager::splitContainer itself, with the reconstructed classes (the production host of the application does not override this, so the
+// radial "split" of a resource container -- command "split" -- is answered here)
 //   NetworkIdManager::getObjectById; __RTDynamicCast to ResourceContainerObject or FactoryObject; ContainerInterface::getContainedByObject
 // must answer an object, whose id is the container the split part goes to
 bool CuiManagersHost::getSplittableContainer(const NetworkId &id, NetworkId &containerId)

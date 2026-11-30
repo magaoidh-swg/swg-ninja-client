@@ -7,7 +7,7 @@
 //   * ctor: one (texture, normal map) pair per family child (filled lazily), the default texture / default normal texture
 //     (TextureList), the three blend mask shaders shader/blnd_onequarter.sht, blnd_onehalf.sht, blnd_threequarter.sht
 //     (ShaderTemplateList::fetchShader), and the four modifiable terrain blend shaders shader/terrain_%sblend%i.sht (i = 0 .. 3 blend layers, %s is
-//     "dot3_" when the DOT3 terrain is enabled: ClientProceduralTerrainAppearance::isDot3Enabled).  the DOT3 path -- the effect effect/dot3_terrain.eft is
+//     "dot3_" when the DOT3 terrain is enabled: ClientProceduralTerrainAppearance::isDot3Enabled).  The DOT3 path: the effect effect/dot3_terrain.eft is
 //     fetched (+0x34), the blend shaders are shader/terrain_dot3_blend%i.sht, every family child also loads its 'NRML' normal map (the default normal map when the family shader has
 //     none) and getShader assigns NRM0 and NRM{n} next to LVL0 / LVL{n}.
 //   * getTextures: a shader info without a family (ShaderInfo::familyId == 0 in this build means "no shader": byte +1 of the info) gets the default

@@ -1,7 +1,11 @@
 // ShaderHost.h -- the seam between the clientGraphics shader system (this package) and the rest of the client.
 //
-// The services being replaced:
-//   Graphics::getShaderCapability  (a value filled by Graphics::install from Gl_api slot 4)
+// Every call that leaves this package goes through ONE table of function pointers.  The table can be bound to the real Gl_api
+// (ShaderHostGl.cpp: bindGlApi) and to the real TreeFile (setTreeFile).  Anything left unbound is NOT faked as success: it logs
+// "UNIMPLEMENTED ..." once and returns the documented neutral value (nullptr / false).
+//
+// The services behind the table:
+//   Graphics::getShaderCapability  (filled by Graphics::install from Gl_api slot 4)
 //   Graphics::createShaderImplementationGraphicsData  (ms_api slot 40, +0xa0)
 //   Graphics::createStaticShaderGraphicsData  (ms_api slot 41, +0xa4)
 //   Graphics::createVertexShaderData  (ms_api slot 70, +0x118)
@@ -57,11 +61,11 @@ namespace ShaderHost
 
         // ---- ConfigClientGraphics ---------------------------------------------------------------------------------------------
         bool loadAllAssetsRegardlessOfShaderCapability;
-        bool enableLightScaling;                                                  // default false; gives StaticShader::m_obeysLightScale
+        bool enableLightScaling;                                                  // default false; feeds StaticShader::m_obeysLightScale
     };
 
     // The live table. Defaults: file layer reads from the registered TreeFile (setTreeFile), Graphics hooks log UNIMPLEMENTED and return
-    // nullptr, getShaderCapability returns 0, getPhase uses the ShaderPrimitiveSorter table of Graphics::install,
+    // nullptr, getShaderCapability returns 0, getPhase uses the ShaderPrimitiveSorter table that Graphics::install builds, and the
     // texture hooks use a name-only placeholder texture (UNIMPLEMENTED once).
     Services &services();
     void resetToDefaults();
@@ -73,7 +77,7 @@ namespace ShaderHost
     // The table must outlive the shader system. Defined in ShaderHostGl.cpp.
     void bindGlApi(const Gl_api *api);
 
-    // ShaderPrimitiveSorter phase table of Graphics::install:  ENV=0 TERR=1 MAIN=2 BLOB=3 PREA=4 ALPH=5 BLND=5
+    // ShaderPrimitiveSorter phase table recovered from Graphics::install:  ENV=0 TERR=1 MAIN=2 BLOB=3 PREA=4 ALPH=5 BLND=5
     // WBLW=6 WATR=7 WABV=8 PSTA=9 SHDW=10 LAST=11. An unknown tag returns the map header node value, which is 0 here.
     int defaultGetPhase(Tag phaseTag);
 

@@ -36,7 +36,7 @@ namespace
         uint32_t entries[256];
         CrcTable()
         {
-            // identical to the original's table (0x00000000, 0x04C11DB7, 0x09823B6E, 0x0D4326D9, ...)
+            // identical to the table (0x00000000, 0x04C11DB7, 0x09823B6E, 0x0D4326D9, ...)
             for (uint32_t i = 0; i < 256; ++i)
             {
                 uint32_t c = i << 24;

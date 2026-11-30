@@ -16,7 +16,7 @@ class SwgCuiCommandParserUI : public CommandParser
 public:
     struct Host
     {
-        // CuiManager::getIoWin + CuiIoWin::getDeadZone / setDeadZone: the dead zone rectangle's width and height
+        // CuiManager::getIoWin() + CuiIoWin::getDeadZone / setDeadZone: the dead zone rectangle's width and height
         std::function<void(int &width, int &height)> getDeadZone;
         std::function<void(int x, int y)> setDeadZone;
         // CuiPreferences::getCameraInertia / CuiManager::setCameraInertia
@@ -40,7 +40,7 @@ public:
         std::function<void(int)> setRadarSelect;
         // CuiMessageBox::createMessageBox(0, modal, 0, true)
         std::function<void(bool modal)> createMessageBox;
-        // CuiChatBubbleManager: the getters and setters of the bubble duration scale / min / max, and the enabled / minimized flags
+        // CuiChatBubbleManager: the bubble duration scale / minimum / maximum getters and their setters
         std::function<float()> getBubblesDurationScale;
         std::function<float()> getBubblesDurationMin;
         std::function<float()> getBubblesDurationMax;
@@ -49,7 +49,7 @@ public:
         std::function<void(float)> setBubblesDurationMax;
         std::function<void(bool)> setBubblesEnabled;
         std::function<void(bool)> setBubblesMinimized;
-        // UIManager::gUIManager.GetRootPage: the root the "show" commands start at.  Null function: the UIManager singleton is used.
+        // UIManager::gUIManager().GetRootPage(): the root the "show" commands start at.  Null function: the UIManager singleton is used.
         std::function<UIBaseObject *()> getUiRoot;
     };
     static Host &host();
@@ -90,7 +90,7 @@ public:
 
     virtual bool performParsing(const NetworkId &userId, const StringVector_t &argv, const String_t &originalCommand, String_t &result, const CommandParser *node);
 
-    // the tables (9 rows) and (5 rows); both end with an empty command
+    // the two command tables (9 rows and 5 rows); both end with an empty command
     static const CmdInfo *getCommandTable();
     static const CmdInfo *getChatBubbleCommandTable();
 

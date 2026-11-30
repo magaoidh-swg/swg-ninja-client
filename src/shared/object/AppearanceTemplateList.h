@@ -1,6 +1,7 @@
 // AppearanceTemplateList.h -- the global cache of AppearanceTemplates (reference counted, optionally kept alive for a while after the last release).
 //
-// FILE ADAPTER: the original reads files through the global TreeFile / Iff::open.  The TreeFile here is an object, so the
+//
+// RECONSTRUCTION ADAPTER: the original reads files through the global TreeFile / Iff::open.  The reconstructed TreeFile is an object, so the
 // list takes a FileProvider (set it once, or call setTreeFile).
 #ifndef SWG_SHARED_OBJECT_APPEARANCETEMPLATELIST_H
 #define SWG_SHARED_OBJECT_APPEARANCETEMPLATELIST_H
@@ -63,7 +64,7 @@ public:
     static size_t getRedirectorCount();
     static const char *getRedirectTarget(const char *redirectorFileName);   // NULL when not in the redirector map
 
-    // Diagnostics (the original falls back to the default appearance silently).
+    // ---- reconstruction diagnostics (the original falls back to the default appearance silently) ----
     // Every request the default appearance answers: fetch(const char *) for a missing or empty name, SkeletalAppearanceTemplate::createAppearance
     // for a template with missing assets.  The observer (the client logs an [appdiag] line) is told once per (reason, name).
     typedef void (*DefaultFallbackObserver)(const char *requestedName, const char *reason);

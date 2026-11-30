@@ -1,6 +1,6 @@
 # Image designer tests; every test name starts with "w9_17_"
 #   w9_17_imagedesigner_unit_test   CustomizationMorphParameter, ClientImageDesignerManager, the image design message transceivers, SwgCuiImageDesignerRecipient and
-#                                   SwgCuiImageDesignerDesigner against hand-derived expectations; the real CreatureObject, SharedImageDesignerManager,
+#                                   SwgCuiImageDesignerDesigner against hand derived expectations; the real CreatureObject, SharedImageDesignerManager,
 #                                   CustomizationData and UI widgets, a recording host and fake 3D viewers / colour pickers.
 # As part of the top-level build: add_subdirectory(src/client/game/imageDesigner), add_subdirectory(src/client/swgUserInterface/imageDesigner) and add_subdirectory(tests/imageDesigner).
 get_filename_component(SWG_ID_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

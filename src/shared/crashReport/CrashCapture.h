@@ -21,7 +21,7 @@ namespace CrashCapture
     {
         char const *logPath;          // the client log; crash lines are appended to it (null: only OutputDebugString and stderr)
         char const *dumpDirectory;    // where the .txt / .mdmp go; null = the directory of logPath, else the current directory
-        bool writeMiniDump;           // ExceptionHandler::setWriteMiniDumps (the writeMiniDumps flag, SetupSharedFoundation::Data +0x1c)
+        bool writeMiniDump;           // ExceptionHandler::setWriteMiniDumps (the writeMiniDumps flag of SetupSharedFoundation::Data)
         Options() : logPath(nullptr), dumpDirectory(nullptr), writeMiniDump(true) {}
     };
 
@@ -52,6 +52,18 @@ namespace CrashCapture
     // The files the last crash wrote (empty = none) -- for tests and the exit trace.
     char const *getLastTextReport();
     char const *getLastMiniDump();
+    // Test seams (tests/w64d_03).  parseMap runs the linker map parser over a text and copies the functions found; unwindWithFallback walks the
+    // calling thread's stack with the RtlLookupFunctionEntry / RtlVirtualUnwind walker used when DbgHelp refuses (x64; -1 on x86, which has no such walker).
+    namespace Testing
+    {
+        struct MapFunction
+        {
+            unsigned long rva;
+            char name[96];
+        };
+        size_t parseMap(char const *text, size_t length, MapFunction *out, size_t maxOut);
+        int unwindWithFallback(unsigned long long *pcs, int maxFrames);
+    }
 }
 
 #endif

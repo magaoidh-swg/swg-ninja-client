@@ -1,4 +1,4 @@
-// SharedWaypointObjectTemplate.cpp -- generated from the object template specification; see SharedWaypointObjectTemplate.h.
+// SharedWaypointObjectTemplate.cpp -- generated code (see SharedWaypointObjectTemplate.h).
 #include "SharedWaypointObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

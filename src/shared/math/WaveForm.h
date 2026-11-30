@@ -7,6 +7,7 @@
 #include <list>
 #include <vector>
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class WaveForm;
@@ -30,7 +31,7 @@ private:
     float m_percent, m_value, m_randomMax, m_randomMin;
 };
 
-static_assert(sizeof(WaveFormControlPoint) == 16, "control point is four floats");
+SWG_PORTABLE_LAYOUT(sizeof(WaveFormControlPoint) == 16, "control point is four floats");
 
 class WaveFormControlPointIter
 {
@@ -63,9 +64,9 @@ public:
     float getValueMin() const { return m_valueMin; }
     void  copyControlPoints(const WaveForm &waveForm);
     void  calculateMinMax(float &max, float &min);
-    void  insert(const WaveFormControlPoint &cp);
+    void  insert(const WaveFormControlPoint &controlPoint);
     void  remove(ControlPointList::iterator &iter);
-    void  setControlPoint(const ControlPointList::const_iterator &iter, const WaveFormControlPoint &cp);
+    void  setControlPoint(const ControlPointList::const_iterator &iter, const WaveFormControlPoint &controlPoint);
     void  scaleAll(float percent);
     void  setInterpolationType(InterpolationType t) { m_interpolationType = t; }
     void  setSampleType(SampleType t) { m_sampleType = t; }

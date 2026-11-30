@@ -8,11 +8,12 @@
 #include "X87Precision.h"
 
 #include <cmath>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Capsule
 {
 public:
-    // raw member constructor (added by the collision world package): the record exactly as the machine code stores it, for the places that build the five
+    // raw member constructor: the record exactly as the machine code stores it, for the places that build the five
     // members one by one (CollisionProperty::getQueryCapsule_w)
     Capsule(const Vector &a, const Vector &b, float radius, const Vector &normal, float segmentLength)
         : m_pointA(a), m_pointB(b), m_radius(radius), m_normal(normal), m_segmentLength(segmentLength)
@@ -72,6 +73,6 @@ private:
     float m_segmentLength;
 };
 
-static_assert(sizeof(Capsule) == 0x2c, "Capsule layout");
+SWG_PORTABLE_LAYOUT(sizeof(Capsule) == 0x2c, "Capsule layout");
 
 #endif

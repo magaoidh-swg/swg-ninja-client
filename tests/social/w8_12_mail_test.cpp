@@ -1,6 +1,6 @@
 // w8_12_mail_test -- the mail windows: SocialMailText (the pure text rules), MailAttachmentList,
 // SwgCuiPersistentMessageBrowser and SwgCuiPersistentMessageComposer on real UI trees (real UITable / UITableModelDefault / UIText / UITextbox /
-// UIButton / UIPopupMenu) driven by the real CuiPersistentMessageManager.  The expected values are derived by hand from the behaviour of the original client.
+// UIButton / UIPopupMenu) driven by the real CuiPersistentMessageManager.  The expected values are derived by hand.
 #include "NmTestSupport.h"
 
 #include "AttachmentData.h"
@@ -135,7 +135,7 @@ namespace
         CHECK(N(SocialMailText::replySubject(W("RE:"), W("RE: Hello"))) == "RE: Hello", "already a reply");
         CHECK(N(SocialMailText::replySubject(W("RE:"), W("RE"))) == "RE: RE", "a subject shorter than the prefix gets the prefix");
         CHECK(N(SocialMailText::replySubject(W("RE:"), W(""))) == "RE: ", "an empty subject");
-        // tests the STORED subject (message + 0x38) and appends the decoded one: an encoded subject whose text starts with the prefix still gets it
+        // replySubject tests the STORED subject (message + 0x38) and appends the decoded one: an encoded subject whose text starts with the prefix still gets it
         CHECK(N(SocialMailText::replySubject(W("RE:"), W("@ui_pm:subj"), W("RE: Hello"))) == "RE: RE: Hello", "the prefix test reads the stored, not the decoded, subject");
         CHECK(N(SocialMailText::replySubject(W("RE:"), W("RE: x"), W("shown"))) == "shown", "a stored subject with the prefix: the decoded text alone");
         CHECK(SocialMailText::compareRanges(W("RE:"), W("RE:")) == 0 && SocialMailText::compareRanges(W("RE"), W("RE:")) < 0 && SocialMailText::compareRanges(W("RF:"), W("RE:")) > 0,

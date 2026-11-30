@@ -1,6 +1,6 @@
 // w17_02_combat_flow_test -- the combat flow from the server's bytes to the client's state, through the real receivers.
 //
-// Every server message below is written byte for byte the way the Core3 server writes it (its packets/object/*.h,
+// Every server message below is written byte for byte the way the Core3 server writes it (MMOCoreORB/src/server/zone/packets/object/*.h,
 // packets/tangible/UpdatePVPStatusMessage.h, packets/creature/CreatureObjectDeltaMessage3.h): the small "Core3 writer" mirrors Message::insertShort / insertInt /
 // insertLong / insertFloat / insertByte / insertAscii / insertUnicode and the ObjectControllerMessage header (short 5, int 0x80CE5E46, int header1, int header2,
 // long object id, int 0).  The bytes go to MessageDispatch the way the game connection hands them on (a GameMessageEnvelope emitted by an Emitter):
@@ -9,9 +9,8 @@
 // CreatureController / ClientController) -> the production bindings: PlayerMessageBindings, FlyTextHost, CombatFlowBindings,
 // CuiCombatBindings' text hosts and the chat window's message callbacks of GroundHudBindings.
 //
-// Expectations are derived by hand from the behaviour of the original client and from the texts of the
-// shipped string tables (string/en/cmd_err.stf, cmd_n.stf, locomotion_n.stf, state_n.stf, shared.stf, combat_effects.stf of the installed client, copied into the
-// in-memory tables below); never from the code under test.
+// Expectations are derived by hand, with the texts of the game's string tables (string/en/cmd_err.stf, cmd_n.stf, locomotion_n.stf, state_n.stf, shared.stf,
+// combat_effects.stf) written into the in-memory tables below; never from the code under test.
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -410,7 +409,7 @@ namespace
     const int64_t kWeaponId = 9701;
 
     // ==================================================================================================================================================================
-    // 1. the attack command leaves the client: ClientCommandQueue::enqueueCommand -> PlayerCommandQueueHost (appendMessage 0x116, flags 0x23)
+    // 1. the attack command leaves the client: ClientCommandQueue::enqueueCommand -> PlayerCommandQueueHost (appendMessage 0x116, flags 0x23) ->
     //    NetworkController::conclude -> ClientController::sendControllerMessage -> GameNetwork::send.  The bytes are what Core3's
     //    ObjectControllerMessageCallback::parse (priority, type, object id) and CommandQueueEnqueueCallback::parse (size, action count, action crc, target, unicode) read.
     uint32_t testAttackLeaves(FlowScene &s)
@@ -454,8 +453,8 @@ namespace
     }
 
     // ==================================================================================================================================================================
-    // 2. the server answers: CommandQueueRemove 0x117 -> PlayerCreatureController -> ClientCommandQueue::handleCommandRemoved: the Removing transceiver
-    //    then for an error builds the cmd_err prose (%TU = the locomotion / state name, %TO = the cmd_n name) and shows it
+    // 2. the server answers: CommandQueueRemove 0x117 -> PlayerCreatureController -> ClientCommandQueue::handleCommandRemoved: the Removing transceiver,
+    //    then for an error the cmd_err prose is built (%TU = the locomotion / state name, %TO = the cmd_n name) and shown
     void testCommandRemoved(FlowScene &s, uint32_t sequence)
     {
         std::printf("-- CommandQueueRemove 0x117: success, target range, locomotion, state\n");
@@ -615,7 +614,7 @@ namespace
     void testPostures(FlowScene &s)
     {
         std::printf("-- PostureMessage 0x131: the npc's posture, the player's posture messages, death\n");
-        // the npc has no controller yet: makes the default one (RemoteCreatureController) and appends the message to it
+        // the npc has no controller yet: the listener makes the default one (RemoteCreatureController) and appends the message to it
         CHECK(s.npc->getController() == nullptr);
         deliver(postureMessage(kNpcId, 1));
         CHECK(s.npc->getController() != nullptr && dynamic_cast<CreatureController *>(s.npc->getController()) != nullptr);
@@ -649,8 +648,8 @@ namespace
         frame(*s.player);
         CHECK(s.recorder.systemMessages.empty());
 
-        // death of the npc: Audio::detachSound(npc, 0) only scans the playing sounds; the npc never had a sound (no AudioObject), so no adapter is made for it:
-        // the binding looks the adapter up with ObjectAudio::findAdapter instead of creating one with adapterFor
+        // death of the npc: Audio::detachSound(npc, 0) only scans the playing sounds; the npc never had a sound (no AudioObject), so no adapter is made for it
+        // (the binding looks the adapter up with ObjectAudio::findAdapter instead of creating one with adapterFor)
         CHECK(ObjectAudio::findAdapter(s.npc) == nullptr);
         const size_t adapters = ObjectAudio::adapterCount();
         deliver(postureMessage(kNpcId, 14));
@@ -806,7 +805,7 @@ namespace
             CHECK_EQ(s.recorder.spam[0].second, 3);                                         // flags 1, the attacker is the player
         }
 
-        // a system message reaches the system channel (CuiSystemMessageManager::sendFakeSystemMessage -> Received ->)
+        // a system message reaches the system channel (CuiSystemMessageManager::sendFakeSystemMessage -> Received -> the chat window's callback)
         CuiSystemMessageManager::sendFakeSystemMessage(W("Your current target was lost."), false);
         CHECK(contains(tab.getText(), "Your current target was lost."));
         (void)chat;
@@ -860,7 +859,7 @@ namespace
     }
 
     // ==================================================================================================================================================================
-    // 9. UpdatePVPStatusMessage (Core3: short 4, int 0x08A1C126, int bitmask, int faction, long id) -> GroundScene's receiver: +0x3a0 / +0x3a4 of the tangible
+    // 9. UpdatePVPStatusMessage (Core3: short 4, int 0x08A1C126, int bitmask, int faction, long id) -> GroundScene's receiver: +0x3a0 / +0x3a4 of the tangible;
     //    bit 0 (ObjectFlag::ATTACKABLE) makes the creature attackable -- what the default action, the target cycling and the con colour ask
     void testPvp(FlowScene &s)
     {

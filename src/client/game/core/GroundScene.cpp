@@ -1,5 +1,7 @@
 // see GroundScene.h
 #include "GroundScene.h"
+#include "LoadingScreenPace.h"
+#include "FastGroundLoad.h"
 
 #include "AutoCommManager.h"
 
@@ -144,6 +146,53 @@ namespace
     // the phase timings of the last teardown (diagnostics)
     GroundScene::TeardownStatistics s_lastTeardown;
 
+    // improvement, NOT in the original: the faster loading of [ClientImprovements] parallelLoading.
+    // The scene asks its TreeFile to read ahead what the loading will open: the world snapshot's object templates and the space preload list (and, through the
+    // TreeFile's reference scan, the appearances, meshes, shaders and textures they name).  Only bytes are
+    // read ahead; every template, appearance and resource is still made by the same code in the same order on the main thread.  Nothing of this runs when
+    // the TreeFile has no parallel loading (the v1.0 path).
+    const TreeFile *s_parallelLoadingFiles = nullptr;
+
+    void logParallelLoading(const TreeFile &files, const char *when)
+    {
+        const TreeFile::ParallelLoadingStatistics s = files.getParallelLoadingStatistics();
+        Log::write("GroundScene: parallel loading %s: loose lookups %llu from the index / %llu probed (%u files, %u rebuilds), archive index lookups %llu (%u names, %u archives mapped), "
+                   "inflated ahead %llu (ready %llu, waited %llu, inline %llu), read ahead %llu of %llu requested (used %llu, waited %llu, missed %llu, dropped %llu; %.1f of %.1f MB used), %d workers",
+                   when, static_cast<unsigned long long>(s.looseIndexAnswers), static_cast<unsigned long long>(s.looseProbes), s.looseIndexFiles, s.looseIndexRebuilds,
+                   static_cast<unsigned long long>(s.archiveIndexLookups), s.archiveIndexNames, s.mappedArchives, static_cast<unsigned long long>(s.expandAhead),
+                   static_cast<unsigned long long>(s.expandReady), static_cast<unsigned long long>(s.expandWaited), static_cast<unsigned long long>(s.expandInline),
+                   static_cast<unsigned long long>(s.prefetchRead), static_cast<unsigned long long>(s.prefetchRequested), static_cast<unsigned long long>(s.prefetchHits),
+                   static_cast<unsigned long long>(s.prefetchWaited), static_cast<unsigned long long>(s.prefetchMisses), static_cast<unsigned long long>(s.prefetchDropped),
+                   static_cast<double>(s.prefetchBytesUsed) / 1048576.0, static_cast<double>(s.prefetchBytesRead) / 1048576.0, s.workerThreads);
+    }
+
+    // WorldSnapshot::load calls this right before its first preload slice: the snapshot's object templates are read ahead, with the files they name
+    void readAheadSnapshotTemplates(const WorldSnapshotReaderWriter &reader)
+    {
+        if (!s_parallelLoadingFiles || !s_parallelLoadingFiles->isPrefetchSessionActive())
+            return;
+        std::vector<std::string> names;
+        const int count = reader.getNumberOfObjectTemplateNames();
+        names.reserve(static_cast<size_t>(count > 0 ? count : 0));
+        for (int i = 0; i < count; ++i)
+            if (const char *const name = reader.getObjectTemplateName(i))
+                names.push_back(name);
+        s_parallelLoadingFiles->prefetch(names, TreeFile::PM_open, true);
+    }
+
+    void endParallelLoading(const char *when)
+    {
+        if (!s_parallelLoadingFiles)
+            return;
+        if (s_parallelLoadingFiles->isPrefetchSessionActive())
+        {
+            s_parallelLoadingFiles->endPrefetchSession();
+            logParallelLoading(*s_parallelLoadingFiles, when);
+        }
+        s_parallelLoadingFiles = nullptr;
+        WorldSnapshot::setTemplateNamesReadyHook(nullptr);
+    }
+
     // one line per teardown; the classes that took the longest in World::remove follow when the world took more than 250 ms
     void logTeardown(const GroundScene::TeardownStatistics &t)
     {
@@ -204,7 +253,7 @@ void GroundScene::install()
     DebugFlags::registerFlag(s_letterBoxedViewport, "ClientGame", "letterBoxedViewport");
     DebugFlags::registerFlag(s_testSpaceDeathUsingPanorama, "ClientGame/GroundScene", "testSpaceDeathUsingPanorama");
     DebugFlags::registerFlag(s_groundSceneNoDraw, "ClientGame", "groundSceneNoDraw");
-    // The original registers the five machine options after loading their defaults.
+    // registers the five machine options after loading their defaults.
     if (LocalMachineOptionManager::isInstalled())
     {
         LocalMachineOptionManager::registerOption(s_mouseSensitivity, "ClientGame", "mouseSensitivity");
@@ -293,13 +342,13 @@ GroundScene::GroundScene(const char *terrainFileName, const NetworkId &playerId,
     for (int i = 0; i < NUMBER_OF_CAMERAS; ++i)
         m_cameras[i] = nullptr;
     m_mouseDelta[0] = m_mouseDelta[1] = 0.0f;                                         // +0x60 (operator new(8), both zero)
-    m_mouseTracker = new MouseCursor(0, MouseCursor::S_relative);                     // +0x5c
+    m_mouseTracker = new MouseCursor(0, MouseCursor::S_relative);                     // operator new(0x1c), arguments (0, 2): +0x5c
     s_mouseTracker = m_mouseTracker;
     s_loadingScreenRender = true;
     s_loadingScreenRenderYaw = 0.0f;
     s_introSpinSteps = 0;
-    m_overheadMap = new OverheadMap;                                                  // +0xc4
-    m_spaceTargetBracketOverlay = new SpaceTargetBracketOverlay;                      // +0xd4
+    m_overheadMap = new OverheadMap;                                                  // operator new(0x40): +0xc4
+    m_spaceTargetBracketOverlay = new SpaceTargetBracketOverlay;                      // operator new(1): +0xd4
 
     // ObjectTemplate::createObject on the player template, dynamic_cast<CreatureObject *>: "cannot load template %s".
     // The player is created with the asynchronous loader disabled (it is enabled again after the Fatal test when it was enabled before).
@@ -325,8 +374,8 @@ GroundScene::GroundScene(const char *terrainFileName, const NetworkId &playerId,
     init(files);
 }
 
-// the single player scene.  The member set-up is the network constructor's (both run the same stores), except +0xa0 (a ConfigClientGame value)
-// and +0xa5 (1: no server answers CmdSceneReady).
+// the single player scene.  The member set-up is the network constructor's (both run the same stores), except +0xa0 (ConfigClientGame's
+// singlePlayerDisableWorldSnapshot) and +0xa5 (1: no server answers CmdSceneReady).
 GroundScene::GroundScene(const char *terrainFileName, const char *playerTemplateName, Object *player, const TreeFile &files)
 : NetworkScene("GroundScene"), m_terrainFileName(terrainFileName), m_valid(false), m_messages(nullptr), m_currentCamera(-1), m_freeCamera(nullptr),
   m_freeController(nullptr), m_freeInputMap(nullptr), m_placementInputMap(nullptr), m_placementController(nullptr), m_portalInputMap(nullptr), m_portalController(nullptr), m_overheadMap(nullptr), m_modeCallback(nullptr), m_modeContext(nullptr), m_modeMapShown(false), m_playerController(nullptr), m_chaseCamera(nullptr), m_groundInputMap(nullptr), m_groundInputMapShared(false), m_mouseTracker(nullptr),
@@ -338,29 +387,29 @@ GroundScene::GroundScene(const char *terrainFileName, const char *playerTemplate
     for (int i = 0; i < NUMBER_OF_CAMERAS; ++i)
         m_cameras[i] = nullptr;
     m_mouseDelta[0] = m_mouseDelta[1] = 0.0f;                                         // +0x60 (operator new(8), both zero)
-    m_mouseTracker = new MouseCursor(0, MouseCursor::S_relative);                     // +0x5c
+    m_mouseTracker = new MouseCursor(0, MouseCursor::S_relative);                     // operator new(0x1c), arguments (0, 2): +0x5c
     s_mouseTracker = m_mouseTracker;
-    m_overheadMap = new OverheadMap;                                                  // +0xc4
-    m_spaceTargetBracketOverlay = new SpaceTargetBracketOverlay;                      // +0xd4
+    m_overheadMap = new OverheadMap;                                                  // operator new(0x40): +0xc4
+    m_spaceTargetBracketOverlay = new SpaceTargetBracketOverlay;                      // operator new(1): +0xd4
     s_loadingScreenRender = true;
     s_loadingScreenRenderYaw = 0.0f;
     s_introSpinSteps = 0;
 
     // a player handed in is used as it is; else ObjectTemplate::createObject + dynamic_cast<CreatureObject *> with the asynchronous loader off
-    // (it is switched on again after the Fatal test when it was on)
+    // (it is turned on again after the Fatal test when it was on)
     if (!player)
     {
         const bool asynchronousLoaderWasEnabled = AsynchronousLoader::isEnabled();
         AsynchronousLoader::disable();
         player = ObjectTemplate::createObject(playerTemplateName);
         if (!player || !player->asClientObject() || !player->asClientObject()->asCreatureObject())
-            Fatal("cannot load template %s\n", playerTemplateName);
+            Fatal("cannot load template %s\n", playerTemplateName);                   // "cannot load template %s\n", name
         if (asynchronousLoaderWasEnabled)
             AsynchronousLoader::enable();
     }
 
     // ConfigClientGame::getSinglePlayerStartLocation overwrites the translation column (+0x5c / +0x6c / +0x7c), then
-    // positionChanged(false, the old position) (vtable +0x50)
+    // positionChanged(false, the old position)
     player->setPosition_p(Vector(ConfigClientGame::getSinglePlayerStartLocationX(), ConfigClientGame::getSinglePlayerStartLocationY(),
                                  ConfigClientGame::getSinglePlayerStartLocationZ()));
     RenderWorld::addObjectNotifications(*player);
@@ -374,7 +423,7 @@ GroundScene::GroundScene(const char *terrainFileName, const char *playerTemplate
         clientObject->setObjectName(Unicode::narrowToWide(playerName));
         player->setDebugName(playerName.c_str());
         if (CreatureObject *const creature = clientObject->asCreatureObject())
-            creature->updateHeldItem();
+            creature->updateHeldItem();                                               // ecx = the player
     }
     else
     {
@@ -382,12 +431,12 @@ GroundScene::GroundScene(const char *terrainFileName, const char *playerTemplate
         CoreDiag::unimplementedOnce("GroundScene: the single player object is no ClientObject; its name and held item are not set");
     }
 
-    // the init gets the terrain's environment start time (ConfigClientTerrain) as the time of day
+    // the init gets the terrain's environment start time (ConfigClientTerrain, the float pushed with fstp) as the time of day
     m_timeInSeconds = ConfigClientTerrain::getEnvironmentStartTime();
     m_player = player;
     init(files);
 
-    // the baselines of the player end (ClientObject slot 31, +0x7c), it goes into the world when that did not put it there (Object::isInWorld,
+    // the baselines of the player end (ClientObject slot 31, +0x7c), it goes into the world when that did not put it there (Object::isInWorld
     // addToWorld slot 2), it is the collision player (+0x8c: the CollisionProperty, +0x7a := 1) and its controller (+0x2c) is authoritative (slot 7 with 1)
     if (ClientObject *const clientObject = player->asClientObject())
         clientObject->endBaselines();
@@ -403,55 +452,77 @@ GroundScene::GroundScene(const char *terrainFileName, const char *playerTemplate
 
 void GroundScene::init(const TreeFile &files)
 {
+    // timing of the loading stages (diagnostics: logged with and without the parallelLoading improvement, so that both can be compared)
+    m_loadingStartMs = RuntimeProbe::wallClockMilliseconds();
+    m_loadStagesLogged = 0;
+    LoadingScreenPace::endLoading(-1);   // a loading the previous scene did not finish
+    LoadingScreenPace::beginLoading();   // the loading frames' parts (measurement, both paths)
+    FastGroundLoad::beginLoading();      // the measurement of the loading's work (both paths) and [ClientImprovements] fastGroundLoad
+    // parallelLoading: the read-ahead session of this scene's loading
+    endParallelLoading("(the previous scene's loading had not finished)");
+    if (files.isParallelLoading())
+    {
+        static bool described = false;
+        if (!described)
+        {
+            described = true;
+            Log::write("GroundScene: the TreeFile has the faster loading of [ClientImprovements] parallelLoading: %s", files.describeParallelLoading().c_str());
+        }
+        s_parallelLoadingFiles = &files;
+        files.beginPrefetchSession();
+        WorldSnapshot::setTemplateNamesReadyHook(&readAheadSnapshotTemplates);
+    }
+    // The original gives the player the shared notification, calls RenderWorld::setDpvsCameraFlag with the space flag and sets the terrain create function
+    // hooks here.
     // The scene installs the ClientWorld and ~GroundScene removes it, so a scene change
     // (travel: CmdStartScene while a scene runs) starts with an empty world and a fresh lot manager.  SetupClientGame::install keeps installing the world once before the
     // first scene (the object stream and the tests need it earlier than the original does), so only a scene after a destroyed one installs it here.
     if (!ClientWorld::isInstalled())
-        ClientWorld::install(&ClientWorld::defaultCollisionDetectionFunction);                 // the function the original passes is empty
+        ClientWorld::install(&ClientWorld::defaultCollisionDetectionFunction);                 // the function is an empty function
     RenderWorld::setDpvsCameraFlag(std::strstr(m_terrainFileName.c_str(), "space_") != nullptr);
 
     setupTerrain(files);   // called after the cameras in the original; the cameras need the terrain only for their near / far set-up
     if (m_terrainValid)
         loadWorldSnapshot();   // after the player is stored at +0x1c; it reads the terrain appearance template's name
 
-    // the cameras, each created inactive (vtable +0x30(0)) and added to the ClientWorld camera list.  The space
+    // the cameras, each created inactive and added to the ClientWorld camera list.  The space
     // cameras are created at their indexes, the cockpit camera and the ship turret camera before the free camera
     // and the fly by camera after it, as the original orders them; both follow the player.  Their message queues
-    // (the player's PlayerCreatureController queue) stay unset: the GroundScene player has no PlayerCreatureController here.
+    // (with the player's PlayerCreatureController queue) stay unset: the GroundScene player has no PlayerCreatureController here.
     CockpitCamera *cockpitCamera = nullptr;
     ShipTurretCamera *shipTurretCamera = nullptr;
     {
-        cockpitCamera = new CockpitCamera();                                          // 0x310 bytes in the original
+        cockpitCamera = new CockpitCamera();                                          // operator new(0x310)
         m_cameras[CI_cockpit] = cockpitCamera;
         cockpitCamera->setActive(false);
         ClientWorld::addCamera(cockpitCamera);
-        shipTurretCamera = new ShipTurretCamera();                                    // 0x2a0 bytes in the original
+        shipTurretCamera = new ShipTurretCamera();                                    // operator new(0x2a0)
         m_cameras[CI_1] = shipTurretCamera;
         shipTurretCamera->setActive(false);
         ClientWorld::addCamera(shipTurretCamera);
         cockpitCamera->setTarget(m_player);
         shipTurretCamera->setTarget(m_player);
     }
-    m_chaseCamera = new FreeChaseCamera();                                            // camera 2 (+0x6c / +0x88), 0x2c8 bytes in the original
+    m_chaseCamera = new FreeChaseCamera();                                            // operator new(0x2c8): camera 2 (+0x6c / +0x88)
     m_cameras[CI_freeChase] = m_chaseCamera;
     m_chaseCamera->setActive(false);
     ClientWorld::addCamera(m_chaseCamera);
     m_freeCamera = new FreeCamera();
     m_cameras[CI_free] = m_freeCamera;
-    m_freeCamera->setActive(false);                                                   // vtable +0x30
+    m_freeCamera->setActive(false);
     ClientWorld::addCamera(m_freeCamera);
-    // camera 5 is the DebugPortalCamera (0x290 bytes in the original; object slot +0x94 / +0x74), created right after the free camera
+    // camera 5 is the DebugPortalCamera (operator new(0x290), object slot +0x94 / +0x74), created right after the free camera
     DebugPortalCamera *const portalCamera = new DebugPortalCamera();
     m_cameras[CI_5] = portalCamera;
-    portalCamera->setActive(false);                                                   // vtable +0x30(0)
+    portalCamera->setActive(false);
     ClientWorld::addCamera(portalCamera);
-    // camera 6 is the StructurePlacementCamera (0x2a8 bytes in the original; created before the fly by camera: object slot +0x98)
+    // camera 6 is the StructurePlacementCamera (operator new(0x2a8), created before the fly by camera: object slot +0x98)
     StructurePlacementCamera *const placementCamera = new StructurePlacementCamera();
     m_cameras[CI_6] = placementCamera;
-    placementCamera->setActive(false);                                                // vtable +0x30(0)
+    placementCamera->setActive(false);
     ClientWorld::addCamera(placementCamera);
     {
-        FlyByCamera *const flyByCamera = new FlyByCamera();                           // 0x280 bytes in the original
+        FlyByCamera *const flyByCamera = new FlyByCamera();                           // operator new(0x280)
         m_cameras[CI_4] = flyByCamera;
         flyByCamera->setActive(false);
         ClientWorld::addCamera(flyByCamera);
@@ -465,9 +536,9 @@ void GroundScene::init(const TreeFile &files)
     m_freeInputMap = InputScheme::loadSchemeWithoutProfile("swg", m_freeController->getMessageQueue(), false); // the original makes this map from the base file alone
     if (!m_freeInputMap)
         Log::write("GroundScene: the ground input map could not be loaded");
-    m_freeCamera->setTarget(m_player);                                                // +0x258 := player (a watcher)
+    m_freeCamera->setTarget(m_player);                                                // +0x258 := player (watcher)
 
-    // a new PlayerCreatureController (0x158 bytes in the original) + Object::setController: the player's controller replaces the one the template gave the creature.  The ground input map
+    // A new PlayerCreatureController (operator new(0x158)) + Object::setController: the player's controller replaces the one the template gave the creature.  The ground input map
     // (+0x4c: InputScheme::fetchGroundInputMap, its queue := the player's controller queue) feeds it, and the three cameras that follow the
     // player read the same queue
     m_playerController = new PlayerCreatureController(m_player);
@@ -519,7 +590,7 @@ void GroundScene::init(const TreeFile &files)
     branches.serverSceneReady = [this]() { onServerSceneReady(); };                           // CmdSceneReady
     branches.createClientPath = [this](const std::vector<Vector> &points) { createClientPath(points); };   // CreateClientPathMessage
     branches.destroyClientPath = [this]() { destroyClientPath(); };                           // DestroyClientPathMessage
-    m_receiver = new GroundSceneReceiver([this](int offset) { setServerTimeOffset(offset); }, [this](const std::string &request) { onNewbieTutorialRequest(request); }, branches);   // the connectToMessage calls for the environment messages
+    m_receiver = new GroundSceneReceiver([this](int offset) { setServerTimeOffset(offset); }, [this](const std::string &request) { onNewbieTutorialRequest(request); }, branches);   // the connectToMessage calls of init for the environment messages
     m_spaceSceneReceiver = new SpaceSceneReceiver;                                    // the space message names of the same connectToMessage list
 
     open();
@@ -527,12 +598,12 @@ void GroundScene::init(const TreeFile &files)
     // right after IoWin::open and Game::setScene: the scene puts the full screen loading page up itself.  The planet name is the text between
     // the last '/' and ".trn" of the terrain file (CuiLoadingManager::setPlanetName), the page is enabled (a change of state resets the
     // percent and the text, turns the detail / mesh fade-in off and emits FullscreenLoadingEnabled), its back button is off (a scene that exists cannot be
-    // backed out of) and its text is ui:loading (the StringId static "ui" "loading" localized).  Until now only the login flow (the avatar selection) put
-    // the page up, so a scene made by a CmdStartScene of a running session (a shuttle or ticket trip, every teleport: Core3 sends CmdStartScene from
-    // CreatureObject::sendToOwner) left the state "disabled", the end of loading (below) changed nothing, FullscreenLoadingDisabled was never emitted and the
-    // loading page that SCENE_CHANGED shows stayed over the new planet for good.
+    // backed out of) and its text is ui:loading (the StringId static "ui" "loading" localized).  A scene made by a CmdStartScene of a running session
+    // (a shuttle or ticket trip, every teleport: Core3 sends CmdStartScene from CreatureObject::sendToOwner) depends on this: only the login flow (the avatar selection)
+    // puts the page up otherwise, so the state would stay "disabled", the end of loading (setFullscreenLoadingEnabled(false) below) would change nothing, FullscreenLoadingDisabled would
+    // never be emitted and the loading page that SCENE_CHANGED shows would stay over the new planet for good.
     {
-        // the LAST '/' (the search walks back from the end); without one, the FIRST '\' (a forward search); ".trn" is searched
+        // the LAST '/' (searched from the end); without one, the FIRST '\' (a forward search); ".trn" is searched
         // forward from that position
         std::string::size_type slash = m_terrainFileName.rfind('/');
         if (slash == std::string::npos)
@@ -567,7 +638,7 @@ void GroundScene::setupTerrain(const TreeFile &files)
         Log::write("GroundScene: terrain '%s' could not be set up: %s", m_terrainFileName.c_str(), error.c_str());
         return;
     }
-    // the appearance is cast to a ProceduralTerrainAppearance; a hit goes to
+    // __RTDynamicCast(appearance, Appearance -> ProceduralTerrainAppearance); a hit goes to
     // ClientObjectTerrainModificationNotification::setTerrainAppearance (the terrain the building modification layers are added to)
     ProceduralTerrainAppearance *const procedural = dynamic_cast<ProceduralTerrainAppearance *>(terrain->getAppearance());
     if (procedural)
@@ -576,7 +647,7 @@ void GroundScene::setupTerrain(const TreeFile &files)
     const bool space = m_terrainFileName.find("space_") != std::string::npos;          // strstr(.., "space_")
     (void)tutorial;
     // the scene name (the terrain file without path and extension) sets up the static asteroid fields of the zone
-    // (ClientAsteroidManager::setupStaticFields; a ground scene has none and clears them)
+    // ClientAsteroidManager::setupStaticFields; a ground scene has none and clears them
     {
         char sceneName[256];
         std::strncpy(sceneName, m_terrainFileName.c_str(), sizeof(sceneName) - 1);
@@ -616,8 +687,22 @@ void GroundScene::loadWorldSnapshot()
         else
             CoreDiag::unimplementedOnce("GroundScene::loadWorldSnapshot: WorldSnapshot is not installed (SetupClientGame::install installs it outside the viewer mode)");
     }
+    // parallelLoading: the space preload list is read ahead with the files it names -- before load, whose first slice (a space scene) opens
+    // them; the world snapshot's templates are read ahead from WorldSnapshot::load (readAheadSnapshotTemplates).  The cache list of
+    // CachedFileManager::preloadSomeAssets is not read ahead: with the TreeFile's indexes its cacheFile calls are no slower than taking a read-ahead
+    // copy, and reading it ahead would fill the read-ahead budget.
+    if (s_parallelLoadingFiles && s_parallelLoadingFiles->isPrefetchSessionActive())
+    {
+        const bool space = std::strstr(sceneName, "space_") != nullptr;
+        std::vector<std::string> names;
+        for (int i = space && !SpacePreloadedAssetManager::isLoaded() ? 0 : SpacePreloadedAssetManager::getNumberOfAssetsLoaded(); i < SpacePreloadedAssetManager::getAssetCount(); ++i)
+            if (const char *const name = SpacePreloadedAssetManager::getAssetName(i))
+                names.push_back(name);
+        s_parallelLoadingFiles->prefetch(names, TreeFile::PM_open, true);
+    }
     SpacePreloadedAssetManager::load(sceneName);
 }
+
 
 // the camera loop: near plane, far plane (ground / space / tutorial 1024.0f), horizontal field of view
 void GroundScene::applyCameraSetup()
@@ -643,6 +728,12 @@ void GroundScene::applyCameraSetup()
 
 GroundScene::~GroundScene()
 {
+    endParallelLoading("when the scene was destroyed during its loading");   // parallelLoading
+    if (m_loading)
+    {
+        LoadingScreenPace::endLoading(m_updateCount);                                 // destroyed while it loaded
+        FastGroundLoad::endLoading();                                                 // fastGroundLoad
+    }
     // every phase is timed (diagnostics; the steps and their order are the original's)
     TeardownStatistics &timing = s_lastTeardown;
     timing = TeardownStatistics();
@@ -659,7 +750,7 @@ GroundScene::~GroundScene()
     delete m_spaceSceneReceiver;
     m_spaceSceneReceiver = nullptr;
     close();
-    if (Audio::isInstalled())                                                         // the original calls it unconditionally
+    if (Audio::isInstalled())                                                         // a guard of this code: the original calls it unconditionally
         Audio::stopAllSounds(0.0f);
     GameMusicManager::remove();
     m_loading = false;                                                                // the loading byte (+0xa3) is cleared
@@ -796,7 +887,7 @@ void GroundScene::setCurrentCamera(int index)
         if (leaving)
             leaving->handleInputReset();
         if (m_cameras[m_currentCamera])
-            m_cameras[m_currentCamera]->setActive(false);                             // vtable +0x30(0)
+            m_cameras[m_currentCamera]->setActive(false);
         // entering camera 3 / 5 / 6 starts a frame of that map's queue (twice in the original)
         InputMap *const entering = (index == CI_free) ? m_freeInputMap : (index == CI_5) ? m_portalInputMap : (index == CI_6) ? m_placementInputMap : nullptr;
         if (entering)
@@ -807,7 +898,7 @@ void GroundScene::setCurrentCamera(int index)
     }
     m_currentCamera = index;
     if (m_cameras[index])
-        m_cameras[index]->setActive(true);                                            // vtable +0x30(1)
+        m_cameras[index]->setActive(true);
 }
 
 Vector GroundScene::getCameraPosition() const { return m_freeCamera ? m_freeCamera->getPosition_w() : Vector::zero; }
@@ -857,7 +948,7 @@ bool GroundScene::isReadyToShow() const
     // appearance has to have chosen its chunks at least once before an empty queue means anything.
     const Object *const camera = getCurrentCamera() ? getCurrentCamera() : m_player;
     const Vector probe = camera ? camera->getPosition_w() : Vector::zero;
-    // the chunk count is this build's guard of the procedural terrain only; a space terrain has no chunks and the original's test (slot 60 of
+    // the chunk count is this code's guard of the procedural terrain only; a space terrain has no chunks and the original's test (slot 60 of
     // SpaceTerrainAppearance: TerrainAppearance's default, true) answers at once
     const bool procedural = dynamic_cast<const ProceduralTerrainAppearance *>(terrain->getAppearance()) != nullptr;
     return (!procedural || terrain->getNumberOfChunks() > 0) && terrain->hasHighLevelOfDetailTerrain(probe);
@@ -868,14 +959,14 @@ IoResult GroundScene::processEvent(IoEvent *event)
     // the mouse tracker sees the event, then the input map of the current camera gets it (the wheel becomes a zoom message first)
     if (m_groundInputMap && m_freeInputMap)
     {
-        GroundSceneInput::InputMapTarget ground(*m_groundInputMap);                   // +0x4c
-        GroundSceneInput::InputMapTarget free(*m_freeInputMap);                       // +0x58
+        GroundSceneInput::InputMapTarget ground(*m_groundInputMap);
+        GroundSceneInput::InputMapTarget free(*m_freeInputMap);
         std::unique_ptr<GroundSceneInput::InputMapTarget> placement;
         if (m_placementInputMap)
-            placement.reset(new GroundSceneInput::InputMapTarget(*m_placementInputMap));   // +0x54 (camera 6)
+            placement.reset(new GroundSceneInput::InputMapTarget(*m_placementInputMap));   // camera 6
         std::unique_ptr<GroundSceneInput::InputMapTarget> portal;
         if (m_portalInputMap)
-            portal.reset(new GroundSceneInput::InputMapTarget(*m_portalInputMap));         // +0x50 (camera 5)
+            portal.reset(new GroundSceneInput::InputMapTarget(*m_portalInputMap));         // camera 5
         GroundSceneInput::InputRoutes routes = { &ground, portal.get(), placement.get(), &free };
         GroundSceneInput::routeInputEvent(*event, m_currentCamera, routes, &trackMouse);
     }
@@ -887,7 +978,7 @@ IoResult GroundScene::processEvent(IoEvent *event)
     const IoResult base = NetworkScene::processEvent(event);
     if (base != IOR_Pass)
         return base;
-    if (m_isOver)                                                                     // +0x0c, set by Scene::quit (Game::cleanupScene)
+    if (m_isOver)                                                                     // 0x0c, set by Scene::quit (Game::cleanupScene)
         return IOR_BlockKillMe;                                                       // 6
     if (event->type == IOET_WindowKill)
         return IOR_PassKillMe;                                                        // 5
@@ -902,7 +993,7 @@ void GroundScene::setTerrainReferences()
 {
     TerrainObject *const terrain = TerrainObject::getInstance();
     Object *const camera = getCurrentCamera();
-    const bool followCamera = !m_loading && m_currentCamera != CI_freeChase;                 // not loading (+0xa3 clear) and the current camera is not camera 2
+    const bool followCamera = !m_loading && m_currentCamera != CI_freeChase;                 // *(this+0xa3) == 0 && the current camera index != 2
     Object *const reference = followCamera ? camera : m_player;
     if (terrain)
     {
@@ -931,7 +1022,7 @@ void GroundScene::updateTerrainAndWorld(float elapsedTime)
         const Vector p = m_player->getPosition_w();
         Log::write("GroundScene: player at (%.2f, %.2f, %.2f)", p.x, p.y, p.z);
     }
-    updateMouseLook();
+    updateMouseLook(elapsedTime);
     // PlaybackScriptManager::update(elapsedTime), called right here by the original (every running playback script -- combat actions, emotes, effects
     // -- advances in it; nothing else in this client called it, so a submitted script never played)
     alterPlaybackScripts(elapsedTime);
@@ -953,16 +1044,18 @@ void GroundScene::updateTerrainAndWorld(float elapsedTime)
     const bool snapshot = WorldSnapshot::isInstalled() && m_player;
     if (snapshot)
         WorldSnapshot::update(m_player->getParentCell(), m_player->getPosition_w());
-    // The timer at +0xec / +0xf0 is NOT an ambient sound timer.  +0xf0 += elapsedTime; at +0xec the timer restarts with a new random
+    // What the original does at this point is NOT an ambient sound timer.  +0xf0 += elapsedTime; at +0xec the timer restarts with a new random
     // interval (a random number * 2.3283064e-10 + 0.5 seconds) and, when the id set at +0xe8 is not empty, ONE object is taken out of it, looked up
-    // in the NetworkIdManager map and its vtable slot 6 (+0x18) is called: a throttled deferred object removal.  UNIMPLEMENTED here (nothing
-    // fills the set yet; it belongs to the object lifecycle, not to audio).
+    // in the NetworkIdManager map and its virtual function 6 is called: a throttled deferred object removal.  Not implemented here (nothing
+    // fills the set; it belongs to the object lifecycle, not to audio).
     ClientInteriorLayoutManager::update();
+    LoadingScreenPace::beginInner(LoadingScreenPace::I_world);                        // measurement (nothing unless the scene loads)
     ClientWorld::update(elapsedTime);
+    LoadingScreenPace::endInner(LoadingScreenPace::I_world);
     GameMusicManager::update(elapsedTime);                                            // ambience, zone / combat / incapacitation / death music
     PlayerMusicManager::alter(elapsedTime);                                           // the band, the musicians' sounds and particles
-    // the community managers of the list, each run only when the application installed it (their Hosts are the application's):
-    // CommunityManager::alter (loads the community file once the player is known, asks the chat server for the friend and ignore lists when it connects,
+    // the community managers of the list, each run only when the application installed it (their Hosts are the application's)
+    // CommunityManager::alter (loads the community file once the player is known, asks the chat server for the friend and ignore lists when it connects
     // delivers the queued friend online messages, saves), MatchMakingManager::alter (the match making timers).  AlarmManager::alter and
     // CustomerServiceManager::alter are run by the application's frame hooks (ClientScreenHosts::update, CuiServiceBindings::alterCustomerServiceManager)
     alterGameManagers(elapsedTime);
@@ -990,10 +1083,15 @@ void GroundScene::updateTerrainAndWorld(float elapsedTime)
 
     // the loading branch and the ready test (the first thing in it: `if (*(this + 0xa3) == 0) return 2`)
     if (m_loading)
+    {
+        FastGroundLoad::noteUpdate(m_updateCount);                                    // measurement (nothing unless asked for)
+        LoadingScreenPace::beginInner(LoadingScreenPace::I_loading);                  // measurement
         updateLoading(snapshot);
+        LoadingScreenPace::endInner(LoadingScreenPace::I_loading);
+    }
 }
 
-// The loading part of processEvent, from the test of +0xa3 on (the whole of it, as the original does it every frame while the scene loads).
+// The loading part of the frame, from the test of +0xa3 on (the whole of it, as the original does it every frame while the scene loads).
 // The stage flags the loading page shows are published first.  A scene that waits for something, or that already told the server it is ready, takes
 // another slice of the preloaders and shows the percent; one that has everything it waits for tells the server (CmdSceneReady) and is ready SENT -- but it
 // is not done: the loading page goes down, +0xa3 is cleared and "clientReady" goes out only in a LATER frame in which the server's own CmdSceneReady has arrived as well (+0xa5,
@@ -1005,12 +1103,26 @@ void GroundScene::updateLoading(bool snapshot)
     // AsynchronousLoader::isIdle -- the "server objects" stage: every request the scene's objects made is loaded (the loader runs)
     const bool serverObjects = AsynchronousLoader::isIdle();
     const bool terrainGenerated = isReadyToShow();                                                        // TerrainObject::hasHighLevelOfDetailTerrain at the current camera
-    const bool playerReady = m_serverSceneReady && m_player && m_player->isInWorld();                    // +0xa5 and Object::isInWorld
+    const bool playerReady = m_serverSceneReady && m_player && m_player->isInWorld();                    // 0xa5 and Object::isInWorld
     CuiLoadingManager::setLoadStage(CuiLoadingManager::LS_fileCaching, fileCaching);
     CuiLoadingManager::setLoadStage(CuiLoadingManager::LS_worldLoaded, worldLoaded);
     CuiLoadingManager::setLoadStage(CuiLoadingManager::LS_serverObjects, serverObjects);
     CuiLoadingManager::setLoadStage(CuiLoadingManager::LS_terrainGenerated, terrainGenerated);
     CuiLoadingManager::setLoadStage(CuiLoadingManager::LS_playerReady, playerReady);
+    // diagnostics (with and without the parallelLoading improvement): when each stage was first complete, counted from the scene's set up
+    {
+        const bool stages[5] = { fileCaching, worldLoaded, serverObjects, terrainGenerated, playerReady };
+        static const char *const stageNames[5] = { "file caching", "world loaded", "server objects", "terrain generated", "player ready" };
+        for (int i = 0; i < 5; ++i)
+        {
+            if (stages[i] && !(m_loadStagesLogged & (1u << i)))
+            {
+                m_loadStagesLogged |= 1u << i;
+                Log::write("GroundScene: loading stage '%s' complete after %.0f ms (update %d)", stageNames[i], RuntimeProbe::wallClockMilliseconds() - m_loadingStartMs,
+                           m_updateCount);
+            }
+        }
+    }
 
     // Game's install argument (non zero in the tools) lets the scene tell the server at once; the intro camera spin holds the scene back
     const bool waiting = Game::getInstallArgument() == 0 &&
@@ -1019,12 +1131,23 @@ void GroundScene::updateLoading(bool snapshot)
     {
         // both preloaders take another slice of at most a second each, and the loading screen shows the smallest of the
         // three preload percentages (CachedFileManager, WorldSnapshot, SpacePreloadedAssetManager)
+        // diagnostics (with and without the improvement): how long each preloader's slice took
+        const double sliceStart = RuntimeProbe::wallClockMilliseconds();
+        const bool snapshotWorked = snapshot && !WorldSnapshot::donePreloading();
         if (snapshot && !WorldSnapshot::donePreloading())
             WorldSnapshot::preloadSomeAssets();
+        const double snapshotEnd = RuntimeProbe::wallClockMilliseconds();
+        const bool spaceWorked = !SpacePreloadedAssetManager::donePreloading();
         if (!SpacePreloadedAssetManager::donePreloading())
             SpacePreloadedAssetManager::preloadSomeAssets();
+        const double spaceEnd = RuntimeProbe::wallClockMilliseconds();
+        const bool cacheWorked = !CachedFileManager::donePreloading();
         if (!CachedFileManager::donePreloading())
             CachedFileManager::preloadSomeAssets();
+        const double cacheEnd = RuntimeProbe::wallClockMilliseconds();
+        if (snapshotWorked || spaceWorked || cacheWorked)
+            Log::write("GroundScene: preload slices of update %d: world snapshot %.0f ms, space preload %.0f ms, cache list %.0f ms", m_updateCount, snapshotEnd - sliceStart,
+                       spaceEnd - snapshotEnd, cacheEnd - spaceEnd);
         int percent = static_cast<int>(CachedFileManager::getPercentDone());
         if (snapshot && WorldSnapshot::getLoadingPercent() <= percent)
             percent = WorldSnapshot::getLoadingPercent();
@@ -1072,17 +1195,21 @@ void GroundScene::updateLoading(bool snapshot)
         // a client that is not single player tells the server it is ready (NewbieTutorialResponse("clientReady"), GameNetwork::send; Core3 starts the tutorial on it)
         if (GameNetwork::isInstalled() && !Game::getSinglePlayer())
             GameNetwork::send(NewbieTutorialResponse("clientReady"), true);
-        // the ship that jumped arrives from hyperspace: a new HyperspaceIoWin plays the arrival stage once
+        // the ship that jumped arrives from hyperspace: a new HyperspaceIoWin (operator new(0x5c)) plays the arrival stage once
         // in a space scene with a cockpit camera and the ship the player sits in (Game::getPlayerContainingShip)
         if (HyperspaceIoWin::getPlayHyperspaceBeforeSceneChange())
         {
             HyperspaceIoWin::setPlayHyperspaceBeforeSceneChange(false);
-            ShipObject *const ship = Game::isSpace() && m_cameras[CI_cockpit] ? ShipObject::getPlayerContainingShip() : nullptr;   // the cockpit camera pointer is at +0x64
+            ShipObject *const ship = Game::isSpace() && m_cameras[CI_cockpit] ? ShipObject::getPlayerContainingShip() : nullptr;
             if (ship)
                 (void)new HyperspaceIoWin(static_cast<CockpitCamera *>(m_cameras[CI_cockpit]), ship, HyperspaceIoWin::S_leave, false);   // opens itself; the IoWinManager owns it
         }
         TerrainObject *const terrain = TerrainObject::getInstance();
         Log::write("GroundScene: scene loaded after %d updates (terrain chunks %d)", m_updateCount, terrain ? terrain->getNumberOfChunks() : -1);
+        Log::write("GroundScene: the loading took %.0f ms (from the scene's set up)", RuntimeProbe::wallClockMilliseconds() - m_loadingStartMs);
+        LoadingScreenPace::endLoading(m_updateCount);                                 // the loading frames' parts
+        FastGroundLoad::endLoading();                                                 // fastGroundLoad
+        endParallelLoading("at the end of the loading");   // parallelLoading
     }
 }
 
@@ -1099,24 +1226,24 @@ void GroundScene::onServerSceneReady()
         if (m_chaseCamera)
             m_chaseCamera->setTarget(m_player);
         if (m_freeCamera)
-            m_freeCamera->setTarget(m_player);                                        // the watcher at camera +0x254
+            m_freeCamera->setTarget(m_player);                                        // on camera +0x254
         if (DebugPortalCamera *const camera = getPortalCamera())
-            camera->setTarget(m_player);                                              // the watcher at camera +0x258
+            camera->setTarget(m_player);                                              // on camera +0x258
         if (StructurePlacementCamera *const camera = getPlacementCamera())
             camera->setTarget(m_player);
     }
-    m_serverSceneReady = true;                                                        // +0xa5
+    m_serverSceneReady = true;
 }
 
 void GroundScene::createClientPath(const std::vector<Vector> &points)
 {
-    delete m_clientPath;                                                              // (*vtable[0])(1)
+    delete m_clientPath;
     m_clientPath = nullptr;
     if (!points.empty())
     {
-        m_clientPath = new ClientPathObject(points);                                  // 0xa8 bytes in the original
+        m_clientPath = new ClientPathObject(points);                                  // operator new(0xa8)
         m_clientPath->addNotification(ClientWorld::getIntangibleNotification());
-        m_clientPath->addToWorld();                                                   // vtable +8
+        m_clientPath->addToWorld();
         if (m_overheadMap)
             m_overheadMap->setClientPath(points);
     }
@@ -1169,7 +1296,7 @@ void GroundScene::processInputMessages()
         map = m_placementInputMap;                                                          // 6: +0x54
     else if (m_currentCamera == CI_5)
         map = m_portalInputMap;                                                             // 5: +0x50
-    MessageQueue *const queue = map ? map->getMessageQueue() : nullptr;                     // +0xc
+    MessageQueue *const queue = map ? map->getMessageQueue() : nullptr;
     if (!queue)
         return;
     bool resetInput = false;
@@ -1203,7 +1330,7 @@ void GroundScene::processInputMessages()
                     const int seatType = creature ? creature->getSeatType() : 0;
                     if (seatType == 1 || seatType == 3)
                         camera = CI_cockpit;
-                    else if (seatType > 3 && seatType < 0xc)
+                    else if (seatType > 3 && seatType < 12)
                         camera = CI_1;
                 }
                 setCurrentCamera(camera);
@@ -1217,7 +1344,7 @@ void GroundScene::processInputMessages()
         map->handleInputReset();
 }
 
-void GroundScene::updateMouseLook()
+void GroundScene::updateMouseLook(float elapsedTime)
 {
     Camera *const camera = static_cast<Camera *>(getCurrentCamera());
     if (!camera || !m_mouseTracker)
@@ -1236,7 +1363,9 @@ void GroundScene::updateMouseLook()
     input.disablePitch = services.getPitchLocked ? services.getPitchLocked() : false;
     input.invertPitch = s_invertMouse;
     GroundSceneInput::MouseLookOutput output[2];
-    const int count = GroundSceneInput::mouseLook(input, m_mouseDelta, output);
+    // improvement: on the paced path the smoothing runs on the frames of the original's pacing; off, and at and below 30 frames a second, the
+    // original's call (GroundSceneInput::mouseLook) itself
+    const int count = m_mouseLookPacing.step(input, elapsedTime, m_mouseDelta, output);
     for (int i = 0; i < count; ++i)
     {
         InputMap *map = nullptr;
@@ -1308,12 +1437,12 @@ void GroundScene::draw() const
     // the original passes (r << 16) | (g << 8) | b: the alpha byte of the clear colour is 0
     const uint32_t argb = (static_cast<uint32_t>(clear[0]) << 16) | (static_cast<uint32_t>(clear[1]) << 8) | clear[2];
     Graphics::clearViewport(true, argb, true, 1.0f, true, 0);
-    // the shadow volumes may be submitted only while the world and the selection markers draw; the stencil pass then darkens the pixels
-    // they left (with the current camera).  The original runs the stencil pass unconditionally (it starts with clearProxyLocalShaderPrimitiveList); the
+    // the shadow volumes may be submitted only while the world and the selection markers draw (setAllowShadowSubmissions true .. false); the stencil pass then darkens the pixels
+    // they left (with the current camera).  The original calls ShadowVolume::renderShadowAlpha unconditionally (it starts with clearProxyLocalShaderPrimitiveList); the
     // camera / installed guard only covers the scenes without a camera or without SetupClientObject (tests), where the original cannot draw at all
     ShadowVolume::setAllowShadowSubmissions(true);
     ClientWorld::draw();
-    // selection / target markers after the world (other packages)
+    // selection / target markers after the world (other libraries)
     ShadowVolume::setAllowShadowSubmissions(false);
     if (camera && ShadowVolume::isInstalled())
         ShadowVolume::renderShadowAlpha(static_cast<const Camera *>(camera));
@@ -1336,7 +1465,6 @@ void GroundScene::draw() const
         drawHud(camera);
 }
 
-// The intro camera spin (it renders everything around the player before the loading screen can go away): while the spin
 // is on, the world is drawn from camera 5 at the player's position and two meters above it, looking along a yaw that grows by 22.5 degrees per drawn frame once everything is
 // preloaded and the terrain at the camera is fine; a whole turn later the camera of the player's posture is selected and the spin is over.
 void GroundScene::updateIntroSpin(TerrainObject *terrain)
@@ -1347,7 +1475,7 @@ void GroundScene::updateIntroSpin(TerrainObject *terrain)
         DebugPortalCamera *const camera = getPortalCamera();
         if (!camera || !m_player)
             return;
-        camera->setParentCell(m_player->getParentCell());                             // vtable +0x34 with the player's parent cell
+        camera->setParentCell(m_player->getParentCell());
         camera->setPosition_p(m_player->getPosition_p());                             // the three floats of the player's o2p transform, then slot 20 (positionChanged)
         const X87::Rounder r;
         (void)r;
@@ -1358,12 +1486,12 @@ void GroundScene::updateIntroSpin(TerrainObject *terrain)
         if (CachedFileManager::donePreloading() && SpacePreloadedAssetManager::donePreloading() && (!WorldSnapshot::isInstalled() || WorldSnapshot::donePreloading()) &&
             AsynchronousLoader::isIdle())                                                                     // the fourth test
         {
-            // the position of the current camera must have terrain of the high level of detail under it (TerrainObject::hasHighLevelOfDetailTerrain)
+            // the position of the current camera must have terrain of the high level of detail under it (TerrainObject::hasHighLevelOfDetailTerrain
             const Object *const current = getCurrentCamera();
             const Vector probe = current ? current->getPosition_w() : Vector::zero;
             if (!terrain || terrain->hasHighLevelOfDetailTerrain(probe))
             {
-                const double step = r(static_cast<double>(3.1415927f) * static_cast<double>(0.125f));                // pi * 0.125 on the x87
+                const double step = r(static_cast<double>(3.1415927f) * static_cast<double>(0.125f));                // fld pi; fmul 0.125
                 s_loadingScreenRenderYaw = static_cast<float>(r(step + static_cast<double>(s_loadingScreenRenderYaw)));
                 ++s_introSpinSteps;
             }
@@ -1379,7 +1507,7 @@ void GroundScene::updateIntroSpin(TerrainObject *terrain)
             const int seatType = creature ? creature->getSeatType() : 0;
             if (seatType == 1 || seatType == 3)
                 camera = CI_cockpit;
-            else if (seatType > 3 && seatType < 0xc)
+            else if (seatType > 3 && seatType < 12)
                 camera = CI_1;
         }
         setCurrentCamera(camera);
@@ -1435,7 +1563,7 @@ void GroundScene::onNewbieTutorialRequest(const std::string &request)
     }
 }
 
-// the screen effects of the current camera (flash, screen colour, screen shader), the overhead map, then the object at +0xd4 (created in the
+// the screen effects of the current camera (flash, screen colour, screen shader), the overhead map, then the object at +0xd4 (operator new(1) in the
 // constructor) whose draw is the ship target indicator of the cockpit / turret cameras: it returns at once unless camera 0 or 1 is current (and while the
 // DebugFlags key ClientGame/SpaceTargetBracketOverlay disable is set, its retail default), so on the ground it draws nothing.
 void GroundScene::drawOverlays() const
@@ -1459,7 +1587,7 @@ MessageQueue *GroundScene::getMessageQueue() const
 
 int GroundScene::getServerTime() const
 {
-    // the 32 bit time(NULL) (_time32) plus +0xc0, wrapping (no signed overflow)
+    // `add eax, ecx`: the 32 bit time(NULL) (_time32) plus +0xc0, wrapping (no signed overflow)
     return static_cast<int>(static_cast<uint32_t>(std::time(nullptr)) + static_cast<uint32_t>(m_serverTimeOffset));
 }
 

@@ -5,6 +5,8 @@
 #include "FloorEnums.h"
 #include "Triangle3d.h"
 #include "Vector.h"
+#include "X87Precision.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -75,11 +77,12 @@ public:
 
     void setHeightFunc(const Vector &func) { m_heightFunc = func; }
     const Vector &getHeightFunc() const { return m_heightFunc; }
-    // the original returns the extended precision value of z * f.z + x * f.x + f.y (summed in that order)
+    // the original returns the x87 register value (x f.x + z f.z) + f.y, every step rounded to the
+    // precision control (24 bits inside CollisionWorld::update, identity at 53 bits)
     double getHeightAt(float x, float z) const
     {
-        return static_cast<double>(z) * static_cast<double>(m_heightFunc.z) + static_cast<double>(x) * static_cast<double>(m_heightFunc.x) +
-               static_cast<double>(m_heightFunc.y);
+        const X87::Rounder q;
+        return ((q.e(x) * m_heightFunc.x + q.e(z) * m_heightFunc.z) + m_heightFunc.y).v;
     }
 
     int getMark() const { return m_mark; }
@@ -101,7 +104,7 @@ protected:
     Vector m_heightFunc;
 };
 
-static_assert(sizeof(ConnectedTri) == 0x1c, "ConnectedTri layout recovered");
-static_assert(sizeof(FloorTri) == 0x64, "FloorTri layout recovered from / the 100 byte stride of FloorMesh");
+SWG_ORIGINAL_LAYOUT(sizeof(ConnectedTri) == 0x1c, "ConnectedTri layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(FloorTri) == 0x64, "FloorTri layout recovered from / the 100 byte stride of FloorMesh");
 
 #endif

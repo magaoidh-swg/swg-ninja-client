@@ -78,7 +78,7 @@ namespace
         CrashReportInformation::clear();
     }
 
-    // the sharedObject seam (AppearanceTemplate / MeshAppearanceTemplate / ShadowVolume register their static "last created" buffers)
+    // the sharedObject seam of addDynamicText (AppearanceTemplate / MeshAppearanceTemplate / ShadowVolume register their static "last created" buffers)
     // defaults to CrashReportInformation::addDynamicText: the pointer is kept, so later writes to the buffer show in the report
     void testObjectExternalsDefault()
     {
@@ -86,7 +86,7 @@ namespace
         ObjectExternals::resetHooks();
         CrashReportInformation::clear();
         static char buffer[64] = "";
-        ObjectExternals::hooks().crashReportAddStaticText(buffer);
+        ObjectExternals::hooks().crashReportAddDynamicText(buffer);
         CHECK(CrashReportInformation::get(0) == buffer && CrashReportInformation::get(1) == 0);
         std::strcpy(buffer, "MeshAppearanceTemplate: appearance/mesh/a.msh\n");
         CHECK(CrashReportInformation::get(0) != 0 && std::strcmp(CrashReportInformation::get(0), "MeshAppearanceTemplate: appearance/mesh/a.msh\n") == 0);

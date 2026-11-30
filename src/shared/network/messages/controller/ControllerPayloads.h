@@ -13,8 +13,8 @@
 
 // ---- shared sub-structures --------------------------------------------------------------------------------------------
 // StringId as packed: std::string table, u32 text index, std::string text.
-// Known difference (in-memory only): the original's get reads table, index and text and then calls setTable,
-// setText (both clear the index at +0x18) and setTextIndex(0), so an unpacked StringId
+// Known difference (in-memory only): the original's get reads table, index and text and then calls setTable
+// setText (both clear the index at +0x18) and setTextIndex(0) (ebx = 0), so an unpacked StringId
 // always has index 0. The wire index is kept here so messages re-pack byte for byte; isEmptyAfterGet() is isEmpty() of the object the
 // original's get produces.
 struct ControllerStringId
@@ -71,7 +71,7 @@ struct ControllerProsePackage
 };
 
 // ---- combat ----------------------------------------------------------------------------------------------------------------
-// MessageQueueCombatAction  id 0xCC.
+// MessageQueueCombatAction  id 0xCC
 // client does not.)
 struct CombatActionData : ControllerPayload<CombatActionData>
 {
@@ -107,7 +107,7 @@ struct CombatActionData : ControllerPayload<CombatActionData>
     }
 };
 
-// MessageQueueCombatDamage  id 0xCD.
+// MessageQueueCombatDamage  id 0xCD
 struct CombatDamageData : ControllerPayload<CombatDamageData>
 {
     static constexpr int32_t kDefaultId = 0xCD;
@@ -150,7 +150,7 @@ struct CombatSpamData : ControllerPayload<CombatSpamData>
     uint8_t flags = 0;
     std::u16string text;
     // Core3 always writes the Unicode message after the flags byte, also when the StringId is non-empty (the stand/sit "cbt_spam" lines: an
-    // empty Unicode, u32 0). The original's unpack stops after the flags byte then (observed with /stand: 4 unread bytes). Kept verbatim
+    // empty Unicode, u32 0). The original's unpack stops after the flags byte then (captured 2026-10-18, /stand: 4 unread bytes). Kept verbatim
     // so captured messages re-pack byte for byte (as DraftSlotsQueryResponseData::trailer).
     std::vector<uint8_t> trailer;
     template <class V>
@@ -302,7 +302,7 @@ struct ResourceEmptyHopperData : ControllerPayload<ResourceEmptyHopperData>
 {
     static constexpr int32_t kDefaultId = 0xED;
     using ControllerPayload::ControllerPayload;
-    // the ctor stores the player's id at +8 and the harvester at +0x10 (the names were swapped before; the wire order is unchanged)
+    // the ctor stores the player's id at +8 and the harvester at +0x10
     int64_t player = 0, harvester = 0, resource = 0;
     uint32_t quantity = 0;
     uint8_t discard = 0, sequence = 0;
@@ -381,7 +381,7 @@ struct MissionListRequestData : ControllerPayload<MissionListRequestData>
     }
 };
 
-// MessageQueueMissionListResponse  id 0xF6; an entry is 0xA8 bytes in memory
+// MessageQueueMissionListResponse  id 0xF6 (an entry is 0xA8 bytes in memory)
 struct MissionListResponseData : ControllerPayload<MissionListResponseData>
 {
     static constexpr int32_t kDefaultId = 0xF6;
@@ -1133,7 +1133,7 @@ struct StartingLocationSelectionResultData : ControllerPayload<StartingLocationS
 };
 
 // MessageQueueResourceWeights  id 0x207. Each weight byte is (attribute << 4) ^ (weight & 0xF).
-// Known difference (in-memory only, wire identical): the original's unpack adds each weight through a helper (resize the outer vector to
+// Known difference (in-memory only, wire identical): U adds each weight (resize the outer vector to
 // group index + 1, then push_back), so the original object holds only up to the last NON-EMPTY group; trailing empty groups that are
 // on the wire are kept here (as their count byte) so captured messages re-pack byte for byte.
 struct ResourceWeightsData : ControllerPayload<ResourceWeightsData>
@@ -1509,7 +1509,7 @@ struct QuestTaskTimerData : ControllerPayload<QuestTaskTimerData>
     }
 };
 
-// MessageQueueGenericString. Its install function only creates the memory block manager and
+// MessageQueueGenericString  A  U. Its install function only creates the memory block manager and
 // does NOT call ControllerMessageFactory::register: the pack/unpack pair exists in the client but no controller id uses it.
 struct GenericStringData : ControllerPayload<GenericStringData>
 {

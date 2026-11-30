@@ -1,10 +1,11 @@
 // appearance_unit_test -- behavioural tests of the skeletal appearance (src/client/skeletalAnimation/appearance).
 //
-// The expectations describe the behaviour of the original code.  The skeletons and appearance templates are SYNTHETIC files.
+// The expectations are derived by hand from the behaviour of the original.  The skeletons and appearance templates are SYNTHETIC files.
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include "../common/ContextRegs.h"   // SWG_CTX_* register names per architecture
 #include "AnimationEnvironment.h"
 #include "Appearance.h"
 #include "AppearanceTemplate.h"
@@ -60,7 +61,7 @@ static LONG WINAPI crashFilter(EXCEPTION_POINTERS *info)
 {
     const DWORD base = reinterpret_cast<DWORD>(GetModuleHandleA(nullptr));
     std::printf("CRASH %08lx at rva %08lx\n", info->ExceptionRecord->ExceptionCode, reinterpret_cast<DWORD>(info->ExceptionRecord->ExceptionAddress) - base);
-    const DWORD *sp = reinterpret_cast<const DWORD *>(info->ContextRecord->Esp);
+    const DWORD *sp = reinterpret_cast<const DWORD *>(SWG_CTX_SP(*info->ContextRecord));
     int printed = 0;
     for (int i = 0; i < 4096 && printed < 40; ++i)
     {
@@ -147,7 +148,7 @@ static std::vector<uint8_t> makeLdtb(const std::vector<std::pair<float, float> >
     return w.bytes();
 }
 
-// the specification of written as plain arithmetic on exact squared distances
+// the specification of LodDistanceTable::getDetailLevel written as plain arithmetic on exact squared distances
 static int referenceDetailLevel(const std::vector<std::pair<float, float> > &levelsSquared, float distanceSquared, int current, float bias)
 {
     const int count = static_cast<int>(levelsSquared.size());
@@ -816,7 +817,7 @@ static void testLodSelection()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------- skeleton segment sanity checker
-// when ClientSkeletalAnimation/skeletonSegmentSanityCheckerEnabled: a skeleton template listed twice (here with two
+// the skeleton rebuild with ClientSkeletalAnimation/skeletonSegmentSanityCheckerEnabled set: a skeleton template listed twice (here with two
 // attachment transforms, so both descriptors survive the (name, attachment) set) is a Fatal naming the template, the appearance and the object
 static void testSegmentSanityChecker()
 {

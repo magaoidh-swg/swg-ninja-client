@@ -39,7 +39,11 @@ void PlayerCreationManagerClient::stripEquipment(CreatureObject &creature)
         const int arrangement = containment->getCurrentArrangement();
         bool manipulable = true;
         for (int slot = 0; slot < containment->getNumberOfSlots(arrangement); ++slot)
-            if (!ContainerInterface::canPlayerManipulateSlot(containment->getSlotId(arrangement, slot))) { manipulable = false; break; }
+            if (!ContainerInterface::canPlayerManipulateSlot(containment->getSlotId(arrangement, slot)))
+            {
+                manipulable = false;
+                break;
+            }
         if (!manipulable) continue;
         Container::ContainerErrorCode error = Container::CEC_Success;
         if (!container->remove(*object, error)) Warning("Unable to remove object");
@@ -74,7 +78,7 @@ bool PlayerCreationManagerClient::setupPlayer(CreatureObject &creature, const st
     }
     for (size_t i = 0; i < attributes.size(); ++i)
     {
-        // The original reads each attribute as a signed 16-bit value (movsx).
+        // The original reads only the low signed 16 bits of each attribute.
         const int value = static_cast<short>(attributes[i]);
         creature.setAttributes(static_cast<int>(i), value, value, 0);
     }
@@ -82,10 +86,18 @@ bool PlayerCreationManagerClient::setupPlayer(CreatureObject &creature, const st
     if (s_loadoutsEnabled && equipment) for (const PlayerCreationManager::EqInfo &eq : *equipment)
     {
         ClientObject *const item = dynamic_cast<ClientObject *>(ObjectTemplateList::createObject(eq.sharedTemplateName));
-        if (!item) { Warning("Invalid equipment template [%s]", eq.sharedTemplateName.c_str()); continue; }
+        if (!item)
+        {
+            Warning("Invalid equipment template [%s]", eq.sharedTemplateName.c_str());
+            continue;
+        }
         item->endBaselines();
         SlottedContainer *const container = ContainerInterface::getSlottedContainer(creature);
-        if (!container) { Warning("PlayerCreationManagerClient player has no slotted container for %s", profession.c_str()); continue; }
+        if (!container)
+        {
+            Warning("PlayerCreationManagerClient player has no slotted container for %s", profession.c_str());
+            continue;
+        }
         int arrangement = eq.arrangement;
         Container::ContainerErrorCode error = Container::CEC_Success;
         if (!container->getFirstUnoccupiedArrangement(*item, arrangement, error) ||

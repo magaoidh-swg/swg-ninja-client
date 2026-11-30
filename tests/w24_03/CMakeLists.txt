@@ -1,7 +1,6 @@
-# tests: the particle description classes and the lightning template.
-# One regex selects them: ctest -R "^w24_03_".
-#   w24_03_unit_test    behaviour tests of ParticleEmitterDescription (defaults, initializeDefault, copy, assignment), ParticleDescription / the mesh
-#                       description and the lightning template
+# Tests of the particle description classes.  One regex selects them: ctest -R "^w24_03_".
+#   w24_03_unit_test    asset free behaviour tests of ParticleEmitterDescription (defaults, initializeDefault, copy, assignment), ParticleDescription / the mesh
+#                       description and the lightning template (expectations from the original constructors)
 # As part of the top-level build: add_subdirectory(src/client/particle/template) first, then add_subdirectory(tests/w24_03) (from tests/CMakeLists.txt).
 cmake_minimum_required(VERSION 3.16)
 

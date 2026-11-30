@@ -22,10 +22,10 @@ namespace CuiServiceBindings
     // CustomerServiceManager::setHost(production host) when no host is set yet.
     void bindCustomerServiceHost();
 
-    // 's call: bindCustomerServiceHost, then CustomerServiceManager::install unless it is installed.
+    // the install step: bindCustomerServiceHost, then CustomerServiceManager::install unless it is installed.
     void installCustomerServiceManager();
 
-    // 's call: CustomerServiceManager::alter(deltaTime) when installed.
+    // the per-frame step: CustomerServiceManager::alter(deltaTime) when installed.
     void alterCustomerServiceManager(float deltaTime);
 }
 

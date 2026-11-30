@@ -25,7 +25,7 @@ public:
     typedef std::vector<uint8_t> ByteVector;
 
     // The original forwards customization-data-loss reports to sharedLog (channel "customization-data-loss").
-    // Here they go to this hook instead (default: dropped).
+    // This library sends them to this hook instead (default: dropped).
     typedef void (*LogFunction)(const char *channel, const char *message);
     static void setLogFunction(LogFunction function);
 
@@ -69,7 +69,7 @@ public:
 
     void alterLocalVariables();
 
-    // saveToByteVector / restoreFromByteVector are private in the original (CustomizationData is a friend-less class); they are public here for the
+    // saveToByteVector / restoreFromByteVector are private in the original (CustomizationData is a friend-less class); the recon exposes them for the
     // differential tests (the byte format is the persisted database format).
     void saveToByteVector(ByteVector &data, bool persistRemoteData = false) const;
     bool restoreFromByteVector(ByteVector const &data);

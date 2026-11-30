@@ -490,7 +490,7 @@ static void testSkeletonTemplates()
     CHECK(&b0->getTransformNameMap() == &b0->getTransformNameMap());       // created once
     CHECK(BasicSkeletonTemplate::pointerJointCountAccumulator(5, b0) == 17 && BasicSkeletonTemplate::pointerJointCountAccumulator(5, nullptr) == 5);
 
-    // the argument-less createSkeleton placeholder is gone (is the member in appearance/Skeleton.cpp, appearance tests)
+    // creating a skeleton from a template is the job of appearance/Skeleton.cpp and is covered by the appearance tests
 
     // bind pose model-to-joint cache: equal attachment chains share one entry; the entry is dropped with the last reference
     BasicSkeletonTemplate::AttachmentChain chain;

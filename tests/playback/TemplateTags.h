@@ -1,4 +1,4 @@
-// TemplateTags.h -- TEST-ONLY: maps a loaded action template to its .pst tag, and the stand-in for the templates of the animation controller library.
+// TemplateTags.h -- TEST-ONLY: maps a loaded action template to its .pst tag, and the stand-in for the animation-controllers package's templates.
 #ifndef SWG_TESTS_PLAYBACK_TEMPLATETAGS_H
 #define SWG_TESTS_PLAYBACK_TEMPLATETAGS_H
 
@@ -32,7 +32,7 @@
 
 namespace
 {
-    // stand-in for the AnimationMessageActionTemplate (animation controller library): consumes the FORM
+    // stand-in for the AnimationMessageActionTemplate (animation-controllers package): consumes the FORM
     class ForeignTemplate : public PlaybackActionTemplate
     {
     public:

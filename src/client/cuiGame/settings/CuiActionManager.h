@@ -17,7 +17,7 @@ class CuiAction
 {
 public:
     virtual ~CuiAction() {}
-    virtual bool performAction(const std::string &id, const Unicode::String &params) const = 0;     // vtable slot 1
+    virtual bool performAction(const std::string &id, const Unicode::String &params) const = 0;
 };
 
 class CuiActionManager

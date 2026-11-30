@@ -74,7 +74,8 @@ namespace
             iff.enterForm(TAG_0000);
             iff.enterChunk(TAG_INFO);
             std::string slotName = iff.read_string();
-            if (slotName.size() > 254) slotName.resize(254);   // char slotName[255] in the original
+            if (slotName.size() > 254)   // char slotName[255] in the original
+                slotName.resize(254);
             m_slotId = SlotIdManager::findSlotId(CrcName(slotName));
             if (m_slotId == SlotId::invalid)
                 Fatal("SlotOccupiedRule specified slot name [%s] unknown to the system.", slotName.c_str());
@@ -120,7 +121,11 @@ namespace
     {
     public:
         static SlotRule *create(Iff &iff) { return new AndRule(iff); }
-        virtual ~AndRule() { delete m_rule1; delete m_rule2; }
+        virtual ~AndRule()
+        {
+            delete m_rule1;
+            delete m_rule2;
+        }
         virtual bool test(SlotRuleContainer const &container) const { return m_rule1->test(container) && m_rule2->test(container); }
     private:
         explicit AndRule(Iff &iff) : SlotRule(), m_rule1(nullptr), m_rule2(nullptr)
@@ -154,7 +159,11 @@ namespace
     {
     public:
         static SlotRule *create(Iff &iff) { return new OrRule(iff); }
-        virtual ~OrRule() { delete m_rule1; delete m_rule2; }
+        virtual ~OrRule()
+        {
+            delete m_rule1;
+            delete m_rule2;
+        }
         virtual bool test(SlotRuleContainer const &container) const { return m_rule1->test(container) || m_rule2->test(container); }
     private:
         explicit OrRule(Iff &iff) : SlotRule(), m_rule1(nullptr), m_rule2(nullptr)

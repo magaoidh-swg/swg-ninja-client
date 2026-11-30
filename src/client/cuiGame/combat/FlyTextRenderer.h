@@ -1,5 +1,6 @@
 // FlyTextRenderer.h -- the draw body of the fly text appearance (FadingTextAppearance::render): projects the text's owner, stacks it above the
 // creature's name tags and hands the text to the text manager.
+//
 #ifndef SWG_CLIENT_CUIGAME_COMBAT_FLYTEXTRENDERER_H
 #define SWG_CLIENT_CUIGAME_COMBAT_FLYTEXTRENDERER_H
 

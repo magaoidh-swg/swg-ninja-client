@@ -1,10 +1,9 @@
 // "localizationArchive" / "sharedFoundation NetworkIdArchive", now taken from sharedGame packaging) and Vector.
 //
-// This header was StringIdArchive.h and carried its own global put / get for StringId and
-// NetworkId. The same functions exist in namespace Archive (src/shared/game/packaging
-// StringIdArchive.h / NetworkIdArchive.h), with identical bodies. The two sets made unqualified put / get calls ambiguous in any translation unit
-// that saw both (ADL finds Archive::put through Archive::ByteStream), and both files were named StringIdArchive.h. The client copies are removed;
-// the client object library links swg_shared_game_packaging and uses b11's overloads. Vector stays here (no other library provides it).
+// The put / get of StringId and NetworkId live in namespace Archive of the shared game packaging
+// library (src/shared/game/packaging StringIdArchive.h / NetworkIdArchive.h), which the client object library links.  A second set here would make
+// unqualified put / get calls ambiguous in any translation unit that saw both (ADL finds Archive::put through Archive::ByteStream).  Vector stays here
+// (no other library provides it).
 //
 #ifndef SWG_CLIENT_GAME_OBJECT_CLIENTVALUEARCHIVE_H
 #define SWG_CLIENT_GAME_OBJECT_CLIENTVALUEARCHIVE_H

@@ -73,7 +73,7 @@ private:
     SwgCuiInventoryInfo(const SwgCuiInventoryInfo &);
     SwgCuiInventoryInfo &operator=(const SwgCuiInventoryInfo &);
 
-    void setPlayerCreature(Object *creature);
+    void setPlayerCreature(Object *creatureObject);
     void updateDescription();                                             // the player text
     void onBiographyRetrieved(const ExamineMessages::BiographyRetrieved::Payload &payload);
     void onSelectionChanged(const CuiContainerSelectionChanged::Payload &payload);

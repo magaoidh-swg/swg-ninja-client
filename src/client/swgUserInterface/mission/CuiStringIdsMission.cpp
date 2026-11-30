@@ -40,7 +40,7 @@ namespace
 
 }
 
-// The objects are the ones of CuiStringIdsMissionUi (cuiGame/overlays/CuiStringIdsOverlays): every TU copy of the original holds the same (table, text) pair
+// The objects are the ones of CuiStringIdsMissionUi (cuiGame/overlays/CuiStringIdsOverlays): every TU copy of the original holds the same (table, text) pair,
 // so one object per id serves all of them; the per-TU globals and initialisers above stay as the manifest the differential test runs.
 const StringId &CuiStringIdsMission::wait_list() { return CuiStringIdsMissionUi::wait_list(); }
 const StringId &CuiStringIdsMission::wait_details() { return CuiStringIdsMissionUi::wait_details(); }

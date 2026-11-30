@@ -1,4 +1,4 @@
-# Chat and CUI manager wiring tests (the production ChatLogManager host, startChatReply, the chat window's command line callouts, the CuiPreferences callbacks of the
+# Tests (chat and CUI manager wiring: the production ChatLogManager host, startChatReply, the chat window's command line callouts, the CuiPreferences callbacks of the
 # tangible objects, the HUD inspection line, SwgCuiManager's stopSounds).  Every test name starts with "w15c_01_" (ctest -R ^w15c_01_).  Part of the top-level build:
 # add_subdirectory(tests/w15c_01) (after tests/w14_02).
 #   w15c_01_hooks_test   the hooks are non-null after the production install and forward to the existing functions: ChatLogManager::gameStart opens the log under the player path

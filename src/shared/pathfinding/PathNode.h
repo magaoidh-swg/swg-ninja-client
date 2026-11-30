@@ -4,6 +4,7 @@
 
 #include "PathfindingEnums.h"
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class PathGraph;
@@ -62,6 +63,6 @@ protected:
     mutable int m_marks[4];
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(PathNode) == 0x40, "PathNode layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(PathNode) == 0x40, "PathNode layout recovered");
 
 #endif

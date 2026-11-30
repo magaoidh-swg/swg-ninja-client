@@ -23,8 +23,8 @@
 
 namespace
 {
-    const float cs_twoPi = 6.2831855f;
-    // The static initialiser of the original computes PI * (1/180)f in float: 0x3c8efa36 (one ulp above the float nearest
+    const float cs_twoPi = 6.2831855f;                 // the constant
+    // the static initialiser: fld PI; fmul 1/180 (0.0055555557f); fstp -> 0x3c8efa36 (one ulp above the float nearest
     // to pi/180, 0x3c8efa35)
     const float cs_piOver180 = 3.1415927f * 0.0055555556900799274f;
     const float cs_defaultRotationRate = 3.1415927f;   // 0x40490fdb written by the constructor at +0x464
@@ -74,7 +74,7 @@ void UseLightningAction::realCleanup()
         m_appearanceTemplate = nullptr;
     }
     if (Object *const boltObject = m_boltObject.getPointer())
-        boltObject->kill();                                            // vtable slot 6
+        boltObject->kill();
 }
 
 bool UseLightningAction::update(float deltaTime, PlaybackScript &script)
@@ -139,7 +139,7 @@ bool UseLightningAction::initialize(PlaybackScript &script)
     // the defender is the attacker's animation target, else the script's defender actor
     Object *defender = nullptr;
     if (Appearance *const attackerAppearance = m_attacker->getAppearance())
-        if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(attackerAppearance->asSkeletalAppearance2()))      // vtable +0x74
+        if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(attackerAppearance->asSkeletalAppearance2()))
             defender = const_cast<Object *>(skeletal->getTargetObject());
     if (!defender)
         defender = script.getActor(actionTemplate.getDefenderActorIndex());
@@ -194,7 +194,7 @@ bool UseLightningAction::initialize(PlaybackScript &script)
     if (script.getStringVariable(actionTemplate.getLoopSoundVariableTag(), soundName) && !soundName.empty())
         m_loopSound = CombatActionSupport::attachSound(soundName.c_str(), m_attacker.getPointer(), m_emitterHardpoint[0].getString());
 
-    m_boltBaseRotation = Random::randomReal(cs_twoPi);                        // a random 31 bit integer * 2PI * 2^-31
+    m_boltBaseRotation = Random::randomReal(cs_twoPi);
 
     if (!script.getFloatVariable(actionTemplate.getBeamRotationRadiusVariableTag(), m_boltRotationRadius))
         return false;
@@ -217,14 +217,14 @@ bool UseLightningAction::updateBolt(int boltIndex, float startFraction, float en
         Object *const boltObject = new MemoryBlockManagedObject;
         m_boltObject = boltObject;
         boltObject->setPosition_p(Vector::xyz111);                                         // a position other than the origin
-        Appearance *const appearance = m_appearanceTemplate->createAppearance();           // vtable +4
+        Appearance *const appearance = m_appearanceTemplate->createAppearance();
         boltObject->setAppearance(appearance);
         LightningAppearance *const lightning = static_cast<LightningAppearance *>(appearance);
         lightning->setEnabled(true);
         lightning->setPaused(false);
         boltObject->addNotification(ClientWorld::getIntangibleNotification());
         RenderWorld::addObjectNotifications(*boltObject);
-        boltObject->addToWorld();                                                          // vtable +8
+        boltObject->addToWorld();
     }
     Object *const boltObject = m_boltObject.getPointer();
     LightningAppearance *const lightning = static_cast<LightningAppearance *>(boltObject->getAppearance());
@@ -234,7 +234,7 @@ bool UseLightningAction::updateBolt(int boltIndex, float startFraction, float en
         return false;
 
     Transform hardpointTransform;
-    if (!attacker->getAppearance()->findHardpoint(m_emitterHardpoint[boltIndex / m_level], hardpointTransform))     // vtable +0x38
+    if (!attacker->getAppearance()->findHardpoint(m_emitterHardpoint[boltIndex / m_level], hardpointTransform))
         return false;
     const Vector startPosition_w = attacker->rotateTranslate_o2w(hardpointTransform.getPosition_p());
 
@@ -264,7 +264,7 @@ bool UseLightningAction::updateBolt(int boltIndex, float startFraction, float en
                          static_cast<float>(static_cast<double>(upZ) + center_w.z + offsetX_w.z));
     const Vector endPosition_w(endBase.x + offsetY_w.x, endBase.y + offsetY_w.y, endBase.z + offsetY_w.z);
 
-    boltObject->setParentCell(attacker->getParentCell());                                       // vtable +0x34
+    boltObject->setParentCell(attacker->getParentCell());
 
     const Vector delta(endPosition_w.x - startPosition_w.x, endPosition_w.y - startPosition_w.y, endPosition_w.z - startPosition_w.z);
     const Vector boltStart_w(delta.x * startFraction + startPosition_w.x, delta.y * startFraction + startPosition_w.y, delta.z * startFraction + startPosition_w.z);

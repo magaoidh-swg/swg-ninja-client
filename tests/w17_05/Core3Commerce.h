@@ -1,4 +1,4 @@
-// Core3Commerce.h -- TEST-ONLY writers and readers of the commerce packets exactly as the Core3 server writes and reads them.
+// Core3Commerce.h -- TEST-ONLY writers and readers of the commerce packets exactly as the Core3 server (MMOCoreORB/src/server/zone) writes and reads them.
 // Every function names the Core3 file and the packet class it follows.  The writers produce the packed message the client's GameMessageEnvelope carries
 // (u16 operand count, u32 crc, members -- Core3's BaseMessage insertShort(count); insertInt(crc); ...); the reader is Core3's Message::parseXxx over a packed client message.
 #ifndef SWG_TESTS_W17_05_CORE3COMMERCE_H

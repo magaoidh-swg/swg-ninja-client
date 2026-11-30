@@ -66,12 +66,12 @@ float HardpointObject::alter(float elapsedTime)
 
 void HardpointObject::snapToPosition()
 {
-    if (m_hardpointName.isEmpty())                  // vtable slot 1 (getString) != NULL, then first character != 0
+    if (m_hardpointName.isEmpty())                  // the original tests getString() != NULL, then the first character != 0
         return;
-    Object *const parent = getAttachedTo();         // +0x34
+    Object *const parent = getAttachedTo();
     if (!parent)
         return;
-    Appearance *const parentAppearance = parent->getAppearance();   // +0x28
+    Appearance *const parentAppearance = parent->getAppearance();
     if (!parentAppearance || !parentAppearance->isLoaded())
         return;
 
@@ -81,7 +81,7 @@ void HardpointObject::snapToPosition()
 
     // !(memcmp of 12 dwords == 0)
     if (std::memcmp(&hardpointTransform, &getTransform_o2p(), sizeof(Transform)) != 0)
-        setTransform_o2p(hardpointTransform);      // positionAndRotationChanged(false, old position) via vtable slot 22
+        setTransform_o2p(hardpointTransform);      // runs positionAndRotationChanged(false, old position)
 }
 
 void HardpointObject::setHardpointName(const CrcString &hardpointName)

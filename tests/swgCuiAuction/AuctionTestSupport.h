@@ -1,4 +1,4 @@
-// AuctionTestSupport.h -- TEST-ONLY helpers of the bazaar tests: a page loader with the widgets the bazaar pages use, the recording SwgCuiAuctionHost (pane links, type tree
+// AuctionTestSupport.h -- TEST-ONLY helpers of the bazaar tests: a page loader with the widgets the bazaar pages use, the recording SwgCuiAuctionHost (pane links, type tree,
 // player, clock, scene) and the /MsgBox page the message boxes of CuiAuctionManager are built from.
 #ifndef SWG_TESTS_SWGCUIAUCTION_SUPPORT_H
 #define SWG_TESTS_SWGCUIAUCTION_SUPPORT_H

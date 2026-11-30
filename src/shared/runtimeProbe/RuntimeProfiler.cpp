@@ -48,6 +48,15 @@ namespace
         HANDLE sampler = nullptr;
         std::atomic<bool> stop{false};
         std::vector<std::vector<DWORD64> > stacks;
+        std::vector<long long> sampleTicks;      // the QueryPerformanceCounter value of each sample (parallel to stacks)
+        struct Window
+        {
+            std::string label;
+            long long begin = 0;
+            long long end = 0;
+            double milliseconds = 0.0;
+        };
+        std::vector<Window> windows;             // the long frames of the region (noteProfileWindow; written only by the profiled thread)
         unsigned char *stackCopy = nullptr;
         DWORD64 copyBase = 0;
         size_t copySize = 0;
@@ -75,10 +84,6 @@ namespace
         // the stack outside the copy has changed meanwhile: not read (the walk ends there); code and data of the modules are read in place; nothing beyond 32 bits
         if (base >= p.copyBase && base < p.targetStackBase)
             return FALSE;
-#if defined(_M_IX86)
-        if (base > 0xffffffffull || size > 0xffffffffull - base)
-            return FALSE;
-#endif
         SIZE_T got = 0;
         const BOOL ok = ReadProcessMemory(process, reinterpret_cast<LPCVOID>(static_cast<uintptr_t>(base)), buffer, size, &got);
         *bytesRead = static_cast<DWORD>(got);
@@ -97,14 +102,12 @@ namespace
             context.ContextFlags = CONTEXT_FULL;
             if (SuspendThread(p.target) == static_cast<DWORD>(-1))
                 continue;
+            LARGE_INTEGER sampledAt;
+            QueryPerformanceCounter(&sampledAt);
             bool haveContext = GetThreadContext(p.target, &context) != 0;
             if (haveContext)
             {
-#if defined(_M_IX86)
-                const uintptr_t sp = context.Esp;
-#else
                 const uintptr_t sp = static_cast<uintptr_t>(context.Rsp);
-#endif
                 if (sp < p.targetStackBase)
                 {
                     p.copySize = std::min<size_t>(kStackCopyBytes, p.targetStackBase - sp);
@@ -120,17 +123,10 @@ namespace
 
             STACKFRAME64 frame;
             std::memset(&frame, 0, sizeof(frame));
-#if defined(_M_IX86)
-            const DWORD machine = IMAGE_FILE_MACHINE_I386;
-            frame.AddrPC.Offset = context.Eip;
-            frame.AddrFrame.Offset = context.Ebp;
-            frame.AddrStack.Offset = context.Esp;
-#else
             const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
             frame.AddrPC.Offset = context.Rip;
             frame.AddrFrame.Offset = context.Rbp;
             frame.AddrStack.Offset = context.Rsp;
-#endif
             frame.AddrPC.Mode = frame.AddrFrame.Mode = frame.AddrStack.Mode = AddrModeFlat;
             std::vector<DWORD64> stack;
             stack.reserve(32);
@@ -146,7 +142,10 @@ namespace
                 stack.push_back(frame.AddrPC.Offset);
             }
             if (!stack.empty())
+            {
                 p.stacks.push_back(stack);
+                p.sampleTicks.push_back(sampledAt.QuadPart);
+            }
         }
         timeEndPeriod(1);
         return 0;
@@ -203,6 +202,125 @@ namespace
             Log::write("[prof] the profiler has no symbols (SymInitialize failed, error %lu)", GetLastError());
         return p.symbols;
     }
+
+    // Measurement only: SWG_PERF_PROFILE_FOCUS=<name>[;<name>...] -- for every name, the samples with a function on the stack whose name contains it (the
+    // outermost such frame), and what was above it in those samples: its direct callees, the callees on the stack (inclusive) and the functions the samples were in
+    // (exclusive), as "[prof]   focus[<name>] ..." lines.  Unset: nothing is written.
+    const std::vector<std::string> &focusNames()
+    {
+        static std::vector<std::string> names;
+        static bool read = false;
+        if (!read)
+        {
+            read = true;
+            char buffer[1024];
+            const DWORD length = GetEnvironmentVariableA("SWG_PERF_PROFILE_FOCUS", buffer, sizeof(buffer));
+            if (length > 0 && length < sizeof(buffer))
+            {
+                std::string text(buffer, length);
+                size_t begin = 0;
+                while (begin <= text.size())
+                {
+                    const size_t end = text.find(';', begin);
+                    const std::string name = text.substr(begin, end == std::string::npos ? std::string::npos : end - begin);
+                    if (!name.empty())
+                        names.push_back(name);
+                    if (end == std::string::npos)
+                        break;
+                    begin = end + 1;
+                }
+            }
+        }
+        return names;
+    }
+
+    void writeFocusReport(const std::string &focus, const std::vector<std::vector<DWORD64> > &stacks, std::unordered_map<DWORD64, std::string> &names)
+    {
+        std::map<std::string, std::pair<int, int> > callees;   // inclusive, exclusive
+        std::map<std::string, int> direct;
+        std::map<std::string, int> callers;                    // the frame below the focus (its caller)
+        int samples = 0;
+        for (size_t i = 0; i < stacks.size(); ++i)
+        {
+            const std::vector<DWORD64> &stack = stacks[i];
+            size_t at = stack.size();
+            for (size_t f = stack.size(); f-- > 0;)
+                if (nameOf(stack[f], names).find(focus) != std::string::npos)
+                {
+                    at = f;
+                    break;
+                }
+            if (at == stack.size())
+                continue;
+            ++samples;
+            ++direct[at == 0 ? std::string("(self)") : nameOf(stack[at - 1], names)];
+            // the caller: the first frame below the focus with another name (a recursive or folded frame of the same name is skipped)
+            const std::string focusName = nameOf(stack[at], names);
+            size_t below = at + 1;
+            while (below < stack.size() && nameOf(stack[below], names) == focusName)
+                ++below;
+            std::string chain = below < stack.size() ? nameOf(stack[below], names) : std::string("(none)");
+            for (size_t up = below + 1; up < stack.size() && up < below + 3; ++up)
+                chain += " < " + nameOf(stack[up], names);
+            ++callers[chain];
+            std::set<std::string> seen;
+            for (size_t f = 0; f < at; ++f)
+            {
+                const std::string name = nameOf(stack[f], names);
+                if (seen.insert(name).second)
+                    ++callees[name].first;
+                if (f == 0)
+                    ++callees[name].second;
+            }
+            if (at == 0)
+                ++callees["(self)"].second;
+        }
+        Log::write("[prof] focus %s: %d samples of %d", focus.c_str(), samples, static_cast<int>(stacks.size()));
+        if (samples == 0)
+            return;
+        std::vector<std::pair<int, std::string> > list;
+        for (std::map<std::string, int>::const_iterator i = direct.begin(); i != direct.end(); ++i)
+            list.push_back(std::make_pair(i->second, i->first));
+        std::sort(list.begin(), list.end(), [](const std::pair<int, std::string> &a, const std::pair<int, std::string> &b) {
+            return a.first != b.first ? a.first > b.first : a.second < b.second;
+        });
+        for (size_t i = 0; i < list.size() && i < 30; ++i)
+            Log::write("[prof]   focus[%s] child %d %s", focus.c_str(), list[i].first, list[i].second.c_str());
+        list.clear();
+        for (std::map<std::string, int>::const_iterator i = callers.begin(); i != callers.end(); ++i)
+            list.push_back(std::make_pair(i->second, i->first));
+        std::sort(list.begin(), list.end(), [](const std::pair<int, std::string> &a, const std::pair<int, std::string> &b) {
+            return a.first != b.first ? a.first > b.first : a.second < b.second;
+        });
+        for (size_t i = 0; i < list.size() && i < 20; ++i)
+            Log::write("[prof]   focus[%s] caller %d %s", focus.c_str(), list[i].first, list[i].second.c_str());
+        std::vector<RuntimeProbe::ProfileEntry> entries;
+        for (std::map<std::string, std::pair<int, int> >::const_iterator i = callees.begin(); i != callees.end(); ++i)
+        {
+            RuntimeProbe::ProfileEntry entry;
+            entry.function = i->first;
+            entry.inclusive = i->second.first;
+            entry.exclusive = i->second.second;
+            entries.push_back(entry);
+        }
+        std::sort(entries.begin(), entries.end(), [](const RuntimeProbe::ProfileEntry &a, const RuntimeProbe::ProfileEntry &b) {
+            return a.inclusive != b.inclusive ? a.inclusive > b.inclusive : a.function < b.function;
+        });
+        for (size_t i = 0; i < entries.size() && i < 60 && entries[i].inclusive > 0; ++i)
+            Log::write("[prof]   focus[%s] incl %d %s", focus.c_str(), entries[i].inclusive, entries[i].function.c_str());
+        std::sort(entries.begin(), entries.end(), [](const RuntimeProbe::ProfileEntry &a, const RuntimeProbe::ProfileEntry &b) {
+            return a.exclusive != b.exclusive ? a.exclusive > b.exclusive : a.function < b.function;
+        });
+        for (size_t i = 0; i < entries.size() && i < 40 && entries[i].exclusive > 0; ++i)
+            Log::write("[prof]   focus[%s] excl %d %s", focus.c_str(), entries[i].exclusive, entries[i].function.c_str());
+    }
+
+    void writeFocusReports(const std::vector<std::vector<DWORD64> > &stacks, std::unordered_map<DWORD64, std::string> &names)
+    {
+        const std::vector<std::string> &focus = focusNames();
+        for (size_t i = 0; i < focus.size(); ++i)
+            writeFocusReport(focus[i], stacks, names);
+    }
 }
 
 void RuntimeProbe::setProfiling(bool enabled, double sliceSeconds)
@@ -244,6 +362,9 @@ void RuntimeProbe::beginProfile(const char *label)
     p.label = label ? label : "";
     p.stacks.clear();
     p.stacks.reserve(4096);
+    p.sampleTicks.clear();
+    p.sampleTicks.reserve(4096);
+    p.windows.clear();
     if (!p.stackCopy)
         p.stackCopy = new unsigned char[kStackCopyBytes];
     if (!DuplicateHandle(GetCurrentProcess(), GetCurrentThread(), GetCurrentProcess(), &p.target, THREAD_SUSPEND_RESUME | THREAD_GET_CONTEXT | THREAD_QUERY_INFORMATION,
@@ -325,7 +446,80 @@ void RuntimeProbe::endProfile()
     std::sort(byExclusive.begin(), byExclusive.end(), [](const RuntimeProbe::ProfileEntry &a, const RuntimeProbe::ProfileEntry &b) { return a.exclusive > b.exclusive; });
     for (size_t i = 0; i < byExclusive.size() && i < 15 && byExclusive[i].exclusive > 0; ++i)
         Log::write("[prof]   hot  %5.1f%%  %s", 100.0 * byExclusive[i].exclusive / total, byExclusive[i].function.c_str());
+
+    // The long frames of the region, the longest first: the functions of the samples inside each one.  The functions on the stack of nearly every sample
+    // of the frame (the main loop's callers) are left out of the inclusive list unless they are the frame's own top: the list starts where the frame's work forks.
+    if (!p.windows.empty())
+    {
+        std::vector<ProfilerState::Window> windows(p.windows);
+        std::sort(windows.begin(), windows.end(), [](const ProfilerState::Window &a, const ProfilerState::Window &b) { return a.milliseconds > b.milliseconds; });
+        if (windows.size() > 24)
+            windows.resize(24);
+        for (size_t w = 0; w < windows.size(); ++w)
+        {
+            std::map<std::string, std::pair<int, int> > frameCounts;
+            int samples = 0;
+            for (size_t i = 0; i < p.stacks.size() && i < p.sampleTicks.size(); ++i)
+            {
+                if (p.sampleTicks[i] < windows[w].begin || p.sampleTicks[i] > windows[w].end)
+                    continue;
+                ++samples;
+                std::set<std::string> seen;
+                for (size_t f = 0; f < p.stacks[i].size(); ++f)
+                {
+                    const std::string name = nameOf(p.stacks[i][f], names);
+                    if (seen.insert(name).second)
+                        ++frameCounts[name].first;
+                    if (f == 0)
+                        ++frameCounts[name].second;
+                }
+            }
+            Log::write("[prof] long frame %s: %d samples", windows[w].label.c_str(), samples);
+            if (samples == 0)
+                continue;
+            std::vector<RuntimeProbe::ProfileEntry> entries;
+            for (std::map<std::string, std::pair<int, int> >::const_iterator i = frameCounts.begin(); i != frameCounts.end(); ++i)
+            {
+                RuntimeProbe::ProfileEntry entry;
+                entry.function = i->first;
+                entry.inclusive = i->second.first;
+                entry.exclusive = i->second.second;
+                entries.push_back(entry);
+            }
+            std::sort(entries.begin(), entries.end(), [](const RuntimeProbe::ProfileEntry &a, const RuntimeProbe::ProfileEntry &b) {
+                return a.inclusive != b.inclusive ? a.inclusive > b.inclusive : a.function < b.function;
+            });
+            size_t listed = 0;
+            for (size_t i = 0; i < entries.size() && listed < 28; ++i)
+            {
+                if (entries[i].inclusive * 100 < samples * 3)
+                    break;                                                      // under 3 % of the frame
+                Log::write("[prof]   %s incl %5.1f%%  excl %5.1f%%  %s", windows[w].label.c_str(), 100.0 * entries[i].inclusive / samples,
+                           100.0 * entries[i].exclusive / samples, entries[i].function.c_str());
+                ++listed;
+            }
+            std::sort(entries.begin(), entries.end(), [](const RuntimeProbe::ProfileEntry &a, const RuntimeProbe::ProfileEntry &b) { return a.exclusive > b.exclusive; });
+            for (size_t i = 0; i < entries.size() && i < 6 && entries[i].exclusive > 0; ++i)
+                Log::write("[prof]   %s hot  %5.1f%%  %s", windows[w].label.c_str(), 100.0 * entries[i].exclusive / samples, entries[i].function.c_str());
+        }
+    }
+    writeFocusReports(p.stacks, names);
+    p.windows.clear();
+    p.sampleTicks.clear();
     p.stacks.clear();
+}
+
+void RuntimeProbe::noteProfileWindow(const char *label, long long beginTicks, long long endTicks, double milliseconds)
+{
+    ProfilerState &p = profiler();
+    if (!p.enabled || p.depth == 0 || !p.sampler || p.windows.size() >= 4096)
+        return;
+    ProfilerState::Window window;
+    window.label = label ? label : "";
+    window.begin = beginTicks;
+    window.end = endTicks;
+    window.milliseconds = milliseconds;
+    p.windows.push_back(window);
 }
 
 int RuntimeProbe::getLastProfileSamples() { return profiler().lastSamples; }

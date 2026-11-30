@@ -3,7 +3,7 @@
 #   HowToSearch, SwgCuiTicketSubmission with NewTicket and Instructions, SwgCuiHarassmentReport,
 #   SwgCuiHarassmentMessage, SwgCuiHolocron, the mediator registrations (SwgCuiServiceSetup) and the host seam (ServiceHost: the action manager, the
 #   player's name, the network, the config file and the tree widget the UI library does not have).
-# Top-level integration (after src/client/cuiGame/service, cuiGame/text + overlays + managers, game/community + command, userInterface, ui, uiData, uiMenu and the shared libraries)
+# Top-level integration (after src/client/cuiGame/service, cuiGame/text + overlays + managers, game/community + command, userInterface, ui, uiData, uiMenu and the shared libraries):
 #     add_subdirectory(src/client/swgUserInterface/service)
 # SwgCuiMediatorFactorySetup calls SwgCuiServiceSetup::installMediators.
 cmake_minimum_required(VERSION 3.16)

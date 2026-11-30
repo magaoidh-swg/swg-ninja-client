@@ -1,7 +1,7 @@
 // w19_04_group_consent_test -- the group invitation window, end to end.
 //
 // Core3 invites a player by setting the creature's group inviter variable (CreatureObjectDeltaMessage6::updateInviterId: CREO package 6, update 0x07, the inviter id and the invite
-// counter as two longs); CreatureObject::groupInviterChanged calls GroupManager first, which asks CuiConsentManager::askLocalConsent.  w18_02_group_test tests
+// counter as two longs); CreatureObject::groupInviterChanged calls GroupManager first, which asks CuiConsentManager::askLocalConsent.  tests/w18_02 tests
 // that chain with the two entry points of GroupInviteManager faked; here the services are the DEFAULTS, i.e. the real CuiConsentManager and the real CuiConsent window
 // copied from a "/PDA.Consent" page into the game workspace:
 //   * the invitation opens a window whose question is the translation of the prose "client:group_invite" with the inviter's name;

@@ -64,6 +64,13 @@ namespace
     }
 }
 
+// the address text is 8 hex digits on x86 (as the original's) and 16 on x64 (a full pointer)
+#if defined(_M_X64)
+#define SWG_ADDR(x86, x64) x64
+#else
+#define SWG_ADDR(x86, x64) x86
+#endif
+
 int main()
 {
     std::printf("crash capture unit test\n");
@@ -87,16 +94,16 @@ int main()
         record.ExceptionInformation[1] = 0x10u;
         char text[256];
         CrashCapture::describeException(record, text, sizeof(text));
-        check(std::strcmp(text, "Exception 0xC0000005 (EXCEPTION_ACCESS_VIOLATION) at 0x00401234, writing 0x00000010") == 0, "a write access violation is described with the address");
+        check(std::strcmp(text, "Exception 0xC0000005 (EXCEPTION_ACCESS_VIOLATION) at 0x" SWG_ADDR("00401234", "0000000000401234") ", writing 0x" SWG_ADDR("00000010", "0000000000000010")) == 0, "a write access violation is described with the address");
         record.ExceptionInformation[0] = 0;
         CrashCapture::describeException(record, text, sizeof(text));
-        check(std::strstr(text, ", reading 0x00000010") != nullptr, "a read access violation says reading");
+        check(std::strstr(text, ", reading 0x" SWG_ADDR("00000010", "0000000000000010")) != nullptr, "a read access violation says reading");
         record.ExceptionInformation[0] = 8;
         CrashCapture::describeException(record, text, sizeof(text));
-        check(std::strstr(text, ", executing 0x00000010") != nullptr, "a data execution prevention fault says executing");
+        check(std::strstr(text, ", executing 0x" SWG_ADDR("00000010", "0000000000000010")) != nullptr, "a data execution prevention fault says executing");
         record.ExceptionCode = 0xC0000094ul;
         CrashCapture::describeException(record, text, sizeof(text));
-        check(std::strcmp(text, "Exception 0xC0000094 (EXCEPTION_INT_DIVIDE_BY_ZERO) at 0x00401234") == 0, "other exceptions carry no access information");
+        check(std::strcmp(text, "Exception 0xC0000094 (EXCEPTION_INT_DIVIDE_BY_ZERO) at 0x" SWG_ADDR("00401234", "0000000000401234")) == 0, "other exceptions carry no access information");
     }
 
     // ExceptionHandler::writeReports: the original's file names and report layout, into a chosen directory, no Fatal

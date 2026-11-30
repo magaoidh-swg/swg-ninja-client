@@ -1,7 +1,7 @@
-# Tests of the travel, structure and entertainer flows.  One ctest regex selects them all:  ^w17_06_
+# Travel, structure and entertainer flow tests.  One ctest regex selects them all:  ^w17_06_
 #   w17_06_core3_flow_test        the travel, dance / music and social messages exactly as Core3 writes them (EnterTicketPurchaseModeMessage, PlanetTravelPointListResponse /
 #                                 Request, CreatureObjectDeltaMessage6 performance type / mood, Flourish 0x166, Emote 0x12E) through the client, and the production
-#                                 overlay host's turn towards the target of a social (no client install needed)
+#                                 overlay host's turn towards the target of a social
 cmake_minimum_required(VERSION 3.16)
 
 foreach(dep swg_client_screen_hosts swg_client_game_performance swg_client_game_object swg_client_game_object_template swg_client_particle_runtime swg_client_particle_template)

@@ -230,8 +230,8 @@ public:
     static const ItemTypeNameList &getItemTypeNameList(int got);
     static const std::string &getItemTypeListVersion();
 
-    static bool isListRequestOutstanding(AuctionListType alt);
-    static bool isListValid(AuctionListType alt);
+    static bool isListRequestOutstanding(AuctionListType alt);                                                       // inline reads
+    static bool isListValid(AuctionListType alt);                                                                    // inline reads
 
     static bool getAuctionData(const NetworkId &itemId, Data &data);
 
@@ -262,8 +262,8 @@ public:
 
     static bool isAtCommodityMarket();
     static bool isAtVendor(bool &playerOwns);
-    static void setIsAtCommodityMarket(bool b);
-    static void setIsAtVendor(bool b, bool playerOwns);
+    static void setIsAtCommodityMarket(bool atMarket);
+    static void setIsAtVendor(bool atVendor, bool playerOwns);
 
     static void setItemToSellFromStock(const NetworkId &itemId);
     static const NetworkId &getItemToSellFromStock();
@@ -289,7 +289,7 @@ public:
     // map, the request sequence numbers and the update timer
     static void resetAllForTests();
 
-    // test access to file statics that have no public getter
+    // test access to file statics that have no public getter (the differential test compares them with the original's memory)
     struct TestAccess
     {
         static const std::map<NetworkId, Details> &details();     // s_details

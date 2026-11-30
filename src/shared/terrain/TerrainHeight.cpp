@@ -152,7 +152,11 @@ struct HeightEval
         case Filter::Fractal:
         {
             auto it = t.fractals_.find(f.familyId);
-            if (it == t.fractals_.end()) { flags |= HF_missingFractal; return 1.0f; }
+            if (it == t.fractals_.end())
+            {
+                flags |= HF_missingFractal;
+                return 1.0f;
+            }
             return featheredInterpolant(f.low, f.scaleY * it->second.fractal.getValue(x, z), f.high, f.featherDistance);
         }
         case Filter::Slope: flags |= HF_slopeFilter; return 1.0f;
@@ -185,12 +189,14 @@ struct HeightEval
         long cur, prev;
         if (ascending)
         {
-            cur = 0; prev = 0;
+            cur = 0;
+            prev = 0;
             for (; cur != n && coord(pts[(size_t)cur]) < pos; prev = cur, ++cur) {}
         }
         else
         {   // reverse iteration: rbegin..rend
-            cur = n - 1; prev = cur;
+            cur = n - 1;
+            prev = cur;
             for (; cur != -1 && coord(pts[(size_t)cur]) < pos; prev = cur, --cur) {}
         }
         if (cur == (ascending ? 0 : n - 1) || cur == (ascending ? n : -1)) return false;
@@ -208,7 +214,12 @@ struct HeightEval
         const int np = (int)a.points.size();
         auto vertexHeight = [&](int i) -> float {
             const HeightData &hd = a.heightData;
-            if (hd.segments.empty()) { flags |= HF_missingRoadHeights; return 0.0f; }   // HeightData::getPoint -> Vector::zero
+            // HeightData::getPoint -> Vector::zero
+            if (hd.segments.empty())
+            {
+                flags |= HF_missingRoadHeights;
+                return 0.0f;
+            }
             if (i != np - 1)
             {
                 if (i >= (int)hd.segments.size() || hd.segments[(size_t)i].empty()) return 0.0f;
@@ -228,18 +239,25 @@ struct HeightEval
                 result.height = vertexHeight(i);
             }
         }
-        int segmentIndex = 0; Vec2 resultPoint; bool searchHeight = false;
+        int segmentIndex = 0;
+        Vec2 resultPoint;
+        bool searchHeight = false;
         for (int i = 0; i < np - 1; ++i)
         {
             const Vec2 s = a.points[(size_t)i], e = a.points[(size_t)i + 1];
             const float tt = ((px - s.x) * (e.x - s.x) + (pz - s.z) * (e.z - s.z)) / (sqr(e.x - s.x) + sqr(e.z - s.z));
             if (tt >= 0 && tt <= 1)
             {
-                Vec2 lp; lp.x = s.x + (e.x - s.x) * tt; lp.z = s.z + (e.z - s.z) * tt;
+                Vec2 lp;
+                lp.x = s.x + (e.x - s.x) * tt;
+                lp.z = s.z + (e.z - s.z) * tt;
                 const float d = sqr(px - lp.x) + sqr(pz - lp.z);
                 if (d < distSq)
                 {
-                    distSq = d; segmentIndex = i; resultPoint = lp; searchHeight = true;
+                    distSq = d;
+                    segmentIndex = i;
+                    resultPoint = lp;
+                    searchHeight = true;
                     result.t = a.lengthTotals[(size_t)i] + tt * a.lengths[(size_t)i + 1];
                 }
             }
@@ -291,7 +309,11 @@ struct HeightEval
         case Affector::HeightFractal:
         {
             auto it = t.fractals_.find(a.familyId);
-            if (it == t.fractals_.end()) { flags |= HF_missingFractal; break; }
+            if (it == t.fractals_.end())
+            {
+                flags |= HF_missingFractal;
+                break;
+            }
             const float fh = a.height * it->second.fractal.getValue(x, z);
             const float old = height;
             switch (a.operation)
@@ -482,13 +504,21 @@ bool Terrain::getWaterHeight(float x, float z, float &height) const
         {
             if (!l.hdr.active) return false;
             for (const Boundary &b : l.boundaries)
-                if (b.hdr.active && b.localWaterTable && (b.kind == Boundary::Rectangle || b.kind == Boundary::Polygon) && b.isWithin(x, z) > 0.0f) { h = b.waterHeight; return true; }
+                if (b.hdr.active && b.localWaterTable && (b.kind == Boundary::Rectangle || b.kind == Boundary::Polygon) && b.isWithin(x, z) > 0.0f)
+                {
+                    h = b.waterHeight;
+                    return true;
+                }
             for (auto &c : l.children) if (run(*c, x, z, h)) return true;
             return false;
         }
     };
     for (auto &l : layers_) if (Walk::run(*l, x, z, height)) return true;
-    if (header_.useGlobalWaterTable) { height = header_.globalWaterTableHeight; return true; }
+    if (header_.useGlobalWaterTable)
+    {
+        height = header_.globalWaterTableHeight;
+        return true;
+    }
     return false;
 }
 
@@ -499,8 +529,11 @@ Terrain::Stats Terrain::stats() const
     {
         static void run(const Layer &l, Stats &s)
         {
-            ++s.layers; if (l.affectsHeight) ++s.heightLayers;
-            s.boundaries += (int)l.boundaries.size(); s.filters += (int)l.filters.size(); s.affectors += (int)l.affectors.size();
+            ++s.layers;
+            if (l.affectsHeight) ++s.heightLayers;
+            s.boundaries += (int)l.boundaries.size();
+            s.filters += (int)l.filters.size();
+            s.affectors += (int)l.affectors.size();
             for (auto &b : l.boundaries) s.byTag[tagToString(b.tag)]++;
             for (auto &f : l.filters) s.byTag[tagToString(f.tag)]++;
             for (auto &a : l.affectors) s.byTag[tagToString(a.tag)]++;

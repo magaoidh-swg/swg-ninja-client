@@ -1,6 +1,6 @@
-// CuiChatHost.h -- the seams between the chat library and the parts of the client other packages own (game objects, the Game singleton, the prose
-// formatter, the command queue ...).  Every call that leaves the chat library
-// is one virtual method here.
+// CuiChatHost.h -- the seams between the chat library and the parts of the client outside it (game objects, the Game singleton, the prose
+// formatter, the command queue ...).  The chat code follows the original functions; every call that leaves the chat library is one virtual
+// method here, usually annotated with the original function it stands for.
 //
 // A host implementation is installed with CuiChatHost::set().  The default host (used when none is installed) behaves like a client with no game
 // world: nothing is found, nothing is sent, and each call logs "UNIMPLEMENTED: <what>" once (never a silent success).
@@ -20,7 +20,7 @@ public:
     virtual ~CuiChatHost() {}
 
     // ---- objects --------------------------------------------------------------------------------------------------------------------------------
-    // CachedNetworkId::getObject (NetworkIdManager lookup).  null when the object is not known.
+    // CachedNetworkId::getObject (a NetworkIdManager lookup).  Null when the object is not known.
     virtual CuiChat::ObjectHandle getObjectById(int64_t id) = 0;
     // ClientObject::getLocalizedName
     virtual Unicode::String getLocalizedName(CuiChat::ObjectHandle object) = 0;

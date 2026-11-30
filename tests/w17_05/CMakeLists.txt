@@ -1,8 +1,8 @@
-# Tests of commerce end to end (secure trade, bazaar, vendors, bank).  Every test name starts with "w17_05_" (ctest -R ^w17_05_).  Part of the top-level build:
-# add_subdirectory in tests/CMakeLists.txt.
-#   w17_05_core3_wire_test    the commerce packets as the Core3 server writes and reads them (Core3Commerce.h: writers and parse sequences that follow Core3's packet classes and
-#                             callbacks): the client's secure trade / bazaar messages read with Core3's parse, Core3's packets through ClientSecureTradeManager's
-#                             receiver and AuctionManagerClientListener.  No install needed
+# Tests (commerce end to end: secure trade, bazaar, vendors, bank).  Every test name starts with "w17_05_" (ctest -R ^w17_05_).  Part of the top-level build:
+# add_subdirectory(tests/w17_05).
+#   w17_05_core3_wire_test    the commerce packets as the Core3 server writes and reads them (Core3Commerce.h: writers and parse sequences that follow Core3's packet classes
+#                             and callbacks): the client's secure trade / bazaar messages read with Core3's parse, Core3's packets through ClientSecureTradeManager's
+#                             receiver and AuctionManagerClientListener
 #   w17_05_flow_unit_test     the command / HUD action / manager step links of the commerce flows
 get_filename_component(SWG_W17_05_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

@@ -1,6 +1,6 @@
 // CreationTestSupport.h -- TEST-ONLY helpers of the character creation tests: a page loader that knows the REAL widgets the creation pages use (Page, Button, Text
-// Textbox, Checkbox, Image, Data, DataSource, ComboBox, List, Table, TabbedPane, VolumePage) plus a stand-in for the 3D viewer widget (CuiWidget3dObjectListViewer is
-// not implemented), and a scripted world behind SwgCuiCreationHost / SwgCuiLoginHost (creatures as plain structs, a recording viewer / turntable, captured network
+// Textbox, Checkbox, Image, Data, DataSource, ComboBox, List, Table, TabbedPane, VolumePage) plus a stand-in for the 3D viewer widget
+// (CuiWidget3dObjectListViewer), and a scripted world behind SwgCuiCreationHost / SwgCuiLoginHost (creatures as plain structs, a recording viewer / turntable, captured network
 // messages).
 #ifndef SWG_TESTS_SWGCUICREATION_SUPPORT_H
 #define SWG_TESTS_SWGCUICREATION_SUPPORT_H

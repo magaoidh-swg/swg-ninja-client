@@ -60,7 +60,7 @@ SwgCuiSplash::~SwgCuiSplash()
 
 void SwgCuiSplash::performActivate()
 {
-    getPage().SetOpacity(1.0f);                                              // *(page + 0x1c) = 1.0f
+    getPage().SetOpacity(1.0f);
     m_pages[m_pageIndex]->SetEnabled(false);
     m_pages[m_pageIndex]->SetEnabled(true);
     setPointerInputActive(true);

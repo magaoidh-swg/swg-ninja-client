@@ -1,7 +1,6 @@
 // CommandLine.cpp -- the shared command line parser (see CommandLine.h).
 //
-//
-// Static data of the original: the installed flag, the "parsed" flag, the 4096-byte text, its length, the
+// Static data of the original: installed flag, "parsed" flag, the 4096-byte text, its length,
 // number of absorbed strings, the option table, the tree root (only alive inside parseOptions).
 //
 // Where the original reads through a null pointer or past an array (an option name that is not in the table, more than 128
@@ -507,7 +506,7 @@ namespace
         }
     };
 
-    // a list node or a switch node: flags entry, optional option, optional collection, end entry
+    // list node / switch node: flags entry, optional option, optional collection, end entry
     TreeNode *buildNode(SpecReader &reader, bool listNode)
     {
         const CommandLine::OptionSpec &head = reader.take();
@@ -562,7 +561,7 @@ public:
 class CommandLine::List : public CommandLine::Collection
 {
 public:
-    List(OP_ListType type, TreeNode *first, int minimum)   // a normal list (minimum 0) or a minimum match list
+    List(OP_ListType type, TreeNode *first, int minimum)   // normal (minimum 0) / minimum match
         : m_first(first), m_type(type), m_minimum(minimum)
     {
     }
@@ -614,7 +613,7 @@ public:
     {
     }
 
-    ~Switch() override { destroyChain(m_first); }
+    ~Switch() override { destroyChain(m_first); }   // deleting form
 
     // at most one branch may match
     MatchCode match() const override
@@ -688,7 +687,6 @@ namespace
         return new CommandLine::Switch(first, oneRequired);
     }
 
-    // a list or a switch at the reader's position; null for any other entry
     CommandLine::Collection *buildCollection(SpecReader &reader)
     {
         if (reader.at->optionType == CommandLine::OST_BeginList)
@@ -708,7 +706,7 @@ namespace
         return (g_table != nullptr && longName != nullptr) ? g_table->find(longName) : nullptr;
     }
 
-    int toInt(const char *text)   // atoi of the argument (a missing argument reads as 0 here instead of faulting)
+    int toInt(const char *text)   // atoi (a missing argument reads as 0 here instead of faulting)
     {
         return text != nullptr ? std::atoi(text) : 0;
     }

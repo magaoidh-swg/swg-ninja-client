@@ -51,7 +51,7 @@ public:
     static const std::string &getStartingPlanet();                            // (a global read, no function of its own)
     static void setStartingPlanet(const std::string &planet);
 
-    static void getCreaturesFromPool(CreatureVector &cv, int n);
+    static void getCreaturesFromPool(CreatureVector &creatures, int count);
     static void purgePool(bool andThePedestalToo = false);
     static void purgeExtraPoolMembers();
     static void onCompleted(bool success, int64_t networkId);

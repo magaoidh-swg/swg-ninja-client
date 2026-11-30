@@ -25,9 +25,12 @@
 #include "SpaceControlExternals.h"
 #include "SpaceControlMessages.h"
 #include "X87Precision.h"
+#include "X87Instructions.h"   // the x87 idioms as ml64 routines on x64
+#include "HighFrameRate.h"
 
 #include <algorithm>
 #include <cmath>
+#include <map>
 
 namespace
 {
@@ -71,42 +74,25 @@ namespace
     // fsin / fcos / fpatan of the x87 (the transcendental instructions are not affected by the precision control)
     double x87Sin(double a)
     {
-#if defined(_M_IX86)
-        double result = 0.0;
-        __asm { fld qword ptr [a]
-                fsin
-                fstp qword ptr [result] }
-        return result;
-#else
-        return std::sin(a);
-#endif
+        return X87::Instr::fsin(a);   // fsin itself (ml64)
     }
 
     double x87Cos(double a)
     {
-#if defined(_M_IX86)
-        double result = 0.0;
-        __asm { fld qword ptr [a]
-                fcos
-                fstp qword ptr [result] }
-        return result;
-#else
-        return std::cos(a);
-#endif
+        return X87::Instr::fcos(a);   // fcos itself (ml64)
     }
 
     double x87Atan2(double y, double x)
     {
-#if defined(_M_IX86)
-        double result = 0.0;
-        __asm { fld qword ptr [y]
-                fld qword ptr [x]
-                fpatan
-                fstp qword ptr [result] }
-        return result;
-#else
-        return std::atan2(y, x);
-#endif
+        return X87::Instr::fpatan(y, x);   // fpatan itself (ml64)
+    }
+
+    // New code, no counterpart in the original: the frames of the original's 30 frames a second pacing as each cockpit camera sees them
+    // (OriginalFrameShare, HighFrameRate.h).  Kept outside the class, whose layout is the original's (0x310 bytes); one entry per camera, dropped with it.
+    std::map<const CockpitCamera *, OriginalFrameShare> &framePacings()
+    {
+        static std::map<const CockpitCamera *, OriginalFrameShare> pacings;
+        return pacings;
     }
 }
 
@@ -185,6 +171,7 @@ CockpitCamera::CockpitCamera()
 
 CockpitCamera::~CockpitCamera()
 {
+    framePacings().erase(this);   // new code: the camera's frame pacing (it has none while the original's pacing is not emulated)
     m_queue = 0;
     delete m_zoomSettingList;
     m_dustObject = 0;
@@ -360,9 +347,9 @@ bool CockpitCamera::createFrame(Object *&object, Transform *cameraOffset_p) cons
 {
     if (m_frameAppearanceTemplate && m_shipTarget.getPointer())
     {
-        Appearance *const frameAppearance = m_frameAppearanceTemplate->createAppearance();   // vtable +4
+        Appearance *const frameAppearance = m_frameAppearanceTemplate->createAppearance();
         if (cameraOffset_p)
-            frameAppearance->findHardpoint(ConstCharCrcString("camera"), *cameraOffset_p);   // vtable +0x38
+            frameAppearance->findHardpoint(ConstCharCrcString("camera"), *cameraOffset_p);
         object = new Object;
         object->setAppearance(frameAppearance);
         object->setDebugName("ShipCockpitFrame");   // the name the UI expects to exclude the frame from rendering
@@ -377,7 +364,7 @@ void CockpitCamera::setDustEnabled(bool dustEnabled)
     {
         if (m_dustObject)
         {
-            SpaceControlExternals::hooks().destroyDust(m_dustObject);   // vtable +0xc removeFromWorld, +0 delete
+            SpaceControlExternals::hooks().destroyDust(m_dustObject);   // removeFromWorld and delete
             m_dustObject = 0;
         }
     }
@@ -506,7 +493,7 @@ float CockpitCamera::alter(float elapsedTime)
     const bool firstPerson = m_currentZoom < m_firstPersonDistance;
 
     calculatePilotCameraLocation(firstPerson, targetCellProperty, targetTransform_p, targetTransform_w);
-    setParentCell(targetCellProperty);   // vtable +0x34
+    setParentCell(targetCellProperty);
     CellProperty::setPortalTransitionsEnabled(false);
     if (!firstPerson)
     {
@@ -524,6 +511,15 @@ float CockpitCamera::alter(float elapsedTime)
     CellProperty::setPortalTransitionsEnabled(true);
 
     // ---- the input of the frame
+    // New code, no counterpart in the original: the original adds the joystick's look once per frame without the frame time, and the zoom key's repeat (one
+    // CM_cameraZoom a frame while it is held) steps the zoom once per frame: rules of its 30 frames a second.  While the original's pacing is emulated
+    // (HighFrameRate active) the joystick's step is scaled by this frame's share of a frame of that pacing, and the zoom key steps only in a frame in which one
+    // ended.  Otherwise the share is 1 and every frame steps -- the original's arithmetic bit for bit (at and below 30 frames a second the emulation gives the
+    // same: every frame is a whole frame of the original's pacing)
+    bool originalFrameEnded = true;
+    float frameShare = 1.0f;
+    if (HighFrameRate::isActive())
+        frameShare = framePacings()[this].step(elapsedTime, originalFrameEnded);
     const int pilotMouseMode = SpaceControlExternals::getPilotMouseModeAutomatic();
     const bool wasLocked = m_locked;
     m_locked = false;
@@ -649,7 +645,8 @@ float CockpitCamera::alter(float elapsedTime)
 
         case CM_cameraZoom:
         case 0xa7:   // CM_mouseWheel
-            if (m_zoomSettingList)
+            // new code: the zoom key's repeat steps once per frame of the original's pacing (the wheel, 0xa7, steps per notch)
+            if (m_zoomSettingList && (originalFrameEnded || message != CM_cameraZoom))
             {
                 if (value > 0.0f)
                     m_zoomSetting = std::max(m_zoomSetting - 1, 0);
@@ -720,9 +717,19 @@ float CockpitCamera::alter(float elapsedTime)
     // ---- what moved the camera, and the recenter timer
     if (m_locked)
     {
+        // new code: the joystick's look per frame of the original, times this frame's share of one (share 1: the original's arithmetic)
+        if (frameShare != 1.0f)
+        {
+            joystickYawMod = F(r(static_cast<double>(joystickYawMod) * frameShare));
+            joystickPitchMod = F(r(static_cast<double>(joystickPitchMod) * frameShare));
+        }
         yawMod = F(r(static_cast<double>(joystickYawMod) + yawMod));
         pitchMod = F(r(static_cast<double>(joystickPitchMod) + pitchMod));
     }
+    // the free look's threshold: 0.001 a frame; new code: 0.001 a frame of the original's pacing, scaled like the joystick (the mouse and the POV hat
+    // bring their part of a frame of the original's movement too), so that a movement the original applied is not dropped for coming in smaller frames.  A frame
+    // without time (share 0) keeps 0.001: a threshold of 0 would pass a zero movement (0 <= 0) and overwrite the yaw / pitch targets (recenter, POV snap, lock)
+    const float lookThreshold = (frameShare == 1.0f || !(frameShare > 0.0f)) ? 0.001f : F(r(0.001 * frameShare));
     bool resetTimer = false;
     if (joystickInputReceived)
     {
@@ -782,13 +789,13 @@ float CockpitCamera::alter(float elapsedTime)
     {
         if (!hooks.headTrackingEnabled())
         {
-            if (yawMod <= -0.001f || 0.001f <= yawMod)
+            if (yawMod <= -lookThreshold || lookThreshold <= yawMod)
             {
                 const float yaw = F(r(static_cast<double>(yawMod) + m_yaw));
                 const float clamped = clampSymmetric(-s_firstPersonMaximumYaw, yaw, s_firstPersonMaximumYaw);
                 setYawAndYawTarget(clamped, clamped);
             }
-            if (-0.001f < pitchMod && pitchMod < 0.001f)
+            if (-lookThreshold < pitchMod && pitchMod < lookThreshold)
             {
                 // no pitch change
             }

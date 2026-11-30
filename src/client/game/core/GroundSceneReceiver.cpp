@@ -43,7 +43,7 @@ GroundSceneReceiver::GroundSceneReceiver(const std::function<void(int)> &setServ
     connectToMessage("ClientOpenContainerMessage");
     connectToMessage("LogoutMessage");
     connectToMessage("LaunchBrowserMessage");
-    connectToMessage("NewbieTutorialRequest");       // the init list of (handles it)
+    connectToMessage("NewbieTutorialRequest");       // the init list (handles it)
     connectToMessage("CmdSceneReady");
     connectToMessage("CreateClientPathMessage");
     connectToMessage("DestroyClientPathMessage");

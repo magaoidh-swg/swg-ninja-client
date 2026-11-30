@@ -35,6 +35,7 @@
 
 #include "CrcString.h"
 #include "MemoryBlockManager.h"
+#include "LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // ---------------------------------------------------------------------------------------------------------------------
 class TemporaryCrcString : public CrcString
@@ -98,10 +99,8 @@ private:
     char               *m_string;    // +0xc
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(PersistentCrcString) == 0x10, "PersistentCrcString is 0x10 bytes");
-static_assert(sizeof(TemporaryCrcString) == 0x208, "TemporaryCrcString is 0x208 bytes (char[520])");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PersistentCrcString) == 0x10, "PersistentCrcString is 0x10 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(TemporaryCrcString) == 0x208, "TemporaryCrcString is 0x208 bytes (char[520])");
 
 // ---------------------------------------------------------------------------------------------------------------------
 class CrcLowerString : public PersistentCrcString
@@ -126,9 +125,7 @@ public:
     static void operator delete(void *pointer);
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(CrcLowerString) == 0x10, "CrcLowerString is 0x10 bytes (pool element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CrcLowerString) == 0x10, "CrcLowerString is 0x10 bytes (pool element size)");
 
 // ---------------------------------------------------------------------------------------------------------------------
 class ConstCharCrcString : public CrcString
@@ -150,9 +147,7 @@ private:
     const char *m_string;   // +8
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(ConstCharCrcString) == 0x0c, "ConstCharCrcString is 0xc bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ConstCharCrcString) == 0x0c, "ConstCharCrcString is 0xc bytes");
 
 // ---------------------------------------------------------------------------------------------------------------------
 class ConstCharCrcLowerString : public CrcLowerString

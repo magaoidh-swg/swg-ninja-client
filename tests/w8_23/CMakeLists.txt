@@ -3,7 +3,7 @@
 #   w8_23_collision_test     the slides, the contacts, resolveSweep with hand built walls, MoveSegment, ClientCollisionProperty
 cmake_minimum_required(VERSION 3.16)
 
-foreach(dep swg_shared_collision_world swg_client_game_object swg_client_game_core)
+foreach(dep swg_shared_collision_world swg_client_game_object)
     if(NOT TARGET ${dep})
         message(FATAL_ERROR "tests/w8_23 needs ${dep}")
     endif()

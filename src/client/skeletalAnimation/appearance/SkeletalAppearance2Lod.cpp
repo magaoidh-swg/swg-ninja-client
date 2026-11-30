@@ -1,5 +1,5 @@
 // SkeletalAppearance2Lod.cpp -- level of detail selection, the per lod mesh rebuild, extents, resource unloading and the fade of SkeletalAppearance2.
-// See SkeletalAppearance2.h.
+// See SkeletalAppearance2.h for the class description.
 #include "SkeletalAppearance2.h"
 
 #include "AnimationEnvironment.h"
@@ -10,6 +10,7 @@
 #include "CustomizationDataAdapter.h"
 #include "Fatal.h"
 #include "clientGraphics/Graphics.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // the breakdown (measurement only)
 #include "MeshGeneratorTemplate.h"
 #include "Object.h"
 #include "Os.h"
@@ -402,13 +403,18 @@ void SkeletalAppearance2::resolveAttachmentJoints(int detailLevel)
 
 void SkeletalAppearance2::rebuildMesh(int lodIndex)
 {
+    const RenderCpuStatistics::PartScope rebuildPart("sa2.rebuildMesh");
     removeDeletedWearables();
 
     if (m_lodSkeletons->empty())
         return;
 
     CompositeMesh &compositeMesh = *s_compositeMesh;
-    assembleLodMesh(compositeMesh, lodIndex);
+    {
+        const RenderCpuStatistics::PartScope part("sa2.rebuild.assemble");
+        assembleLodMesh(compositeMesh, lodIndex);
+    }
+    RenderCpuStatistics::PartScope skeletonPart("sa2.rebuild.skeleton");
 
     const int skeletonIndex = std::min(lodIndex, static_cast<int>(m_lodSkeletons->size()) - 1);
     Skeleton *const skeleton = (*m_lodSkeletons)[static_cast<size_t>(skeletonIndex)];
@@ -419,12 +425,17 @@ void SkeletalAppearance2::rebuildMesh(int lodIndex)
     skeleton->endSkeletonModification();
 
     resolveAttachmentJoints(lodIndex);
+    skeletonPart.finish();
 
     if (!m_lodPrimitives->empty())
     {
         ShaderPrimitiveVector created;
         PrimitiveSink sink(*this, created);
-        compositeMesh.addShaderPrimitives(lodIndex, skeleton->getTransformNameMap(), sink);
+        {
+            const RenderCpuStatistics::PartScope part("sa2.rebuild.addShaderPrimitives");
+            compositeMesh.addShaderPrimitives(lodIndex, skeleton->getTransformNameMap(), sink);
+        }
+        const RenderCpuStatistics::PartScope destroyPart("sa2.rebuild.destroyOld");
 
         ShaderPrimitiveVector &slot = (*m_lodPrimitives)[static_cast<size_t>(lodIndex)];
         slot.swap(created);
@@ -433,7 +444,7 @@ void SkeletalAppearance2::rebuildMesh(int lodIndex)
     }
 
     (*m_lodNeedsRebuild)[static_cast<size_t>(lodIndex)] = false;
-    (*m_lodLastUsedFrame)[static_cast<size_t>(lodIndex)] = Os::getNumberOfUpdates();
+    (*m_lodLastUsedFrame)[static_cast<size_t>(lodIndex)] = getLodFrameNumber();      // (Os::getNumberOfUpdates unless fastAppearances is on)
 
     compositeMesh.removeAllMeshGenerators();
 
@@ -453,7 +464,10 @@ void SkeletalAppearance2::rebuildMesh(int lodIndex)
         }
     }
 
-    calculateExtentDeltas(lodIndex, (*m_lodExtentLowDelta)[static_cast<size_t>(lodIndex)], (*m_lodExtentHighDelta)[static_cast<size_t>(lodIndex)]);
+    {
+        const RenderCpuStatistics::PartScope part("sa2.rebuild.extentDeltas");
+        calculateExtentDeltas(lodIndex, (*m_lodExtentLowDelta)[static_cast<size_t>(lodIndex)], (*m_lodExtentHighDelta)[static_cast<size_t>(lodIndex)]);
+    }
     updateExtentWithLod(m_boxExtent, lodIndex);
 }
 
@@ -567,7 +581,7 @@ int SkeletalAppearance2::calculateDisplayLodIndex(float diameterScreenFraction, 
         const float minFraction = s_lodInfoArray[tryLod].minScreenFraction;
         if (diameterScreenFraction <= maxFraction && diameterScreenFraction >= minFraction)
             break;
-        // fcomp min; test ah,0x41; jp -> dec when greater OR unordered (a NaN fraction walks to lod 0), inc when less or equal
+        // the lod index goes down when the fraction is greater than the minimum OR unordered (a NaN fraction walks to lod 0), and up when it is less or equal
         if (!(diameterScreenFraction <= minFraction))
             --tryLod;
         else
@@ -655,7 +669,12 @@ void SkeletalAppearance2::getNoAttachmentExtent(BoxExtent &extent, int lodIndex)
 void SkeletalAppearance2::updateExtentWithLod(BoxExtent &extent, int lodIndex) const
 {
     SkeletalAppearance2 *const self = const_cast<SkeletalAppearance2 *>(this);
-    if (!self->rebuildLodIfReady(lodIndex))
+    bool ready;
+    {
+        const RenderCpuStatistics::PartScope part("sa2.rebuildLodIfReady");
+        ready = self->rebuildLodIfReady(lodIndex);
+    }
+    if (!ready)
     {
         // the lod is not available yet: a unit box until it is
         AxialBox box;
@@ -669,7 +688,10 @@ void SkeletalAppearance2::updateExtentWithLod(BoxExtent &extent, int lodIndex) c
     }
 
     BoxExtent local;
-    getNoAttachmentExtent(local, lodIndex);
+    {
+        const RenderCpuStatistics::PartScope part("sa2.getNoAttachmentExtent");
+        getNoAttachmentExtent(local, lodIndex);
+    }
 
     if (!m_attachments || m_attachments->empty())
     {
@@ -678,6 +700,7 @@ void SkeletalAppearance2::updateExtentWithLod(BoxExtent &extent, int lodIndex) c
     }
     else
     {
+        const RenderCpuStatistics::PartScope part("sa2.extentAttachments");
         extent.setBoxKeepSphere(local.getBox());
         const Skeleton &skeleton = const_cast<SkeletalAppearance2 *>(this)->getSkeleton(lodIndex);
         bool changed = false;
@@ -731,8 +754,14 @@ void SkeletalAppearance2::updateExtentWithLod(BoxExtent &extent, int lodIndex) c
             s_destroyedAttachmentWearableCallback(*self->getOwner());
     }
 
-    updateDpvsTestObjectWithExtents();
-    extentChanged();
+    {
+        const RenderCpuStatistics::PartScope part("sa2.updateDpvsTestObjectWithExtents");
+        updateDpvsTestObjectWithExtents();
+    }
+    {
+        const RenderCpuStatistics::PartScope part("sa2.extentChanged");
+        extentChanged();
+    }
 }
 
 void SkeletalAppearance2::updateDpvsTestObjectWithExtents() const
@@ -754,7 +783,7 @@ void SkeletalAppearance2::unloadUnusedResources()
         return;
 
     const int freeFrameCount = ConfigClientSkeletalAnimation::getFreeShaderPrimitiveFrameCount();
-    const int frame = Os::getNumberOfUpdates();
+    const int frame = getLodFrameNumber();                                               // (Os::getNumberOfUpdates unless fastAppearances is on)
 
     for (size_t lod = 0; lod < m_lodPrimitives->size(); ++lod)
     {
@@ -777,6 +806,7 @@ void SkeletalAppearance2::unloadUnusedResources()
             if (notReady)
                 continue;
 
+            const RenderCpuStatistics::PartScope part("sa2.freeLod");                          // the cost breakdown (measurement only)
             for (size_t i = 0; i < generators.size(); ++i)
                 generators[i]->release();
             generators.clear();

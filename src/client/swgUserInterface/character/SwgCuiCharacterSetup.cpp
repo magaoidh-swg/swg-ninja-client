@@ -30,7 +30,7 @@ namespace
     // CuiSkillManager::install connects four receivers to its MessageDispatch::Callback: CreatureObject SkillsChanged and PlayerSetup
     // PlayerObject ExperienceChanged and CuiDeleteSkillConfirmation::Message::DeleteSkillConfirmation.  The last two messages are declared in
     // this library, above the managers library, so CuiSkillManager connects the first two itself and these two are connected here, for the life of the process.
-    // Without them the "type yes" surrender box did nothing and gaining experience never ran the skill notification check.
+    // Without them the "type yes" surrender box does nothing and gaining experience never runs the skill notification check.
     class SkillManagerReceivers : public MessageDispatch::Callback
     {
     public:
@@ -65,5 +65,5 @@ void SwgCuiCharacterSetup::installMediators()
     add<SwgCuiExpMonitorBox>(MediatorNames::ExpMonitorBox, "/pda.expMon", true);
     add<SwgCuiSkills2>(MediatorNames::Skills2, "/Skill.skills", true);
     add<SwgCuiStatMigration>(SwgCuiStatMigration::MediatorName, SwgCuiStatMigration::PagePath, true);   // the registration "WS_StatMigration"
-    // the character sheet's stat migration button (ShowStatMigration): the HUD window manager's callback (GroundHudToolbar) opens the window
+    // the character sheet's stat migration button (ShowStatMigration): the HUD window manager's callback (bound in GroundHudToolbar.cpp) opens the window
 }

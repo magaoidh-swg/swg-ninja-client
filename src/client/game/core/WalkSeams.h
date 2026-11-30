@@ -1,4 +1,4 @@
-// binds the seams that waited for the collision world, the player controller and the third person camera
+// binds the seams that need the collision world, the player controller and the third person camera
 // WalkSeams.h
 //
 #ifndef SWG_CLIENT_GAME_CORE_WALKSEAMS_H

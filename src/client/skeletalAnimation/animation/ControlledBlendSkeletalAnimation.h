@@ -17,7 +17,7 @@ public:
     typedef Quaternion (*QuaternionBlender)(const Quaternion &a, const Quaternion &b, float blendFactor);
     typedef Vector     (*VectorBlender)(const Vector &a, const Vector &b, float blendFactor);
 
-    ControlledBlendSkeletalAnimation(bool ignoreAlter, BlendEquation blendEquation);
+    ControlledBlendSkeletalAnimation(bool ignoreAlterRequests, BlendEquation blendEquation);
 
     void setAnimation1(SkeletalAnimation *animation);
     void setAnimation2(SkeletalAnimation *animation);
@@ -44,10 +44,10 @@ public:
     virtual SkeletalAnimation *resolveSkeletalAnimation();
 
     // the blender functions of the original (cdecl with a hidden return slot)
-    static Quaternion simpleQuaternionBlender(const Quaternion &a, const Quaternion &b, float blendFactor);
-    static Quaternion anchoredQuaternionBlender(const Quaternion &a, const Quaternion &b, float blendFactor);
-    static Vector     simpleVectorBlender(const Vector &a, const Vector &b, float blendFactor);
-    static Vector     anchoredVectorBlender(const Vector &a, const Vector &b, float blendFactor);
+    static Quaternion simpleQuaternionBlender(const Quaternion &from, const Quaternion &to, float weight);
+    static Quaternion anchoredQuaternionBlender(const Quaternion &from, const Quaternion &to, float weight);
+    static Vector     simpleVectorBlender(const Vector &from, const Vector &to, float weight);
+    static Vector     anchoredVectorBlender(const Vector &from, const Vector &to, float weight);
 
 protected:
     virtual ~ControlledBlendSkeletalAnimation();

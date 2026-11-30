@@ -194,7 +194,7 @@ Vector OrientedBox::rotateToWorld(const Vector &v) const { return ShapeUtilsDeta
 
 // The three scaled axes are built first (extent * axis component, each product stored as a float);
 // every partial sum is a stored Vector (Vector::operator+ / operator- or the inline component loops of cases 0..3), in the
-// association of the original's jump table.  Cases 1 and 3 add the centre to X (fld x; fadd centre), which is the same float sum.
+// association of the jump table.  Cases 1 and 3 add the centre to X (fld x; fadd centre), which is the same float sum.
 Vector OrientedBox::getCorner(int whichCorner) const
 {
     const Vector x(f(d(extentX) * axisX.x), f(d(extentX) * axisX.y), f(d(extentX) * axisX.z));

@@ -81,14 +81,42 @@ VertexBuffer VertexBuffer::load(Iff &iff)
     if (vb.format.numberOfTextureCoordinateSets() > 8) throw AppearanceError("more than 8 texture coordinate sets");
     if (vb.format.flags & ~0x00FFFF3Fu) throw AppearanceError("unknown vertex format flag bits");
     vb.vertexSize = vb.format.vertexSize();
-    int o = 0;
-    if (vb.format.hasPosition()) { vb.offsetPosition = o; o += 12; }
-    if (vb.format.isTransformed()) { vb.offsetOoz = o; o += 4; }
-    if (vb.format.hasNormal()) { vb.offsetNormal = o; o += 12; }
-    if (vb.format.hasPointSize()) { vb.offsetPointSize = o; o += 4; }
-    if (vb.format.hasColor0()) { vb.offsetColor0 = o; o += 4; }
-    if (vb.format.hasColor1()) { vb.offsetColor1 = o; o += 4; }
-    for (int i = 0; i < vb.format.numberOfTextureCoordinateSets(); ++i) { vb.offsetTextureCoordinate[i] = o; o += 4 * vb.format.textureCoordinateSetDimension(i); }
+    int offset = 0;
+    if (vb.format.hasPosition())
+    {
+        vb.offsetPosition = offset;
+        offset += 12;
+    }
+    if (vb.format.isTransformed())
+    {
+        vb.offsetOoz = offset;
+        offset += 4;
+    }
+    if (vb.format.hasNormal())
+    {
+        vb.offsetNormal = offset;
+        offset += 12;
+    }
+    if (vb.format.hasPointSize())
+    {
+        vb.offsetPointSize = offset;
+        offset += 4;
+    }
+    if (vb.format.hasColor0())
+    {
+        vb.offsetColor0 = offset;
+        offset += 4;
+    }
+    if (vb.format.hasColor1())
+    {
+        vb.offsetColor1 = offset;
+        offset += 4;
+    }
+    for (int i = 0; i < vb.format.numberOfTextureCoordinateSets(); ++i)
+    {
+        vb.offsetTextureCoordinate[i] = offset;
+        offset += 4 * vb.format.textureCoordinateSetDimension(i);
+    }
     enterChunk(iff, TAG_DATA);
     if (iff.getChunkLengthLeft() != (size_t)vb.vertexSize * (size_t)vb.numberOfVertices)
         throw AppearanceError("VTXA DATA size " + std::to_string(iff.getChunkLengthLeft()) + " != " + std::to_string(vb.vertexSize) + " x " + std::to_string(vb.numberOfVertices));
@@ -232,8 +260,12 @@ MeshAppearanceTemplate MeshAppearanceTemplate::load(Iff &iff)
     if (m.version == 3)
     {
         m.shaderPrimitiveSet = ShaderPrimitiveSetTemplate::load(iff);
-        enterChunk(iff, TAG(C, N, T, R)); m.sphere.setCenter(readVector(iff)); exitChunk(iff);
-        enterChunk(iff, TAG(R, A, D, I)); m.sphere.setRadius(iff.read_float()); exitChunk(iff);
+        enterChunk(iff, TAG(C, N, T, R));
+        m.sphere.setCenter(readVector(iff));
+        exitChunk(iff);
+        enterChunk(iff, TAG(R, A, D, I));
+        m.sphere.setRadius(iff.read_float());
+        exitChunk(iff);
         exitForm(iff);
         // AppearanceTemplate::loadExtents / loadHardpoints follow outside the version form
         m.extent = AppearanceTemplateBase::loadExtents(iff);
@@ -274,12 +306,25 @@ bool MeshAppearanceTemplate::computeVertexBounds(AxialBox &out) const
             for (int i = 0; i < vb.numberOfVertices; ++i)
             {
                 Vector v = vb.position(i);
-                if (!any) { mn = mx = v; any = true; continue; }
-                mn.x = std::min(mn.x, v.x); mn.y = std::min(mn.y, v.y); mn.z = std::min(mn.z, v.z);
-                mx.x = std::max(mx.x, v.x); mx.y = std::max(mx.y, v.y); mx.z = std::max(mx.z, v.z);
+                if (!any)
+                {
+                    mn = mx = v;
+                    any = true;
+                    continue;
+                }
+                mn.x = std::min(mn.x, v.x);
+                mn.y = std::min(mn.y, v.y);
+                mn.z = std::min(mn.z, v.z);
+                mx.x = std::max(mx.x, v.x);
+                mx.y = std::max(mx.y, v.y);
+                mx.z = std::max(mx.z, v.z);
             }
         }
-    if (any) { out.setMin(mn); out.setMax(mx); }
+    if (any)
+    {
+        out.setMin(mn);
+        out.setMax(mx);
+    }
     return any;
 }
 

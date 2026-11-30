@@ -25,7 +25,7 @@ public:
 
     static UITextStyleManager &GetInstance();    // creates the singleton on first use
     static UITextStyleManager *GetInstanceIfCreated() { return s_instance; }
-    static void SetFontLocale(const UINarrowString &locale) { s_fontLocale = locale; }   // the global at (empty until set)
+    static void SetFontLocale(const UINarrowString &locale) { s_fontLocale = locale; }   // the global (empty until set)
 
     virtual bool IsA(const UITypeID) const;
     virtual const char *GetTypeName() const;

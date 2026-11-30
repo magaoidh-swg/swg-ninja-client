@@ -100,11 +100,11 @@ namespace
         void preloadAssets(PreloadedAssetManager::Kind kind, void *asset, bool heavy) override
         {
             if (kind == PreloadedAssetManager::K_objectTemplate)
-                static_cast<const ObjectTemplate *>(asset)->preloadAssets();                                                   // vtable +0x0c
+                static_cast<const ObjectTemplate *>(asset)->preloadAssets();
             else if (heavy)
-                static_cast<const AppearanceTemplate *>(asset)->preloadAssets();                                               // vtable +0x0c
+                static_cast<const AppearanceTemplate *>(asset)->preloadAssets();
             else
-                static_cast<const AppearanceTemplate *>(asset)->preloadAssetsLight();                                          // vtable +0x10
+                static_cast<const AppearanceTemplate *>(asset)->preloadAssetsLight();
         }
 
         void release(PreloadedAssetManager::List list, void *asset) override
@@ -112,7 +112,7 @@ namespace
             switch (list)
             {
             case PreloadedAssetManager::L_appearanceTemplate: AppearanceTemplateList::release(static_cast<const AppearanceTemplate *>(asset)); break;
-            case PreloadedAssetManager::L_objectTemplate: static_cast<const ObjectTemplate *>(asset)->releaseReference(); break;                     // vtable +8
+            case PreloadedAssetManager::L_objectTemplate: static_cast<const ObjectTemplate *>(asset)->releaseReference(); break;
             case PreloadedAssetManager::L_shaderTemplate: static_cast<const ShaderTemplate *>(asset)->release(); break;
             case PreloadedAssetManager::L_logicalAnimationTableTemplate: static_cast<const LogicalAnimationTableTemplate *>(asset)->release(); break;
             case PreloadedAssetManager::L_animationStateHierarchyTemplate: static_cast<const AnimationStateHierarchyTemplate *>(asset)->release(); break;

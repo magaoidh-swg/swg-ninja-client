@@ -1,6 +1,6 @@
 // CraftScreenHosts.cpp -- the production CuiCraftManagerHost (the crafting session manager behind the crafting windows) over Game and the player's PlayerObject, so that the
 // crafting screens work without a CuiManagersHost.  The members the library default already answers from reconstructed classes (the hopper slot lookups, the message boxes)
-// are inherited (TangibleObject::startCrafting / stopCrafting run there since); the single player simulator is not reconstructed and keeps logging.
+// are inherited (TangibleObject::startCrafting / stopCrafting run there); the single player simulator is not reconstructed and keeps logging.
 #include "CuiCraftManagerHost.h"
 
 #include "CachedNetworkId.h"
@@ -48,9 +48,9 @@ namespace
             return o ? o->asClientObject() : nullptr;
         }
         bool getConfirmCrafting() override { return CuiPreferences::getConfirmCrafting(); }
-        // The failed station request answers with the examine of what the player looks at: the look-at target of the player creature (+0x598,
+        // case 0x10f: the failed station request answers with the examine of what the player looks at: the look-at target of the player creature (+0x598
         // the value of the variable at +0x588) goes to Cui::MenuInfoTypes::executeCommandForMenu(EXAMINE = 7, id, 0): the data driven command of the type
-        // ("examine") enqueued at the target.  It uses the shared ScreenHostsInternal::executeCommandForMenu with its guards.
+        // ("examine") enqueued at the target, through the shared ScreenHostsInternal::executeCommandForMenu.
         void examineLookAtTarget() override
         {
             const CreatureObject *const creature = Game::getPlayerCreature();

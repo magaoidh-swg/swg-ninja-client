@@ -31,10 +31,10 @@ private:
 
 namespace
 {
-    // fild [rowHeight]; x87 24 bit: the preference size (a float) times the integer row height, truncated by _ftol
+    // the preference size (a float) times the integer row height, truncated (x87 at 24 bit precision)
     long scaledCellHeight(long originalRowHeight)
     {
-        return static_cast<long>(InventoryHost::get().getObjectIconSize() * static_cast<float>(originalRowHeight));   // * fimul
+        return static_cast<long>(InventoryHost::get().getObjectIconSize() * static_cast<float>(originalRowHeight));
     }
 }
 
@@ -51,10 +51,10 @@ SwgCuiInventoryContainerDetails::SwgCuiInventoryContainerDetails(UIPage &page)
 {
     m_iconCallback = new IconCallback(*this);
 
-    getCodeDataObject(TUITable, m_table, "table", false);   // TUITable is type 0x55; FATAL when missing
+    getCodeDataObject(TUITable, m_table, "table", false);   // FATAL when missing
 
-    m_tableModel->Attach(nullptr);                          // virtual slot 4
-    getPage().AddChild(m_tableModel);                       // virtual slot 16
+    m_tableModel->Attach(nullptr);
+    getPage().AddChild(m_tableModel);
     m_table->SetTableModel(m_tableModel);
     m_tableModel->updateTableColumnSizes(*m_table);
     m_originalRowHeight = m_table->GetCellHeight();         // *(table + 0x12C)
@@ -74,7 +74,7 @@ SwgCuiInventoryContainerDetails::~SwgCuiInventoryContainerDetails()
     m_table->SetTableModel(nullptr);
     m_table = nullptr;
 
-    m_tableModel->Detach(nullptr);   // virtual slot 5
+    m_tableModel->Detach(nullptr);
     m_tableModel = nullptr;
 }
 
@@ -137,17 +137,17 @@ void SwgCuiInventoryContainerDetails::applyStates()
 {
     const int count = static_cast<int>(m_containerMediator->getObjects().size());
 
-    SwgCuiInventoryContainer::IntVector iv;
-    iv.reserve(static_cast<size_t>(count));
+    SwgCuiInventoryContainer::IntVector sortOrder;
+    sortOrder.reserve(static_cast<size_t>(count));
     for (int i = 0; i < count; ++i)
     {
         const int index = m_tableModel->GetLogicalDataRowIndex(i);
         if (index < 0)
             return;
-        iv.push_back(index);
+        sortOrder.push_back(index);
     }
 
-    m_containerMediator->setObjectSorting(iv);
+    m_containerMediator->setObjectSorting(sortOrder);
     applySelection(false);
 }
 
@@ -155,10 +155,10 @@ void SwgCuiInventoryContainerDetails::applySelection(bool visual)
 {
     m_updatingSelection = true;
 
-    const UITable::LongVector &selectedRows = m_table->GetSelectedRows();            // table +0x14C
+    const UITable::LongVector &selectedRows = m_table->GetSelectedRows();
 
-    SwgCuiInventoryContainer::ObjectWatcherVector owv;
-    owv.reserve(selectedRows.size());
+    SwgCuiInventoryContainer::ObjectWatcherVector newSelection;
+    newSelection.reserve(selectedRows.size());
 
     const SwgCuiInventoryContainer::ObjectWatcherVector &objects = m_containerMediator->getObjects();
     const int numObjects = static_cast<int>(objects.size());
@@ -172,14 +172,14 @@ void SwgCuiInventoryContainerDetails::applySelection(bool visual)
             {
                 const int logicalIndex = m_tableModel->GetLogicalDataRowIndex(index);
                 if (logicalIndex >= 0)
-                    owv.push_back(objects[static_cast<size_t>(logicalIndex)]);
+                    newSelection.push_back(objects[static_cast<size_t>(logicalIndex)]);
             }
             else
-                owv.push_back(objects[static_cast<size_t>(index)]);
+                newSelection.push_back(objects[static_cast<size_t>(index)]);
         }
     }
 
-    m_containerMediator->setSelection(owv);
+    m_containerMediator->setSelection(newSelection);
     m_updatingSelection = false;
 }
 

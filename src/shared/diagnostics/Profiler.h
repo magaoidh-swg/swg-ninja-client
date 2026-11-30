@@ -27,7 +27,7 @@ public:
     static void enter(char const *name);
     static void leave(char const *name);
     static void transfer(char const *leaveName, char const *enterName);
-    static void adjustForLostBlocks(char const *nextName);
+    static void adjustForLostBlocks(char const *expectingName);
 
     // reconstruction-only
     static void generateReport();

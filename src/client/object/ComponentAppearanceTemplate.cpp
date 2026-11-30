@@ -88,7 +88,7 @@ void ComponentAppearanceTemplate::preloadAssets() const
     AppearanceTemplate::preloadAssets();
     const int count = getNumberOfParts();
     for (int i = 0; i < count; ++i)
-        getPartAppearanceTemplate(i)->preloadAssets();                                                   // vtable slot 3
+        getPartAppearanceTemplate(i)->preloadAssets();
 }
 
 int ComponentAppearanceTemplate::getNumberOfParts() const { return static_cast<int>(m_parts->size()); }
@@ -118,7 +118,7 @@ void ComponentAppearanceTemplate::loadTestModel()
     const Extent *const extent = getExtent();
     if (extent)
     {
-        const BoxExtent *const boxExtent = dynamic_cast<const BoxExtent *>(extent);                      // extent, 0, Extent, BoxExtent, 0
+        const BoxExtent *const boxExtent = dynamic_cast<const BoxExtent *>(extent);                      // the runtime's dynamic_cast
         if (boxExtent)
             m_testModel = ClientObjectDpvs::createBoxModel(boxExtent->getBox());
     }

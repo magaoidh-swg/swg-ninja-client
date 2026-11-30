@@ -71,7 +71,7 @@ void SharedRemoteDebugServer::install()
     ms_installed = true;
 
     // try the viewer on this machine
-    RemoteDebugServer::open("127.0.0.1", 0x115c);
+    RemoteDebugServer::open("127.0.0.1", 4444);
 }
 
 void SharedRemoteDebugServer::remove()
@@ -101,9 +101,9 @@ void SharedRemoteDebugServer::close()
 
 void SharedRemoteDebugServer::send(void *buffer, uint32_t bufferLen)
 {
-    // Deviation: the original calls slot 0x2c of the connection's vtable with no null
-    // check, so a send before open() (or after close()) dereferences null there. We skip the send instead;
-    // the observable result for a connected server is identical.
+    // DEVIATION: the original calls the connection's send with no null check, so a send before open() (or
+    // after close()) dereferences null there. The send is skipped here instead; the observable result for a
+    // connected server is identical. Listed tech debt.
     if (ms_connection)
     {
         // every packet is its own unreliable datagram

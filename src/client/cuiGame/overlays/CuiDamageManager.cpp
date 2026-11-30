@@ -2,6 +2,7 @@
 #include "CuiDamageManager.h"
 
 #include "CreatureObject.h"
+#include "GameObjectTypes.h"
 #include "TangibleObject.h"
 #include "UnicodeUtils.h"
 #include "X87Precision.h"
@@ -217,7 +218,7 @@ void CuiDamageManager::onTangibleDamageTaken(CuiOverlay::ObjectHandle tangible, 
         if (!info.containerOwnerIsClientObject)
             return;
         const uint32_t type = info.containerOwnerGameObjectType;
-        if (!(type == 0x10000 || (type & 0xffffff00u) == 0x10000))         // GOT_ship family
+        if (!(type == GameObjectTypes::GOT_vehicle || (type & 0xffffff00u) == GameObjectTypes::GOT_vehicle))         // isTypeOf written out
             return;
     }
     const float white[4] = { 1.0f, 1.0f, 1.0f, 1.0f };                      // VectorArgb::solidWhite

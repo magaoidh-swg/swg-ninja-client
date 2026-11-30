@@ -1,233 +1,245 @@
 # Contributing
 
-This document describes the conventions of the code as it is written today, how to add code and a test,
-what must never be committed, and how to report a problem. Read [architecture.md](architecture.md) first;
-this document assumes you know how the libraries are laid out and how they call each other.
-[building.md](building.md) explains how to build and how to point the build at a game installation.
+This document is for a developer who wants to change the code: the conventions the code uses, how to add
+code and a test, what must never be committed, and how to report a problem. Read
+[architecture.md](architecture.md) first for the structure of the client, and [building.md](building.md)
+for how to build and run it.
 
-## What a change should respect
+## Contents
 
-- **The original client is the reference for behaviour.** This is a reconstruction of the Star Wars Galaxies
-  Pre-CU client of April 2005. When the original does something in a particular way, this code aims to do
-  it the same way, including behaviour that looks odd. A change that makes the client behave differently on
-  purpose (a fix of an original bug, a new feature) must say so in the code, next to the change.
-- **The repository contains code only.** It contains no game content, and it must stay that way. See
-  [What must never be committed](#what-must-never-be-committed).
-- **Numeric code is exact on purpose.** Do not simplify arithmetic that keeps an evaluation order or uses
-  the `X87` helpers. See "Numeric precision" in [architecture.md](architecture.md#numeric-precision).
-- **Libraries stay separate.** A library does not include or link a library that is built after it. Use the
-  Host, Externals and Services interfaces instead of a direct call.
+- [What a change has to keep](#what-a-change-has-to-keep)
+- [Names](#names)
+- [Formatting](#formatting)
+- [Comments](#comments)
+- [Adding code](#adding-code)
+- [Adding a test](#adding-a-test)
+- [What must never be committed](#what-must-never-be-committed)
+- [Reporting a problem](#reporting-a-problem)
 
-The code is published under the licence in [../LICENSE](../LICENSE). Contribute only code that you may
-publish under it.
+## What a change has to keep
 
-## Naming
+The client is a reconstruction of the Star Wars Galaxies Pre-CU client of April 2005. Its reference is the
+behaviour of that client. A few rules follow from this:
 
-The code follows the naming of the original engine. Keep to what the surrounding file does.
+- **Behaviour of the original stays.** Code that looks unusual is often the way the original does it,
+  and a comment usually says so. Do not replace it with something tidier unless you know that the
+  behaviour stays the same.
+- **Arithmetic stays.** Some arithmetic keeps the evaluation order and the x87 rounding of the original.
+  Do not reorder or "simplify" it. The rules are in the section "The precision code" of
+  [architecture.md](architecture.md).
+- **Something new gets a switch.** A change that the original does not have (a speed-up, a new display
+  feature) goes behind a key in the section `[ClientImprovements]`, with the code path without it left
+  intact. See [improvements.md](improvements.md).
+- **Nothing pretends.** A code path that is missing logs `UNIMPLEMENTED` and does nothing. It never
+  reports success for work that it did not do.
+- **x64.** The code on this branch builds for x64. The 32-bit client is on the branch `original`. See
+  [x64.md](x64.md) for the places where the 64-bit client differs from the original.
 
-| Thing | Convention | Examples |
-|-------|------------|----------|
-| Class, struct | `PascalCase`; the file pair is named after its main class | `TreeFile`, `CuiMediator` |
-| Function, method | `camelCase` | `getKeyInt`, `runGameLoopOnce`, `addSearchTree` |
-| Non-static member | `m_` + `camelCase` | `m_path`, `m_mediator` |
-| Static member | `ms_` + `camelCase` | `ms_api`, `ms_rasterMajor` |
-| File-scope variable | `s_` + `camelCase`, in an anonymous namespace | `s_installed`, `s_hooks` |
-| Constant | `k` + `PascalCase`, or `cs_` + `camelCase` | `kFrameRateLimit`, `cs_clientGraphics` |
-| Enumerator | capital prefix taken from the enum, `_`, `camelCase` | `T_bool`, `E_precision`, `GFM_wire` |
-| Include guard | `SWG_<AREA>_<FILE>_H` | `SWG_FOUNDATION_EXITCHAIN_H` |
-| CMake target | `swg_shared_<name>`, `swg_client_<name>` | `swg_shared_math`, `swg_client_audio` |
-| Test source | `<area>_<kind>_test.cpp` | `examine_unit_test.cpp`, `math_unit_test.cpp` |
+## Names
 
-Further conventions:
+Most of the code uses one style:
 
-- Class prefixes say which layer a class belongs to: `UI` for the widget library, `Cui` for the client UI
-  layer and its managers, `SwgCui` for the screens, `Setup` for the install entry point of a library,
-  `Config` for the class that reads the configuration keys of a library.
-- The widget library (`src/client/ui`, `uiData`, `uiMenu`) is the exception to the method naming: its
-  methods are `PascalCase` (`SetProperty`, `AddToken`). Follow it inside those directories.
-- A subsystem that exists once is a class with static functions or a namespace, with `install()`,
-  `remove()` and usually `isInstalled()`. `install` registers `remove` with the `ExitChain`.
-- Interfaces between libraries are named `<Name>Externals`, `<Name>Host` or `<Name>Services`. Files that
-  install the production side are named `<Name>Bindings.cpp`. Comments call these interfaces "seams".
-- Headers are included by file name alone (`#include "Object.h"`), so a new header needs a name that no
-  other library uses.
-- A few files, for example `ConfigFile` and the `TreeFile` of `src/shared/file`, mark members with a
-  trailing underscore instead of `m_`. Do not mix the two styles within a file.
-- Some existing tests and their directories are named with a short id instead of an area (`w17_01_...`).
-  The id is only a name. Name new tests after their area.
-- The code is C++17. Use `nullptr`, fixed-width integer types from `<cstdint>` and the standard containers.
-  Do not add a dependency on a library that is not already in the tree without discussing it first.
+- Types are `PascalCase`. Functions and variables are `camelCase`: `Plane::findIntersection`,
+  `Object::getPosition_w`.
+- A file is named after the class it holds: `Plane.h`, `Plane.cpp`.
+- Members are `m_name`: `m_normal`, `m_objectToParent`.
+- Static members of a class are `ms_name`. Variables that are local to a file are `s_name`, and they are
+  by far the more common of the two. A few globals are `g_name`, and thread-local variables are `t_name`.
+- Constants are mixed, and the prefix carries no reliable meaning: `cs_name`, `cms_name`, `kName` and
+  upper case all occur. When you add one, follow the file you are in.
+- A suffix names the coordinate space of a value: `_w` world, `_p` parent, `_o` object, `_l` local. `_a2b`
+  is a transform from space a to space b: `getTransform_o2w()` is object to world, and
+  `Plane::transform_p2l` takes a plane from parent space to local space.
+- IFF loading: the tags of chunks and forms are `TAG_XXXX` constants (`TAG_FORM`, `TAG_0000`). A class has
+  one `load_NNNN(Iff &)` function for each version of its file format (`load_0000`, `load_0001`), and the
+  version tag of the file picks one.
+- A library is installed by a class or namespace `Setup<Library>` with `install` (and often `remove`)
+  functions, and it reads its configuration keys in a class `Config<Library>`: `SetupSharedMath`,
+  `ConfigClientGraphics`.
+- CMake targets are lower case with underscores and a prefix for the layer: `swg_shared_math`,
+  `swg_client_audio`.
+
+Two libraries use another style, and keep it:
+
+- The widget library `src/client/ui` (with `uiData` and `uiMenu`): functions in `PascalCase`
+  (`GetProperty`, `ProcessMessage`) and members with an `m` prefix (`mStyle`, `mText`).
+- `src/shared/network/UdpLibrary`: functions in `PascalCase` (`UdpManager::GiveTime`), members as `m_name`.
+
+When you work in one of these, use its style.
 
 ## Formatting
 
-There is no formatter configuration in the repository. Match the file you edit:
+There is no formatter configuration in the repository. Follow the file you are in:
 
-- four spaces, no tabs;
-- an opening brace on its own line for namespaces, classes, functions and control statements;
-- `if (`, `for (`, `while (` with one space before the parenthesis;
-- long lines are normal: code lines of 150 columns and more are common, and a trailing comment on the same
-  line as the statement it explains is the usual place for a short remark.
+- Four spaces for indentation, no tabs.
+- An opening brace goes on a line of its own.
+- Lines are long. Many files use lines of 150 columns and more, and comments run to the same width. Do not
+  re-wrap code that you are not changing.
+- Headers use include guards of the form `SWG_<LIBRARY>_<FILE>_H`.
+- The code is compiled with `/W4`. Keep new code free of warnings.
+- Source files are ASCII or UTF-8 (the build passes `/utf-8`).
 
 ## Comments
 
-Comments carry a large part of the knowledge in this code base. The conventions are:
+- **File header.** A file starts with one line that says what it is, followed by notes when they are
+  needed:
 
-- **A file starts with one line that says what it is**, in the form `// Name.h -- what the file contains.`
-  A longer header comment follows when the file needs it: the classes in the file, what is and is not
-  covered, and the order in which things must be called.
-- **Say what the code does and why.** When the reason for unusual code is that the original does it that
-  way, say exactly that: "the original clears the flag before the call, so a callback sees it cleared".
-  A reader must be able to tell deliberate oddness from a mistake.
-- **Layout facts stay.** Comments such as `// +0x10`, `// vtable slot 8` or `sizeof 0x48` record the layout
-  of a structure that is shared with other code or with data. Keep them correct when you move a member, and
-  keep the `static_assert` that checks the layout.
-- **Mark what is not the original's.** Code that the original does not have is marked where it is written:
-  "not in the original", "test support", "TEST ONLY" or "no original counterpart", with a reason.
-- **Mark what is missing.** A function that is not implemented reports it at run time, once, with a line
-  that starts with `UNIMPLEMENTED`. Each interface has a small function for this (for example
-  `ObjectExternals::unimplemented(what)`). Do not leave an empty function without the report: a silent gap
-  is much harder to find than a logged one.
-- Comments are plain `//` comments in complete sentences or clear fragments. There are no documentation
-  generator tags.
+      // Plane.h -- plane {normal, d} with signed distance n.p + d.
 
-What does not belong in a comment or a log string: the name of a person, a machine path, a host name, an
-account name, a password, or a reference to a document or tool that is not in this repository.
+  A `.cpp` file can refer to its header: `// Plane.cpp -- see Plane.h.`
+- **Say what and why.** A comment explains what the code does and why it does it that way. "The original
+  does X here" is a good comment when that is the reason for unusual code. Write complete sentences.
+- **Layout facts.** Where a class keeps a layout, its members carry their offset (`// +0x1c`), virtual
+  functions their slot (`// slot 4`), and the class ends with a layout assert:
+
+      SWG_PORTABLE_LAYOUT(sizeof(Plane) == 16, "Plane is {Vector normal; float d}");
+
+  `SWG_ORIGINAL_LAYOUT` and `SWG_PORTABLE_LAYOUT` are explained in [architecture.md](architecture.md).
+  When you add a member to such a class, keep the comments and the assert true.
+- **Code without a counterpart in the original** says so where it starts, for example
+  `// new code, no counterpart in the original` or `// improvement`. This tells a reader that the code may
+  be changed without regard to the behaviour of the original.
+- **Interface entries.** An entry of a `Host`, `Externals` or `Services` table carries a comment that names
+  the function it stands for (see [architecture.md](architecture.md)).
+- **Missing code.** A path that is not implemented logs `UNIMPLEMENTED: <what>`, and the text names the
+  function or the feature. Use the helper for this that the library already has.
+- **Keep private things out.** A comment or a log string must not contain a personal name, an account
+  name, a host name, or a path of your own machine.
 
 ## Adding code
 
-### To an existing library
+1. **Find the library.** The top-level `CMakeLists.txt` lists every library with the classes it holds.
+   Code belongs in the library whose classes it works with.
+2. **Add the files to the target.** List a new `.cpp` file in the `add_library` call of the
+   `CMakeLists.txt` of the library. No source file is picked up automatically.
+3. **A new library** gets a directory of its own with a `CMakeLists.txt` that defines one static library
+   target, publishes its directory with `target_include_directories(... PUBLIC ...)` and uses `/W4`. Add
+   an `add_subdirectory` line to the top-level `CMakeLists.txt` at the place its dependencies allow, with
+   a comment that names its classes.
+4. **Calls into another library** that the library cannot link go through a `Host`, `Externals` or
+   `Services` interface: an entry with a default and a comment, and a binding in the place that binds the
+   neighbours of the library. See [architecture.md](architecture.md).
+5. **Start-up and cleanup.** A subsystem is installed by an `install` function that the start-up calls,
+   and it registers its `remove` function with `ExitChain::add`.
+6. **Configuration.** Read a key with a default, so that an absent key is never an error, and describe a
+   new key in [configuration.md](configuration.md). A key of an improvement goes into the section
+   `[ClientImprovements]` and is described in [improvements.md](improvements.md).
+7. **Floating point.** In functions that use `X87::Rounder`, `X87::Ext` or `X87::Instr`, keep the order of
+   the operations and the rounding calls. Do not change the instruction sequence of a routine in an
+   `_x64.asm` file.
+8. **x64 only.** Code on this branch is written for x64; do not add branches for `_M_IX86`. The exceptions
+   are the few files that the 32-bit `hlslHelper.exe` also compiles: `DllExport.cpp`, `DllExportNames.h`,
+   `FloatingPointUnit.cpp`, `LayoutAssert.h`, `X87Precision.h` and `HlslCompilerHost.h`. There the branches
+   for `_M_IX86` and `_M_X64` stay, and a change keeps both. Do not assume that a pointer has 4 bytes.
+9. **Log what matters.** `Log::write` writes to the client log. A new feature that can fall back, or that
+   can be turned off, writes one line that says which path it took.
 
-1. Put the class in the directory of the library it belongs to, as `Name.h` and `Name.cpp`, and add the
-   `.cpp` to the `add_library` call of that library. The call is normally in the `CMakeLists.txt` of the
-   directory; a few libraries are defined in the `CMakeLists.txt` of the parent directory (for example
-   `swg_shared_file` and `swg_shared_config` in `src/shared/CMakeLists.txt`).
-2. If the class has global state, give it `install` and `remove` and call `install` from the `Setup`
-   function of the library, at the place where the order requires it.
-3. Read configuration keys in the `Config` class of the library, with the default next to the read.
-4. If the class needs something from a library that is built later, add a function to the Externals, Host
-   or Services interface of your library: the declaration, a default that returns a neutral value and
-   reports `UNIMPLEMENTED` once, and the production binding. Where the bindings live is listed in
-   [architecture.md](architecture.md#host-externals-and-services-interfaces).
-5. Add or extend a test (next section).
+Build the change and run the tests before you send it:
 
-### A new library
+    scripts\build\Build.ps1 -Config Release -Arch x64 -WithTests
+    scripts\build\Test.ps1 -Config Release -Arch x64
 
-1. Create the directory under `src/shared` or `src/client` with a `CMakeLists.txt` that defines a static
-   library, publishes its directory with `target_include_directories(... PUBLIC ...)`, links the libraries
-   it uses with `target_link_libraries(... PUBLIC ...)`, and calls `swg_target_warnings(<target>)` (warning
-   level 4).
-2. Add one `add_subdirectory` line to the top-level `CMakeLists.txt` (or to `src/client/CMakeLists.txt`),
-   after every library it depends on, with a comment that names its classes and its dependencies.
-3. Link the library into the targets that use it. The executable is defined in
-   `src/game/client/application/SwgClient/CMakeLists.txt`.
-4. Call its `Setup` function from the start-up sequence in `ClientMain.cpp` or from the `Setup` function of
-   the library that owns it.
-
-### Reporting from code
-
-- `Fatal(format, ...)` is for a state the program cannot continue from. `Warning(format, ...)` is for a
-  problem in data or input that the program survives. Both are declared in `Fatal.h`.
-- `Log::write(format, ...)` writes a line to the client log. The application layer uses it. Text that a
-  library writes to `stderr` also ends up in the client log, because the client redirects that stream.
-- Never write a credential to the log. `ClientMain.cpp` redacts command line overrides whose key contains
-  `password` or `loginClientID`; keep that property when you add logging near the login.
+[building.md](building.md) describes the scripts and their options.
 
 ## Adding a test
 
-Tests live under `tests/`, and every test is registered with CTest. A test is an ordinary executable: it
-returns 0 on success and another value on failure.
+Tests are in `tests/`, one directory per group, and they are registered with CTest. A test is a plain
+program: its `main` returns 0 when it passes and another value when it fails. There is no test framework.
+Many tests use the small macros of `tests/foundation/TestHarness.h`:
 
-1. Pick the directory of the area, or create `tests/<area>/` with a `CMakeLists.txt` and add
-   `add_subdirectory(<area>)` to `tests/CMakeLists.txt`. Put the line above the call
-   `swg_attach_no_error_dialogs(...)` in that file. That call adds an object to every test target of the
-   directories listed before it, which turns C runtime assertion boxes and message boxes into an error
-   message and a failing exit code, so a failing test never waits for a click.
-2. Write the test as `<area>_<kind>_test.cpp` with a `main` function. `tests/foundation/TestHarness.h`
-   provides `CHECK(condition)`, `CHECK_EQ(a, b)` and `CHECK_STR(a, b)` and counts failures; end `main` with
-   `return TestHarness::failures() ? 1 : 0;`. Include `<cstring>` yourself when you use `CHECK_STR`.
-3. Register it:
+    #include "Plane.h"
+    #include "TestHarness.h"
 
-   ```cmake
-   add_executable(example_unit_test example_unit_test.cpp)
-   target_link_libraries(example_unit_test PRIVATE swg_shared_example)
-   target_include_directories(example_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../foundation)
-   add_test(NAME example_unit_test COMMAND example_unit_test)
-   set_tests_properties(example_unit_test PROPERTIES TIMEOUT 120)
-   ```
+    #include <cstdio>
 
-   The names `example_unit_test` and `swg_shared_example` are placeholders. Give every test a `TIMEOUT`.
-4. Replace the collaborators of the library through its interfaces: assign test functions to the hook
-   table and call `resetHooks()` at the end, or install a test `Host` and restore the default with
-   `setHost(nullptr)`. Code that draws can run on the recording graphics table of
-   `tests/common/StubGraphicsApi.h`.
+    int main()
+    {
+        const Plane plane(Vector::unitZ, 0.0f);
+        CHECK(plane.getD() == 0.0f);
+        CHECK_EQ(plane.getNormal().z, 1.0f);
+        std::printf("plane_test: %d checks, %d failures\n", TestHarness::checks(), TestHarness::failures());
+        return TestHarness::failures() ? 1 : 0;
+    }
 
-The tests in the tree need nothing but the build: they construct their own input, and the expected values
-are written in the test. Most are named `<area>_unit_test`; other suffixes exist (`_bindings_test`,
-`_wiring_test` and more) and say what the test covers, not what it needs. Write new tests the same way, so
-that they run everywhere.
+To add one:
 
-A few tests run additional groups of checks on files of a game installation when the environment variable
-`SWG_CLIENT_DIR` names one, and leave those groups out otherwise. The repository never stores such files.
-The comment at the top of the `CMakeLists.txt` of a test directory says what each of its tests does and
-what it needs.
+1. Put the source file into the directory of its subject under `tests/`, or make a new directory.
+2. In the `CMakeLists.txt` of that directory, define the program, link the library under test, and
+   register the test with a time limit:
 
-A test must not disturb the machine it runs on: no modal dialogs, no change of the display mode, no writes
-into the game installation.
+       add_executable(plane_test plane_test.cpp)
+       target_link_libraries(plane_test PRIVATE swg_shared_math)
+       target_include_directories(plane_test PRIVATE ${CMAKE_SOURCE_DIR}/tests/foundation)
+       add_test(NAME plane_test COMMAND plane_test)
+       set_tests_properties(plane_test PROPERTIES TIMEOUT 120)
 
-Run the tests with `scripts\build\Test.ps1` or with `ctest` in the build directory, for example
-`ctest --test-dir build\x86-release -R "^examine_" --output-on-failure`. `Test.ps1 -Include <regex>` runs
-only the tests whose name matches, and `-Exclude <regex>` leaves out tests by name. Before you send a
-change, run at least the tests of the libraries you touched, in a Release build. State in the description
-of the change which tests you ran and which checks were left out on your machine; a check that did not run
-proves nothing.
+3. A new directory needs an `add_subdirectory` line in `tests/CMakeLists.txt`.
+
+Things to know:
+
+- **Link little.** A unit test links only the library under test. The functions of other libraries that
+  the library calls go through `Host`, `Externals` or `Services` interfaces. The test leaves their
+  defaults in place or assigns its own functions, and restores the defaults at the end (see
+  [architecture.md](architecture.md)).
+- **Floating point precision.** A test program runs at the 53 bit precision a Windows thread starts with,
+  unless it installs `FloatingPointUnit`. The library code reads the setting and works at both.
+- **Tests that need game data.** Some tests read files of a game installation. CMake finds the
+  installation through the variable `SWG_CLIENT_DIR`, which can be set as an environment variable or with
+  `-DSWG_CLIENT_DIR=<dir>` (`cmake/SwgInstall.cmake`). Such a test must skip, not fail, when there is no
+  installation: it returns 77, and its registration sets `SKIP_RETURN_CODE 77`. Never copy game data into
+  the repository to make a test independent of the installation.
+- **Labels.** A test that takes long gets the label `slow`. `scripts\build\Test.ps1 -Fast` runs every test
+  without that label.
+- **No dialogs.** Test programs are linked with `tests/common/NoErrorDialogs.cpp`, so a failed assertion
+  of the C runtime goes to `stderr` and fails the test instead of opening a message box.
 
 ## What must never be committed
 
-The repository must remain something that can be published in full. Do not commit, in any form:
+This repository contains source code only. The game itself is not part of it and must stay out of it.
 
-- **Game content.** No archives (`*.tre`), no files extracted from them (`*.iff`, meshes, textures,
-  shaders, sounds, music, string tables, data tables, terrain, user interface pages), and no excerpts of
-  them pasted into source or test files beyond the few bytes or names a test needs to identify a file.
-- **Files of a game installation.** No executables or DLLs (the original client, `s207_r.dll`, `dpvs.dll`,
-  `Mss32.dll`), no configuration files copied from an installation, no `profiles/` directory, no saved
-  option files.
-- **Code that is not yours to publish.** No source code of the original game or of any other proprietary
-  product, and no machine translation of such code. Describe behaviour in your own code and words.
-- **Recorded network traffic** of a real server session, and screenshots or logs that show other players.
-- **Credentials and personal data.** No account names, passwords, session tokens, server addresses of
-  private servers, e-mail addresses, real names, or paths that contain a user name.
-- **Build output.** No `build/` directory, binaries, `.pdb`, `.obj` or log files. The `.gitignore` covers the
-  common cases, but it is not a substitute for looking at what you stage.
+- **Game content.** No archive (`.tre`) and nothing that was taken out of one: no object templates,
+  meshes, textures, shaders, sounds, music, string tables, data tables or `.ui` files, in the original
+  form or converted.
+- **Files of a game installation.** No executable and no library of an installation (for example
+  `dpvs.dll`, `Mss32.dll`, `s207_r.dll`), no icons or images taken from them, and no configuration file of
+  an installation. The build reads such files from the installation of the user where it needs them. The
+  icon of the setup program is an example: the build extracts it from the installation into the build
+  tree when an installation is there, and builds without the icon otherwise.
+- **Test data that is game data.** A test that needs game files reads them from `SWG_CLIENT_DIR` and skips
+  without it. Recorded network traffic of a game session does not belong in the repository either.
+- **Personal data.** No account names, passwords, server addresses of your own, client logs, crash dumps
+  or screenshots that show them.
+- **Third-party binaries.** No driver files, no redistributable packages, no other binaries. The one
+  exception is DXVK's `d3d9.dll` in `third_party/dxvk`, an unmodified release file whose README names the
+  version and the checksums; update it only as that README says. Vendored source code with a licence that
+  allows it is also allowed. It lives in `third_party/` or `src/third_party/`, and it carries its licence
+  text and a note of where it comes from.
+- **Build output.** Nothing from `build/` or `out/`.
 
-Tests that need content read it from the user's own installation at run time and skip without it. If a test
-seems to need a content file in the repository, store a digest or a description of what is expected instead.
-
-If you find something in the repository that falls under this list, report it (see below) rather than
-opening a public change that quotes it.
+The `.gitignore` file already excludes `*.tre`, `*.exe`, `*.dll` and the build directories. Do not force
+such a file in. If game content was committed by mistake, say so at once instead of just deleting it in a
+later commit, because it remains in the history.
 
 ## Reporting a problem
 
-Report problems through the issue tracker of the site that hosts this repository. If there is none, or if
-the report contains something that should not be public, write to admin@swg.ninja.
+Report a problem in the issue tracker of the repository. A report that can be acted on contains:
 
-A useful report contains:
+- **What you did, what you expected, and what happened.** Give the steps from the start of the client.
+- **The build.** The commit and the configuration (Debug or Release).
+- **The machine.** The Windows version, the graphics card and its driver version, and whether the client
+  ran on Direct3D 9 or on Vulkan. The line of the log that contains `in use:` names the renderer (see
+  [renderer.md](renderer.md)).
+- **The log.** `SwgClient_recon.log` is written next to `SwgClient_r.exe`. The log of the run before is
+  kept as `SwgClient_recon.log.previous`. If you have started the client again since the problem, the
+  `.previous` file is the one that shows it.
+- **The crash report**, if the client crashed: the text report that was written next to the log. A
+  minidump (`.mdmp`) is written beside it; offer it, but do not post it publicly, because it contains
+  memory of the process.
+- **Whether it happens with the improvements off.** Start the client once with
+  `-s ClientImprovements enabled=0` (see [improvements.md](improvements.md)) and say whether the problem
+  remains. This tells whether an improvement causes it.
 
-- the commit you built, the build configuration (Debug or Release) and the compiler version;
-- the Windows version and the graphics adapter;
-- what you did, what you expected and what happened; for a problem in the game, the planet or zone and the
-  steps that lead to it;
-- which server software you were connected to, if any;
-- the relevant part of the client log. The log is `SwgClient_recon.log` next to the executable, or the file
-  given with `--log-file`; the log of the run before is kept beside it with the extension `.previous`. Look
-  for lines that contain `FATAL`, `WARNING` or `UNIMPLEMENTED` shortly before the problem;
-- for a crash, the crash report text file (`.txt`) that the client writes next to the log.
+Before you post a log, read it and remove what you do not want to publish, such as an account name or a
+server address. Do not attach game files.
 
-Before you attach anything, read it. A log can contain your account name, character names and the address
-of the server you used. Do not post a crash dump (`.mdmp`) in public: it is an image of the memory of the
-process and can contain your password. Never include a password in a report.
-
-Reports of the form "the original client does this differently" are welcome and are the most valuable kind.
-Say how you observed the behaviour of the original, so that it can be confirmed.
-
-This project is a reconstruction for use with the user's own copy of the game. Problems with a game
-installation itself, with obtaining one, or with a particular server are outside its scope.
+For something that should not be discussed in public, write to admin@swg.ninja.

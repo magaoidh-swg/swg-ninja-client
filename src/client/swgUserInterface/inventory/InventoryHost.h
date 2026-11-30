@@ -1,8 +1,8 @@
 // InventoryHost.h -- the seams between the inventory screens (SwgCuiInventory, SwgCuiInventoryContainer, its Icons / Details views, the details table model,
-// SwgCuiAttachmentList) and the parts of the client other libraries own or that are not reconstructed yet.
+// SwgCuiAttachmentList) and the parts of the client that live in other libraries.
 //
 //
-// The two widget interfaces below are implemented by the widget classes of the 3D widget package (CuiWidget3dObjectListViewer derives from CuiIconViewer AND
+// The two widget interfaces below are implemented by the widget classes of the 3D widget library (CuiWidget3dObjectListViewer derives from CuiIconViewer AND
 // InventoryObjectViewer, found with dynamic_cast exactly like the CuiDragObjectSource seam of CuiDragInfo) and by UIVolumePage.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_INVENTORY_INVENTORYHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_INVENTORY_INVENTORYHOST_H
@@ -81,13 +81,13 @@ public:
     virtual bool dragManagerHandleDrop(const CuiDragInfo &info, ClientObject &destination, const std::string &slotName);
     virtual bool dragManagerIsDropOk(const CuiDragInfo &info, ClientObject &destination, const std::string &slotName);
 
-    // ---- the sibling screens other packages own ---------------------------------------------------------------------------------------------------------
+    // ---- the sibling screens of other libraries ---------------------------------------------------------------------------------------------------------
     // SwgCuiInventoryEquipment: new SwgCuiInventoryEquipment(page) and setupCharacterViewer(player)
     virtual CuiMediator *createEquipmentMediator(UIPage &page);
     virtual void equipmentSetupCharacterViewer(CuiMediator &equipment, ClientObject *player);
-    // SwgCuiInventoryInfo: new SwgCuiInventoryInfo(page, 0) and setInfoObject(object, flag)
+    // SwgCuiInventoryInfo: new SwgCuiInventoryInfo(page, 0) and setInfoObject(object, requestUpdate)
     virtual CuiMediator *createInfoMediator(UIPage &page);
-    virtual void infoSetObject(CuiMediator &info, ClientObject *object, bool flag);
+    virtual void infoSetObject(CuiMediator &info, ClientObject *object, bool requestUpdate);
     // CuiMoney: new CuiMoney(page) and setObjectId
     virtual CuiMediator *createMoneyMediator(UIPage &page);
     virtual void moneySetObjectId(CuiMediator &money, const NetworkId &id);

@@ -1,8 +1,9 @@
 // w18_02_routing_test -- three messages of the container / dialog flow, built byte for byte the way the Core3 server builds them
-// (its packets ClientOpenContainerMessage.h, SceneObjectDestroyMessage.h and SuiCreatePageMessage.h with SuiPageData.cpp + SuiCommand.h), must reach the client's receivers:
+// (MMOCoreORB/src/server/zone/packets/scene/ClientOpenContainerMessage.h, SceneObjectDestroyMessage.h, ui/SuiCreatePageMessage.h with
+// player/sui/SuiPageData.cpp + SuiCommand.h), must reach the client's receivers:
 //   ClientOpenContainerMessage  the answer to the "openContainer" command: the scene receiver opens the container's window (CuiInventoryManager::handleItemOpen)
-//   SceneDestroyObject          the object stream store (GroundScene) through the MessageDispatch router
-//   SuiCreatePageMessage        CuiDataDrivenPageManager's listener and the wire layout of SuiPageData: page id, page name, the commands with their wide and
+//   SceneDestroyObject  the object stream store (GroundScene) through the MessageDispatch router
+//   SuiCreatePageMessage  CuiDataDrivenPageManager's listener and the wire layout of SuiPageData: page id, page name, the commands with their wide and
 //                               narrow parameters, the associated object, the range, one unread id
 // For each type the routing audit (GameMessageAudit) must call the message consumed once the receivers exist.
 #include "TestHarness.h"

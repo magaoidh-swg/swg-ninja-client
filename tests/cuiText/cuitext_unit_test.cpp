@@ -1,5 +1,4 @@
-// cuitext_unit_test.cpp -- behaviour of CuiStringVariablesManager / CuiStringGrammarManager on synthetic string tables.  The expected values are derived by
-// hand.
+// cuitext_unit_test.cpp -- behaviour of CuiStringVariablesManager / CuiStringGrammarManager on synthetic string tables.  The expected values are derived by hand.
 #include "AbstractFile.h"
 #include "CuiGameColorManager.h"
 #include "CuiStringGrammarManager.h"

@@ -1,5 +1,5 @@
-// w18_05_unit_test.cpp -- expectations for the swept collision tests and the contacts worked out by hand from the geometry, independent of the
-// original program.  Every check runs at the x87 precision control of 53 bits and again at 24
+// w18_05_unit_test.cpp -- expectations for the swept collision tests and the contacts worked out by hand from the geometry.
+// Every check runs at the x87 precision control of 53 bits and again at 24
 // bits (the retail client's), with tolerances that hold at both.
 #include "Contact3d.h"
 #include "Intersect3dSwept.h"

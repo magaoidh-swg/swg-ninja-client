@@ -62,7 +62,7 @@ namespace
         t.position = {3500.5f, 5.0f, -4800.25f};
         SceneCreateObjectByCrc create(0x123456789ALL, t, 0xDEADBEEF, true);
         CHECK(roundTrip(create, &b));
-        CHECK(b.size() == 47); // 2 + 4 + 8 + 28 + 4 + 1 (capture: 47)
+        CHECK(b.size() == 47); // 2 + 4 + 8 + 28 + 4 + 1 (the original client sends 47 bytes)
         CHECK(create.getType() == 0xFE89DDEA);
         {
             Archive::ByteStream a = create.pack();
@@ -156,7 +156,7 @@ namespace
         t.position = {1, 2, 3};
         auto m = makeDataTransformMessage(0x0134c4fcLL | (1LL << 48), 123456, 7, t, 0.f);
         Bytes b = bytesOf(m->pack());
-        CHECK(b.size() == 62); // capture: 62 bytes for a client DataTransform
+        CHECK(b.size() == 62); // the original client sends 62 bytes for a DataTransform
         CHECK(m->getFlags() == 0x21 && m->getMessageId() == 0x71 && m->getValueBits() == 123456);
         {
             Archive::ReadIterator it(b.data(), b.size());
@@ -174,7 +174,7 @@ namespace
         CHECK(menu->getMessageId() == 0x146 && menu->dataAs<ObjectMenuData>()->entries.size() == 1);
         {
             Bytes mb = bytesOf(menu->pack());
-            CHECK(mb.size() == 55); // capture: 55 bytes (one entry, empty label)
+            CHECK(mb.size() == 55); // 55 bytes on the wire (one entry, empty label)
         }
         // every implemented payload round trips through the factory; an unknown id keeps its bytes
         Bytes raw = {1, 2, 3, 4, 5};
@@ -262,7 +262,7 @@ namespace
 
     void testDeltas()
     {
-        // CREO3 posture delta (capture form): 01 00 | 0b 00 | 07
+        // CREO3 posture delta (as a server sends it): 01 00 | 0b 00 | 07
         const uint8_t d1[] = {0x01, 0x00, 0x0b, 0x00, 0x07};
         ParsedDeltas pd;
         parseDeltaPackage(ObjectTag::CREO, 3, d1, sizeof(d1), pd);

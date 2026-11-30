@@ -226,7 +226,7 @@ void SwgCuiAuctionSell::performActivate()
 
     CuiManager::requestPointer(true);
 
-    m_textboxVendorPrice->SetVisible(!AuctionManagerClient::isAtCommodityMarket());                                        // vtable +0xb4
+    m_textboxVendorPrice->SetVisible(!AuctionManagerClient::isAtCommodityMarket());
 
     const NetworkId itemToSell = AuctionManagerClient::getItemToSellFromStock();
     if (!itemToSell.isValid())
@@ -401,7 +401,7 @@ void SwgCuiAuctionSell::handleAuctionOk()
     const bool isPremium = m_checkPremium->IsVisible() && m_checkPremium->IsChecked();
 
     int price = 0;
-    int totalSeconds = 0x93a80;                                                                                            // one week
+    int totalSeconds = 604800;                                                                                             // one week
     if (!auction)
     {
         price = m_textboxInstantSale->GetNumericIntegerValue();
@@ -477,7 +477,7 @@ void SwgCuiAuctionSell::onSelectionChanged(const CuiContainerSelectionChanged::P
     else
     {
         m_pageRight->SetEnabled(true);
-        UIWidget *const focused = m_pageRight->GetFocusedLeafWidget();                                                     // vtable +0xbc
+        UIWidget *const focused = m_pageRight->GetFocusedLeafWidget();
         if (!focused || !focused->IsEnabled())
         {
             if (m_checkAuction->IsChecked())

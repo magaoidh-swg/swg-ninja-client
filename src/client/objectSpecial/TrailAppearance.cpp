@@ -29,7 +29,7 @@ namespace
 
 void TrailAppearance::LocalShaderPrimitive::install()
 {
-    s_primitivePool.install("TrailAppearance::LocalShaderPrimitive memoryBlockManager", 0x78);
+    s_primitivePool.install("TrailAppearance::LocalShaderPrimitive memoryBlockManager", memoryBlockElementSize<TrailAppearance::LocalShaderPrimitive>(0x78));
     ExitChain::add(&TrailAppearance::LocalShaderPrimitive::remove, "TrailAppearance::LocalShaderPrimitive::remove", 0, false);
 }
 
@@ -86,7 +86,7 @@ float TrailAppearance::LocalShaderPrimitive::alter(float elapsedTime)
     // the followed object is gone: fade out for the kill time (Timer::updateZero)
     const double advanced = rd(d(elapsedTime) + m_killTimeElapsed);
     m_killTimeElapsed = f(advanced);
-    const bool expired = advanced >= m_killTime;                // fcomp; test ah,1 (C0): smaller or unordered -> not expired
+    const bool expired = advanced >= m_killTime;                // smaller or unordered -> not expired
     if (expired)
         m_killTimeElapsed = 0.0f;
     m_dead = expired;
@@ -216,7 +216,7 @@ const Sphere &TrailAppearance::LocalShaderPrimitive::getSphere() const
 
 void TrailAppearance::install()
 {
-    s_pool.install("TrailAppearance memoryBlockManager", 0x5c);
+    s_pool.install("TrailAppearance memoryBlockManager", memoryBlockElementSize<TrailAppearance>(0x5c));
     LocalShaderPrimitive::install();
     ExitChain::add(&TrailAppearance::remove, "TrailAppearanceNamespace::remove", 0, false);
 }

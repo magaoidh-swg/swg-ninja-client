@@ -7,6 +7,7 @@
 #include "ParticleTiming.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 namespace ParticleIff { class Writer; }
@@ -43,8 +44,6 @@ private:
     ParticleTiming               m_timing;                        // +4
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ParticleEmitterGroupDescription) == 0x1c, "ParticleEmitterGroupDescription is 0x1c bytes in the original");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ParticleEmitterGroupDescription) == 0x1c, "ParticleEmitterGroupDescription is 0x1c bytes in the original");
 
 #endif

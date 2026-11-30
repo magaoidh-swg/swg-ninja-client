@@ -12,7 +12,7 @@
 
 namespace
 {
-    // the logEntries and debugReport flags are registered by the constructor; the report routine is empty in the release client
+    // logEntries / debugReport: registered by the constructor, the report routine is empty in the release client
     bool ms_logEntries = false;
     bool ms_debugReport = false;
     void debugReport(void *) {}
@@ -82,7 +82,7 @@ void LotManager::addNoBuildEntry(const Object &object, const float noBuildRadius
     const Vector position_w(o2w.getPosition_p().x, 0.0f, o2w.getPosition_p().z);
 
     NoBuildEntry *const noBuildEntry = new NoBuildEntry(position_w, noBuildRadius);
-    noBuildEntry->setSpatialSubdivisionHandle(m_sphereTree.addObject(noBuildEntry));   // SphereTree vtable slot 1 (addObject), then the handle is stored in the entry
+    noBuildEntry->setSpatialSubdivisionHandle(m_sphereTree.addObject(noBuildEntry));   // the SphereTree's virtual addObject, then the handle is stored
 
     // std::map::insert: an existing key keeps its entry (the new one stays in the tree, as in the original)
     if (!m_noBuildEntryMap->insert(std::make_pair(&object, noBuildEntry)).second)
@@ -95,7 +95,7 @@ void LotManager::removeNoBuildEntry(const Object &object)
     if (i != m_noBuildEntryMap->end())
     {
         NoBuildEntry *const noBuildEntry = i->second;
-        m_sphereTree.removeObject(noBuildEntry->getSpatialSubdivisionHandle());   // SphereTree vtable slot 8 (+0x20)
+        m_sphereTree.removeObject(noBuildEntry->getSpatialSubdivisionHandle());   // the SphereTree's virtual removeObject
         delete noBuildEntry;
         m_noBuildEntryMap->erase(i);
     }

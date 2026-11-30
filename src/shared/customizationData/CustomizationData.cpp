@@ -1,4 +1,4 @@
-// CustomizationData.cpp -- the per-object customization variable tree.
+// CustomizationData.cpp -- the per-object customization variable tree (see CustomizationData.h).
 //
 // Notes on this build of the program:
 //   * persistence knows only format version 1 (writes it, accepts nothing else);

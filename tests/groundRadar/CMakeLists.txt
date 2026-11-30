@@ -1,6 +1,6 @@
 # Ground radar tests: CuiWidgetGroundRadar, SwgCuiGroundRadar, BlipPane, WaypointPane.
-#   ground_radar_unit_test   behaviour with hand-derived expectations (no client install needed)
-# As part of the top-level build: add_subdirectory(tests/groundRadar).  Select all with: ctest -R ground_radar
+#   ground_radar_unit_test   behaviour with hand-derived expectations
+# As part of the top-level build: add_subdirectory(tests/groundRadar).  Select with: ctest -R ground_radar
 get_filename_component(SWG_GROUND_RADAR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(TARGET swg_client_radar)
     add_executable(ground_radar_unit_test ground_radar_unit_test.cpp)

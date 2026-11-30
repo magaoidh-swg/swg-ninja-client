@@ -62,7 +62,7 @@ namespace
 
 void SwgCuiSpaceGroupLaunchNamespace::setBaseData(UIPage &page, const NetworkId &id, const Unicode::String &name)
 {
-    if (UIText *const nameText = dynamic_cast<UIText *>(page.GetChild("name")))                // vtable +0x4c
+    if (UIText *const nameText = dynamic_cast<UIText *>(page.GetChild("name")))
         nameText->SetText(name);
     setNetworkId(page, id);
     UIWidget *const invite = childWidget(page, "btnInvite");
@@ -151,7 +151,7 @@ void SwgCuiSpaceGroupLaunchNamespace::setNetworkId(UIBaseObject &object, const N
     object.SetPropertyBoolean(UILowerString(HasMemberData), true);
     object.SetPropertyNarrow(UILowerString(NetworkID), id.getValueString());
     UIBaseObject::UIObjectList children;
-    object.GetChildren(children);                                                            // vtable +0x50
+    object.GetChildren(children);
     for (UIBaseObject::UIObjectList::const_iterator i = children.begin(); i != children.end(); ++i)
         setNetworkId(**i, id);
 }
@@ -238,7 +238,7 @@ SwgCuiSpaceGroupLaunch::SwgCuiSpaceGroupLaunch(UIPage &page)
     registerMediatorObject(*m_buttonCancel, true);
     registerMediatorObject(*m_buttonOk, true);
     setState(MS_closeable);                                                                  // |= 4
-    setState(MS_closeDeactivates);                                                           // |= 0x4000
+    setState(MS_closeDeactivates);
 }
 
 SwgCuiSpaceGroupLaunch::~SwgCuiSpaceGroupLaunch()
@@ -299,15 +299,15 @@ void SwgCuiSpaceGroupLaunch::findPotentialPassengersInSameCell(CreatureWatcherSe
     CreatureObject *const player = Game::getPlayerCreature();
     if (!player)
         return;
-    GroupObject *const group = dynamic_cast<GroupObject *>(player->getGroup().getObject());   // creature +0x7b8
+    GroupObject *const group = dynamic_cast<GroupObject *>(player->getGroup().getObject());
     if (!group)
         return;
-    const GroupObject::GroupMemberVector &members = group->getGroupMembers();                // group +0x2b8 .. +0x2bc (0x18 bytes each)
+    const GroupObject::GroupMemberVector &members = group->getGroupMembers();
     for (GroupObject::GroupMemberVector::const_iterator i = members.begin(); i != members.end(); ++i)
     {
         Object *const object = NetworkIdManager::getObjectById(i->first);
-        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;      // vtable +0x44
-        CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr;   // vtable +0x60
+        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+        CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr;
         if (creature && creature != player && creature->getParentCell() != nullptr && creature->getParentCell() == player->getParentCell())
             membersInSameCell.insert(Watcher<CreatureObject>(creature));
     }
@@ -388,7 +388,7 @@ void SwgCuiSpaceGroupLaunch::populate(const CreatureWatcherSet &membersInSameCel
         CreatureObject *const creature = i->getPointer();
         if (!creature)
             continue;
-        UIPage *const page = dynamic_cast<UIPage *>(m_sample->DuplicateObject());           // vtable +0x6c
+        UIPage *const page = dynamic_cast<UIPage *>(m_sample->DuplicateObject());
         const NetworkId &id = creature->getNetworkId();
         setBaseData(*page, id, creature->getLocalizedName());
         const std::map<NetworkId, UIPage *>::const_iterator previous = m_memberPagesById.find(id);
@@ -403,7 +403,7 @@ void SwgCuiSpaceGroupLaunch::populate(const CreatureWatcherSet &membersInSameCel
 
     if (!m_members)
         return;
-    m_members->Clear();                                                                      // vtable +0xf0
+    m_members->Clear();
     m_memberPagesById.clear();
     for (std::vector<UIPage *>::const_iterator i = pages.begin(); i != pages.end(); ++i)
     {
@@ -418,7 +418,7 @@ void SwgCuiSpaceGroupLaunch::populate(const CreatureWatcherSet &membersInSameCel
         if (UIWidget *const reinvite = getReInviteButton(*page))
             registerMediatorObject(*reinvite, true);
     }
-    m_members->Link();                                                                       // vtable +0x68
+    m_members->Link();
 }
 
 void SwgCuiSpaceGroupLaunch::sendInviteToPlayer(const NetworkId &id)

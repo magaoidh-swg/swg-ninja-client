@@ -1,4 +1,4 @@
-// VehicleHoverDynamics.cpp -- see VehicleHoverDynamics.h.  alter was transcribed from the assembly statement by statement: the x87
+// VehicleHoverDynamics.cpp -- see VehicleHoverDynamics.h.  alter follows the assembly statement by statement: the x87
 // evaluation (which values are stored to float locals, which stay unrounded in registers, how the min/max selections compare) is modelled with
 // double arithmetic and explicit float stores.
 #include "VehicleHoverDynamics.h"
@@ -22,10 +22,9 @@ bool VehicleHoverDynamics::ms_showCrumbs = false;
 namespace
 {
     // PI * 0.5 := PI * 0.25 := PI * (1/180.0f); PI
-    const float cs_pi = 3.1415927410125732f;
-    float piOver2() { return static_cast<float>(static_cast<double>(cs_pi) * 0.5); }
-    float piOver4() { return static_cast<float>(static_cast<double>(cs_pi) * 0.25); }
-    float degreesToRadians() { return static_cast<float>(static_cast<double>(cs_pi) * static_cast<double>(0.0055555556900799274f)); }
+    float piOver2() { return static_cast<float>(static_cast<double>(SharedMath::PI) * 0.5); }
+    float piOver4() { return static_cast<float>(static_cast<double>(SharedMath::PI) * 0.25); }
+    float degreesToRadians() { return static_cast<float>(static_cast<double>(SharedMath::PI) * static_cast<double>(0.0055555556900799274f)); }
 
     // customization variable names and scales (written by the static initialisers)
     struct VariableEntry
@@ -50,26 +49,15 @@ namespace
         "/private/index_damp_height", "/private/index_glide", "/private/index_banking", "/private/index_hover_height", "/private/index_auto_level"
     };
 
-    inline float min1(float x) { return (x < 1.0f) ? x : 1.0f; }   // fcomp 1.0; test ah,5; jnp keep -> keep when strictly less
+    inline float min1(float x) { return (x < 1.0f) ? x : 1.0f; }   // x is kept only when it is strictly less than 1.0
 
     // acos / sin of the hardware, directly rounded to float (the original stores them with fstp dword)
     float acosToFloat(float x)
     {
-#if defined(_M_IX86) && defined(_MSC_VER)
-        float r;
-        __asm {
-            fld dword ptr [x]
-            fld1
-            fadd st(0), st(1)
-            fld1
-            fsub st(0), st(2)
-            fmulp st(1), st(0)
-            fsqrt
-            fxch st(1)
-            fpatan
-            fstp dword ptr [r]
-        }
-        return r;
+#if defined(_M_X64) && defined(_MSC_VER)
+        // x64 only: the same instructions (the CRT acos core, X87Instructions_x64.asm) under the calling thread's software x87 control word; a
+        // float operand loads exactly, so the widening to double changes nothing
+        return X87::Instr::acosToFloat(static_cast<double>(x));
 #else
         return static_cast<float>(std::acos(static_cast<double>(x)));
 #endif
@@ -195,12 +183,12 @@ float VehicleHoverDynamics::getTurnRateForSpeedRadians(float currentSpeed) const
     return f(interpolateForSpeed(m_speedMax, currentSpeed, m_turnRateMin, m_turnRateMax));
 }
 
-// Returns (180 / PI) * the unrounded radians value.  The original leaves the product in st0; CreatureObject::getTurnRate multiplies it by the turn scale
+// (180 / PI) * the unrounded radians value.  The original leaves the product in an x87 register; CreatureObject::getTurnRate multiplies it by the turn scale
 // before anything is rounded, so the callers that need the x87 value take this one.
 double VehicleHoverDynamics::getTurnRateForSpeedDegreesExact(float currentSpeed) const
 {
     const double radians = interpolateForSpeed(m_speedMax, currentSpeed, m_turnRateMin, m_turnRateMax);
-    return (180.0 / d(cs_pi)) * radians;
+    return (180.0 / d(SharedMath::PI)) * radians;
 }
 
 float VehicleHoverDynamics::getTurnRateForSpeedDegrees(float currentSpeed) const
@@ -208,7 +196,7 @@ float VehicleHoverDynamics::getTurnRateForSpeedDegrees(float currentSpeed) const
     return f(getTurnRateForSpeedDegreesExact(currentSpeed));
 }
 
-// the interpolated acceleration stays in st0 as well (CreatureObject::getAcceleration multiplies it by the acceleration percent)
+// the interpolated acceleration stays in an x87 register as well (CreatureObject::getAcceleration multiplies it by the acceleration percent)
 double VehicleHoverDynamics::getAccelForSpeedExact(float currentSpeed) const
 {
     return interpolateForSpeed(m_speedMax, currentSpeed, m_accelMin, m_accelMax);
@@ -261,7 +249,7 @@ float VehicleHoverDynamics::alter(float time)
     const float dotF = f(dotD);
     float deltaHeading = 0.0f;
     if (dotD < 1.0 || dotD != dotD)
-        deltaHeading = (dotF <= -1.0f) ? cs_pi : acosToFloat(dotF);
+        deltaHeading = (dotF <= -1.0f) ? SharedMath::PI : acosToFloat(dotF);
 
     const float maximumTurnRate = getTurnRateForSpeedRadians(m_currentSpeed);
     m_turnRatePercentLastFrame = (maximumTurnRate > 0.0f) ? f((d(deltaHeading) / d(time)) / d(maximumTurnRate)) : 0.0f;
@@ -277,7 +265,7 @@ float VehicleHoverDynamics::alter(float time)
     const float maximumAccel = getAccelForSpeed(m_currentSpeed);
     if (maximumAccel > 0.0f)
     {
-        // fst [time] + fcomp 0.0: the zero test uses the unrounded quotient, everything after it the stored float
+        // the zero test uses the unrounded quotient, everything after it the stored float
         const double accelD = (d(m_currentSpeed) - d(m_lastSpeed)) / d(time);
         const float accel = f(accelD);
         if (accelD != 0.0)
@@ -447,7 +435,7 @@ void VehicleHoverDynamics::readParamsFromCustomizationData(CustomizationData *da
         if (!externals().getRangedIntValue(data, cs_variableNames[i], value))
             Warning("VehicleHoverDynamics customization param [%s] not found", cs_variableNames[i]);
         else
-            *destinations[i] = f(static_cast<double>(value) * d(variableScale(i)));   // fild (exact) * scale, fstp dword
+            *destinations[i] = f(static_cast<double>(value) * d(variableScale(i)));   // the integer converts exactly; the product is stored as a float
     }
 }
 
@@ -472,8 +460,8 @@ void VehicleHoverDynamics::readParamsFromCustomizationData()
 void VehicleHoverDynamics::setInitialParams(CustomizationData *data, float speedMax, float turnRateMinDegrees, float turnRateMaxDegrees, float accelMin,
                                             float accelMax)
 {
-    const float turnRateMin = f(d(cs_pi) * d(turnRateMinDegrees) * d(0.0055555556900799274f));
-    const float turnRateMax = f(d(cs_pi) * d(turnRateMaxDegrees) * d(0.0055555556900799274f));
+    const float turnRateMin = f(d(SharedMath::PI) * d(turnRateMinDegrees) * d(0.0055555556900799274f));
+    const float turnRateMax = f(d(SharedMath::PI) * d(turnRateMaxDegrees) * d(0.0055555556900799274f));
     const float values[5] = { speedMax, turnRateMin, turnRateMax, accelMin, accelMax };
     for (int i = 0; i < 5; ++i)
     {

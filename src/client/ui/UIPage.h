@@ -1,6 +1,6 @@
 // UIPage.h -- the container widget: ordered children, tab order, keyboard focus, page packing ("Pack"/"DoNotPackChildren").
 //
-// reconstructed the input path: ProcessMessage, the mouse routing, ReleaseMouseLock, tab navigation
+// The input path: ProcessMessage, the mouse routing, ReleaseMouseLock, tab navigation
 // the default / cancel button search.  Still UNIMPLEMENTED: the "testpopupds" debug popup of ContextRequest.
 #ifndef SWG_CLIENT_UI_UIPAGE_H
 #define SWG_CLIENT_UI_UIPAGE_H
@@ -76,7 +76,7 @@ public:
     static void RenderObjects(UICanvas &canvas, const UIWidgetList &widgets, UIWidgetList *buttonScratch = nullptr);
     bool CanSelectForTab() const;
     // offers a mouse message to the widgets of `controls` (the page's input routing: hit test, mouse enter / exit, press focus, mouse lock) and
-    // returns whether one of them handled it; UNIMPLEMENTED with the rest of the page input path (UIPage::ProcessMessage): reported, false
+    // returns whether one of them handled it (called by UIPage::ProcessMessage)
     bool ProcessMouseMessageUsingControlSet(const UIMessage &msg, const UIObjectList &controls, bool &childWasHit);
     void ReleaseMouseLock(const UIPoint &point);
     void UpdateUnderMouse(const UIPoint &point);                                   // the hover refresh of UIManager::Notify

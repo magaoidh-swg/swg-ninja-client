@@ -106,9 +106,9 @@ namespace
     {
         DatapadExternals::unimplemented("Graphics::drawCylinder: client regions are not drawn");
     }
-    void defaultGetActiveWaypoints(std::vector<const ClientWaypointObject *> &)
+    void defaultGetPoiWaypoints(std::vector<const ClientWaypointObject *> &)
     {
-        DatapadExternals::unimplemented("ClientWaypointObject::getActiveWaypoints: the planet map sees no poi waypoints");
+        DatapadExternals::unimplemented("ClientWaypointObject::getPoiWaypoints: the planet map sees no poi waypoints");
     }
     void defaultScheduleSinglePlayerMapPopulation()
     {
@@ -141,7 +141,7 @@ namespace
         h.translateProse = &defaultTranslateProse;
         h.getShowClientRegionChanges = &defaultGetShowClientRegionChanges;
         h.drawRegionCylinder = &defaultDrawRegionCylinder;
-        h.getActiveWaypoints = &defaultGetActiveWaypoints;
+        h.getPoiWaypoints = &defaultGetPoiWaypoints;
         h.scheduleSinglePlayerMapPopulation = &defaultScheduleSinglePlayerMapPopulation;
         h.isCrafting = &defaultIsCrafting;
         h.startQuestAlarmSound = &defaultStartAlarm;

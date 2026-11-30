@@ -190,7 +190,7 @@ namespace
         delete sent;
     }
 
-    // ---- delivery to a controller (GameNetwork::receiveObjControllerMessage)
+    // delivery to a controller (GameNetwork::receiveObjControllerMessage)
     Controller *createController(Object &owner) { return new ClientController(&owner); }
 
     MessageDispatch::Emitter &emitter() { static MessageDispatch::Emitter e; return e; }

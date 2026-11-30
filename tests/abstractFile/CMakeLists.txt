@@ -1,4 +1,4 @@
-# AbstractFile and chat parser hook tests; every test name starts with "w10i_01_" (ctest regex w10i_01_).
+# Tests of the shared AbstractFile and the chat parser hooks; every test name starts with "w10i_01_" (ctest regex w10i_01_)
 #   w10i_01_abstractfile_test   the one AbstractFile (StdioFile + the localization file under LocalizedStringTable), StdioFile behaviour, and the chat parser hooks
 #                               (sub parsers, gameOptionChanged -> SwgCuiOptExternals, a scripted "help" line)
 # As part of the top-level build: add_subdirectory(tests/abstractFile) (after src/client/swgUserInterface/chat/screens).

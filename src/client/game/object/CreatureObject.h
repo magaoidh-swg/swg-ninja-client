@@ -232,7 +232,7 @@ public:
     int getSeatType() const { return m_seatType; }
     bool isSittingOnChairAnimation() const { return m_sittingOnChairAnimation; }  // byte +0x8d9 (CommandCppFuncs::logout tests it)
     void setSittingOnChairAnimation(bool sitting) { m_sittingOnChairAnimation = sitting; }   // byte +0x8d9 = 1 (CreatureController::handleMessage 0x13b)
-    Object *getDefaultClothingTop() const { return m_defaultClothingTop; }        // +0x3fc (the default underwear objects)
+    Object *getDefaultClothingTop() const { return m_defaultClothingTop; }        // 0x3fc (the default underwear objects)
     Object *getDefaultClothingBottom() const { return m_defaultClothingBottom; }  // +0x400
     const SharedCreatureObjectTemplate *getEffectiveCreatureTemplate() const;     // the alternate template, else the object template
     int getGender() const;
@@ -318,7 +318,7 @@ public:
     // test / diagnostics access to the packages
     int getDamageTakenOfFrame(int group) const { return m_damageTakenOfFrame[group]; }
 
-    // the "going down" timed flag: ClientCombatPlaybackManager::handleCombatAction starts it when a combat action ends with the
+    // the "going down" timed flag (+0x980 .. +0x988): ClientCombatPlaybackManager::handleCombatAction starts it when a combat action ends with the
     // creature incapacitated / dead and skips the playback of the next actions while it runs; alter counts it down
     bool getTimedFlag() const { return m_timedFlag; }
     void setTimedFlag(bool enable);                                               // true starts it (6 s) only when it is not running; false clears it
@@ -375,7 +375,7 @@ private:
     void enterShipSeatAppearance(Object &seatContainer);                          // the seat appearance block
     void updateDefaultClothing();
     void updateDefaultClothingItem(Object *&item, const std::vector<std::string> &slotNames, const char *templateName);
-    bool createWearableDataObjects();                                             // the worn object creation of endBaselines (false: a template crc is unknown, endBaselines stops)
+    bool createWearableDataObjects();                                             // the worn object creation (false: a template crc is unknown, endBaselines stops)
     bool createWearableObject(const WearableEntry &entry);                        // one entry of that loop: false when the template crc is not in the table
     void wearableDataErased(const unsigned int index, const WearableEntry &entry);
     void wearableDataInserted(const unsigned int index, const WearableEntry &entry);

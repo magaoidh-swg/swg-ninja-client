@@ -4,6 +4,7 @@
 #define SWG_SHARED_CUSTOMIZATIONDATA_RANGEDINTCUSTOMIZATIONVARIABLE_H
 
 #include "CustomizationVariable.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class RangedIntCustomizationVariable : public CustomizationVariable
 {
@@ -36,8 +37,6 @@ private:
     bool                            m_isDependentVariable; // +0xc
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(RangedIntCustomizationVariable) == 0x10, "RangedIntCustomizationVariable is 0x10 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(RangedIntCustomizationVariable) == 0x10, "RangedIntCustomizationVariable is 0x10 bytes");
 
 #endif

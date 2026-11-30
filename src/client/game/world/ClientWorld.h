@@ -90,27 +90,27 @@ public:
         void removeFromWorld(Object &obj) const override;
     };
 
-    // install, remove, update (which calls updateIfYouKnowWhatYoureDoing)
-    static void install(CollisionDetectionFunction detector);
+    // install, remove, update, updateIfYouKnowWhatYoureDoing (which calls update)
+    static void install(CollisionDetectionFunction collisionDetectionFunction);
     static void remove();
     static void update(float elapsed);
     static void updateIfYouKnowWhatYoureDoing(float elapsed);
     static void defaultCollisionDetectionFunction(float elapsed);
 
-    // draw; cameras (GameCamera: addToWorld first); lights, also by index; render hooks
+    // draw; the camera list (a GameCamera calls addToWorld first); the light list, also read by index; the render hooks
     static void draw();
     static void addCamera(Object *cameraObject);
     static void removeCamera(Object *cameraObject);
     static void addLight(Object *lightObject, bool isChild = false);
     static void removeLight(Object *lightObject, bool isChild = false);
-    static Object *getLight(int which);
-    static Object const *getConstLight(int which);
+    static Object *getLight(int index);
+    static Object const *getConstLight(int index);
     static void addRenderHookFunctions(Camera const *camera);
     static void removeRenderHookFunctions();
 
     // queries: by name, by localized abbreviation, in range, in a cell
     static Object *findObjectByName(char const *objectName, bool searchQueued = false);
-    static Object *findObjectByLocalizedAbbrev(Vector const &center_w, Unicode::String const &wanted, float range = -1.0f, bool searchQueued = false);
+    static Object *findObjectByLocalizedAbbrev(Vector const &center_w, Unicode::String const &abbrev, float range = -1.0f, bool searchQueued = false);
     static void findObjectsInRange(Vector const &center_w, float range, ObjectVector &found);
     static void getObjectsInCell(CellProperty const *cell, ObjectVector &found);
 

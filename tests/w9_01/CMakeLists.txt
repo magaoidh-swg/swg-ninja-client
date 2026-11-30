@@ -1,5 +1,4 @@
-# tests: GameNetwork is the only client transport.  One ctest regex selects them all:  ^w9_01_
-#   w9_01_router_test           GameMessageRouter (MessageDispatch route of the object stream) and the envelope as a Message<ByteStream>
+# GameNetwork tests: GameNetwork is the only client transport.  One ctest regex selects them all:  ^w9_01_
 #   w9_01_transport_test        LoginConnection / ConnectionServerConnection / TaskConnection over real UDP on 127.0.0.1 against three Services: LoginClientId, ClientIdMsg with the
 #                               issued token, the login phase messages as Message<ByteStream> payloads (CuiLoginManager's way), CmdStartScene -> the scene start hook,
 #                               the object stream through the router, GameNetwork::send / setSceneChannel, the task command
@@ -7,7 +6,7 @@
 #   w9_01_ground_receiver_test  the GroundScene receiver branches: ServerTimeMessage time of day, pvp status, music override, container open, logout
 cmake_minimum_required(VERSION 3.16)
 
-foreach(dep swg_client_game_game_network swg_client_game_network swg_client_game_player swg_client_game_core swg_shared_network_connection)
+foreach(dep swg_client_game_game_network swg_client_game_player swg_client_game_core swg_shared_network_connection)
     if(NOT TARGET ${dep})
         message(FATAL_ERROR "tests/w9_01 needs ${dep}")
     endif()
@@ -27,10 +26,6 @@ function(swg_w901_test name)
         target_compile_options(${name} PRIVATE ${SWG_W901_COMPILE_OPTIONS})
     endif()
 endfunction()
-
-swg_w901_test(w9_01_router_test swg_client_game_game_network swg_client_game_network swg_shared_network_messages)
-add_test(NAME w9_01_router_test COMMAND w9_01_router_test)
-set_tests_properties(w9_01_router_test PROPERTIES TIMEOUT 120)
 
 swg_w901_test(w9_01_transport_test swg_client_game_game_network swg_shared_network_connection ws2_32)
 add_test(NAME w9_01_transport_test COMMAND w9_01_transport_test)

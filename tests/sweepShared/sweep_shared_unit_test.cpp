@@ -1,5 +1,5 @@
-// sweep_shared_unit_test.cpp -- behaviour tests of Thread / runThread, the class pools, the static strings and BoundConfigFile. Expected values are
-// derived from the behaviour of the original, never from the implementation under test.
+// sweep_shared_unit_test.cpp -- behaviour tests of sharedThread and of the residual shared classes (class pools, static strings, BoundConfigFile).
+// Expected values are derived from the behaviour of the original, never from the implementation under test.
 #include "TestHarness.h"
 
 #include "BoundConfigFile.h"
@@ -169,16 +169,18 @@ static void testClassPools()
     void *a = deltas->allocate();
     void *b = deltas->allocate();
     CHECK(a && b && a != b);
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK_EQ(static_cast<size_t>(reinterpret_cast<char *>(a) - reinterpret_cast<char *>(b)), 0x78u);   // blocks are walked downwards
+#endif
     CHECK_EQ(deltas->manager()->getAllocatedCount(), 2);
     deltas->free(b);
     void *c = deltas->allocate();
     CHECK(c == b);
-    deltas->free(nullptr);                          // tests the pointer: a null delete is ignored
+    deltas->free(nullptr);                          // free tests the pointer: a null delete is ignored
     deltas->free(a);
     deltas->free(c);
     CHECK_EQ(deltas->manager()->getAllocatedCount(), 0);
-    CHECK(ClassPool::place(&a) == &a);              // returns its second argument
+    CHECK(ClassPool::place(&a) == &a);              // place returns the pointer it is given
 
     // every spec is self-consistent and unique
     std::set<uint32_t> globals, installs;
@@ -220,7 +222,7 @@ static void testStaticStrings()
 {
     using namespace residual;
     CHECK(staticStringCount() >= 150u);
-    const std::string *system = findStaticString(0x01946590);   // `const std::string = "system"` (chat room name constant)
+    const std::string *system = findStaticString(0x01946590);   // the chat room name constant "system"
     CHECK(system && *system == "system");
     const std::string *version = findStaticString(0x01946468);
     CHECK(version && *version == "20050408-18:00");

@@ -45,7 +45,7 @@ public:
     virtual ~UILocalizedStringFactory() {}
 };
 
-// Draws the mouse cursor and anything attached to it (CuiLayer::CursorInterface, vtable; UIManager::Render calls slot 1).
+// Draws the mouse cursor and anything attached to it (CuiLayer::CursorInterface; UIManager::Render calls vtable slot 1).
 class UICursorInterface
 {
 public:
@@ -101,7 +101,7 @@ public:
     void SetActionListener(UIActionListener *listener) { mActionListener = listener; }   // the pointer at +0xe0
     bool NotifyActionListener(const UIBaseObject &object) const;                     // false without a listener
 
-    // --- input method editor seam (the text boxes ask it for the composition string) ------------------------------------------------
+    // --- input method editor (the text boxes ask it for the composition string) ------------------------------------------------
     UIIMEManager &getUIIMEManager();                                                 // a null manager until one is installed
     void SetIMEManager(UIIMEManager *manager) { mIMEManager = manager; }
 
@@ -117,14 +117,25 @@ public:
     void AddClock(UIClock *clock);
     void RemoveClock(UIClock *clock);
     void Update(UITime ticks);                                                          // advances the registered clocks by `ticks`
-    // with a root page: the milliseconds since the time base become 1/60 s ticks, _ftol(floor(elapsed * 0.06f)); below one tick nothing else
+    // With a root page: the milliseconds since the time base become 1/60 s ticks, _ftol(floor(elapsed * 0.06f)); below one tick nothing else
     // happens; otherwise the clocks advance (their notification steps the effectors, Notify), the time base moves on by _ftol(ticks * 16.666666f) ms only, so
     // the fraction of a tick carries over, and the context requests count down and fire, else the widget under the mouse decides the tooltip countdown
     // and the hover press of an auto-press button a drag rests on.  Then (also without a root page) a dragged object's target is worked out again and the
     // heartbeat notification goes out.  Returns the ticks applied.
     UITime Update();
+    // New code, no counterpart in the original (src/shared/foundation/HighFrameRate.h): above the original's 30 frames a second the UI keeps the original's
+    // rhythm.  With a pacing set, Update() asks begin() first and does nothing (returns 0, as a frame that reached no tick) unless it answers true -- a frame of
+    // the original's 30 frames a second pacing is owed a UI update -- and calls end(the ticks applied) after it.  Every effector step, per-frame listener and
+    // countdown then runs as often a second as in the original.  nullptr (the default, and [ClientImprovements] enabled=0) is the original's behaviour: every frame.
+    struct UpdatePacing
+    {
+        bool (*begin)();
+        void (*end)(UITime ticksApplied);
+    };
+    static void SetUpdatePacing(const UpdatePacing *pacing);
+    static const UpdatePacing *GetUpdatePacing();
     void ResetTime();                                                                   // time base := now (SetRootPage calls it)
-    // the millisecond clock of (the original calls timeGetTime through UISystemDependancies). Default: std::chrono.
+    // the millisecond clock of Update and ResetTime (the original calls timeGetTime through UISystemDependancies). Default: std::chrono.
     static void SetTimeSource(std::function<unsigned long()> source);
     void Render(UICanvas &canvas);
     // DrawCursor: on, the hover state of the page tree is refreshed again (+0x5d); off, the control a button went down on is let go
@@ -133,9 +144,9 @@ public:
     void SetMouseLocation(const UIPoint &p) { mLastMouseCoord = p; }
     const UIPoint &GetMouseLocation() const { return mLastMouseCoord; }
 
-    // --- input --------------------------------------------------------------------------------------------------------------
+    // --- input -------------------------------------------------------------------------------------------------------
     // the application hands every input message here; the root page gets it after the manager's bookkeeping (see UIManager.cpp for the
-    // parts that are not reconstructed)
+    // one part that is not implemented)
     bool ProcessMessage(const UIMessage &msg);
     bool IsContextMessage(const UIMessage &msg, bool primary) const;
     // the alternate context request (primary false) takes `msg` as the message that starts it and `holdTime` (1/60 s ticks) as the delay; the
@@ -148,9 +159,9 @@ public:
     void ClearMouseDownControl();
     void SendMouseMove();                                                                // a MouseMove at the last position, processed even though it did not move
 
-    // drag and drop
+    // --- drag and drop ----------------------------------------------------------------------------------------------------
     // A drag starts when the mouse moves farther than the drag threshold from where the drag button went down on a Dragable widget: the first dragable
-    // widget of the parent chain gives its drag object through UIWidget::GetCustomDragWidget (vtable +0xd8; the widget itself without a CustomDragWidget)
+    // widget of the parent chain gives its drag object through UIWidget::GetCustomDragWidget (the widget itself without a CustomDragWidget)
     // the source and its parent widget get DragStart, the counter (+0xd4) goes up and the object follows the pointer (drawn half transparent by Render).  Every move
     // looks for the target (GetDragTarget) and sends it DragOver; the drag button's release sends DragEnd (the target accepts) or DragCancel to the source, its parent
     // and the target; Escape aborts it (DragCancel).
@@ -160,7 +171,7 @@ public:
     void ShowDragEcho(bool show) { mShowDragEcho = show; }
     const UIPoint &getDragEchoOffset() const { return mDragEchoOffset; }
     // the widget under `point` (or the first parent reached through DropToParent) whose DragAccepts lists the DragType of the dragged object; `dragOk`
-    // is that widget's IsDropOk (vtable +0xd4) for the object.  Null (and dragOk false) without a DragType, or when no widget accepts it.
+    // is that widget's IsDropOk for the object.  Null (and dragOk false) without a DragType, or when no widget accepts it.
     UIWidget *GetDragTarget(const UIPoint &point, bool &dragOk);
     // DragCancel to `dragTarget` (unless it is the source), the source and the source's parent widget, then the drag ends
     void AbortDragAndDrop(UIWidget *dragTarget);
@@ -173,7 +184,7 @@ public:
     int GetDragStartMessageType() const { return mDragStartMessageType; }               // *(+0xc8)
     int GetDragEndMessageType() const { return mDragEndMessageType; }                   // *(+0xcc)
 
-    // --- context requests (the two ContextInfo blocks at +0x88 / +0xa8) -----------------------------------------------------
+    // context requests (the two ContextInfo blocks at +0x88 / +0xa8)
     // A press of the context button (primary: right button, released at once on RightMouseUp; alternate: left button held for `delay` ticks) arms a request; when it
     // runs out (Update) the first context capable widget under the request point gets a ContextRequest message (Data = requestData).
     struct ContextInfo
@@ -193,7 +204,7 @@ public:
     };
     const ContextInfo &GetContextInfo(bool primary) const { return primary ? mContextInfo : mContextInfoAlternate; }
 
-    // hover
+    // --- hover ------------------------------------------------------------------------------------------------------------
     void ResetTooltipCountdown() { mTooltipCountdown = mTooltipDelay; }
     void ResetHoverPressCountdown() { mHoverPressCountdown = mHoverPressTicks; mHoverPressComplete = false; }
     void SetLastWidgetUnderMouse(UIWidget *widget);
@@ -204,7 +215,7 @@ public:
     // +0x80: Update ends every heartbeat with an ObjectChanged notification to its listeners
     UINotificationServer &GetHeartbeatNotificationServer() { return *mHeartbeatNotificationServer; }
 
-    // the context widget stack (+0xd8 the context page, +0xe9 the keystroke-pops flag, PopContextWidgets) lives in the uiMenu
+    // The context widget stack (+0xd8 the context page, +0xe9 the keystroke-pops flag, PopContextWidgets) lives in the uiMenu
     // library (UIMenuContext), which links against this one: it installs these so that ProcessMessage routes input through the open popup
     // radial menu and pops it when the popup does not take a message
     struct ContextStack
@@ -217,7 +228,7 @@ public:
     };
     static void SetContextStack(const ContextStack &stack);
 
-    // the tooltip.  +0x10 counts the 1/60 s ticks down while the pointer rests on one widget (+0x44) and no button is held; at zero the
+    // The tooltip.  +0x10 counts the 1/60 s ticks down while the pointer rests on one widget (+0x44) and no button is held; at zero the
     // DrawCursor path of Render draws the tooltip of the widget under the pointer next to the cursor.  +0x14 is the delay (40 ticks, CuiPreferences
     // "tooltipDelaySecs").  The tooltip styles (UITooltipStyle) and the per-cell tooltips (UITable) live in libraries that link this one
     // they install these.
@@ -226,20 +237,20 @@ public:
         // an empty text selects the style-only forms the original calls then (Measure / Render(canvas, time))
         UISize (*measure)(const UIBaseObject &style, const UIString &text);
         void (*render)(const UIBaseObject &style, UICanvas &canvas, const UIString &text, UITime time);
-        bool (*localTooltipAt)(const UIWidget &widget, const UIPoint &point, UIString &text);               // vtable +0x9c (UITable)
+        bool (*localTooltipAt)(const UIWidget &widget, const UIPoint &point, UIString &text);               // UIWidget::GetLocalTooltipAt as UITable overrides it
     };
     static void SetTooltipHooks(const TooltipHooks &hooks);
     void SetTooltipDelay(float seconds) { mTooltipDelay = static_cast<int>(seconds * 60.0f); }
     int GetTooltipDelay() const { return mTooltipDelay; }
     int GetTooltipCountdown() const { return mTooltipCountdown; }                                          // +0x10
     UIWidget *GetTooltipWidget() const { return mTooltipWidget; }                                          // +0x44 (the manager holds a reference)
-    // the text and the style the tooltip of the pointer position would show (the walk of Render..), false when there is no tooltip style on the way (a
+    // the text and the style the tooltip of the pointer position would show (the walk of Render), false when there is no tooltip style on the way (a
     // style with an empty text is the style-only tooltip of the original)
     bool GetTooltipAt(const UIPoint &point, UIString &text, const UIBaseObject *&style) const;
     bool IsTooltipShowing() const;                                                                         // the countdown ran out (or the widget wants no delay)
     bool GetContextPopWasMouseUp() const { return mContextPopWasMouseUp; }               // +0xe8
 
-    // effectors
+    // --- effectors --------------------------------------------------------------------------------------------------
     // The manager keeps a multimap {UIEffector *, UIBaseObject *} of the running effectors (an STLport red-black tree at +0x70 in the original; both
     // sides hold a reference). It steps them once per UI clock notification (Notify, below), after listening to the clock from the first Update().
     // also for a widget: allowDuplicates true: with allowDuplicates false an effector already running on `context` is left alone
@@ -255,18 +266,18 @@ public:
     static void CancelEffectorsForDestroyedObject(UIBaseObject *object);
     size_t GetEffectorCount() const { return mEffectors.size(); }
     // UINotification slot 0, the manager listens to the UI clock: steps every running effector against its object; an effector or object
-    // nobody else holds any more (reference count below 2) or an Effect that answers Stop ends the pair. Then the hover state of the page tree is
+    // nobody else holds any more (reference count below 2) or an Effect() that answers Stop ends the pair. Then the hover state of the page tree is
     // refreshed once per time stamp (UIPage::UpdateUnderMouse) while no button is held, and the deferred context pops run.
     virtual void Notify(UINotificationServer *notifyingObject, UIBaseObject *contextObject, UINotification::Code notificationCode);
 
-    // Bookkeeping for behaviour that is deliberately not reconstructed: each distinct description is logged once to the UI output stream as
-    // "UNIMPLEMENTED: <what>" and counted, so tests and tools can see which paths a given input reached.
+    // Bookkeeping for behaviour that is deliberately not implemented: each distinct description is logged once to stderr as
+    // "UNIMPLEMENTED: <what>" and kept, so tests and tools can see which paths a given input reached.
     static void reportUnimplemented(const char *what);
     static const std::set<std::string> &unimplementedReports();
     static void clearUnimplementedReports();
     // UIManager::UpdateTooltip: derives the displayed text from a tooltip string. A string that does not start with '@' is used as is; an
-    // "@table:key" reference is looked up in the string tables (out of scope here: install a resolver with SetStringResolver) and, when it cannot be
-    // resolved, shown as "[@table:key]" exactly as the original does for a missing entry. Tooltip display itself (the tooltip widget) is out of scope.
+    // "@table:key" reference is looked up through the resolver installed with SetStringResolver, else through the registered string factories (LocalizeString) and, when it
+    // cannot be resolved, shown as "[@table:key]" exactly as the original does for a missing entry.
     typedef bool (*StringResolver)(const UIString &reference, UIString &text);
     static void SetStringResolver(StringResolver resolver);
     static void UpdateTooltip(const UIString &tooltip, UIString &localTooltip);
@@ -274,6 +285,7 @@ public:
 private:
     UIManager();
     ~UIManager();
+    UITime UpdateClockAndPointer();                                                     // the body of Update, without the update pacing
     UIManager(const UIManager &);
     UIManager &operator=(const UIManager &);
 
@@ -303,9 +315,9 @@ private:
     static bool s_forceMouseMove;
     bool mContextPopWasMouseUp;             // +e8: the last pop of the context stack by ProcessMessage came from a mouse button release
     int mTooltipCountdown;                  // +10
-    int mTooltipDelay;                      // +14 (0x28)
+    int mTooltipDelay;                      // +14 (40)
     int mHoverPressCountdown;               // +18
-    int mHoverPressTicks;                   // +1c (0x32)
+    int mHoverPressTicks;                   // +1c (50)
     bool mHoverPressComplete;               // +20
     UITime mTooltipAnimationState;          // +24: passed to the tooltip style; the original never writes it (0 here)
     UIWidget *mTooltipWidget;               // +44: the widget the pointer rests on, mLastWidgetUnderMouse (attached)

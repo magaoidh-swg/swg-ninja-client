@@ -2,6 +2,7 @@
 #include "GlobalWaterMesh.h"
 
 #include "X87Precision.h"
+#include "ClientX87.h"   // the x87 sequences of this file as ml64 routines on x64
 
 #include <cmath>
 
@@ -20,29 +21,11 @@ namespace GlobalWaterMesh
         // so it fits a double exactly) and the rounded product fits a double exactly as well.
         inline double fcosTimes(double angle, float factor)
         {
-#if defined(_M_IX86) && defined(_MSC_VER)
-            double result;
-            __asm { fld qword ptr [angle]
-                    fcos
-                    fmul dword ptr [factor]
-                    fstp qword ptr [result] }
-            return result;
-#else
-            return X87::Rounder()(std::cos(angle) * factor);
-#endif
+            return ClientX87::waterFcosTimes(angle, factor);   // x64: the same instructions as an ml64 routine
         }
         inline double fsinTimes(double angle, float factor)
         {
-#if defined(_M_IX86) && defined(_MSC_VER)
-            double result;
-            __asm { fld qword ptr [angle]
-                    fsin
-                    fmul dword ptr [factor]
-                    fstp qword ptr [result] }
-            return result;
-#else
-            return X87::Rounder()(std::sin(angle) * factor);
-#endif
+            return ClientX87::waterFsinTimes(angle, factor);   // x64: the same instructions as an ml64 routine
         }
 
         // true when no vertex is behind the plane.  Asm order: ((c * z + b * y) + a * x) + d
@@ -228,14 +211,14 @@ namespace GlobalWaterMesh
         }
     }
 
-    void fillFfp(const std::vector<Vector> &vertexArray, const std::vector<int> &indexArray, const VertexBufferDescriptor &d, uint8_t *vertexData,
+    void fillFfp(const std::vector<Vector> &vertexArray, const std::vector<int> &indexArray, const VertexBufferDescriptor &descriptor, uint8_t *vertexData,
                  uint16_t *indexData, const Vector &normal, float shaderSize, double time, float heightDelta, const Rectangle2d &clip)
     {
         Rounder r;
-        const float oo = static_cast<float>(r(1.0 / static_cast<double>(shaderSize)));
+        const float inverseShaderSize = static_cast<float>(r(1.0 / static_cast<double>(shaderSize)));
         const float stime = static_cast<float>(r(time + time));
-        uint8_t *v = vertexData;
-        for (size_t i = 0; i < vertexArray.size(); ++i, v += d.vertexSize)
+        uint8_t *vertexOut = vertexData;
+        for (size_t i = 0; i < vertexArray.size(); ++i, vertexOut += descriptor.vertexSize)
         {
             float x = vertexArray[i].x;
             const float y = vertexArray[i].y;
@@ -252,62 +235,62 @@ namespace GlobalWaterMesh
             const double turn = r(r(static_cast<double>(z) + x) + stime);
             const double du = fcosTimes(turn, heightDelta);
 
-            float *p = reinterpret_cast<float *>(v + d.offsetPosition);
-            p[0] = x;
-            p[1] = static_cast<float>(r(static_cast<double>(y) + du));
-            p[2] = z;
+            float *positionOut = reinterpret_cast<float *>(vertexOut + descriptor.offsetPosition);
+            positionOut[0] = x;
+            positionOut[1] = static_cast<float>(r(static_cast<double>(y) + du));
+            positionOut[2] = z;
 
-            const double u0 = -r(static_cast<double>(x) * oo);
-            const float v0 = static_cast<float>(r(static_cast<double>(z) * oo));
-            float *n = reinterpret_cast<float *>(v + d.offsetNormal);
-            n[0] = normal.x;
-            n[1] = normal.y;
-            n[2] = normal.z;
+            const double u0 = -r(static_cast<double>(x) * inverseShaderSize);
+            const float v0 = static_cast<float>(r(static_cast<double>(z) * inverseShaderSize));
+            float *normalOut = reinterpret_cast<float *>(vertexOut + descriptor.offsetNormal);
+            normalOut[0] = normal.x;
+            normalOut[1] = normal.y;
+            normalOut[2] = normal.z;
             const float dv = static_cast<float>(fsinTimes(turn, heightDelta));
-            float *t = reinterpret_cast<float *>(v + d.offsetTextureCoordinateSet[0]);
-            t[0] = static_cast<float>(r(u0 + du));
-            t[1] = static_cast<float>(r(static_cast<double>(dv) + v0));
+            float *textureOut = reinterpret_cast<float *>(vertexOut + descriptor.offsetTextureCoordinateSet[0]);
+            textureOut[0] = static_cast<float>(r(u0 + du));
+            textureOut[1] = static_cast<float>(r(static_cast<double>(dv) + v0));
         }
         for (size_t i = 0; i < indexArray.size(); ++i)
             indexData[i] = static_cast<uint16_t>(indexArray[i]);
     }
 
-    void fillVs(const std::vector<Vector> &vertexArray, const std::vector<int> &indexArray, const VertexBufferDescriptor &d, uint8_t *vertexData,
+    void fillVs(const std::vector<Vector> &vertexArray, const std::vector<int> &indexArray, const VertexBufferDescriptor &descriptor, uint8_t *vertexData,
                 uint16_t *indexData)
     {
-        uint8_t *v = vertexData;
-        for (size_t i = 0; i < vertexArray.size(); ++i, v += d.vertexSize)
-            *reinterpret_cast<Vector *>(v + d.offsetPosition) = vertexArray[i];
+        uint8_t *vertexOut = vertexData;
+        for (size_t i = 0; i < vertexArray.size(); ++i, vertexOut += descriptor.vertexSize)
+            *reinterpret_cast<Vector *>(vertexOut + descriptor.offsetPosition) = vertexArray[i];
         for (size_t i = 0; i < indexArray.size(); ++i)
             indexData[i] = static_cast<uint16_t>(indexArray[i]);
     }
 
-    unsigned getPotentiallyVisibleQuadrants(const CameraView &cam, float h, float hd)
+    unsigned getPotentiallyVisibleQuadrants(const CameraView &camera, float height, float heightDelta)
     {
         Rounder r;
-        const Vector *fv = cam.frustumVertices_w;
-        const float X = posQuantize(cam.positionX);
-        const float Z = posQuantize(cam.positionZ);
-        const float F = cam.farPlane;
+        const Vector *fv = camera.frustumVertices_w;
+        const float X = posQuantize(camera.positionX);
+        const float Z = posQuantize(camera.positionZ);
+        const float F = camera.farPlane;
         const float c = 0.70710677f;
 
-        if (planeCull(r, 0.0f, 1.0f, 0.0f, -fadd(r, hd, h), fv, 8))
+        if (planeCull(r, 0.0f, 1.0f, 0.0f, -fadd(r, heightDelta, height), fv, 8))
             return 0;
-        if (planeCull(r, 0.0f, -1.0f, 0.0f, fsub(r, h, hd), fv, 8))
+        if (planeCull(r, 0.0f, -1.0f, 0.0f, fsub(r, height, heightDelta), fv, 8))
             return 0;
 
-        const float hi = fadd(r, hd, h);
-        const float lo = fsub(r, h, hd);
+        const float hi = fadd(r, heightDelta, height);
+        const float lo = fsub(r, height, heightDelta);
         Vector ext[6];
         ext[0] = Vector(X, hi, Z);
         ext[1] = Vector(X, lo, Z);
 
-        const float xt = static_cast<float>(r(static_cast<double>(X) * c));            // [ebp-0x34]
+        const float xt = static_cast<float>(r(static_cast<double>(X) * c));
         const double ztD = r(static_cast<double>(Z) * -c);                            // z * -c, kept in the register
-        const float zt = static_cast<float>(ztD);                                      // [ebp-0x2c]
-        const float xmt = static_cast<float>(r(static_cast<double>(X) * -c));         // X * -c  [ebp-0x24]
+        const float zt = static_cast<float>(ztD);
+        const float xmt = static_cast<float>(r(static_cast<double>(X) * -c));         // X * -c
         const double zcD = r(static_cast<double>(Z) * c);
-        const float zc = static_cast<float>(zcD);                                      // Z * c   [ebp-0x28]
+        const float zc = static_cast<float>(zcD);                                      // Z * c
 
         // d of the planes (see the asm)
         const float dZ1 = static_cast<float>(-r(ztD + xt));                // n = ( c, 0, -c)   +z wedge / -x wedge
@@ -326,50 +309,60 @@ namespace GlobalWaterMesh
         if (!planeCull(r, c, 0.0f, -c, dZ1, fv, 8) && !planeCull(r, -c, 0.0f, -c, dZ2, fv, 8) && !planeCull(r, 0.0f, 0.0f, -1.0f, dZ3, fv, 8))
         {
             const float fx = fadd(r, F, X), fz = fadd(r, F, Z), mx = fsub(r, X, F);
-            ext[2] = Vector(fx, hi, fz); ext[3] = Vector(fx, lo, fz);
-            ext[4] = Vector(mx, hi, fz); ext[5] = Vector(mx, lo, fz);
-            if (!cam.frustum_w->fastConservativeExcludes(ext, 6))
+            ext[2] = Vector(fx, hi, fz);
+            ext[3] = Vector(fx, lo, fz);
+            ext[4] = Vector(mx, hi, fz);
+            ext[5] = Vector(mx, lo, fz);
+            if (!camera.frustum_w->fastConservativeExcludes(ext, 6))
                 result |= Z_QUADRANT;
         }
         // +x wedge
         if (!planeCull(r, -c, 0.0f, c, dX1, fv, 8) && !planeCull(r, -c, 0.0f, -c, dX2, fv, 8) && !planeCull(r, -1.0f, 0.0f, 0.0f, dX3, fv, 8))
         {
             const float fx = fadd(r, F, X), fz = fadd(r, F, Z), mz = fsub(r, Z, F);
-            ext[2] = Vector(fx, hi, fz); ext[3] = Vector(fx, lo, fz);
-            ext[4] = Vector(fx, hi, mz); ext[5] = Vector(fx, lo, mz);
-            if (!cam.frustum_w->fastConservativeExcludes(ext, 6))
+            ext[2] = Vector(fx, hi, fz);
+            ext[3] = Vector(fx, lo, fz);
+            ext[4] = Vector(fx, hi, mz);
+            ext[5] = Vector(fx, lo, mz);
+            if (!camera.frustum_w->fastConservativeExcludes(ext, 6))
                 result |= X_QUADRANT;
         }
         // -z wedge
         if (!planeCull(r, -c, 0.0f, c, dX1, fv, 8) && !planeCull(r, c, 0.0f, c, dN2, fv, 8) && !planeCull(r, 0.0f, 0.0f, 1.0f, dN3, fv, 8))
         {
             const float fx = fadd(r, F, X), mz = fsub(r, Z, F), mx = fsub(r, X, F);
-            ext[2] = Vector(fx, hi, mz); ext[3] = Vector(fx, lo, mz);
-            ext[4] = Vector(mx, hi, mz); ext[5] = Vector(mx, lo, mz);
-            if (!cam.frustum_w->fastConservativeExcludes(ext, 6))
+            ext[2] = Vector(fx, hi, mz);
+            ext[3] = Vector(fx, lo, mz);
+            ext[4] = Vector(mx, hi, mz);
+            ext[5] = Vector(mx, lo, mz);
+            if (!camera.frustum_w->fastConservativeExcludes(ext, 6))
                 result |= NZ_QUADRANT;
         }
         // -x wedge
         if (!planeCull(r, c, 0.0f, -c, dZ1, fv, 8) && !planeCull(r, c, 0.0f, c, dN2, fv, 8) && !planeCull(r, 1.0f, 0.0f, 0.0f, dM3, fv, 8))
         {
             const float mx = fsub(r, X, F), fz = fadd(r, F, Z), mz = fsub(r, Z, F);
-            ext[2] = Vector(mx, hi, fz); ext[3] = Vector(mx, lo, fz);
-            ext[4] = Vector(mx, hi, mz); ext[5] = Vector(mx, lo, mz);
-            if (!cam.frustum_w->fastConservativeExcludes(ext, 6))
+            ext[2] = Vector(mx, hi, fz);
+            ext[3] = Vector(mx, lo, fz);
+            ext[4] = Vector(mx, hi, mz);
+            ext[5] = Vector(mx, lo, mz);
+            if (!camera.frustum_w->fastConservativeExcludes(ext, 6))
                 result |= NX_QUADRANT;
         }
         return result;
     }
 
-    bool isPotentiallyVisible(const Volume &frustum, bool usesClip, const Rectangle2d &c, float h, float hd)
+    bool isPotentiallyVisible(const Volume &frustum, bool usesClip, const Rectangle2d &clipRegion, float height, float heightDelta)
     {
         if (!usesClip)
             return true;
         Rounder r;
-        const float hi = fadd(r, hd, h);
-        const float lo = fsub(r, h, hd);
-        Vector e[8] = { Vector(c.x0, hi, c.y0), Vector(c.x0, lo, c.y0), Vector(c.x0, hi, c.y1), Vector(c.x0, lo, c.y1),
-                        Vector(c.x1, hi, c.y1), Vector(c.x1, lo, c.y1), Vector(c.x1, hi, c.y0), Vector(c.x1, lo, c.y0) };
-        return !frustum.fastConservativeExcludes(e, 8);
+        const float hi = fadd(r, heightDelta, height);
+        const float lo = fsub(r, height, heightDelta);
+        Vector corners[8] = { Vector(clipRegion.x0, hi, clipRegion.y0), Vector(clipRegion.x0, lo, clipRegion.y0),
+                              Vector(clipRegion.x0, hi, clipRegion.y1), Vector(clipRegion.x0, lo, clipRegion.y1),
+                              Vector(clipRegion.x1, hi, clipRegion.y1), Vector(clipRegion.x1, lo, clipRegion.y1),
+                              Vector(clipRegion.x1, hi, clipRegion.y0), Vector(clipRegion.x1, lo, clipRegion.y0) };
+        return !frustum.fastConservativeExcludes(corners, 8);
     }
 }

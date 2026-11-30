@@ -10,6 +10,7 @@
 #endif
 #include <windows.h>
 #include <process.h>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -49,7 +50,7 @@ const Thread::Platform *Thread::setPlatform(const Platform *platform)
 void Thread::install()
 {
     implindex_ = static_cast<int>(TlsAlloc());
-    mainThread_ = new MainThread(std::string("Main"));   // the name literal is == "Main"
+    mainThread_ = new MainThread(std::string("Main"));
     mainThread_->attach();
     ExitChain::add(&Thread::remove, "Thread::remove", 0, false);
     // Mutex::install and RecursiveMutex::install: empty functions in this build
@@ -58,7 +59,7 @@ void Thread::install()
 void Thread::remove()
 {
     if (mainThread_)
-        delete mainThread_;   // vtable[0](1): the deleting destructor; the original does not look at the reference count
+        delete mainThread_;   // the original calls the deleting destructor directly: it does not look at the reference count
     TlsFree(static_cast<DWORD>(implindex_));
     // Mutex::remove and RecursiveMutex::remove: empty functions in this build
     mainThread_ = nullptr;
@@ -111,12 +112,12 @@ unsigned __stdcall Thread::threadFunc(void *data)
 
 void Thread::kill()
 {
-    void *h = getCurrentThread()->handle_;
+    void *currentThreadHandle = getCurrentThread()->handle_;
     deref();
     if (this == getCurrentThread())
         _endthreadex(1);
     else
-        TerminateThread(static_cast<HANDLE>(h), 1);
+        TerminateThread(static_cast<HANDLE>(currentThreadHandle), 1);
 }
 
 void Thread::wait()
@@ -165,9 +166,7 @@ FuncPtrThreadZero::FuncPtrThreadZero(const std::string &name, Function function)
 }
 
 // ---- binary layout (x86): see the header comment ----
-#if defined(_M_IX86)
-static_assert(sizeof(void *) == 4, "x86 layout");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(void *) == 4, "x86 layout");
 std::size_t ThreadLayoutProbe::sizeofThread() { return sizeof(Thread); }
 std::size_t ThreadLayoutProbe::sizeofFuncPtrThreadZero() { return sizeof(FuncPtrThreadZero); }
 std::size_t ThreadLayoutProbe::offsetHandle() { return offsetof(Thread, handle_); }

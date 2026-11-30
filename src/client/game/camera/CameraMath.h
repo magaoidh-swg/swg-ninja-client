@@ -4,15 +4,16 @@
 #ifndef SWG_CLIENT_GAME_CAMERA_CAMERAMATH_H
 #define SWG_CLIENT_GAME_CAMERA_CAMERAMATH_H
 
+#include "MathCommon.h"
 #include "Transform.h"
 #include "Vector.h"
 #include "X87Precision.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 
 #include <cmath>
 
 namespace CameraMath
 {
-    const float kPi = 3.1415927f;
     const float kTwoPi = 6.2831855f;                                 // float(pi + pi)
     const float kHalfPi = 1.5707964f;                                // float(pi * 0.5)
     const float kQuarterPi = 0.78539819f;                            // float(pi * 0.25)
@@ -21,7 +22,7 @@ namespace CameraMath
     inline double D(int v) { return static_cast<double>(v); }       // fild is exact
     inline float F(double v) { return static_cast<float>(v); }
 
-    // rotates `in` by the transform (local to parent)
+    // the transform's local-to-parent rotation of a vector
     inline Vector rotateL2P_4361f0(const Transform &t, const Vector &in)
     {
         X87::Rounder r;
@@ -94,42 +95,16 @@ namespace CameraMath
     inline float x87Atan2(float y, float x)
     {
         float result = 0.0f;
-#if defined(_M_IX86)
-        __asm
-        {
-            fld dword ptr [y]
-            fld dword ptr [x]
-            fpatan
-            fstp dword ptr [result]
-        }
-#else
-        result = static_cast<float>(std::atan2(static_cast<double>(y), static_cast<double>(x)));
-#endif
+        result = X87::Instr::fpatanToFloat(static_cast<double>(y), static_cast<double>(x));   // fpatan itself (an ml64 routine); a float loads exactly
         return result;
     }
 
-    // yaw - (atan2(newX, newZ) - atan2(oldX, oldZ)) with both fpatan results kept in extended registers
+    // yaw - (atan2(newX, newZ) - atan2(oldX, oldZ)) with both fpatan results kept in extended registers (fpatan, fpatan, fsubp, fsubr, fstp)
     inline float x87YawCorrection(float yaw, float newX, float newZ, float oldX, float oldZ)
     {
         float result = 0.0f;
-#if defined(_M_IX86)
-        __asm
-        {
-            fld dword ptr [newX]
-            fld dword ptr [newZ]
-            fpatan
-            fld dword ptr [oldX]
-            fld dword ptr [oldZ]
-            fpatan
-            fsubp st(1), st(0)
-            fsubr dword ptr [yaw]
-            fstp dword ptr [result]
-        }
-#else
-        const double a = std::atan2(static_cast<double>(newX), static_cast<double>(newZ));
-        const double b = std::atan2(static_cast<double>(oldX), static_cast<double>(oldZ));
-        result = static_cast<float>(static_cast<double>(yaw) - (a - b));
-#endif
+        const float v[5] = {yaw, newX, newZ, oldX, oldZ};
+        result = X87Client::yawCorrection(v);   // the same instructions as an ml64 routine (both fpatan results stay in registers)
         return result;
     }
 
@@ -138,9 +113,9 @@ namespace CameraMath
     {
         X87::Rounder r;
         const double d = r(D(a) - D(b));
-        if (d < -D(kPi))
+        if (d < -D(SharedMath::PI))
             return r(d + D(kTwoPi));
-        if (d > D(kPi))
+        if (d > D(SharedMath::PI))
             return r(d - D(kTwoPi));
         return d;
     }

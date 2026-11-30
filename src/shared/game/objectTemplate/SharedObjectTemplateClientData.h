@@ -1,8 +1,10 @@
 // SharedObjectTemplateClientData.h -- abstract DataResource base of the client-side per-template data
 // (ClientObjectTemplate data blocks, created through the "clientDataFile" template parameter).
 //
-// The vtable is [0] the pure destructor, [1] addReference, [2] releaseReference, [3] preloadAssets, [4] garbageCollect and
-// [5] the pure release.  The class has no members of its own: sizeof == sizeof(DataResource).
+// The original has the constructor (DataResource(filename), vtable) and the destructor.  Its vtable is
+//     [0] pure virtual destructor [1] addReference [2] releaseReference [3] preloadAssets
+//     [4] garbageCollect [5] pure virtual release.  No other members: sizeof == sizeof(DataResource).
+// This class covers construction only (the contents belong to the client's Client*ObjectTemplate classes).
 #ifndef SWG_SHARED_GAME_SHAREDOBJECTTEMPLATECLIENTDATA_H
 #define SWG_SHARED_GAME_SHAREDOBJECTTEMPLATECLIENTDATA_H
 

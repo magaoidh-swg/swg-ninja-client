@@ -9,6 +9,7 @@
 #include "MultiList.h"
 #include "Vector.h"
 #include "Watcher.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CellProperty;
 class Floor;
@@ -16,7 +17,7 @@ class Object;
 class Transform;
 
 // what Footprint needs from the CollisionProperty it belongs to (parent + 4 is its owner object; the flags are bytes at +0x7a / +0x7b /
-// 0x7d of the property; isServerSide, setIdle, storePosition)
+// 0x7d of the property; isServerSide is, setIdle, storePosition)
 class FootprintParent
 {
 public:
@@ -30,7 +31,7 @@ public:
     virtual void storePosition() = 0;
 };
 
-// services of other packages: TerrainObject (getConstInstance, getLogicalHeight)
+// services of other libraries: TerrainObject (getConstInstance, getLogicalHeight)
 namespace FootprintExternals
 {
     struct Hooks
@@ -146,6 +147,6 @@ private:
     int m_floatingTime;
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(Footprint) == 0x78, "Footprint layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(Footprint) == 0x78, "Footprint layout recovered");
 
 #endif

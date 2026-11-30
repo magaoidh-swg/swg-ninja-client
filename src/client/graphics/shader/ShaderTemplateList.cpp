@@ -5,6 +5,7 @@
 #include "CrcStrings.h"
 #include "ExitChain.h"
 #include "Fatal.h"
+#include "FrameStutter.h"
 #include "Iff.h"
 #include "Shader.h"
 #include "ShaderHost.h"
@@ -20,7 +21,7 @@ namespace
     const Tag TAG_NAME = TAG_STR("NAME");
     const char *const kDefaultShaderName = "shader/defaultshader.sht";
 
-    typedef LessPointerComparator CrcPtrLess;   // compares the pointees with CrcString::operator< (src/shared/foundation/LessPointerComparator.h)
+    typedef LessPointerComparator CrcPtrLess;   // CrcString::operator< on the pointees (src/shared/foundation/LessPointerComparator.h)
     typedef std::map<Tag, ShaderTemplateList::CreationFunction> CreationFunctionMap;
     typedef std::map<const CrcString *, ShaderTemplate *, CrcPtrLess> ShaderTemplateMap;
 
@@ -103,6 +104,7 @@ const ShaderTemplate *ShaderTemplateList::fetch(const CrcString &name, bool crea
     if (!create)
         return nullptr;
 
+    FrameStutter::Scope stutterScope("shaderTemplate");          // diagnostics: a shader template loaded in a long frame
     std::vector<uint8_t> bytes;
     if (!ShaderHost::services().loadFile(name.getString(), bytes))
     {

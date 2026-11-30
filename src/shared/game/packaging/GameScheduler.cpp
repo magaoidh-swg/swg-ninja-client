@@ -15,7 +15,7 @@ namespace
 
     void removeAtExit() { GameScheduler::remove(); }
 
-    // x87 `fld dword; fmul dword; call _ftol`: the product of the two floats is exact in a double, but the fmul result is rounded to
+    // The original multiplies the two floats on the x87 and calls _ftol: the product is exact in a double, but the x87 result is rounded to
     // the precision control first -- 24 bits in the retail client (FloatingPointUnit::install), so e.g. 0.28333333f * 60 is 17.0 and
     // not 16.99999988 -- then _ftol truncates toward zero into a 64-bit integer of which the caller uses the low dword (SharedMath::ftolLow32)
     int32_t ticksFor(float seconds, float ticksPerSecond)
@@ -50,7 +50,7 @@ void GameScheduler::addCallback(Callback callback, const void *context, float el
 
 void GameScheduler::alter(float elapsedTime)
 {
-    // sub edx, eax with eax = _ftol(elapsedTime * -60.0f): count - (-trunc(elapsed * 60)) in 32-bit arithmetic
+    // the original subtracts the truncated (elapsedTime * -60.0f) from the count: count - (-trunc(elapsed * 60)) in 32-bit arithmetic
     const unsigned long ticks = static_cast<unsigned long>(ticksFor(elapsedTime, -60.0f));
     s_scheduler->update(s_scheduler->getCurrentCount() - ticks);
 }

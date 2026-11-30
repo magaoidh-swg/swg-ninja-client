@@ -1,4 +1,4 @@
-// SharedMissionObjectTemplate.cpp -- generated from the object template specification; see SharedMissionObjectTemplate.h.
+// SharedMissionObjectTemplate.cpp -- generated code (see SharedMissionObjectTemplate.h).
 #include "SharedMissionObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

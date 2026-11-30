@@ -53,7 +53,7 @@ namespace
     const long cms_treeViewBadRow = -1;
     const std::string cms_installed("installed");
     const std::string cms_massAttribName("ship_component.ship_component_mass");
-    const std::string cms_missileLauncherCompatability("wpn_1 ");                      // includes the trailing space of getCompatibilityString
+    const std::string cms_missileLauncherCompatability("wpn_1 ");                      // keeps the trailing space of getCompatibilityString
     const std::string cms_countermeasureLauncherCompatability("cms_0 ");
     const std::string cms_ammunitionSlotName("ammunition");
     const std::string cms_countermeasurePacksSlotName("countermeasurepacks");
@@ -170,7 +170,7 @@ SwgCuiShipComponentManagement::SwgCuiShipComponentManagement(UIPage &page)
     getCodeDataObject(TUIPage, m_pageNotNearTerminal, "pageNotNearTerminal", false);
     m_pageNotNearTerminal->SetVisible(false);
     if (UIBaseObject *const parent = m_pageNotNearTerminal->GetParent())
-        parent->Link();                                                                             // vtable +0x68
+        parent->Link();
 
     clearUI();
     setState(MS_closeable);
@@ -439,7 +439,7 @@ void SwgCuiShipComponentManagement::installSelectedComponent()
         return;
 
     UIString slotNameWide;
-    slotDsc->GetProperty(s_slotNameProperty, slotNameWide);                                         // vtable +0x34
+    slotDsc->GetProperty(s_slotNameProperty, slotNameWide);
     const ShipChassisSlotType::Type slotType = ShipChassisSlotType::getTypeFromName(Unicode::wideToNarrow(slotNameWide));
     const NetworkId objectId(componentDsc->GetName());
     SwgCuiShipManagementHost &host = SwgCuiShipManagementHost::get();
@@ -483,7 +483,7 @@ void SwgCuiShipComponentManagement::installSelectedComponent()
     // certification of the player for the component
     Object *const object = NetworkIdManager::getObjectById(objectId);
     ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
-    TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : nullptr;      // vtable +0x6C
+    TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : nullptr;
     if (tangible && !host.hasCertificationsForItem(*tangible))                                      // on Game::getPlayerCreature
     {
         host.createInfoBox(S::ShipComponents::err_component_not_certified().localize());
@@ -532,7 +532,7 @@ void SwgCuiShipComponentManagement::rebuildOpenTreeBranches()
     if (!baseContainer)
         return;
     UIBaseObject::UIObjectList children;
-    baseContainer->GetChildren(children);                                                           // vtable +0x50
+    baseContainer->GetChildren(children);
     for (UIBaseObject::UIObjectList::iterator i = children.begin(); i != children.end(); ++i)
     {
         UIDataSourceContainer *const child = dynamic_cast<UIDataSourceContainer *>(*i);
@@ -557,7 +557,7 @@ void SwgCuiShipComponentManagement::rebuildTreeShipSlot(UIDataSourceContainer &s
     {
         if (name == cms_droidSlotName)
         {
-            slotBaseContainer.Clear();                                                              // vtable +0x74
+            slotBaseContainer.Clear();
             addDroidSlot(slotBaseContainer);
         }
         return;
@@ -610,7 +610,7 @@ void SwgCuiShipComponentManagement::rebuildTree()
         return;
 
     s_rebuildingTree = true;
-    container->Attach(&getPage());                                                                  // vtable +0x10: kept alive while the tree lets go of it
+    container->Attach(&getPage());                                                                  // kept alive while the tree lets go of it
     m_tree->SetDataSourceContainer(nullptr);                                                        // detached for speed
 
     const ShipChassis *const chassis = ShipChassis::findShipChassisByCrc(ship->getChassisType());
@@ -648,7 +648,7 @@ void SwgCuiShipComponentManagement::rebuildTree()
     }
 
     m_tree->SetDataSourceContainer(container);
-    container->Detach(&getPage());                                                                  // vtable +0x14
+    container->Detach(&getPage());
     s_rebuildingTree = false;
 }
 
@@ -669,11 +669,11 @@ UIDataSourceContainer &SwgCuiShipComponentManagement::addTreeItem(UIDataSourceCo
         m_tree->SetDataSourceContainer(nullptr);
     }
 
-    UIDataSourceContainer *const newChild = new UIDataSourceContainer;                              // operator new(0x38)
+    UIDataSourceContainer *const newChild = new UIDataSourceContainer;
     newChild->SetName(internalName);
-    newChild->SetProperty(UITreeView::DataProperties::LocalText, displayName);                      // vtable +0x2C
+    newChild->SetProperty(UITreeView::DataProperties::LocalText, displayName);
     newChild->SetProperty(s_slotNameProperty, Unicode::narrowToWide(slotName));
-    parent.AddChild(newChild);                                                                      // vtable +0x40
+    parent.AddChild(newChild);
 
     if (!s_rebuildingTree)
     {
@@ -769,7 +769,7 @@ bool SwgCuiShipComponentManagement::shouldCheckContainerForComponents(const Clie
         return false;
     if (&inventoryObject == player->getBank())
         return false;
-    if (inventoryObject.getGameObjectType() == T::GOT_tool_crafting)                                // 0x8001
+    if (inventoryObject.getGameObjectType() == T::GOT_tool_crafting)
         return false;
     return true;
 }
@@ -805,7 +805,7 @@ void SwgCuiShipComponentManagement::addInventoryComponentsForSlotToTreeViewRecur
             continue;
 
         Unicode::String finalName = clientObject->getLocalizedName();
-        TangibleObject *const tangible = clientObject->asTangibleObject();                          // vtable +0x70
+        TangibleObject *const tangible = clientObject->asTangibleObject();
         if (tangible && !host.hasCertificationsForItem(*tangible))
             finalName = Unicode::narrowToWide(std::string("\\#808080")) + finalName + S::ShipComponents::not_certified().localize();
         addTreeItem(container, clientObject->getNetworkId().getValueString(), finalName, ShipChassisSlotType::getNameFromType(slot.getSlotType()));
@@ -960,7 +960,7 @@ void SwgCuiShipComponentManagement::updateInstalledComponent(ShipChassisSlotType
         m_repairButton->SetVisible(true);
 
     ShipComponentData::AttributeVector attributes;
-    data->getAttributes(attributes);                                                                // vtable +0x18
+    data->getAttributes(attributes);
     delete data;
     Unicode::String text;
     ObjectAttributeManager::formatAttributes(attributes, text, false);
@@ -1009,12 +1009,12 @@ void SwgCuiShipComponentManagement::updateBaseShipInformation()
 
     m_repairChassisButton->SetVisible(canModifyShip() && ship->getCurrentChassisHitPoints() < ship->getMaximumChassisHitPoints());
 
-    m_massText->SetLocalText(Unicode::narrowToWide(crtFixed(ship->getChassisComponentMassCurrent(), 0) + "/" + crtFixed(ship->getChassisComponentMassMaximum(), 0)));    // "%.0f/%.0f"
+    m_massText->SetLocalText(Unicode::narrowToWide(crtFixed(ship->getChassisComponentMassCurrent(), 0) + "/" + crtFixed(ship->getChassisComponentMassMaximum(), 0)));    // the original formats with "%.0f/%.0f"
 
     const float energyUsage = getEnergyUsageOfShip();
     const float energyGeneration = ship->getReactorEnergyGenerationRate();
     if (energyUsage > energyGeneration)
-        m_energyText->SetLocalText(Unicode::narrowToWide("\\#ff0000" + crtFixed(energyUsage, 0) + "/" + crtFixed(energyGeneration, 0) + "\\#."));    // "\#ff0000%.0f/%.0f\#."
+        m_energyText->SetLocalText(Unicode::narrowToWide("\\#ff0000" + crtFixed(energyUsage, 0) + "/" + crtFixed(energyGeneration, 0) + "\\#."));    // the original formats with "\#ff0000%.0f/%.0f\#."
     else
         m_energyText->SetLocalText(Unicode::narrowToWide(crtFixed(energyUsage, 0) + "/" + crtFixed(energyGeneration, 0)));
 

@@ -80,7 +80,7 @@ void ForceFeedbackEffectTemplate::deleteAllQueuedDeletes(bool deletePlayingEffec
         else if (deletePlayingEffects || !t->isPlaying())
         {
             ForceFeedbackEffectTemplateList::removeForceFeedbackEffectTemplate(t);
-            delete t;                                                                 // vtable[0](1)
+            delete t;
             q.erase(i);
         }
     }

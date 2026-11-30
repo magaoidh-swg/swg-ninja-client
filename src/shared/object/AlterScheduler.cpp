@@ -3,13 +3,18 @@
 
 #include "AlterResult.h"
 #include "ConfigSharedObject.h"
+#include "FastAlters.h"
 #include "Fatal.h"
 #include "Object.h"
 #include "ObjectExternals.h"
 
+#include <cstdint>
 #include <cstring>
 #include <map>
 #include <string>
+#include <typeinfo>
+#include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -60,12 +65,159 @@ namespace
     bool s_alwaysAlter = false;
     bool s_trackObjectInfo = false;
     ObjectInfoMap s_objectInfoMap;
-    ScheduleTimeMap s_scheduleMap;                           // 01946fec
+    ScheduleTimeMap s_scheduleMap;
     AlterScheduler::PostAlterHookFunction s_postAlterHookFunction = nullptr;
 
     enum ConcludeStyle { CS_none = 0, CS_one = 1, CS_all = 2 };
 
     bool inMap(void *slot) { return slot != nullptr && slot != cs_mapEnd; }
+
+    // ---- [ClientImprovements] fastAlters (ORIGINAL DESIGN, no counterpart in the original) -------------------------------------------------------------------
+    // Nearly every object asks to be altered again in the next frame (alter result 0: its schedule map key is the current time).  The original path gives each of them
+    // a std::multimap node and a heap box every frame and erases both at the start of the next pass (two allocations, two frees and the tree's rebalancing per
+    // object and frame).  With fastAlters on, an entry whose key is the current time waits in this intrusive list instead (the nodes are recycled), in the order of
+    // insertion -- the multimap's order among equal keys.  Every entry in the list has the key of the pass that made it (s_nextFrameKey), and the next pass takes
+    // them all (its time is later).  The multimap keeps the other entries; no entry of the map has the list's key (an entry with the key of the current pass can
+    // only be made in that pass, and in a fast pass it goes to the list), so the map's entries below the key, then the list, then the map's other entries are the
+    // multimap's order (moveReadyObjectsFromScheduleMapToAlterNowLists, getNextScheduleEntry).  The object's iterator slot holds the node's address with bit 0 set
+    // (heap boxes are aligned: bit 0 clear).
+    struct NextFrameNode
+    {
+        Object *object;
+        NextFrameNode *previous;
+        NextFrameNode *next;
+    };
+    NextFrameNode *s_nextFrameHead = nullptr;
+    NextFrameNode *s_nextFrameTail = nullptr;
+    unsigned s_nextFrameCount = 0;
+    ScheduleTime s_nextFrameKey = 0;
+    NextFrameNode *s_freeNodes = nullptr;
+    std::vector<NextFrameNode *> s_nodeBlocks;
+    const unsigned kNodesPerBlock = 512;
+    bool s_fastPass = false;   // FastAlters::isOn() when the running pass began
+
+    bool isNextFrameSlot(void *slot) { return slot != cs_mapEnd && (reinterpret_cast<uintptr_t>(slot) & 1u) != 0; }
+    NextFrameNode *nodeOfSlot(void *slot) { return reinterpret_cast<NextFrameNode *>(reinterpret_cast<uintptr_t>(slot) & ~static_cast<uintptr_t>(1)); }
+    void *slotOfNode(NextFrameNode *node) { return reinterpret_cast<void *>(reinterpret_cast<uintptr_t>(node) | 1u); }
+
+    NextFrameNode *takeNode()
+    {
+        if (!s_freeNodes)
+        {
+            NextFrameNode *const block = new NextFrameNode[kNodesPerBlock];
+            s_nodeBlocks.push_back(block);
+            for (unsigned i = 0; i < kNodesPerBlock; ++i)
+            {
+                block[i].object = nullptr;
+                block[i].previous = nullptr;
+                block[i].next = s_freeNodes;
+                s_freeNodes = &block[i];
+            }
+        }
+        NextFrameNode *const node = s_freeNodes;
+        s_freeNodes = node->next;
+        return node;
+    }
+
+    void giveNodeBack(NextFrameNode *node)
+    {
+        node->object = nullptr;
+        node->previous = nullptr;
+        node->next = s_freeNodes;
+        s_freeNodes = node;
+    }
+
+    void appendNextFrame(Object &object, ScheduleTime key)
+    {
+        NextFrameNode *const node = takeNode();
+        node->object = &object;
+        node->previous = s_nextFrameTail;
+        node->next = nullptr;
+        if (s_nextFrameTail)
+            s_nextFrameTail->next = node;
+        else
+            s_nextFrameHead = node;
+        s_nextFrameTail = node;
+        s_nextFrameKey = key;
+        ++s_nextFrameCount;
+        *object.getScheduleTimeMapIterator() = slotOfNode(node);
+    }
+
+    void unlinkNextFrame(NextFrameNode *node)
+    {
+        if (node->previous)
+            node->previous->next = node->next;
+        else
+            s_nextFrameHead = node->next;
+        if (node->next)
+            node->next->previous = node->previous;
+        else
+            s_nextFrameTail = node->previous;
+        --s_nextFrameCount;
+        giveNodeBack(node);
+    }
+
+    // verification (FastAlters::isVerifying): a copy of the original multimap that every insertion and erasure of either path also makes; each pass compares the order
+    // in which the objects leave the schedule with the copy's (the original) order
+    ScheduleTimeMap s_shadowMap;
+    std::unordered_map<Object *, ScheduleTimeMap::iterator> s_shadowWhere;
+    bool s_shadowValid = false;
+
+    void shadowErase(Object &object)
+    {
+        if (!s_shadowValid)
+            return;
+        const std::unordered_map<Object *, ScheduleTimeMap::iterator>::iterator found = s_shadowWhere.find(&object);
+        if (found == s_shadowWhere.end())
+            return;
+        s_shadowMap.erase(found->second);
+        s_shadowWhere.erase(found);
+    }
+
+    void shadowInsert(Object &object, ScheduleTime key)
+    {
+        if (!s_shadowValid)
+            return;
+        s_shadowWhere[&object] = s_shadowMap.insert(ScheduleTimeMap::value_type(key, &object));
+    }
+
+    // every entry of the schedule in the multimap's order: the map's entries below the list's key, the list, the map's other entries (the visitor returns false
+    // to stop)
+    template <typename Visit>
+    void forEachScheduleEntry(Visit visit)
+    {
+        ScheduleTimeMap::const_iterator it = s_scheduleMap.begin();
+        if (s_nextFrameCount > 0)
+        {
+            for (; it != s_scheduleMap.end() && it->first < s_nextFrameKey; ++it)
+                if (!visit(it->first, it->second))
+                    return;
+            for (const NextFrameNode *node = s_nextFrameHead; node; node = node->next)
+                if (!visit(s_nextFrameKey, node->object))
+                    return;
+        }
+        for (; it != s_scheduleMap.end(); ++it)
+            if (!visit(it->first, it->second))
+                return;
+    }
+
+    void buildShadow()
+    {
+        s_shadowMap.clear();
+        s_shadowWhere.clear();
+        forEachScheduleEntry([](ScheduleTime key, Object *object) {
+            s_shadowWhere[object] = s_shadowMap.insert(ScheduleTimeMap::value_type(key, object));
+            return true;
+        });
+        s_shadowValid = true;
+    }
+
+    void forgetShadow()
+    {
+        s_shadowValid = false;
+        s_shadowMap.clear();
+        s_shadowWhere.clear();
+    }
 
     // erase the object's schedule map entry (if any) and mark the slot as "not in the map": the repeated pattern
     bool eraseFromScheduleMap(Object &object)
@@ -73,6 +225,14 @@ namespace
         void **const slot = object.getScheduleTimeMapIterator();
         if (!inMap(*slot))
             return false;
+        shadowErase(object);   // verification only
+        if (isNextFrameSlot(*slot))
+        {
+            // an entry of the next frame list (made by a fast pass; erased the same way whatever the switch says now)
+            unlinkNextFrame(nodeOfSlot(*slot));
+            *slot = cs_mapEnd;
+            return true;
+        }
         IteratorBox *const box = static_cast<IteratorBox *>(*slot);
         s_scheduleMap.erase(box->iterator);
         delete box;
@@ -170,6 +330,15 @@ namespace
         if (object.isInAlterNowList())
             object.removeFromAlterNowList();
         eraseFromScheduleMap(object);
+        shadowInsert(object, nextAlterTime);   // verification only
+        // fastAlters: an entry for the next frame (the key is the current time) goes to the next frame list; the guard keeps the list's key the only one
+        // of its value (see above; no part of it fails in a fast pass)
+        if (s_fastPass && nextAlterTime == s_currentTime && (s_nextFrameCount == 0 || s_nextFrameKey == nextAlterTime) &&
+            s_scheduleMap.find(nextAlterTime) == s_scheduleMap.end())
+        {
+            appendNextFrame(object, nextAlterTime);
+            return;
+        }
         IteratorBox *const box = new IteratorBox;
         box->iterator = s_scheduleMap.insert(ScheduleTimeMap::value_type(nextAlterTime, &object));   // equal keys go behind the existing ones
         *object.getScheduleTimeMapIterator() = box;
@@ -178,12 +347,46 @@ namespace
     // everything whose time has come moves from the schedule map to the phase lists
     void moveReadyObjectsFromScheduleMapToAlterNowLists()
     {
+        // fastAlters: with entries in the next frame list, the multimap's order is the map's entries below the list's key, the list, the map's others;
+        // the original's loop otherwise (the list is empty unless a fast pass made it, so with the switch off this is exactly the original's loop)
+        const bool verify = FastAlters::isVerifying() && s_shadowValid;
+        std::vector<Object *> expected;
+        std::vector<Object *> taken;
+        if (verify)
+        {
+            for (ScheduleTimeMap::const_iterator it = s_shadowMap.begin(); it != s_shadowMap.end() && (s_alwaysAlter || it->first <= s_currentTime); ++it)
+                expected.push_back(it->second);
+        }
+        if (s_nextFrameCount > 0)
+        {
+            while (!s_scheduleMap.empty() && (s_alwaysAlter || s_scheduleMap.begin()->first <= s_currentTime) && s_scheduleMap.begin()->first < s_nextFrameKey)
+            {
+                Object *const object = s_scheduleMap.begin()->second;
+                validateObject(object);
+                if (verify)
+                    taken.push_back(object);
+                addToAlterNowList(*object);
+            }
+            if (s_alwaysAlter || s_nextFrameKey <= s_currentTime)
+                while (s_nextFrameHead)
+                {
+                    Object *const object = s_nextFrameHead->object;
+                    validateObject(object);
+                    if (verify)
+                        taken.push_back(object);
+                    addToAlterNowList(*object);   // unlinks the node (eraseFromScheduleMap)
+                }
+        }
         while (!s_scheduleMap.empty() && (s_alwaysAlter || s_scheduleMap.begin()->first <= s_currentTime))
         {
             Object *const object = s_scheduleMap.begin()->second;
             validateObject(object);
+            if (verify)
+                taken.push_back(object);
             addToAlterNowList(*object);
         }
+        if (verify)
+            FastAlters::noteVerify(expected == taken, "AlterScheduler: the order of the objects whose alter time has come");
     }
 
     // the phase list becomes the work list
@@ -211,9 +414,12 @@ namespace
         const bool alreadyProcessed = object->getMostRecentAlterTime() == s_currentTime;
         if (!alreadyProcessed)
         {
+            FastAlters::noteObjectAltered();   // a count for the measurement (both paths)
             object->setMostRecentAlterTime(s_currentTime);
             object->setIsAltering(true);
             alterResult = object->alter(elapsedTime);
+            if (FastAlters::isCensusOn())   // measurement (SWG_W34_01_CENSUS): which classes alter and what they ask for
+                FastAlters::noteCensus(typeid(*object).name(), alterResult == 0.0f ? 0 : (alterResult == AlterResult::cms_keepNoAlter ? 2 : (alterResult == AlterResult::cms_kill ? 3 : 1)));
             object->setIsAltering(false);
             validateObject(object);
         }
@@ -270,6 +476,16 @@ namespace
 
     void doAlterAndConcludeForAllObjects(float schedulerElapsedTime, ConcludeStyle concludeStyle, Object *objectToConclude)
     {
+        // the fastAlters switch holds for a whole pass (the measurement's A/B flips it between frames); the verification's copy of the original map starts from the
+        // schedule as it is when the verification begins
+        s_fastPass = FastAlters::isOn();
+        if (FastAlters::isVerifying())
+        {
+            if (!s_shadowValid)
+                buildShadow();
+        }
+        else if (s_shadowValid)
+            forgetShadow();
         incrementSchedulerTimerByElapsedTime(schedulerElapsedTime);
         moveReadyObjectsFromScheduleMapToAlterNowLists();
         for (int phase = 0; phase < cs_maxSchedulePhaseCount; ++phase)
@@ -346,6 +562,15 @@ void AlterScheduler::remove()
         }
         s_scheduleMap.clear();
     }
+    // the next frame list the same way (the slots say "not in the map"; the nodes go back to the free list and stay allocated)
+    while (s_nextFrameHead)
+    {
+        NextFrameNode *const node = s_nextFrameHead;
+        void **const slot = node->object->getScheduleTimeMapIterator();
+        *slot = cs_mapEnd;
+        unlinkNextFrame(node);
+    }
+    forgetShadow();
 }
 
 void AlterScheduler::submitForAlter(Object &object)
@@ -427,10 +652,13 @@ bool AlterScheduler::findObjectInConcludeList(const Object *object)
 
 bool AlterScheduler::findObjectInScheduleTimeMap(const Object *object)
 {
-    for (ScheduleTimeMap::const_iterator it = s_scheduleMap.begin(); it != s_scheduleMap.end(); ++it)
-        if (it->second == object)
-            return true;
-    return false;
+    // the next frame list's entries are entries of the schedule map (the list is empty unless fastAlters made it)
+    bool found = false;
+    forEachScheduleEntry([object, &found](ScheduleTime, Object *entry) {
+        found = entry == object;
+        return !found;
+    });
+    return found;
 }
 
 unsigned AlterScheduler::findObject(const Object *object)
@@ -465,8 +693,10 @@ void AlterScheduler::validateConcludeList()
 
 void AlterScheduler::validateScheduleTimeMap()
 {
-    for (ScheduleTimeMap::const_iterator it = s_scheduleMap.begin(); it != s_scheduleMap.end(); ++it)
-        validateObject(it->second);
+    forEachScheduleEntry([](ScheduleTime, Object *object) {   // with the next frame list's entries, in the multimap's order
+        validateObject(object);
+        return true;
+    });
 }
 
 void AlterScheduler::validateAllContainers()
@@ -487,10 +717,25 @@ void AlterScheduler::setMostRecentAlterTime(Object &object)
 
 AlterScheduler::ScheduleTime AlterScheduler::getCurrentTime() { return s_currentTime; }
 int AlterScheduler::getObjectsAlteredLastPass() { return s_objectsAltered; }
-unsigned AlterScheduler::getScheduleMapSize() { return static_cast<unsigned>(s_scheduleMap.size()); }
+unsigned AlterScheduler::getScheduleMapSize() { return static_cast<unsigned>(s_scheduleMap.size()) + s_nextFrameCount; }   // the map plus the next frame list
 
 bool AlterScheduler::getNextScheduleEntry(ScheduleTime &time, Object *&object, unsigned index)
 {
+    if (s_nextFrameCount > 0)
+    {
+        // the index-th entry in the multimap's order (see forEachScheduleEntry)
+        unsigned position = 0;
+        bool found = false;
+        forEachScheduleEntry([&](ScheduleTime key, Object *entry) {
+            if (position++ != index)
+                return true;
+            time = key;
+            object = entry;
+            found = true;
+            return false;
+        });
+        return found;
+    }
     if (index >= s_scheduleMap.size())
         return false;
     ScheduleTimeMap::const_iterator it = s_scheduleMap.begin();
@@ -500,20 +745,21 @@ bool AlterScheduler::getNextScheduleEntry(ScheduleTime &time, Object *&object, u
     return true;
 }
 
+unsigned AlterScheduler::getNextFrameListSizeForTesting() { return s_nextFrameCount; }
 void AlterScheduler::setTrackObjectInfo(bool track) { s_trackObjectInfo = track; }
 void AlterScheduler::setAlwaysAlter(bool always) { s_alwaysAlter = always; }
 int AlterScheduler::getObjectInfoCount() { return static_cast<int>(s_objectInfoMap.size()); }
 
 void AlterScheduler::dumpScheduleMap()
 {
-    FoundationDebug::reportf(FoundationDebug::RF_log, "Dumping schedule map: %d entries.\n", static_cast<int>(s_scheduleMap.size()));
+    FoundationDebug::reportf(FoundationDebug::RF_log, "Dumping schedule map: %d entries.\n", static_cast<int>(getScheduleMapSize()));
     int i = 1;
-    for (ScheduleTimeMap::const_iterator it = s_scheduleMap.begin(); it != s_scheduleMap.end(); ++it, ++i)
-    {
-        Object *const object = it->second;
+    forEachScheduleEntry([&i](ScheduleTime key, Object *object) {   // with the next frame list's entries, in the multimap's order
         if (object)
             FoundationDebug::reportf(FoundationDebug::RF_log, "%d: object id [%s], ptr=[%p], last alter [%d], next alter [%d].\n", i,
                                      object->getNetworkId().getValueString().c_str(), static_cast<void *>(object),
-                                     static_cast<int>(object->getMostRecentAlterTime()), static_cast<int>(it->first));
-    }
+                                     static_cast<int>(object->getMostRecentAlterTime()), static_cast<int>(key));
+        ++i;
+        return true;
+    });
 }

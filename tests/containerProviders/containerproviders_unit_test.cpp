@@ -461,7 +461,7 @@ namespace
         p->getObjectVector(objects);                                                           // the objects of the secondary container are appended
         CHECK(!objects.empty() && objects.back().getPointer() == worn);
         CHECK(objects.size() == afterRemove.size() + 1);
-        static_cast<SwgCuiContainerProvider *>(p)->applyStates();                              // vtable slot 14 of the Default provider is the base's empty
+        static_cast<SwgCuiContainerProvider *>(p)->applyStates();                              // vtable slot 14 of the Default provider is the base's empty function
         CHECK_EQ(host.setStates, 0);
         p->applyInventoryStates();                                                             // called directly by setContainerObject
         CHECK_EQ(host.setStates, 1);

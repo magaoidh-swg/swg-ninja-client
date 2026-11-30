@@ -29,5 +29,5 @@ void StaticObject::endBaselines()
 {
     ClientObject::endBaselines();
     if (const ClientDataFile *const clientData = getClientData())
-        ClientObjectExternals::hooks().clientDataFileApplyStaticEndBaselines(clientData, *this, true);
+        ClientObjectExternals::hooks().clientDataFileApplyOnOff(clientData, *this, true);
 }

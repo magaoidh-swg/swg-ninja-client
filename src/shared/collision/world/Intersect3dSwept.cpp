@@ -28,7 +28,7 @@ namespace
     inline Range infRange() { return RangeConstants::inf(); }
     inline Range plusRange() { return RangeConstants::plus(); }
 
-    // the "Sphere has negative radius" check of the Sphere constructor inlined into the callers (WarningStrictFatal; fcomp / test ah,5 / jp
+    // the "Sphere has negative radius" check of the Sphere constructor inlined into the callers (WarningStrictFatal
     // only an ordered negative radius)
     inline void checkRadius(float radius)
     {
@@ -52,12 +52,12 @@ namespace
         return Vector(f(q.e(rf) * v.x), f(q.e(rf) * v.y), f(r * v.z));
     }
 
-    // inline Range::contains as the swept box test compiles it (fcomp min / test ah,5 / jnp, fcomp max / test ah,0x41 / je): only an ordered compare
+    // inline Range::contains as the swept box test compiles it: only an ordered compare
     // excludes, so a NaN value counts as contained
     inline bool containsValue(const Range &r, float t) { return !(t < r.getMin()) && !(t > r.getMax()); }
 
-    // the centre and the half extents of an axial box as the original computes them: (max + min) / 2 and (max - min) / 2 through
-    // the Vector constructor (each sum stored) and Vector::operator/(float)
+    // the centre and the half extents of an axial box as the box tests compute them: (max + min) / 2 and (max - min) / 2,
+    // each sum stored, then Vector::operator/(float)
     void centerAndDelta(const AxialBox &box, Vector &center, Vector &delta)
     {
         const X87::Rounder q;
@@ -99,7 +99,7 @@ Range Intersect3d::IntersectFloatRange(float p, float v, const Range &b)
 
 // ---- moving point / sphere against points and lines ---------------------------------------------------------------------------------
 
-// |P + tV - C| = r through QuadraticPointPoint and SolveQuadratic (r * r stored to a float)
+// P + tV - C| = r through the quadratic and the solver (r * r stored to a float)
 Range Intersect3d::IntersectPointSphere(const Vector &point, const Vector &velocity, const Sphere &sphere)
 {
     const X87::Rounder q;
@@ -141,7 +141,7 @@ Range Intersect3d::IntersectSphereZLine(const Sphere &sphere, const Vector &velo
                                 Vector(linePoint.x, 0.0f, linePoint.y));
 }
 
-// the four box edges parallel to x, through (C.x, C.y +/- D.y, C.z +/- D.z) in the order ++ +- -+ -- (asm)
+// the four box edges parallel to x, through (C.x, C.y +/- D.y, C.z +/- D.z) in the order ++ +- -+
 Range Intersect3d::IntersectBoxEdgesX(const Sphere &sphere, const Vector &velocity, const AxialBox &box)
 {
     Vector C, D;
@@ -180,12 +180,12 @@ Range Intersect3d::IntersectBoxEdgesZ(const Sphere &sphere, const Vector &veloci
 // ---- the torus ----------------------------------------------------------------------------------------------------------------------------
 
 // rho = rplane^2 / rnorm^2, a0 = 4 R^2, b0 = R^2 - rplane^2; f = 1 - D.y^2, l = 2 (D.z B.z + B.x D.x), t = B.x^2 + B.z^2, g = rho D.y^2 + f
-// q = a0 / g^2, m = (2 rho B.y D.y + l) / g and u = (rho B.y^2 + b0 + t) / g, both multiplied by the reciprocal of g (asm fdivr 1.0)
-// C = {u^2 - q t, 2 u m - q l, (m^2 + 2u) - q f, 2m, 1} (asm), solved; the root pairs come back reversed and are swapped
+// q = a0 / g^2, m = (2 rho B.y D.y + l) / g and u = (rho B.y^2 + b0 + t) / g, both multiplied by the reciprocal of g (fdivr 1.0)
+// C = {u^2 - q t, 2 u m - q l, (m^2 + 2u) - q f, 2m, 1}, solved; the root pairs come back reversed and are swapped
 bool Intersect3d::inttor(const Vector &base, const Vector &dcos, double radius, double rplane, double rnorm, int *nhits, double rhits[4])
 {
     const X87::Rounder q;
-    const E rp2 = q.e(rplane) * rplane;                         // stored as a double (fst [ebp-0x10])
+    const E rp2 = q.e(rplane) * rplane;                         // stored as a double
     *nhits = 0;
     const E rho = rp2 / (q.e(rnorm) * rnorm);
     const E fco = 1.0 - q.e(dcos.y) * dcos.y;
@@ -217,7 +217,7 @@ bool Intersect3d::inttor(const Vector &base, const Vector &dcos, double radius, 
 }
 
 // N| = sqrt((N.z^2 + N.y^2) + N.x^2) as a double, N normalised, the roots of divided by |N|; NaN roots are skipped
-// (asm fcomp st(0) / test ah,0x44 / jp), the others enclosed in double (min: hit < dmin, max: dmax < hit) and stored to floats at the end
+// the others enclosed in double (min: hit < dmin, max: dmax < hit) and stored to floats at the end
 Range Intersect3d::IntersectLineTorus_local(const Line3d &line, const Torus &torus)
 {
     const X87::Rounder q;
@@ -315,7 +315,7 @@ Range Intersect3d::IntersectSphereSphere(const Sphere &a, const Vector &velocity
     if (SolveQuadratic(c, f(sum * sum), &t0, &t1))
         return Range(t0, t1);
 
-    // no solution (a resting sphere, or a miss): the point of the segment A .. A + V closest to B, against rA + rB (asm)
+    // no solution (a resting sphere, or a miss): the point of the segment A .. A + V closest to B, against rA + rB
     const float radiusA = a.getRadius();
     const E length = q.sqrt((q.e(velocity.y) * velocity.y + q.e(velocity.z) * velocity.z) + q.e(velocity.x) * velocity.x);
     const float lengthF = f(length);
@@ -351,7 +351,7 @@ Range Intersect3d::IntersectSphereCylinder(const Sphere &a, const Vector &veloci
     const Range cylinderY(b.getBase().y, f(q.e(b.getHeight()) + b.getBase().y));
     const Range sphereY = a.getRangeY();
     const Range slab = IntersectRangeRange(sphereY, velocity.y, cylinderY);
-    // IntersectRanges(tube, slab) inlined (asm)
+    // IntersectRanges(tube, slab) inlined
     float volumeMin = (tube.getMin() < slab.getMin()) ? slab.getMin() : tube.getMin();
     float volumeMax = (slab.getMax() < tube.getMax()) ? slab.getMax() : tube.getMax();
     if (volumeMax < volumeMin)
@@ -406,7 +406,7 @@ Range Intersect3d::IntersectSphereABox(const Sphere &s, const Vector &v, const A
 {
     if (v.x == Vector::zero.x && v.y == Vector::zero.y && v.z == Vector::zero.z)
     {
-        // a resting sphere: inside every face plane (distance at most the radius) -> [0, REAL_MAX], else empty (asm)
+        // a resting sphere: inside every face plane (distance at most the radius) -> [0, REAL_MAX], else empty
         const Vector *points[6] = {&box.getMax(), &box.getMin(), &box.getMax(), &box.getMin(), &box.getMax(), &box.getMin()};
         float planeD[6];
         for (int i = 0; i < 6; ++i)
@@ -427,7 +427,7 @@ Range Intersect3d::IntersectSphereABox(const Sphere &s, const Vector &v, const A
     const Range hitX = IntersectRangeRange(s.getRangeX(), v.x, slabX);
     const Range hitY = IntersectRangeRange(s.getRangeY(), v.y, slabY);
     const Range hitZ = IntersectRangeRange(s.getRangeZ(), v.z, slabZ);
-    const Range allSlabs = IntersectRanges(IntersectRanges(hitX, hitY), hitZ);   // inlined (asm)
+    const Range allSlabs = IntersectRanges(IntersectRanges(hitX, hitY), hitZ);
     const float hitMin = allSlabs.getMin();
     const float hitMax = allSlabs.getMax();
     if (hitMax < hitMin)
@@ -572,7 +572,7 @@ namespace
     // (parallel lines) the "parameter" is the pointer's bit pattern read as a float
     float pointerBitsAsFloat(const void *p)
     {
-        const uint32_t bits = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p));
+        const uint32_t bits = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)) & 0x007fffffu;   // x64: the x86 reading of a stack address
         float v;
         std::memcpy(&v, &bits, sizeof(v));
         return v;
@@ -585,7 +585,7 @@ namespace
         return Line3d(s.getBegin(), Vector(f(q.e(s.getEnd().x) - s.getBegin().x), f(q.e(s.getEnd().y) - s.getBegin().y), f(q.e(s.getEnd().z) - s.getBegin().z)));
     }
 
-    // a line's point moved to time t (asm): t V.x + p.x and t V.y + p.y in the register, t V.z stored first
+    // a line's point moved to time t: t V.x + p.x and t V.y + p.y in the register, t V.z stored first
     Vector movedPoint(const Vector &p, const Vector &v, float t)
     {
         const X87::Rounder q;
@@ -622,7 +622,7 @@ Range Intersect3d::ProjectAxis(const Line3d &line, const Sphere &sphere)
     return Range(f(c - r), f(c + r));
 }
 
-// the begin's parameter (stored) and the end's; when the begin's is the smaller the range is (end, begin) (asm)
+// the begin's parameter (stored) and the end's; when the begin's is the smaller the range is (end, begin)
 Range Intersect3d::ProjectAxis(const Line3d &line, const Segment3d &segment)
 {
     const float a = static_cast<float>(ProjectAxis(line, segment.getBegin()));
@@ -697,7 +697,7 @@ Range Intersect3d::IntersectRaySeg(const Ray3d &a, const Vector &velocity, const
     return hit;
 }
 
-// the three edges (corner 0-1, 1-2, 2-0) enclosed
+// the enclosing range of the three edges (corner 0-1, 1-2, 2-0)
 Range Intersect3d::IntersectLineTri(const Line3d &a, const Vector &velocity, const Triangle3d &t)
 {
     const Range e0 = IntersectLineSeg(a, velocity, Segment3d(t.getCorner(0), t.getCorner(1)));
@@ -767,7 +767,7 @@ Range Intersect3d::IntersectSegTri(const Segment3d &a, const Vector &velocity, c
     return IntersectRanges(hitPlane, hitEdges);
 }
 
-// as IntersectSegPlane, with the sphere projected
+// as with the sphere projected
 Range Intersect3d::IntersectSpherePlane(const Sphere &a, const Vector &velocity, const Plane3d &plane)
 {
     const Line3d axis(plane.point, plane.normal);
@@ -777,7 +777,7 @@ Range Intersect3d::IntersectSpherePlane(const Sphere &a, const Vector &velocity,
 }
 
 // the line of the centre against the torus grown by the sphere's radius; the Torus(centre, axis, R, r) constructor inlined: the tangent is
-// axis x (0, 0, 1) with its multiplications by zero (asm), the binormal tangent x axis, each component stored
+// axis x (0, 0, 1) with its multiplications by zero, the binormal tangent x axis, each component stored
 Range Intersect3d::IntersectSphereTorus(const Sphere &a, const Vector &velocity, const Torus &torus)
 {
     const X87::Rounder q;

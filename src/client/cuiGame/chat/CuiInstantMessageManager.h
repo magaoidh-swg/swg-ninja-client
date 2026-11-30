@@ -38,7 +38,7 @@ public:
         CR_success = 0,
         CR_destAvatarDoesntExist = 4,       // im_recipient_offline_prose
         CR_ignored = 9,                     // im_recipient_ignored_prose
-        CR_noPrivileges = 0x10              // im_failed_insufficient_privs_prose
+        CR_noPrivileges = 16                // im_failed_insufficient_privs_prose
     };
 
     static const float cs_expireTimeLimit;  // MessageInfo expire offset 60000.0

@@ -23,9 +23,6 @@ using namespace SaddleManagerNamespace;
 
 namespace
 {
-    const unsigned cs_vehicleGameObjectType = 0x10000;                    // GOT_vehicle, tested with isTypeOf(type, 0x10000)
-    const int cs_hoverVehicleGameObjectType = 0x10001;                    // GOT_vehicle_hover
-
     // TangibleObject::fetchCustomizationData: the object's CustomizationDataProperty (id 0xde36cb96) data with an added reference, or NULL
     CustomizationData *fetchCustomizationData(Object &object)
     {
@@ -89,7 +86,7 @@ namespace
 }
 
 
-SaddleNonHardpointObject::SaddleNonHardpointObject() : Object() {}
+SaddleNonHardpointObject::SaddleNonHardpointObject() : Object() {}                 // vptr
 void SaddleNonHardpointObject::scheduleForAlter() { scheduleForAlter_scheduleTopmostWorldParent(); }
 
 const CrcString *SaddleManager::getSaddleAppearanceNameForMount(const CreatureObject &mount, int seatingCapacity, CrcString &clientDataFilename)
@@ -162,13 +159,13 @@ Object *SaddleManager::addRiderSaddleToMount(CreatureObject &mount)
     if (!saddleAppearanceName)
         return nullptr;
 
-    const bool isVehicle = GameObjectTypes::isTypeOf(static_cast<unsigned>(mount.getGameObjectType()), cs_vehicleGameObjectType);
+    const bool isVehicle = GameObjectTypes::isTypeOf(static_cast<unsigned>(mount.getGameObjectType()), GameObjectTypes::GOT_vehicle);
     const CrcString *const saddleHardpointName = isVehicle ? static_cast<const CrcString *>(&PersistentCrcString::getEmpty()) : &getSaddleHardpointName();
 
     Object *const newSaddleObject = createAndAttachAppearance(mount, *saddleHardpointName, *saddleAppearanceName);
     if (newSaddleObject)
     {
-        if (mount.getGameObjectType() == cs_hoverVehicleGameObjectType)
+        if (mount.getGameObjectType() == GameObjectTypes::GOT_vehicle_hover)
         {
             // hover dynamics from the client data file of the saddle entry, and the mount's skeleton uses the saddle as its extent delegate
             Dynamics *const dynamics = SaddleExternals::hooks().createVehicleHoverDynamicsClient(*newSaddleObject, 0.0f, 0.5f, clientDataFilename.getString());

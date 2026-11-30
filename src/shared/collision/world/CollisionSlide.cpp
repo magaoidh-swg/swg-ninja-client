@@ -1,4 +1,4 @@
-// CollisionSlide.cpp -- see CollisionSlide.h.  The expressions follow the original's evaluation order (x87 intermediates in double,
+// CollisionSlide.cpp -- see CollisionSlide.h.  The expressions follow the original's x87 code (intermediates in double,
 // every float store rounds).
 #include "CollisionSlide.h"
 
@@ -18,11 +18,10 @@ namespace
     }
 }
 
-// V = param_2 .. param_4, N = param_5 .. param_7
 Vector CollisionSlide::singleSlide(const Vector &v, const Vector &normal)
 {
     Vector n = normal;
-    const float ny0 = normal.y;   // local_10: the Y component before the normalisation, used by the slope test
+    const float ny0 = normal.y;   // the Y component before the normalisation, used by the slope test
     if (d(v.y) * n.y + d(n.x) * v.x + d(v.z) * n.z <= 0.0)
     {
         if (n.y <= kAngleEpsilon)
@@ -46,7 +45,7 @@ Vector CollisionSlide::singleSlide(const Vector &v, const Vector &normal)
             else if (n.y < -0.8660254f)
                 return Vector(0.0f, 0.0f, 0.0f);
             const Vector nz(f(d(n.x) * z), f(d(n.y) * z), f(d(n.z) * z));
-            // param_2 = Bx * x and param_3 = By * x are stored as floats before the tangent part is added; the z component stays in registers
+            // Bx * x and By * x are stored as floats before the tangent part is added; the z component stays in registers
             const Vector bt(f(d(f(d(b.x) * x)) + d(t.x) * y), f(d(f(d(b.y) * x)) + d(t.y) * y), f(d(b.z) * x + d(t.z) * y));
             return Vector(f(d(bt.x) + nz.x), f(d(bt.y) + nz.y), f(d(bt.z) + nz.z));
         }
@@ -55,7 +54,6 @@ Vector CollisionSlide::singleSlide(const Vector &v, const Vector &normal)
     return v;
 }
 
-// V = param_2 .. param_4, A = param_5 .. param_7, B = param_8 .. param_10
 Vector CollisionSlide::doubleSlide(const Vector &v, const Vector &normalA, const Vector &normalB)
 {
     Vector a = normalA, b = normalB;

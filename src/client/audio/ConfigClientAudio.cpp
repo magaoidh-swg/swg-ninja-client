@@ -7,27 +7,27 @@
 
 namespace
 {
-    int   s_maxCached2dSampleSize = 0x20000;      // static initial value
+    int   s_maxCached2dSampleSize = 131072;       // static initial value
     float s_obstruction = 0.6f;
     float s_occlusion = 0.95f;
 }
 
 void ConfigClientAudio::install()
 {
-    int kib = 0x40;
+    int kib = 64;
     float obstruction = s_obstruction;
     float occlusion = s_occlusion;
     const ConfigFile *config = AudioOptions::getConfigFile();
     if (config)
     {
-        kib = config->getKeyInt("ClientAudio", "maxCached2dSampleSize", 0, 0x40);
+        kib = config->getKeyInt("ClientAudio", "maxCached2dSampleSize", 0, 64);
         obstruction = config->getKeyFloat("ClientAudio", "obstruction", 0, obstruction);
         occlusion = config->getKeyFloat("ClientAudio", "occlusion", 0, occlusion);
     }
     if (kib < 0)
         kib = 0;
-    else if (0x200 < kib)
-        kib = 0x200;
+    else if (512 < kib)
+        kib = 512;
     s_maxCached2dSampleSize = kib << 10;
     s_obstruction = obstruction;
     s_occlusion = occlusion;

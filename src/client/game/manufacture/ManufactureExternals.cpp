@@ -7,7 +7,7 @@
 
 namespace
 {
-    // the template virtual, tangible or creature by the dynamic type of the custom template, implemented in TangibleCustomization
+    // the template virtual of the tangible or of the creature template, chosen by the dynamic type of the custom template; implemented in TangibleCustomization
     void defaultCreateCustomizationDataProperty(Object &target, const SharedTangibleObjectTemplate &customTemplate)
     {
         TangibleCustomization::createCustomizationData(target, customTemplate);

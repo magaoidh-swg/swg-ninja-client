@@ -24,7 +24,7 @@ public:
     EditableAnimationState(const EditableAnimationState &)            = delete;
     EditableAnimationState &operator=(const EditableAnimationState &) = delete;
 
-    // the AnimationState interface (in vtable slot order)
+    // the AnimationState interface (slot order of vtable)
     const AnimationStatePath   &getStatePath() const override;
     const AnimationStateNameId  getStateNameId() const override;
     const AnimationState       *getConstParentState() const override;
@@ -67,10 +67,10 @@ public:
     void                     addAction(EditableAnimationAction *);
     void                     removeAction(EditableAnimationAction *);
 
-    void addGrantedActionGroupIndex(int group);
-    void deleteGrantedActionGroupIndex(int group);
-    void addDeniedActionGroupIndex(int group);
-    void deleteDeniedActionGroupIndex(int group);
+    void addGrantedActionGroupIndex(int groupIndex);
+    void deleteGrantedActionGroupIndex(int groupIndex);
+    void addDeniedActionGroupIndex(int groupIndex);
+    void deleteDeniedActionGroupIndex(int groupIndex);
 
     void write(IffWriter &) const;
 
@@ -84,7 +84,7 @@ private:
     void        readStateForm(Iff &, int formatNumber);
     void        readStateInfo(Iff &, int formatNumber);
     void        readActionForm(Iff &, int formatNumber);
-    static void readGroupChunk(Iff &, GroupIndices *&target);
+    static void readGroupChunk(Iff &, GroupIndices *&indices);
     void        readLinkForm(Iff &, int formatNumber);
     void        readChildForm(Iff &, int formatNumber);
 

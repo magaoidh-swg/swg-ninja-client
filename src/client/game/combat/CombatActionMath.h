@@ -7,7 +7,7 @@
 
 namespace CombatActionMath
 {
-    // (float)fpatan(y, x) = atan2(y, x): ST1 = y, ST0 = x.  One body: X87::fpatanToFloat (src/shared/foundation/X87Precision.h).
+    // (float)fpatan(y, x) = atan2(y, x): ST1 = y, ST0 = x.  Forwards to X87::fpatanToFloat (src/shared/foundation/X87Precision.h).
     inline float fpatanToFloat(float y, float x) { return X87::fpatanToFloat(y, x); }
 }
 

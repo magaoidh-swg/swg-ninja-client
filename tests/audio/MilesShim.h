@@ -2,10 +2,7 @@
 //
 // Every AIL_* call appends one line to the call log: "name(arg,arg,...)" with integers in decimal, handles in hex and floats as
 // their raw IEEE bit pattern ("f:3f800000") so logs can be compared bit for bit (float tolerance is therefore never needed).
-// Two modes:
-//   * fake    : self-contained deterministic Miles (sequential handles, 3 providers, a fixed sample length), the mode of the
-//               unit tests;
-//   * forward : after logging, the call is forwarded to a real Mss32.dll (the real driver needs an audio device).
+// The shim is a self-contained deterministic Miles (sequential handles, 3 providers, a fixed sample length).
 #ifndef SWG_TESTS_AUDIO_MILESSHIM_H
 #define SWG_TESTS_AUDIO_MILESSHIM_H
 
@@ -32,12 +29,12 @@ namespace MilesShim
     };
 
     void reset(const Config &config);
-    const MilesApi *api();                      // the table (fake mode)
+    const MilesApi *api();                      // the table
     std::vector<std::string> &log();            // call log
     void clearLog();
     std::string joinedLog();
 
-    // Raw entry points (stdcall) for patching the ORIGINAL image's import slots, keyed by the decorated import name
+    // Raw entry points (stdcall) of the shim functions, keyed by the decorated import name
     // (e.g. "_AIL_set_3D_position@16").  Returns nullptr for unknown names.
     const void *lookupImport(const char *decoratedName);
     int importCount();

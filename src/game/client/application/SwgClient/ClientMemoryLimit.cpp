@@ -7,10 +7,17 @@
 #endif
 #include <windows.h>
 
+namespace
+{
+    // the range selectFromPhysicalMemory clamps the limit to (megabytes)
+    const int kMinimumLimitMegabytes = 250;
+    const int kMaximumLimitMegabytes = 750;
+}
+
 // test eax, eax; jbe fail; cmp eax, 0x20; jae fail; then the digit loop (movsx eax, al; lea ecx, [ecx + ecx*4]; lea ecx, [eax + ecx*2 - 0x30])
 bool ClientMemoryLimit::parseEnvironmentValue(const char *value, uint32_t length, int &megabytes)
 {
-    if (length == 0 || length >= 0x20 || !value)
+    if (length == 0 || length >= 32 || !value)
         return false;
     uint32_t number = 0;
     for (const char *c = value; *c; ++c)
@@ -27,14 +34,14 @@ bool ClientMemoryLimit::parseEnvironmentValue(const char *value, uint32_t length
 int ClientMemoryLimit::selectFromPhysicalMemory(uint32_t totalPhysicalBytes)
 {
     const int megabytes = static_cast<int>(((totalPhysicalBytes >> 2) * 3u) >> 20);
-    if (megabytes < 0xfa)
-        return 0xfa;
-    return megabytes > 0x2ee ? 0x2ee : megabytes;
+    if (megabytes < kMinimumLimitMegabytes)
+        return kMinimumLimitMegabytes;
+    return megabytes > kMaximumLimitMegabytes ? kMaximumLimitMegabytes : megabytes;
 }
 
 bool ClientMemoryLimit::installFromEnvironment()
 {
-    char buffer[0x20];
+    char buffer[32];
     const DWORD length = GetEnvironmentVariableA("SWGCLIENT_MEMORY_SIZE_MB", buffer, sizeof(buffer));
     int megabytes = 0;
     if (!parseEnvironmentValue(buffer, length, megabytes))

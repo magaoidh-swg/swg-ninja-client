@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 #if defined(_MSC_VER)
 #define SWG_EMPTY_BASES __declspec(empty_bases)
@@ -61,9 +62,7 @@ protected:
     uint8_t                      *m_data;           // +0xc
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VertexBufferBaseIterator) == 16, "vertex buffer iterators are 16 bytes (vtable, buffer, descriptor, data)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(VertexBufferBaseIterator) == 16, "vertex buffer iterators are 16 bytes (vtable, buffer, descriptor, data)");
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // accessor mixins (shared by the Read and ReadWrite iterator)

@@ -74,7 +74,7 @@ namespace
             const CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr;
             if (!creature)
                 return false;
-            visualPosture = creature->getVisualPosture();                                                  // +0x3d4
+            visualPosture = creature->getVisualPosture();
             inCombat = creature->hasState(CreatureObject::S_combat);
             return true;
         }

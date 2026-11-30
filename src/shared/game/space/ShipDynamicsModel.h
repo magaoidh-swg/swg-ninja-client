@@ -6,6 +6,7 @@
 
 #include "Transform.h"
 #include "Vector.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ShipObjectInterface;
 
@@ -57,6 +58,6 @@ private:
     Transform m_transform;
 };
 
-static_assert(sizeof(ShipDynamicsModel) == 0x4c, "ShipDynamicsModel is 0x4c bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShipDynamicsModel) == 0x4c, "ShipDynamicsModel is 0x4c bytes");
 
 #endif

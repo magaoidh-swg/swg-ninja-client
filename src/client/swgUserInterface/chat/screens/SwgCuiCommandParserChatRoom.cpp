@@ -14,7 +14,7 @@ namespace
 {
     typedef CommandParser::String_t String_t;
     typedef CommandParser::StringVector_t StringVector_t;
-    typedef CuiChatRoomManager M;
+    typedef CuiChatRoomManager RoomManager;
 
     uint32_t s_currentRoomId = 0;
 
@@ -43,7 +43,7 @@ namespace
         { "unban", 1, "<player> [room]", "Unban a player from the room" },
         { "", 0, "", "" } };
 
-    // the static strings of (flags): "\@01  ", "\@02  ", "\#pcontrast1 ", "\#."
+    // the static strings of the flags: "\@01  ", "\@02  ", "\#pcontrast1 ", "\#."
     const String_t &tabStop() { static const String_t s = Unicode::narrowToWide("\\@01    "); return s; }
     const String_t &tabStop2() { static const String_t s = Unicode::narrowToWide("\\@02    "); return s; }
     const String_t &colorContrast() { static const String_t s = Unicode::narrowToWide("\\#pcontrast1 "); return s; }
@@ -59,7 +59,7 @@ namespace
 
     String_t localize(const char *name)
     {
-        return M::getHost().localize(StringId("ui_chatroom", name));          // StringId::localize
+        return RoomManager::getHost().localize(StringId("ui_chatroom", name));   // StringId::localize
     }
 
     void newline(String_t &result) { result.append(1, static_cast<Unicode::unicode_char_t>('\n')); }
@@ -80,9 +80,9 @@ namespace
     {
         printed = false;
         if (argv.size() > 1)
-            return M::findRoomNode(narrowArg(argv, 1));
+            return RoomManager::findRoomNode(narrowArg(argv, 1));
         if (s_currentRoomId)
-            return M::findRoomNode(s_currentRoomId);
+            return RoomManager::findRoomNode(s_currentRoomId);
         noRoomSpecified(node, result);
         printed = true;
         return nullptr;
@@ -148,19 +148,19 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     // join
     if (isCommand(argv[0], "join"))
     {
-        M::enterRoom(narrowArg(argv, 1), result);
+        RoomManager::enterRoom(narrowArg(argv, 1), result);
         return true;
     }
 
     // list: the entered rooms
     if (isCommand(argv[0], "list"))
     {
-        M::ChatRoomsEnteredVector rooms;
-        M::getEnteredRooms(rooms);
+        RoomManager::ChatRoomsEnteredVector rooms;
+        RoomManager::getEnteredRooms(rooms);
         for (size_t i = 0; i < rooms.size(); ++i)
         {
             const uint32_t id = rooms[i];
-            const CuiChatRoomDataNode *const room = M::findRoomNode(id);
+            const CuiChatRoomDataNode *const room = RoomManager::findRoomNode(id);
             Unicode::appendStringField(result, formatInteger(id), 5, Unicode::FA_RIGHT);
             result += tabStop();
             if (!room)
@@ -179,7 +179,7 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     if (isCommand(argv[0], "listAll"))
     {
         std::vector<const CuiChatRoomDataNode *> stack;
-        stack.push_back(&M::getTree());
+        stack.push_back(&RoomManager::getTree());
         while (!stack.empty())
         {
             const CuiChatRoomDataNode *const room = stack.back();
@@ -207,16 +207,16 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
 
     if (isCommand(argv[0], "refresh"))
     {
-        M::requestRoomsRefresh();
+        RoomManager::requestRoomsRefresh();
         return true;
     }
 
     if (isCommand(argv[0], "leave"))
     {
         if (argv.size() > 1)
-            M::leaveRoom(narrowArg(argv, 1), result);
+            RoomManager::leaveRoom(narrowArg(argv, 1), result);
         else if (s_currentRoomId)
-            M::leaveRoom(s_currentRoomId, result);
+            RoomManager::leaveRoom(s_currentRoomId, result);
         else
             noRoomSpecified(node, result);
         return true;
@@ -227,13 +227,13 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
         // argv[2][0] == '1' / argv[3][0] == '1' (the string's first character, NUL for an empty string)
         const bool moderated = !arg(argv, 2).empty() && arg(argv, 2)[0] == '1';
         const bool isPublic = !arg(argv, 3).empty() && arg(argv, 3)[0] == '1';
-        M::createRoom(narrowArg(argv, 1), moderated, isPublic, arg(argv, 4));
+        RoomManager::createRoom(narrowArg(argv, 1), moderated, isPublic, arg(argv, 4));
         return true;
     }
 
     if (isCommand(argv[0], "destroy"))
     {
-        M::destroyRoom(narrowArg(argv, 1), result);
+        RoomManager::destroyRoom(narrowArg(argv, 1), result);
         return true;
     }
 
@@ -241,7 +241,7 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     {
         String_t command;
         reconstructString(argv, 1, argv.size(), true, command);
-        if (M::parse(command, result, true) == CommandParser::ERR_NONE)
+        if (RoomManager::parse(command, result, true) == CommandParser::ERR_NONE)
             result += Unicode::narrowToWide("Bad parsing");
         return true;
     }
@@ -249,9 +249,9 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     if (isCommand(argv[0], "query"))
     {
         if (argv.size() > 1)
-            M::queryRoom(narrowArg(argv, 1), result);
+            RoomManager::queryRoom(narrowArg(argv, 1), result);
         else if (s_currentRoomId)
-            M::queryRoom(s_currentRoomId, result);
+            RoomManager::queryRoom(s_currentRoomId, result);
         else
             noRoomSpecified(node, result);
         return true;
@@ -277,32 +277,32 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     if (isCommand(argv[0], "invite"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::setInvited(room, player, true, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::setInvited(id, player, true, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::setInvited(room, player, true, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::setInvited(id, player, true, r); });
         return true;
     }
 
     if (isCommand(argv[0], "uninvite"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::setInvited(room, player, false, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::setInvited(id, player, false, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::setInvited(room, player, false, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::setInvited(id, player, false, r); });
         return true;
     }
 
     if (isCommand(argv[0], "ban"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::setBanned(room, player, true, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::setBanned(id, player, true, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::setBanned(room, player, true, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::setBanned(id, player, true, r); });
         return true;
     }
 
     if (isCommand(argv[0], "unban"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::setBanned(room, player, false, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::setBanned(id, player, false, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::setBanned(room, player, false, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::setBanned(id, player, false, r); });
         return true;
     }
 
@@ -387,16 +387,16 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     if (isCommand(argv[0], "op"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::setModerator(room, player, true, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::setModerator(id, player, true, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::setModerator(room, player, true, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::setModerator(id, player, true, r); });
         return true;
     }
 
     if (isCommand(argv[0], "deop"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::setModerator(room, player, false, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::setModerator(id, player, false, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::setModerator(room, player, false, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::setModerator(id, player, false, r); });
         return true;
     }
 
@@ -420,8 +420,8 @@ bool SwgCuiCommandParserChatRoom::performParsing(const NetworkId &, const String
     if (isCommand(argv[0], "kick"))
     {
         playerRoomCommand(argv, node, result,
-                          [](const std::string &room, const std::string &player, String_t &r) { M::kick(room, player, r); },
-                          [](uint32_t id, const std::string &player, String_t &r) { M::kick(id, player, r); });
+                          [](const std::string &room, const std::string &player, String_t &r) { RoomManager::kick(room, player, r); },
+                          [](uint32_t id, const std::string &player, String_t &r) { RoomManager::kick(id, player, r); });
         return true;
     }
 

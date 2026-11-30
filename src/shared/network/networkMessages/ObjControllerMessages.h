@@ -1,25 +1,27 @@
 // ObjControllerMessages.h -- ObjControllerMessage and the controller ("MessageQueue") payloads it carries.
 //
 // Payload layouts, by controller message id:
-//   0x0071 DataTransform: u32 counter, Transform (4 x f32 quaternion x,y,z,w; 3 x f32 position), f32 speed
+//   0x0071 DataTransform: u32 counter, Transform (4 x f32 quaternion x,y,z,w; 3 x f32
+//                                    position), f32 speed
 //   0x00F1 DataTransformWithParent: u32 counter, NetworkId cell, Transform, f32 speed
 //   0x0116 CommandQueueEnqueue: u32 sequence, u32 commandHash, NetworkId target, Unicode params
-//   0x0126 TargetUpdate (and 0x114, 0x11C, 0x127, 0x142, 0x153, 0xE5-0xE9): NetworkId
+//   0x0126 TargetUpdate (and 0x114,0x11C,0x127,0x142,0x153,0xE5-0xE9): NetworkId
 //   0x013F TeleportAck: u32 sequence
-//   0x0146 ObjectMenuRequest / 0x0147 ObjectMenuResponse (one layout): NetworkId target, NetworkId requestor,
+//   0x0146 ObjectMenuRequest / 0x0147 ObjectMenuResponse (shared): NetworkId target, NetworkId requestor,
 //                                    u32 count + {u8 id, u8 parent, u8 radialType, u8 flags, Unicode label}*, u8 sequence
-//   0x0140 WeaponRanges: NetworkId weapon, then five 4-byte values (f32 idealRange, f32 maxRange,
+//   0x0140 WeaponRanges?: NetworkId weapon, then five 4-byte values (presumably f32 idealRange, f32 maxRange,
 //                                    i32 pointBlank/ideal/maxRange accuracy)
-//   0x01BD ShowFlyText: NetworkId, std::string file, u32, std::string text, f32 scale, u8 r,g,b, u8 flags
+//   0x01BD ShowFlyText: NetworkId, std::string file, u32, std::string
+//                                    text, f32 scale, u8 r,g,b, u8 flags
 //   0x022A RemoveBuff: u32 buffCrc
-//   0x00F2 Animation (0x139 and 0x13A use the same layout): std::string animation
+//   0x00F2 Animation (0x139,0x13A same fn): std::string animation
 //   0x012E Emote: NetworkId, NetworkId, u32 emote, u8 flags
-//   0x00F4 SpatialChat (0x00F3 uses the same layout): NetworkId sender, NetworkId chatTarget, Unicode message, u16 volume,
+//   0x00F4 SpatialChat (0x00F3 same fn): NetworkId sender, NetworkId chatTarget, Unicode message, u16 volume,
 //                                    u16 chatType, u16 mood, u8 flags, u8 language, Unicode outOfBand, Unicode second
 //   0x0131 Posture: u8 posture, bool isClientImmediate
-//   0x01DB Biography (0x3E8 and 0x3F7 use the same layout): NetworkId, Unicode text
-// Every other registered id (the rest of the 139) is built by unpackExtendedControllerData(), declared in
-// src/shared/network/messages/controller/ControllerPayloads.h.  Only ids that are not registered at all (the original
+//   0x01DB Biography (0x3E8,0x3F7 same fn): NetworkId, Unicode text
+// Every other registered id (the rest of the 139) is built by unpackExtendedControllerData() -- see
+// src/shared/network/messages/controller/ControllerPayloads.h. Only ids that are not registered at all (the original
 // fatals: "received a message %d which had no registered unpack function") come back as UnknownControllerData (raw bytes).
 #ifndef SWG_NETWORKMESSAGES_OBJCONTROLLERMESSAGES_H
 #define SWG_NETWORKMESSAGES_OBJCONTROLLERMESSAGES_H
@@ -236,8 +238,7 @@ public:
     std::u16string message;
     uint16_t volume = 0, chatType = 0, mood = 0;
     uint8_t flags = 0, language = 0;
-    // The original packs/unpacks (MessageQueueSpatialChat; differential test in
-    // tests/controllerPayloads) two more Unicode::Strings here: the out-of-band text and a second string. Core3 sends 16 bytes
+    // The original packs/unpacks two more Unicode::Strings here: the out-of-band text and a second string. A Core3 server sends 16 bytes
     // (NetworkId + 2 x u32 of zeros) in the same place, which the original leaves partly unread; the bytes after the two strings
     // are kept verbatim in `trailer` so captured messages re-pack byte for byte.
     std::u16string outOfBand, secondText;
@@ -249,8 +250,16 @@ class PostureData : public ControllerMessageData
 public:
     int32_t getMessageId() const override { return ControllerMessageId::Posture; }
     const char *getName() const override { return "Posture"; }
-    void pack(Archive::ByteStream &t) const override { Archive::put(t, posture); Archive::put(t, isClientImmediate); }
-    void unpack(Archive::ReadIterator &s) { Archive::get(s, posture); Archive::get(s, isClientImmediate); }
+    void pack(Archive::ByteStream &t) const override
+    {
+        Archive::put(t, posture);
+        Archive::put(t, isClientImmediate);
+    }
+    void unpack(Archive::ReadIterator &s)
+    {
+        Archive::get(s, posture);
+        Archive::get(s, isClientImmediate);
+    }
     uint8_t posture = 0;
     bool isClientImmediate = false;
 };
@@ -260,8 +269,16 @@ class BiographyData : public ControllerMessageData
 public:
     int32_t getMessageId() const override { return ControllerMessageId::Biography; }
     const char *getName() const override { return "Biography"; }
-    void pack(Archive::ByteStream &t) const override { Archive::put(t, owner); Archive::put(t, text); }
-    void unpack(Archive::ReadIterator &s) { Archive::get(s, owner); Archive::get(s, text); }
+    void pack(Archive::ByteStream &t) const override
+    {
+        Archive::put(t, owner);
+        Archive::put(t, text);
+    }
+    void unpack(Archive::ReadIterator &s)
+    {
+        Archive::get(s, owner);
+        Archive::get(s, text);
+    }
     int64_t owner = 0;
     std::u16string text;
 };
@@ -301,12 +318,12 @@ private:
 // Command hash helper: Crc::calculate of the lower-case command name (CommandQueueEnqueue.commandHash).
 uint32_t commandHash(const char *lowerCaseName);
 
-// Client-side builders (the original client's sends).
-// flags 0x21 = unreliable (210 of 231 captured transforms), 0x23 = the same message sent reliably (21: start/stop of movement --
-// capture); bit 0x02 is the "reliable" bit, which the sender must honour when it hands the message to the connection.
+// Client-side builders (the original client's sends, reproduced structurally by tests/network network_game_replay).
+// flags 0x21 = unreliable, 0x23 = the same message sent reliably (start/stop of movement);
+// bit 0x02 is the "reliable" bit, which the sender must honour when it hands the message to the connection.
 std::unique_ptr<ObjControllerMessage> makeDataTransformMessage(int64_t playerId, uint32_t syncStamp, uint32_t counter, const NetTransform &t, float speed, uint32_t flags = 0x21);
-// params string = "<targetId> <chatType> <mood> <chatFlags> <language> <text>" (capture: "0 0 0 0 1 test 123"; Core3
-// ChatManager::handleSpatialChatInternalMessage tokenises the same fields), sent as the command "spatialchatinternal".
+// params string = "<targetId> <chatType> <mood> <chatFlags> <language> <text>" (for example
+// "0 0 0 0 1 test 123"), sent as the command "spatialchatinternal".
 std::unique_ptr<ObjControllerMessage> makeSpatialChatMessage(int64_t playerId, uint32_t sequence, const std::u16string &text, uint32_t chatType = 0, uint32_t mood = 0, uint32_t chatFlags = 0, uint32_t language = 1, int64_t target = 0);
 std::unique_ptr<ObjControllerMessage> makeObjectMenuRequestMessage(int64_t playerId, int64_t target, const std::vector<RadialMenuEntry> &entries, uint8_t sequence);
 std::unique_ptr<ObjControllerMessage> makeCommandMessage(int64_t playerId, uint32_t sequence, const char *lowerCaseName, int64_t target, const std::u16string &params);

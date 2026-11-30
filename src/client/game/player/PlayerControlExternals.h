@@ -1,5 +1,5 @@
 // PlayerControlExternals.h -- the seams between the player control package (PlayerCreatureController, the client command functions, the camera binding,
-// the audio adapter) and the neighbouring packages (Game / GroundScene state, ShipObject seats, the player Light, the terrain
+// the audio adapter) and the code of other libraries it calls (Game / GroundScene state, ShipObject seats, the player Light, the terrain
 // map, the user interface prose output, the input cursor).
 //
 #ifndef SWG_CLIENT_GAME_PLAYER_PLAYERCONTROLEXTERNALS_H
@@ -19,22 +19,22 @@ namespace PlayerControlExternals
         // Game / GroundScene state read by PlayerCreatureController::realAlter
         // the cursor is visible (the UI has the pointer + 0xc or the modal count > 0).  Default: false.
         bool (*gameCursorVisible)();
-        // on the GroundScene (camera mode +0x9c): 2 -> FreeChaseCamera::isHidden, 0 -> the camera, 1/3/5 -> true
-        // anything else false.  realAlter calls it "local_1d": the character is steered by the camera (it turns with the mouse look yaw and walks without
+        // by the camera mode of the GroundScene (+0x9c): 2 -> FreeChaseCamera::isHidden, 0 -> CockpitCamera::isFirstPerson, 1/3/5 -> true,
+        // anything else false.  When true the character is steered by the camera (it turns with the mouse look yaw and walks without
         // forward input).  Default: false.
         bool (*groundSceneCameraSteersPlayer)();
         // the cursor position (window pixels).  Default: the screen centre.
         void (*getCursorPosition)(int &x, int &y);
         // the width / height of the client window.  Default: 0 x 0.
         void (*getScreenSize)(uint32_t &width, uint32_t &height);
-        // written by the player object callbacks: the container watcher flag: while it is false and the inventory is full
+        // the container watcher flag, written by the player object callbacks: while it is false and the inventory is full
         // the player cannot move.  Default: false.
         bool (*inventoryOverloadFlag)();
         // ConfigClientGame [ClientGame] disableMovementInventoryOverload (getKeyInt default 2): the margin on top of the inventory capacity.
         // Default: 2 (the key's default).
         int (*inventoryOverloadMargin)();
 
-        // ---- ship seats (ShipObject / turrets are out of scope: Ship controllers and cockpit cameras) --------------------------------------------------------
+        // ---- ship seats (ShipObject / turrets, ship controllers and cockpit cameras live in other libraries) ---------------------------------------------------
         // walks the containment chain of the object calling virtual slot 30 asShipObject, 0x78: the ship the object sits in; Default: NULL.
         Object *(*getShipOfObject)(Object *object);
         // Game::getPlayerCreature followed.  Default: NULL.
@@ -52,8 +52,8 @@ namespace PlayerControlExternals
         Object *(*createPlayerLight)();
         // the deleting destructor (vtable +0); `removeFromWorld` first calls vtable +0xc (the message 4 toggle does, the controller destructor does not).
         void (*destroyPlayerLight)(Object *light, bool removeFromWorld);
-        // Light::setRange (+0xfc = range; the DPVS test model of the point lights is rebuilt) and the float at +0x104.
-        void (*setPlayerLightParameters)(Object *light, float range, float field104);
+        // Light::setRange (+0xfc = range; the DPVS test model of the point lights is rebuilt) and the linear attenuation (the float at +0x104).
+        void (*setPlayerLightParameters)(Object *light, float range, float linearAttenuation);
 
         // SkeletalAppearance2::setDesiredVelocity: copies the vector into the animation locomotion velocity at appearance + 0xcc: the walk
         // animation follows the movement speed.  Default: logs UNIMPLEMENTED.
@@ -64,7 +64,7 @@ namespace PlayerControlExternals
         bool (*getTerrainMapWidth)(float &width);
         // TerrainObject::getHeightAt(position, height, normal) for the slope speed factor.  Default: false.
         bool (*getTerrainHeightAndNormal)(const Vector &position, float &height, Vector &normal);
-        // *(object + 0x8c) CollisionProperty -> +0xe4 floor: the object is on a collision floor (building / bridge).  Default: false.
+        // the floor of the object's CollisionProperty: the object is on a collision floor (building / bridge).  Default: false.
         bool (*objectIsOnFloor)(Object *object);
 
         // ---- user interface output --------------------------------------------------------------------------------------------------------------------
@@ -75,7 +75,7 @@ namespace PlayerControlExternals
         void (*periodicPlayerUpdate)(Object *player);
         // refresh of the look-at target flags from the target's object template.  Default: nothing.
         void (*refreshLookAtFlags)(Object *player);
-        // dispatch of a command queue result message (type 1, 3, 4, 5) to (the UI command feedback).
+        // dispatch of a command queue result message (type 1, 3, 4, 5) (the UI command feedback).
         void (*commandFeedback)(int type, const void *message);
         // the owner of an applied server transform is told (CollisionProperty -> vtable +0x20) so that the collision world follows.
         void (*serverTransformApplied)(Object *object);

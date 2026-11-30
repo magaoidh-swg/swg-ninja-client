@@ -1,8 +1,7 @@
 // SyntheticAnimations.h -- TEST-ONLY generators of synthetic .ans / .skt IFF files.
 //
-// The generators write the FILE FORMAT from structured specifications (the spec is the independent source of truth: the unit tests check the loaders
-// against the spec).  The byte layouts written here follow the formats the loaders read (KFAT 0003, CKAT 0001, SKTM 0002 /
-// 0001, SLOD 0000).
+// The generators write the FILE FORMAT from structured specifications (the spec is the independent source of truth: the unit test checks the loaders
+// against the spec).  The byte layouts written here follow the formats the original's loaders read (KFAT 0003, CKAT 0001, SKTM 0002 / 0001, SLOD 0000).
 #ifndef SWG_TESTS_SYNTHETICANIMATIONS_H
 #define SWG_TESTS_SYNTHETICANIMATIONS_H
 

@@ -21,7 +21,7 @@ public:
     static SwgCuiLoginConfig &get();
 
     std::string loginServerAddress;          // "loginServerAddress"  default "localhost"
-    unsigned short loginServerPort;          // "loginServerPort"  default 0xada5
+    unsigned short loginServerPort;          // "loginServerPort"  default 44453
     std::string loginClientId;               // "loginClientID"  default ""  (the original stores the char* of the key)
     bool autoConnectToLoginServer;
     bool autoConnectToCentralServer;

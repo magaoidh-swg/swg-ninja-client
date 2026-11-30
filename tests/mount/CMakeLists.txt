@@ -1,4 +1,5 @@
-# Mount tests: SaddleManager, RiderSpineTransformModifier and WanderController.  Part of the top-level build (add_subdirectory(tests/mount)).
+# Mount tests: SaddleManager, RiderSpineTransformModifier, WanderController and the client building / ship / weapon object templates.
+# Part of the top-level build (add_subdirectory(tests/mount)).
 #
 #   mount_unit_test      behaviour on synthetic tables and objects (no client install needed): the entry classes, the loaders and lookups, the Fatal texts, the mount side with fake
 #                        hardpoint objects, RiderSpineTransformModifier, WanderController, ClientObjectTerrainModificationNotification

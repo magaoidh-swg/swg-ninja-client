@@ -9,6 +9,7 @@
 #define SWG_SHARED_COMMANDLINE_COMMANDLINE_H
 
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // the two kinds of list (first int of a list entry)
 enum OP_ListType
@@ -112,11 +113,9 @@ public:
     static int getUntaggedInt(int occurrence = 0);
 };
 
-#if defined(_M_IX86) || (defined(__i386__) && !defined(__x86_64__))
-static_assert(sizeof(CommandLine::OptionSpec) == 20, "OptionSpec: 20-byte entries");
-static_assert(offsetof(CommandLine::OptionSpec, int1) == 4 && offsetof(CommandLine::OptionSpec, int2) == 8, "OptionSpec ints");
-static_assert(offsetof(CommandLine::OptionSpec, char1) == 12 && offsetof(CommandLine::OptionSpec, charp1) == 16, "OptionSpec names");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CommandLine::OptionSpec) == 20, "OptionSpec: 20-byte entries");
+SWG_ORIGINAL_LAYOUT(offsetof(CommandLine::OptionSpec, int1) == 4 && offsetof(CommandLine::OptionSpec, int2) == 8, "OptionSpec ints");
+SWG_ORIGINAL_LAYOUT(offsetof(CommandLine::OptionSpec, char1) == 12 && offsetof(CommandLine::OptionSpec, charp1) == 16, "OptionSpec names");
 
 // ----------------------------------------------------------------------
 // description helpers (each expands to one OptionSpec, the SINGLE forms to three)

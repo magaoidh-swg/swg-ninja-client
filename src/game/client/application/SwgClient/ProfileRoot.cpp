@@ -1,4 +1,4 @@
-// test-isolation.  See ProfileRoot.h.
+// see ProfileRoot.h.
 #include "ProfileRoot.h"
 
 #ifndef WIN32_LEAN_AND_MEAN

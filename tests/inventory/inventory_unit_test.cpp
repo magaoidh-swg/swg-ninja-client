@@ -91,7 +91,7 @@ namespace
     void testTableModelStatics()
     {
         std::printf("-- details table model: column tables\n");
-        // the column tables of the original client: {1,2,3,4}, {1,2,6}, {1,2,6}, {1,2,3}, {1,2,3}
+        // the column ids of the original's column tables, one row per table type
         const int expected[6][4] = { { 1, 2, 3, 4 }, { 1, 2, 3, 4 }, { 1, 2, 3, 0 }, { 1, 2, 3, 0 }, { 1, 2, 6, 0 }, { 1, 2, 6, 0 } };
         const int counts[6] = { 4, 4, 3, 3, 3, 3 };
         for (int type = 0; type < 6; ++type)
@@ -749,7 +749,7 @@ namespace
         CHECK(model->GetValueAtWidget(1, 0, widget) && widget != nullptr && widget->GetName() == "IV_beta");
         CHECK(!model->GetValueAtWidget(1, 1, widget));
         CHECK_EQ(static_cast<int>(c->getViewers().size()), 1);                         // the icon widgets are created on demand
-        // GetDragWidgetAt: slot 54 of the viewer (which reaches UIWidget::GetCustomDragWidget) returns the viewer itself when it has no
+        // GetDragWidgetAt: slot 54 of the viewer (UIWidget::GetCustomDragWidget) returns the viewer itself when it has no
         // custom drag widget (+0xe0 is null), never NULL for an existing row
         CHECK(model->GetDragWidgetAt(1, 0) == widget);
         CHECK(model->GetDragWidgetAt(7, 0) == nullptr);                                // no object in that row: no viewer

@@ -30,8 +30,8 @@ void CuiIconManagerObjectProperties::updateFromObject(const ClientObject &obj)
 
     m_damageTaken = tangible->getDamageTaken();
     m_maxHitpoints = tangible->getMaxHitPoints();
-    m_condition = static_cast<int>(tangible->getCondition());       // +0x38C
-    m_count = tangible->getCount();                                 // +0x378
+    m_condition = static_cast<int>(tangible->getCondition());
+    m_count = tangible->getCount();
 
     if (static_cast<unsigned long>(tangible->getObjectType()) == kResourceContainerObjectTag)
     {
@@ -43,8 +43,8 @@ void CuiIconManagerObjectProperties::updateFromObject(const ClientObject &obj)
     const VolumeContainer *const volumeContainer = static_cast<const VolumeContainer *>(tangible->getVolumeContainerProperty());
     if (volumeContainer)
     {
-        m_content = volumeContainer->getCurrentVolume();            // +0x20
-        m_contentMax = volumeContainer->getTotalVolume();           // +0x24
+        m_content = volumeContainer->getCurrentVolume();
+        m_contentMax = volumeContainer->getTotalVolume();
     }
 }
 

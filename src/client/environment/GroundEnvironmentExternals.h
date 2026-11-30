@@ -1,4 +1,4 @@
-// GroundEnvironmentExternals.h -- the seams between GroundEnvironment (this package) and the rendering / terrain classes that belong to other packages.
+// GroundEnvironmentExternals.h -- the seams between GroundEnvironment (this library) and the rendering / terrain classes of other libraries.
 //
 #ifndef SWG_CLIENT_ENVIRONMENT_GROUNDENVIRONMENTEXTERNALS_H
 #define SWG_CLIENT_ENVIRONMENT_GROUNDENVIRONMENTEXTERNALS_H
@@ -17,10 +17,10 @@ namespace GroundEnvironmentExternals
     struct Hooks
     {
         // ---- RenderWorld (clientGraphics render pipeline) --------------------------------------------------------------------------------------
-        void (*renderWorldAddObject)(Object &object);
-        void (*renderWorldRemoveObject)(Object &object);
-        void (*renderWorldAddLight)(Object &light);
-        void (*renderWorldRemoveLight)(Object &light);
+        void (*renderWorldAddObject)(Object &object);               // RenderWorld::addPreSceneObject (object list)
+        void (*renderWorldRemoveObject)(Object &object);            // RenderWorld::removePreSceneObject
+        void (*renderWorldAddLight)(Object &light);                 // RenderWorld::addPreSceneLight (light list)
+        void (*renderWorldRemoveLight)(Object &light);              // RenderWorld::removePreSceneLight
         void (*renderWorldSetEnvironmentActive)(bool active);       // set false by the constructor and the destructor
         // the sky environment cube map of the scene (singleton, +0x40 with add/release reference)
         void (*setSkyEnvironmentTexture)(const Texture *texture);
@@ -28,7 +28,7 @@ namespace GroundEnvironmentExternals
         // The default calls Graphics when an API is installed and logs UNIMPLEMENTED otherwise.
         void (*setGlobalTexture)(uint32_t tag, const Texture &texture);
 
-        // ---- appearances of the sky objects (clientTerrain render) ---------------------------------------------------------------------
+        // ---- appearances of the sky objects (src/client/environment/sky, installed by SkyHooks::install) --------------------------------------
         Appearance *(*createStarAppearance)(const char *colorRampFileName, int numberOfStars, bool space);        // 0x168 bytes; the data half is StarField
         // a 0x5c byte appearance ("appearance/gradient_sky.msh" dome with the gradient texture) when the shader capability is above 0x100, else
         // a 0x60 byte one that uses the sky environment cube map
@@ -43,7 +43,7 @@ namespace GroundEnvironmentExternals
         // TextureList::fetch(bool renderTarget, bool cubeMap, width, height, 1 mip, {TF_ARGB_8888}, 1) for the 32x32 sky and 1x1 clear colour cube maps
         Texture *(*createCubeTexture)(int size);
 
-        // ---- interior environment blocks (clientObject InteriorEnvironmentBlockManager) -----------------------------------------------------
+        // ---- interior environment blocks (clientObject InteriorEnvironmentBlockManager) -------------------------------------------------------------
         const void *(*getDefaultInteriorEnvironmentBlock)();
         // the cell of `referenceObject` when it is not in the world cell and has an owner building: block = InteriorEnvironmentBlockManager::get
         // false when the object is in the world cell / has no cell owner

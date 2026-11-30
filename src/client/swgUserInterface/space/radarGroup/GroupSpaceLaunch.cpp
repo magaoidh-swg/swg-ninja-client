@@ -62,7 +62,7 @@ namespace
 
     void defaultSendResponse(const NetworkId &inviter, bool accepted)
     {
-        CreatureObject *const player = Game::getPlayerCreature();                              // the controller is at +0x2c
+        CreatureObject *const player = Game::getPlayerCreature();
         if (!player || !player->getController() || !GameNetwork::isInstalled())
             return;
         NetworkIdAndByteData *const payload = new NetworkIdAndByteData;                        // id 0x438: MessageQueueGenericValueType<pair<NetworkId, bool>>
@@ -137,7 +137,7 @@ void GroupSpaceLaunch::handleInviteToLaunchIntoSpace(const NetworkId &inviter)
         Unicode::String inviterName;
         if (services().getInviterName(inviter, inviterName))
         {
-            const Unicode::String text = services().formatInviteText(inviter, inviterName);   // through a ProsePackage
+            const Unicode::String text = services().formatInviteText(inviter, inviterName);   // formatted with a ProsePackage
             s_consentId = services().askConsent(text, &onConsentAnswered);
         }
     }
@@ -189,11 +189,11 @@ bool GroupSpaceLaunch::handleControllerMessage(int message, const MessageQueue::
 {
     switch (message)
     {
-    case 0x437:      // AskGroupMemberToLaunchIntoSpace ->(payload + 8)
+    case 0x437:      // AskGroupMemberToLaunchIntoSpace
         if (const NetworkIdData *const ask = MessageQueueWirePayload::payloadOf<NetworkIdData>(data))
             handleInviteToLaunchIntoSpace(NetworkId(ask->networkId));
         return true;
-    case 0x439:      // RelayGroupMemberInvitationToLaunchAnswer -> the transceiver emit(payload + 8)
+    case 0x439:      // RelayGroupMemberInvitationToLaunchAnswer -> the transceiver emit
         if (const NetworkIdAndByteData *const answer = MessageQueueWirePayload::payloadOf<NetworkIdAndByteData>(data))
             emitInvitationAnswered(NetworkId(answer->networkId), answer->value != 0);
         return true;

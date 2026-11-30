@@ -1,4 +1,4 @@
-// Profiler.cpp -- per-frame block timer with a text report.
+// Profiler.cpp -- per-frame block timer with a text report (see Profiler.h).
 //
 // Model:
 //   * a frame is the time between the outermost enter and its leave; each distinct (parent, name) pair of a frame gets one Record that

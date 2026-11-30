@@ -8,6 +8,7 @@
 #include "ConfigFile.h"
 #include "DataTable.h"
 #include "Fatal.h"
+#include "FrameStutter.h"
 #include "Iff.h"
 #include "Os.h"
 #include "PerThreadData.h"
@@ -64,15 +65,29 @@ namespace
         Sample2d() : handle(0) {}
         Sample2d(const Sample2d &rhs) : SampleRecordBase(), handle(rhs.handle)
         {
-            sound = rhs.sound; status = rhs.status; path = nullptr;
+            sound = rhs.sound;
+            status = rhs.status;
+            path = nullptr;
             setPathRef(rhs.path->getString(), false);
         }
         Sample2d &operator=(const Sample2d &rhs)
         {
-            if (this != &rhs) { setPathRef(rhs.path->getString(), false); handle = rhs.handle; sound = rhs.sound; status = rhs.status; }
+            if (this != &rhs)
+            {
+                setPathRef(rhs.path->getString(), false);
+                handle = rhs.handle;
+                sound = rhs.sound;
+                status = rhs.status;
+            }
             return *this;
         }
-        ~Sample2d() { releasePath(); handle = 0; sound = nullptr; status = Audio::PS_notStarted; }
+        ~Sample2d()
+        {
+            releasePath();
+            handle = 0;
+            sound = nullptr;
+            status = Audio::PS_notStarted;
+        }
         HSAMPLE handle;
     };
 
@@ -82,15 +97,29 @@ namespace
         SampleStream() : handle(0) {}
         SampleStream(const SampleStream &rhs) : SampleRecordBase(), handle(rhs.handle)
         {
-            sound = rhs.sound; status = rhs.status; path = nullptr;
+            sound = rhs.sound;
+            status = rhs.status;
+            path = nullptr;
             setPathRef(rhs.path->getString(), false);
         }
         SampleStream &operator=(const SampleStream &rhs)
         {
-            if (this != &rhs) { setPathRef(rhs.path->getString(), false); handle = rhs.handle; sound = rhs.sound; status = rhs.status; }
+            if (this != &rhs)
+            {
+                setPathRef(rhs.path->getString(), false);
+                handle = rhs.handle;
+                sound = rhs.sound;
+                status = rhs.status;
+            }
             return *this;
         }
-        ~SampleStream() { releasePath(); handle = 0; sound = nullptr; status = Audio::PS_notStarted; }
+        ~SampleStream()
+        {
+            releasePath();
+            handle = 0;
+            sound = nullptr;
+            status = Audio::PS_notStarted;
+        }
         HSTREAM handle;
     };
 
@@ -100,15 +129,31 @@ namespace
         Sample3d() : handle(0), fileSize(0) {}
         Sample3d(const Sample3d &rhs) : SampleRecordBase(), handle(rhs.handle), fileSize(rhs.fileSize)
         {
-            sound = rhs.sound; status = rhs.status; path = nullptr;
+            sound = rhs.sound;
+            status = rhs.status;
+            path = nullptr;
             setPathRef(rhs.path->getString(), true);
         }
         Sample3d &operator=(const Sample3d &rhs)
         {
-            if (this != &rhs) { setPathRef(rhs.path->getString(), true); handle = rhs.handle; sound = rhs.sound; status = rhs.status; fileSize = rhs.fileSize; }
+            if (this != &rhs)
+            {
+                setPathRef(rhs.path->getString(), true);
+                handle = rhs.handle;
+                sound = rhs.sound;
+                status = rhs.status;
+                fileSize = rhs.fileSize;
+            }
             return *this;
         }
-        ~Sample3d() { releasePath(); handle = 0; sound = nullptr; status = Audio::PS_notStarted; fileSize = 0; }
+        ~Sample3d()
+        {
+            releasePath();
+            handle = 0;
+            sound = nullptr;
+            status = Audio::PS_notStarted;
+            fileSize = 0;
+        }
         H3DSAMPLE handle;
         int       fileSize;
     };
@@ -172,7 +217,7 @@ namespace
         ListenerState() : handle(0), position(), forward(), up(), previousPosition() {}
     };
 
-    // ---- the static state of the audio module (data addresses in the file header) ----
+    // ---- the static state of the audio module ----
     bool        s_installed = false;
     bool        s_enabled = true;
     bool        s_disableMiles = false;
@@ -527,12 +572,12 @@ int Audio::getDigitalLatency()
 
 void Audio::setLargePreMixBuffer()
 {
-    Miles::api()->AIL_set_preference(MILES_PREF_SERVICE_0x2a, 0x40);
+    Miles::api()->AIL_set_preference(MILES_PREF_SERVICE_0x2a, 64);
     Miles::api()->AIL_serve();
 }
 void Audio::setNormalPreMixBuffer()
 {
-    Miles::api()->AIL_set_preference(MILES_PREF_SERVICE_0x2a, 0x10);
+    Miles::api()->AIL_set_preference(MILES_PREF_SERVICE_0x2a, 16);
     Miles::api()->AIL_serve();
 }
 
@@ -550,8 +595,16 @@ void Audio::beginFadeIn()
 // ---- volumes ----------------------------------------------------------------------------------------------------------
 void Audio::setCategoryVolume(int category, float volume)
 {
-    if (volume < 0.0f) { s_categoryVolume[category] = 0.0f; return; }
-    if (1.0f < volume) { s_categoryVolume[category] = 1.0f; return; }
+    if (volume < 0.0f)
+    {
+        s_categoryVolume[category] = 0.0f;
+        return;
+    }
+    if (1.0f < volume)
+    {
+        s_categoryVolume[category] = 1.0f;
+        return;
+    }
     s_categoryVolume[category] = volume;
 }
 float Audio::getCategoryVolume(int category)
@@ -563,8 +616,16 @@ float Audio::getCategoryVolume(int category)
 }
 void Audio::setMasterVolume(float volume)
 {
-    if (volume < 0.0f) { s_masterVolume = 0.0f; return; }
-    if (1.0f < volume) { s_masterVolume = 1.0f; return; }
+    if (volume < 0.0f)
+    {
+        s_masterVolume = 0.0f;
+        return;
+    }
+    if (1.0f < volume)
+    {
+        s_masterVolume = 1.0f;
+        return;
+    }
     s_masterVolume = volume;
 }
 float Audio::getMasterVolume() { return s_masterVolume; }
@@ -591,25 +652,37 @@ float Audio::getUserInterfaceVolume() { return s_categoryVolume[SC_userInterface
 
 void Audio::setRequestedMaxNumberOfSamples(int max)
 {
-    if (max < 0x10) { s_requestedMaxSamples = 0x10; return; }
-    s_requestedMaxSamples = 0x40;
-    if (max < 0x41)
+    if (max < 16)
+    {
+        s_requestedMaxSamples = 16;
+        return;
+    }
+    s_requestedMaxSamples = 64;
+    if (max < 65)
         s_requestedMaxSamples = max;
 }
 int Audio::getRequestedMaxNumberOfSamples() { return s_requestedMaxSamples; }
 int Audio::getMaxDigitalMixerChannels() { return s_maxMixerChannels; }
 void Audio::setMaxCached2dSampleSize(int bytes)
 {
-    if (bytes < 0x10000) { s_maxCached2dSampleSize = 0x10000; return; }
-    s_maxCached2dSampleSize = 0x80000;
-    if (bytes < 0x80001)
+    if (bytes < 65536)
+    {
+        s_maxCached2dSampleSize = 65536;
+        return;
+    }
+    s_maxCached2dSampleSize = 524288;
+    if (bytes < 524289)
         s_maxCached2dSampleSize = bytes;
 }
 int Audio::getMaxCached2dSampleSize() { return s_maxCached2dSampleSize; }
 
 void Audio::setSoundFallOffPower(int power)
 {
-    if (power < 3) { s_fallOffPower = 3; return; }
+    if (power < 3)
+    {
+        s_fallOffPower = 3;
+        return;
+    }
     s_fallOffPower = 6;
     if (power < 7)
         s_fallOffPower = power;
@@ -670,11 +743,11 @@ std::string Audio::getMilesVersion()
 {
     char buffer[256];
     HMODULE module = LoadLibraryA("MSS32.DLL");
-    if (reinterpret_cast<uintptr_t>(module) < 0x21)
+    if (reinterpret_cast<uintptr_t>(module) < 33)
         buffer[0] = '\0';
     else
     {
-        LoadStringA(module, 1, buffer, 0x100);
+        LoadStringA(module, 1, buffer, 256);
         FreeLibrary(module);
     }
     return std::string(buffer);
@@ -820,7 +893,7 @@ bool Audio::install()
     miles->AIL_set_redist_directory("miles");
     miles->AIL_startup();
     miles->AIL_set_file_callbacks(&fileOpenCallback, &fileCloseCallback, &fileSeekCallback, &fileReadCallback);
-    s_digitalDriver = miles->AIL_open_digital_driver(0x5622, 0x10, 2, 0);       // 22050 Hz, 16 bit, stereo
+    s_digitalDriver = miles->AIL_open_digital_driver(22050, 16, 2, 0);          // 22050 Hz, 16 bit, stereo
     if (s_digitalDriver == 0)
     {
         Warning("Audio: 2D Digital Audio - Shutting down the audio system. Miles Error (%s)", miles->AIL_last_error());
@@ -864,7 +937,7 @@ bool Audio::install()
     }
 
     setNormalPreMixBuffer();
-    AudioServices::setFileReadHook(&Audio::serve);
+    AudioServices::setFileReadHook(&Audio::serve);                     // keeps Miles served during blocking whole-file reads
     report("Audio: Finished initializing\n");
     s_serveTimer.reset(new PerformanceTimer);
     s_installed = true;
@@ -947,7 +1020,7 @@ static std::map<const CrcString *, SampleCacheEntry, CrcPtrLess>::iterator findC
 static void cacheSampleData(const CrcString &key, AudioFile &file, SampleCacheEntry &entry)
 {
     const int size = file.length();
-    const std::vector<uint8_t> &bytes = file.readEntireFile();      // readEntireFileAndClose (vtable +0x24)
+    const std::vector<uint8_t> &bytes = file.readEntireFile();      // readEntireFileAndClose
     if (size != 0)
     {
         entry.data = bytes;
@@ -973,6 +1046,7 @@ static const CrcString *increaseReferenceCountInternal(const CrcString &key, boo
             ++s_cacheHits;
             return it->second.key.get();
         }
+        FrameStutter::Scope stutterScope("soundSample");                                   // diagnostics (no counterpart in the original): a sample read in a long frame
         AudioFileSystem *fs = AudioServices::getFileSystem();
         std::unique_ptr<AudioFile> file = fs ? fs->open(key.getString()) : nullptr;     // TreeFile::open(path, 1, true)
         if (!file)
@@ -2120,7 +2194,7 @@ void Audio::restartSound(SoundId &soundId, const Vector *position, float fadeOut
 // Per frame update
 // ======================================================================================================================
 
-// Selects the bucket for the sound, with the consolidation rule for sounds close to the listener.
+// Selects the bucket and applies the consolidation rule.
 bool Audio::queueSample(Sound2 *sound, bool soundIsAlreadyPlaying)
 {
     if (sound->getTemplate()->getAttenuationMethod() == AM_none)
@@ -2448,10 +2522,10 @@ std::string Audio::getSampleType(const void *fileImage, int fileSize)
             case 8:    result = "XMIDI file containing embedded, compressed DLS data"; break;
             case 9:    result = "Uncompressed DLS file"; break;
             case 10:   result = "Compressed DLS file"; break;
-            case 0xb:  result = "Compressed MPEG Layer 1 file (which MSS cannot play)"; break;
-            case 0xc:  result = "Compressed MPEG Layer 2 file (which MSS cannot play)"; break;
-            case 0xd:  result = "Compressed MPEG Layer 3 file"; break;
-            case 0xe:  result = "Compressed wave file that is handled by an unspecified ASI decoder"; break;
+            case 11:   result = "Compressed MPEG Layer 1 file (which MSS cannot play)"; break;
+            case 12:   result = "Compressed MPEG Layer 2 file (which MSS cannot play)"; break;
+            case 13:   result = "Compressed MPEG Layer 3 file"; break;
+            case 14:   result = "Compressed wave file that is handled by an unspecified ASI decoder"; break;
             default:   result = "The file is not one of the supported types"; break;
             }
         }

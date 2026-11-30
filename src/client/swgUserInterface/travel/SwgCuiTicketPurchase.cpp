@@ -5,6 +5,7 @@
 #include "CuiManager.h"
 #include "CuiManagersHost.h"
 #include "CuiMediatorFactory.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "Message.h"
 #include "MiscServerClientMessages.h"
@@ -46,16 +47,10 @@ namespace
     const char *const cs_purchaseTicket = "purchaseTicket";           // caches its crc
     const char *const cs_launchIntoSpace = "launchIntoSpace";
     const char *const cs_planetResponse = "PlanetTravelPointListResponse";
-    const float cs_maxRangeFromTerminal = 16.0f;                       // 0x41800000, passed to setMaxRangeFromObject by setTerminalId
+    const float cs_maxRangeFromTerminal = 16.0f;                       // passed to setMaxRangeFromObject by setTerminalId
 
     // UIText::Clear
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     // the text of the Text property of a combo box row (the original keeps the planet / point name there); empty when the row or the property is missing
     std::string rowText(const UIData *data)
@@ -72,7 +67,7 @@ namespace
         UIData *const data = new UIData;
         data->SetName(value);
         data->SetPropertyNarrow(UIList::DataProperties::TEXT, value);
-        dataSource.AddChild(data);                                                              // vtable +0x40
+        dataSource.AddChild(data);
     }
 }
 
@@ -86,7 +81,7 @@ std::string SwgCuiTicketPurchase::spaceToUnderscore(const std::string &source)
     return result;
 }
 
-std::string SwgCuiTicketPurchase::intToString(int value)
+std::string SwgCuiTicketPurchase::intToString(int value)                                        // _snprintf(buffer, 15, "%d") in the original
 {
     char buffer[16];
     std::snprintf(buffer, sizeof(buffer) - 1, "%d", value);
@@ -103,35 +98,43 @@ bool SwgCuiTicketPurchase::computeOfflineAnswer(int planetIndex, float mapWidthI
         return false;
 
     X87::Rounder q;
-    const float quarter = static_cast<float>(q(static_cast<double>(mapWidthInMeters) * 0.25));    // fmul 0.25f
+    const float quarter = static_cast<float>(q(static_cast<double>(mapWidthInMeters) * 0.25));
     answer.planetName = planetName;
     answer.names.clear();
     answer.points.clear();
     answer.costs.clear();
     answer.interplanetary.clear();
 
-    NetworkVector v;
+    NetworkVector point;
     answer.names.push_back(planetName + "_point1");
-    v.x = quarter; v.y = 0.0f; v.z = quarter;
-    answer.points.push_back(v);
+    point.x = quarter;
+    point.y = 0.0f;
+    point.z = quarter;
+    answer.points.push_back(point);
     answer.costs.push_back(100);
     answer.interplanetary.push_back(true);
 
     answer.names.push_back(planetName + "_point 2");
-    v.x = -quarter; v.y = 0.0f; v.z = quarter;
-    answer.points.push_back(v);
+    point.x = -quarter;
+    point.y = 0.0f;
+    point.z = quarter;
+    answer.points.push_back(point);
     answer.costs.push_back(100);
     answer.interplanetary.push_back(true);
 
     answer.names.push_back(planetName + "_point3");
-    v.x = -quarter; v.y = 0.0f; v.z = -quarter;
-    answer.points.push_back(v);
+    point.x = -quarter;
+    point.y = 0.0f;
+    point.z = -quarter;
+    answer.points.push_back(point);
     answer.costs.push_back(200);
     answer.interplanetary.push_back(false);
 
     answer.names.push_back(planetName + "_point 4");
-    v.x = quarter; v.y = 0.0f; v.z = -quarter;
-    answer.points.push_back(v);
+    point.x = quarter;
+    point.y = 0.0f;
+    point.z = -quarter;
+    answer.points.push_back(point);
     answer.costs.push_back(200);
     answer.interplanetary.push_back(false);
     return true;
@@ -167,11 +170,11 @@ SwgCuiTicketPurchase::SwgCuiTicketPurchase(UIPage &page)
   m_requestsOutstanding(0),
   m_currentSequenceId(0),
   m_timer(0.0f),
-  m_travelType(TT_buyTicket),            // the original constructor leaves +0x108 unset; every opening sets it before the window is used
+  m_travelType(TT_buyTicket),            // the original constructor leaves this member unset; every opening sets it before the window is used
   m_terminalId(),
   m_shipControlDeviceId()
 {
-    getPage().SetSelectable(true);                                                               // vtable +0xac
+    getPage().SetSelectable(true);
 
     getCodeDataObject(TUIComboBox, m_comboArrivePlanet, "comboArrivePlanet", false);
     getCodeDataObject(TUIComboBox, m_comboArriveLocation, "comboArriveLocation", false);
@@ -192,7 +195,7 @@ SwgCuiTicketPurchase::SwgCuiTicketPurchase(UIPage &page)
     getCodeDataObject(TUICheckbox, m_buttonRoundTrip, "buttonRoundTrip", false);
     getCodeDataObject(TUIButton, m_buttonTravel, "buttonTravel", false);
 
-    m_comboArrivePlanet->GetDataSource()->Clear();                                               // vtable +0x74
+    m_comboArrivePlanet->GetDataSource()->Clear();
     m_comboArriveLocation->GetDataSource()->Clear();
 
     registerMediatorObject(*m_comboArrivePlanet, true);
@@ -266,7 +269,7 @@ void SwgCuiTicketPurchase::performActivate()
             const int delta = desiredHeight - getPage().GetHeight();
             if (delta > 0)
             {
-                getPage().SetSize(UISize(getPage().GetWidth() + delta, getPage().GetHeight() + delta));      // vtable +0x78
+                getPage().SetSize(UISize(getPage().GetWidth() + delta, getPage().GetHeight() + delta));
                 getPage().Center();
             }
         }
@@ -335,7 +338,7 @@ void SwgCuiTicketPurchase::performDeactivate()
         if (UIButton *const button = it->second.button)
         {
             button->RemoveCallback(this);
-            button->Detach(nullptr);                                                             // vtable +0x14
+            button->Detach(nullptr);
         }
     }
     m_planets.clear();
@@ -573,7 +576,7 @@ void SwgCuiTicketPurchase::updateArriveLocationNames(UIComboBox &planetCombo, UI
 void SwgCuiTicketPurchase::addArrivePlanetUiText(UIComboBox &planetCombo)
 {
     UIDataSource *const dataSource = planetCombo.GetDataSource();
-    dataSource->Clear();                                                                         // vtable +0x74
+    dataSource->Clear();
     for (PlanetMap::const_iterator it = m_planets.begin(); it != m_planets.end(); ++it)
         addRow(*dataSource, it->first);
     planetCombo.SetSelectedIndex(0, true);
@@ -607,7 +610,7 @@ void SwgCuiTicketPurchase::addArriveLocationUiText(UIComboBox &locationCombo, co
 // finds the row of `combo` whose Text is `name` (the first row when there is none), selects it, and recomputes the price
 void SwgCuiTicketPurchase::selectByName(UIComboBox &combo, const std::string &name)
 {
-    const int count = static_cast<int>(combo.GetDataSource()->GetChildCount());                  // vtable +0x54
+    const int count = static_cast<int>(combo.GetDataSource()->GetChildCount());
     bool found = false;
     int index = 0;
     for (; index < count; ++index)
@@ -663,8 +666,8 @@ void SwgCuiTicketPurchase::removeButtons(UIPage &page) const
         UIWidget *const widget = *it;
         if (widget && (widget->IsA(TUIButton) || widget->IsA(TUIText)))
         {
-            page.RemoveChild(widget);                                                            // vtable +0x44
-            widget->Detach(nullptr);                                                             // vtable +0x14
+            page.RemoveChild(widget);
+            widget->Detach(nullptr);
         }
     }
 }
@@ -718,9 +721,9 @@ void SwgCuiTicketPurchase::showPlanet(const std::string &planetName)
 
         X87::Rounder q;
         const float half = static_cast<float>(q(static_cast<double>(mapWidth) * 0.5));
-        const double inverse = q(1.0 / static_cast<double>(mapWidth));                           // fld1; fdiv width
-        const int pageWidth = planetPage->GetWidth();                                            // +0x34
-        const int pageHeight = planetPage->GetHeight();                                          // +0x38
+        const double inverse = q(1.0 / static_cast<double>(mapWidth));
+        const int pageWidth = planetPage->GetWidth();
+        const int pageHeight = planetPage->GetHeight();
 
         for (size_t j = 0; j < points.size(); ++j)
         {
@@ -747,21 +750,21 @@ void SwgCuiTicketPurchase::showPlanet(const std::string &planetName)
             }
             else if (fz < 0.0)
                 fz = 0.0;
-            const float z = static_cast<float>(q(1.0 - fz));                                     // fsub: 1 - clamped
+            const float z = static_cast<float>(q(1.0 - fz));
 
-            UIButton *const button = dynamic_cast<UIButton *>(m_buttonSample->DuplicateObject());      // vtable +0x6c
+            UIButton *const button = dynamic_cast<UIButton *>(m_buttonSample->DuplicateObject());
             if (!button)
                 continue;
             button->SetVisible(true);
             button->SetName(point.name);
-            UIPoint location(UIFtol(q(static_cast<double>(pageWidth) * static_cast<double>(x))),        // fild; fmul; _ftol
+            UIPoint location(UIFtol(q(static_cast<double>(pageWidth) * static_cast<double>(x))),        // truncated by _ftol
                              UIFtol(q(static_cast<double>(pageHeight) * static_cast<double>(z))));
             location.x -= button->GetWidth() / 2;
             location.y -= button->GetHeight() / 2;
             button->SetLocation(location, false);
-            planetPage->InsertChildAfter(button, nullptr);                                       // vtable +0xe8
-            button->Link();                                                                      // vtable +0x68
-            button->Attach(nullptr);                                                             // vtable +0x10
+            planetPage->InsertChildAfter(button, nullptr);
+            button->Link();
+            button->Attach(nullptr);
             button->AddCallback(this);
             m_pointButtons.push_back(button);
 
@@ -834,7 +837,7 @@ void SwgCuiTicketPurchase::processMessage(const PlanetTravelPointListResponse &r
             UIButton *button = nullptr;
             if (getCodeDataObject(TUIButton, button, buttonName, true))                          // optional
             {
-                button->Attach(nullptr);                                                         // vtable +0x10
+                button->Attach(nullptr);
                 button->AddCallback(this);
             }
             entry.button = button;

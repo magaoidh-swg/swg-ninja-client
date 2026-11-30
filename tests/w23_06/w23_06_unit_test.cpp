@@ -1,4 +1,5 @@
-// w23_06_unit_test -- behaviour tests of the space network, combat and death code with inputs built inside the test.  The expectations are derived by hand.
+// w23_06_unit_test -- space combat: asset free behaviour tests.  The expectations are derived by hand from the original's arithmetic,
+// never from the code under test.
 //   the six SpaceDeath camera curves  the explosion schedule  Missile::computeVelocity, isCloseToTarget
 //   the collision capsule, the launch velocity  the projectile transform of the CreateProjectileMessage branch
 //   the UpdateMissileMessage update types  Countermeasure flight and life time  FireTurretBinding
@@ -118,7 +119,7 @@ namespace
         CHECK_EQ(times.size(), static_cast<size_t>(6));
         if (times.size() == 6)
             CHECK(approx(times[1], 1.9));
-        // the schedule orders the range; a range of one value
+        // orders the range; a range of one value
         SpaceDeath::Data one = data;
         one.minimumExplosions = 2;
         one.maximumExplosions = 2;
@@ -258,7 +259,7 @@ namespace
         bool needsDefender = true;
         Object plain;
         Object defender;
-        // not an installation (the dynamic_cast to InstallationObject)
+        // not an installation (the dynamic_cast to InstallationObject, RTTI)
         CHECK(FireTurretBinding::fireTurret(plain, &defender, true, firedObject, needsDefender) == GamePlaybackServices::TFR_notInstallation);
         CHECK(firedObject == 0 && !needsDefender);
 

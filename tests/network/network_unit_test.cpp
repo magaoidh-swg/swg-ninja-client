@@ -2,8 +2,8 @@
 //   (a) CRC / variable-length / XOR / compression / codec round trips and known answers
 //   (d) GameNetworkMessage type CRCs vs Core3 constants (core3_opcodes.inc, generated from Core3 sources)
 //   plus Archive encodings and a C++<->C++ UdpManager session on 127.0.0.1 with and without simulated loss.
-// Known-answer values marked "engine3 port" were computed with an independent port of engine3 BaseProtocol,
-// the rest are derived from the rules documented in the headers.
+// Known-answer values marked "engine3 port" were computed with an independent port of
+// engine3 BaseProtocol, the rest follow the rules documented in the headers.
 #include "Archive.h"
 #include "AutoByteStream.h"
 #include "GameNetworkConnection.h"
@@ -231,7 +231,7 @@ namespace
         ClientIdMsg back(ri);
         CHECK(back.getVersion() == "20050408-18:00" && back.getToken().getSize() == 5 && back.getGameBitsToClear() == 0);
         SelectCharacter sc(0x1122334455667788LL);
-        CHECK(sc.pack().getSize() == 14); // matches the 14-byte SelectCharacter in the live capture
+        CHECK(sc.pack().getSize() == 14); // the original client's SelectCharacter is 14 bytes
 
         GameNetworkMessageDispatcher d;
         int64_t got = 0;

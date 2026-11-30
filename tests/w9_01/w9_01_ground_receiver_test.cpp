@@ -1,6 +1,6 @@
 // w9_01_ground_receiver_test.cpp -- the GroundScene branches of the message receiver that are not the object stream (GroundSceneReceiver): the time of day of the
-// ServerTimeMessage, the pvp status, the music override, the container open request and the logout.  Expectations come from the original's behaviour,
-// not from this implementation: the time of day is derived by hand (fmod of the 64 bit time by the cycle, then the division in single precision).
+// ServerTimeMessage, the pvp status, the music override, the container open request and the logout.  Expectations are independent of the code under test:
+// the time of day is derived by hand (fmod of the 64 bit time by the cycle, then the division in single precision).
 #include "TestHarness.h"
 
 #include "ClientLoginMessages.h"
@@ -57,7 +57,7 @@ namespace
         CHECK(GroundSceneReceiver::computeTimeOfDay(10000LL, 1800.5f) == 997.5f / 1800.5f);
     }
 
-    // ---- no terrain: the environment messages do nothing (a null terrain object skips both branches)
+    // no terrain: the environment messages do nothing (without a terrain both branches are skipped)
     void testNoTerrain()
     {
         std::printf("-- the environment messages without a TerrainObject\n");
@@ -89,7 +89,7 @@ namespace
         Game::setHooks(hooks);
     }
 
-    // ---- PlayMusicMessage
+    // PlayMusicMessage
     std::vector<std::string> g_played;
     SoundId fakePlay(const char *name, const AudioCell *)
     {
@@ -131,7 +131,7 @@ namespace
         MusicExternals::resetAudioHooks();
     }
 
-    // ---- ClientOpenContainerMessage
+    // ClientOpenContainerMessage
     struct OpenCall
     {
         int count = 0;
@@ -173,7 +173,7 @@ namespace
         delete tmpl;
     }
 
-    // ---- UpdatePvpStatusMessage
+    // UpdatePvpStatusMessage
     void testPvp()
     {
         std::printf("-- UpdatePvpStatusMessage: TangibleObject +0x3a0 / +0x3a4\n");

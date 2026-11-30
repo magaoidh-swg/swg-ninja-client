@@ -13,7 +13,7 @@ namespace
 {
     bool s_timerPeriodHeld = false;
 
-    // the object at (one byte, no data: the constructor and the destructor are all there is)
+    // the object (one byte, no data: the constructor and the destructor are all there is)
     struct TimerPeriod
     {
         TimerPeriod()

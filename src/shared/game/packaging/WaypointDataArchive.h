@@ -1,4 +1,5 @@
-// WaypointDataArchive.h -- Archive::put / Archive::get for WaypointDataBase.
+// WaypointDataArchive.h -- Archive::put / Archive::get for WaypointDataBase; see WaypointData.h.
+// get, put.
 #ifndef SWG_SHARED_GAME_PACKAGING_WAYPOINTDATAARCHIVE_H
 #define SWG_SHARED_GAME_PACKAGING_WAYPOINTDATAARCHIVE_H
 

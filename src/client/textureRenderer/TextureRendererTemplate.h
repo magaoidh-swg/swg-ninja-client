@@ -8,6 +8,7 @@
 #include <cstddef>
 #include <string>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CrcLowerString;
 class CustomizationData;
@@ -59,8 +60,6 @@ private:
     std::vector<TextureFormat>    *m_runtimeFormats;              // +0x14
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(TextureRendererTemplate) == 0x18, "TextureRendererTemplate is 0x18 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TextureRendererTemplate) == 0x18, "TextureRendererTemplate is 0x18 bytes");
 
 #endif

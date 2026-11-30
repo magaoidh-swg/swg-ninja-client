@@ -28,7 +28,7 @@ namespace
     std::map<std::string, UIString> &strings() { static std::map<std::string, UIString> *const m = new std::map<std::string, UIString>; return *m; }
     std::string key(const std::string &owner, const char *name) { return owner + "/" + name; }
 
-    // the UITreeView behind a tree widget of a window (the loader makes the real widget); null for any other widget
+    // the UITreeView behind a tree widget of a window (the UI loader creates the real widget); null for any other widget
     UITreeView *asTree(UIWidget &widget) { return widget.IsA(TUITreeView) ? static_cast<UITreeView *>(&widget) : nullptr; }
     // the row node found by treeFindRowOfNode, the handle treeExpandRow gets back (the original passes the DataNode pointer itself through the same two calls)
     UITreeView::DataNode *s_foundNode = nullptr;
@@ -78,12 +78,12 @@ void SwgCuiDatapadHost::createWaypointAtPlayer(const Vector &) { unimplemented("
 void SwgCuiDatapadHost::getWaypointVector(int which, std::vector<ClientWaypointObject *> &out)
 {
     out.clear();
-    if (which == 3)                                                                                           // the active waypoints
+    if (which == 3)                                                                                           // the poi waypoints
     {
-        std::vector<const ClientWaypointObject *> active;
-        DatapadExternals::hooks().getActiveWaypoints(active);
-        for (size_t i = 0; i < active.size(); ++i)
-            out.push_back(const_cast<ClientWaypointObject *>(active[i]));
+        std::vector<const ClientWaypointObject *> poi;
+        DatapadExternals::hooks().getPoiWaypoints(poi);
+        for (size_t i = 0; i < poi.size(); ++i)
+            out.push_back(const_cast<ClientWaypointObject *>(poi[i]));
         return;
     }
     unimplemented(which == 1 ? "SwgCuiDatapadHost::getWaypointVector(1) (ClientWaypointObject)" : "SwgCuiDatapadHost::getWaypointVector(2) (ClientWaypointObject)");
@@ -131,7 +131,7 @@ bool SwgCuiDatapadHost::settingsLoadString(const std::string &owner, const char 
     return true;
 }
 
-// the tree seams drive the real UITreeView (reconstructed)
+// ---- the tree seams drive the real UITreeView
 UIDataSourceContainer *SwgCuiDatapadHost::treeGetContainer(UIWidget &tree)   // *(tree + 0x120)
 {
     UITreeView *const t = asTree(tree);

@@ -55,7 +55,7 @@ SwgCuiOpt::SwgCuiOpt(UIPage &page)
         SwgCuiOptBase *const pane = it->second;
         pane->fetch();
         pane->getPage().SetEnabled(true);
-        pane->getPage().SetVisible(false);                                  // vtable +0xb4
+        pane->getPage().SetVisible(false);
     }
 
     getCodeDataObject(TUIButton, m_buttonOk, "buttonOk", false);

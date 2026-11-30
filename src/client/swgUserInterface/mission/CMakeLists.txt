@@ -4,8 +4,8 @@
 #
 # Integration (top level, after src/client/swgUserInterface/character, cuiGame/overlays, game/objectSocial, game/gameNetwork):
 #     add_subdirectory(src/client/swgUserInterface/mission)
-# The neighbours the screens reach outside this library (CuiMessageBox, the 3d viewer widget, ObjectTemplateList, the container accessors of the
-# mission, ClientRegionManager, the game state) go through CuiMissionHost (CuiMissionHost.h); the executable installs a host that forwards to them; the default
+# The neighbours the screens cannot reach without packages that do not exist yet (CuiMessageBox, the 3d viewer widget, ObjectTemplateList, the container accessors of the
+# mission, ClientRegionManager, the game state) go through CuiMissionHost (CuiMissionHost.h); the executable installs a host that forwards to them, until then the default
 # host logs UNIMPLEMENTED -- except for the controller messages, which it sends through CuiManagersHost.
 cmake_minimum_required(VERSION 3.16)
 

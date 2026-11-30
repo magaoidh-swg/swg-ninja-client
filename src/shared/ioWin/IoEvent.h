@@ -3,6 +3,7 @@
 #define SWG_SHARED_IOWIN_IOEVENT_H
 
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 const int IOR_PASS_BIT  = 1;   // 0001
 const int IOR_BLOCK_BIT = 2;   // 0010
@@ -68,8 +69,6 @@ public:
     float       arg3;   // +0x10
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(IoEvent) == 0x14, "IoEvent is a 0x14 byte pool element");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(IoEvent) == 0x14, "IoEvent is a 0x14 byte pool element");
 
 #endif

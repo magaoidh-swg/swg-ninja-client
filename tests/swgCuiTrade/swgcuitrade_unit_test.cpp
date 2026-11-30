@@ -1,6 +1,6 @@
-// swgcuitrade_unit_test -- behaviour of the trade windows (SwgCuiContainerProviderTrade, SwgCuiTrade, SwgCuiTrade::Panel, SwgCuiResourceSplitter, the factory registration)
-// with expectations derived by hand from the behaviour of the original client.  The trade manager is
-// the real ClientSecureTradeManager (its transceivers drive the windows); the inventory views and the 3D viewer are recording stand-ins.  No client install needed.
+// swgcuitrade_unit_test -- behaviour of the trade library (SwgCuiContainerProviderTrade, SwgCuiTrade, SwgCuiTrade::Panel, SwgCuiResourceSplitter, the factory registration)
+// with expectations derived by hand.  The trade manager is
+// the real ClientSecureTradeManager (its transceivers drive the windows); the inventory views and the 3D viewer are recording stand-ins.
 #include "TestHarness.h"
 #include "TradeTestSupport.h"
 
@@ -362,7 +362,7 @@ namespace
         trade->OnButtonPressed(trade->getButtonOk());
         CHECK(mh.sent == 2);                                                         // VerifyTradeMessage
         CHECK(trade->getTextWaiting()->IsVisible());
-        CHECK(N(trade->getTextWaiting()->GetLocalText()) == localized(CuiStringIdsTrade::waiting_complete_prose()));   // with the partner's name
+        CHECK(N(trade->getTextWaiting()->GetLocalText()) == localized(CuiStringIdsTrade::waiting_complete_prose()));   // the prose carries the partner's name
         CSTM::onAcceptTrade(false);                                                  // the partner changes his mind
         CHECK(!trade->getButtonOk()->IsEnabled() && !trade->getTextWaiting()->IsVisible());   // the waiting text follows
 
@@ -441,7 +441,7 @@ namespace
         // ---- the trade completes: the system message "complete"
         trade->activate();
         const size_t messages = host.systemMessages.size();
-        CSTM::onTradeComplete();                                                     // the trade completes
+        CSTM::onTradeComplete();                                                     // Complete: the window closes and the system message is shown
         CHECK(!trade->isActive() && host.systemMessages.size() == messages + 1 && N(host.systemMessages.back()) == localized(CuiStringIdsTrade::complete()));
 
         // ---- deactivating disconnects: later messages change nothing
@@ -607,7 +607,7 @@ namespace
             std::vector<std::string> want(expected, expected + sizeof(expected) / sizeof(expected[0]));
             CHECK(viewer->log == want);
             std::printf("   viewer: dragable %d ctx(true) %d ctx(false) %d\n", viewer->IsDragable(), viewer->IsContextCapable(true), viewer->IsContextCapable(false));
-            CHECK(!viewer->IsDragable() && viewer->IsContextCapable(false));   // not dragable; the ALTERNATE context flag (primary = false) is set
+            CHECK(!viewer->IsDragable() && viewer->IsContextCapable(false));   // SetDragable(0), SetContextCapable(true, primary = false): the ALTERNATE context flag
             CHECK(N(viewer->GetLocalTooltip()) == localized(StringId("ui", "tooltip_viewer_3d_controls")));
         }
 

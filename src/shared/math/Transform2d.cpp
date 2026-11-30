@@ -66,7 +66,7 @@ Vector2d Transform2d::rotateTranslate_p2l(const Vector2d &v) const
     const X87::Rounder q;
     const double dxExt = q(d(v.x) - m_matrix[0][2]);
     const double dyExt = q(d(v.y) - m_matrix[1][2]);
-    const float dy = f(dyExt);                                     // fst dword [ebp+0xc]
+    const float dy = f(dyExt);                                     // the original stores a rounded float copy here
     return Vector2d(f(q(q(d(dy) * m_matrix[1][0]) + q(dxExt * m_matrix[0][0]))),
                     f(q(q(dyExt * m_matrix[1][1]) + q(dxExt * m_matrix[0][1]))));
 }

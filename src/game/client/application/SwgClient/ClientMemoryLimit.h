@@ -17,7 +17,7 @@ namespace ClientMemoryLimit
     bool installFromEnvironment();
     // GlobalMemoryStatus, sets the limit
     void installFromPhysicalMemory();
-    // 's first two statements: the environment variable, else the physical memory
+    // the original's first two statements: the environment variable, else the physical memory
     void install();
 }
 

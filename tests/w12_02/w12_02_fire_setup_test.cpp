@@ -1,6 +1,6 @@
 // w12_02_fire_setup_test -- FireSetupActionTemplate::update and FireProjectileAction on a
 // real PlaybackScript (a synthetic .pst), real PlaySkeletalAnimationAction / FireProjectileAction / WatcherAction instances and a fake SkeletalAnimation whose animation messages
-// ("fire1", "fire2_3", ...) drive the shot threads.  The expected thread layouts are derived by hand from the helpers.
+// ("fire1", "fire2_3", ...) drive the shot threads.  The expected thread layouts are derived by hand from what the helpers do (see the comments).
 #include "AnimationNotification.h"
 #include "CallbackAnimationNotification.h"
 #include "CombatActionBindings.h"
@@ -269,7 +269,7 @@ namespace
         CHECK(CombatFireHooks::getMuzzleHardpointName(5) == nullptr && CombatFireHooks::getMuzzleHardpointName(-1) == nullptr);
     }
 
-    // the mount's combat yaw: the static initialisers (fld PI 0x40490fdb; fmul 1/180 0x3bb60b61; fstp -> 0x3c8efa36) and (fmul -45.0; fstp).
+    // the mount's combat yaw: one static initialiser multiplies PI (0x40490fdb) by 1/180 (0x3bb60b61) and stores 0x3c8efa36, a second one multiplies that by -45.0.
     // Hand-computed: 0x3c8efa36 * -45 rounds to 0xbf490fdc (the float nearest to -pi/4 is 0xbf490fdb, which a pi/180 literal would give)
     void testMountCombatYawConstant()
     {
@@ -281,7 +281,7 @@ namespace
     }
 
     // ---- FireSetup scenarios -------------------------------------------------------------------------------------------------------------------------------------------------------
-    // Two shots, damage 50, target mode 0: calculateDamagePerFire puts the damage on the random shot idx (random() % 2).  The hit shot's thread: FireProjectileAction (hit,
+    // Two shots, damage 50, target mode 0: calculateDamagePerFire puts the damage on the random shot idx (random % 2).  The hit shot's thread: FireProjectileAction (hit,
     // attacker 0 -> defender 1, watcher action index 1 = the WatcherAction that follows it), WatcherAction, the defender's PlaySkeletalAnimationAction (DHAC, posture change).  The other shot is a
     // miss (mode 0): one FireProjectileAction (miss, watcher -1); the dodge animation is only added for the first shot of an attack without damage.
     void testHitAndMissShots()

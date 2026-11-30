@@ -1,8 +1,8 @@
-// object_social_unit_test.cpp -- behaviour tests of GroupObject, GuildObject and ClientMissionObject.  The expectations are written independently of the
-// code under test:
-//   * the wire layouts are written byte by byte from the package registration order of the constructors
-//   * the CRC of the mission type names is computed by an independent local implementation of the MSB-first CRC-32
-//   * the type icon table lists every mission type with its icon.
+// object_social_unit_test.cpp -- behaviour tests of GroupObject, GuildObject and ClientMissionObject.  Expectations derive from the behaviour of the
+// original client, never from the code under test:
+//   * the wire layouts are written byte by byte from the package registration order of the constructors;
+//   * the CRC of the mission type names is computed by an independent local implementation of the MSB-first CRC-32;
+//   * the type icon table is the original's.
 // Everything that talks to another library goes through ObjectSocialExternals, here with instrumented fakes.
 #include "TestHarness.h"
 
@@ -628,7 +628,7 @@ namespace
         cb.connect(sink, &MissionSink::onEntered, static_cast<ClientMissionObject::Messages::EnteredMissionBag *>(0));
         cb.connect(sink, &MissionSink::onLeft, static_cast<ClientMissionObject::Messages::LeftMissionBag *>(0));
 
-        // wire (registration order: difficulty, end location, creator, reward, start location, target crc, description, title, status, type
+        // wire (registration order: difficulty, end location, creator, reward, start location, target crc, description, title, status, type,
         // target name, waypoint)
         Archive::ByteStream s;
         const size_t base = basePackageCount(*intangible, ClientObject::PI_shared, s);

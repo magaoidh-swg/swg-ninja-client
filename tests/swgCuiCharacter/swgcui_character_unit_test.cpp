@@ -1,4 +1,4 @@
-// swgcui_character_unit_test -- behaviour of the character sheet / skills / experience monitor with hand-derived expectations.
+// swgcui_character_unit_test -- behaviour of the character sheet / skills / experience monitor screens with hand-derived expectations.
 // The screens run on pages built from text with stand-ins for the widgets other libraries own (tests/swgCuiCharacter/CharTestSupport.h), string tables
 // held in memory (so a wrong StringId shows up as a wrong text) and a recording SwgCuiCharacterHost / CuiManagersHost.  No client install needed.
 #include "NmTestSupport.h"       // tests/cuiNetworkManagers: CHECK(cond, fmt, ...), nm::TestHost, in-memory string tables
@@ -468,6 +468,108 @@ namespace
         sheet->release();
         CuiManagersHost::setHost(nullptr);
     }
+
+    // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+    // [ClientImprovements] fastCharacterSheet (an improvement, new code): the hidden first opening is shown by the server's CharacterSheetResponseMessage instead
+    // of only by the 2 s timer; off, the answer shows nothing (v1.0); on, the timer still shows it without an answer; offline is never hidden
+    Archive::ByteStream packEmptySheetAnswer()
+    {
+        Archive::ByteStream b;
+        Archive::put(b, static_cast<uint16_t>(13));
+        Archive::put(b, static_cast<uint32_t>(GameNetworkMessage::calculateType("CharacterSheetResponseMessage")));
+        Archive::put(b, static_cast<int32_t>(0));
+        Archive::put(b, static_cast<int32_t>(0));
+        for (int vector = 0; vector < 3; ++vector)
+        {
+            Archive::put(b, 0.0f); Archive::put(b, 0.0f); Archive::put(b, 0.0f);
+            Archive::put(b, std::string(vector == 1 ? "tatooine" : ""));     // bind, bank and home planets
+        }
+        Archive::put(b, std::u16string());
+        Archive::put(b, static_cast<int32_t>(3));                           // lots
+        Archive::put(b, static_cast<int32_t>(0));
+        Archive::put(b, static_cast<int32_t>(0));
+        return b;
+    }
+
+    void testCharacterSheetShowOnAnswer()
+    {
+        std::printf("-- SwgCuiCharacterSheet: [ClientImprovements] fastCharacterSheet\n");
+        nm::installLocalization(tables());
+        nm::TestHost game;
+        game.player = true;
+        game.playerCreature = true;
+        game.playerId = NetworkId(static_cast<int64_t>(777));
+        game.offline = false;
+        CuiManagersHost::setHost(&game);
+        TestHost host;
+        host.creature.name = W("Luke");
+        host.creature.networkId = NetworkId(static_cast<int64_t>(777));
+        SwgCuiCharacterHost::setHost(&host);
+        CHECK(!SwgCuiCharacterSheet::isShowOnAnswer(), "off by default (the v1.0 path)");
+
+        struct Case { bool on; bool answer; float firstUpdate; bool shownAfterFirst; const char *what; };
+        const Case cases[] = {
+            { false, true,  0.1f, false, "off: the answer shows nothing, the 2 s timer decides (v1.0)" },
+            { true,  true,  0.1f, true,  "on: the answer shows the first opening at once" },
+            { true,  false, 1.0f, false, "on without an answer: still hidden after 1 s, the timer shows it at 2 s" },
+        };
+        for (size_t c = 0; c < sizeof(cases) / sizeof(cases[0]); ++c)
+        {
+            const Case &k = cases[c];
+            SwgCuiCharacterSheet::resetEnabledTimerForTest();
+            SwgCuiCharacterSheet::setShowOnAnswer(k.on);
+            UIPage *page = loadPage(kSheetDoc, "sheet");
+            CHECK(page != nullptr, "sheet page loads (%s)", k.what);
+            if (!page)
+                continue;
+            SwgCuiCharacterSheet *sheet = new SwgCuiCharacterSheet(*page);
+            sheet->fetch();
+            static_cast<TestTable *>(sheet->getTableFactions())->model = makeModel();
+            sheet->activate(nullptr);
+            CHECK(!page->IsVisible() && !SwgCuiCharacterSheet::isShowEnabled(), "hidden on activation (%s)", k.what);
+            MessageDispatch::Emitter emitter;
+            Feed feed = { *sheet, emitter };
+            // another answer first: only the character sheet's answer shows it
+            feed("FactionResponseMessage", FactionResponseMessage("rebel", 1, 2, 3, std::vector<std::string>(), std::vector<float>()));
+            CHECK(!page->IsVisible(), "a faction answer does not show it (%s)", k.what);
+            if (k.answer)
+            {
+                feed.bytes("CharacterSheetResponseMessage", packEmptySheetAnswer());
+                CHECK(textOf(sheet->getTextLotsAvailable()) == "3", "the answer fills the sheet (%s)", k.what);
+            }
+            CHECK(page->IsVisible() == (k.on && k.answer) && SwgCuiCharacterSheet::isShowEnabled() == (k.on && k.answer), "after the answer (%s)", k.what);
+            sheet->update(k.firstUpdate);
+            CHECK(page->IsVisible() == k.shownAfterFirst || (k.on && k.answer), "after %.1f s (%s)", static_cast<double>(k.firstUpdate), k.what);
+            sheet->update(2.0f);
+            CHECK(page->IsVisible() && SwgCuiCharacterSheet::isShowEnabled(), "shown once 2 s have passed (%s)", k.what);
+            // a later opening is shown at once in both paths
+            sheet->deactivate();
+            sheet->activate(nullptr);
+            CHECK(page->IsVisible(), "a later opening is not hidden (%s)", k.what);
+            sheet->deactivate();
+            sheet->release();
+        }
+
+        // offline mode never hides the sheet, with the improvement on too
+        SwgCuiCharacterSheet::resetEnabledTimerForTest();
+        SwgCuiCharacterSheet::setShowOnAnswer(true);
+        game.offline = true;
+        if (UIPage *page = loadPage(kSheetDoc, "sheet"))
+        {
+            page->SetVisible(true);
+            SwgCuiCharacterSheet *sheet = new SwgCuiCharacterSheet(*page);
+            sheet->fetch();
+            static_cast<TestTable *>(sheet->getTableFactions())->model = makeModel();
+            sheet->activate(nullptr);
+            CHECK(page->IsVisible() && !SwgCuiCharacterSheet::isShowEnabled(), "offline: shown, the timer untouched");
+            sheet->deactivate();
+            sheet->release();
+        }
+        SwgCuiCharacterSheet::setShowOnAnswer(false);
+        SwgCuiCharacterSheet::resetEnabledTimerForTest();
+        SwgCuiCharacterHost::setHost(nullptr);
+        CuiManagersHost::setHost(nullptr);
+    }
     // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
     // skill data for the skills screens
     //   NAME, PARENT, GRAPH, GOD, TITLE, PROF, HIDDEN, MONEY, POINTS, REQCOUNT, REQUIRED, PRECLUSION, XPTYPE, XPCOST, XPCAP, MISSIONS, APPR, SPECIES, JEDI, COMMANDS, MODS, GRANT, REVOKE
@@ -564,7 +666,7 @@ namespace
         mon->update(0.1f);
         CHECK(!mon->isInitialized() && mon->isUpdating(), "no creature: still waiting");
 
-        // a creature without any skill: still waiting (tests the node count of the creature's skill set, creature +0x608)
+        // a creature without any skill: still waiting (the original tests the node count of the creature's skill set, creature +0x608)
         game.playerCreature = true;
         mon->update(0.1f);
         CHECK(!mon->isInitialized() && mon->isUpdating(), "a creature that owns no skill: still waiting");
@@ -656,7 +758,7 @@ namespace
         CuiSkillManager::remove();
     }
 
-    // The fault this guards against: "type yes" in the surrender box did nothing.  CuiSkillManager::install connects onDeleteSkillConfirmation to the box's
+    // A former bug: "type yes" in the surrender box did nothing.  CuiSkillManager::install connects onDeleteSkillConfirmation to the box's
     // DeleteSkillConfirmation message; the box's confirm must end in the surrenderSkill command with the skill name.
     void testSurrenderReachesServer()
     {
@@ -1089,7 +1191,7 @@ namespace
                 game.skills.clear();
                 game.skillOrder.clear();
                 window->activate(nullptr);
-                // ECX is the UIEventCallback subobject, [ecx+8] is +0x8c = the my-stats page; the first tab shows it, the profession page stays up
+                // the first tab shows the my-stats page, the profession page stays up
                 CHECK(window->isActive() && window->getProfessionList()->isActive() && window->getProfession()->isActive() && window->getMyStats()->isActive(),
                       "activation: list and profession page up, the first tab brings up the stats page");
                 CHECK(window->getTabs()->GetActiveTab() == 0 && window->getProfessionList()->isOwnedOnly() && tree->container->GetChildCount() == 0, "first tab: the owned professions (none)");
@@ -1121,6 +1223,7 @@ int main()
     testUtil();
     testDeleteSkillConfirmation();
     testCharacterSheet();
+    testCharacterSheetShowOnAnswer();
     testExpMonitor();
     testSurrenderReachesServer();
     testMyStatsAndLists();

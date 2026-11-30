@@ -1,4 +1,4 @@
-# Tests of UI remainders: the NetworkStatusManager listener of CuiManager, CuiManager::playUiEffect, the CuiManagerManager steps and the
+# Tests: UI and CUI remainders -- the NetworkStatusManager listener of CuiManager, CuiManager::playUiEffect, the CuiManagerManager steps and the
 # MFD status update of SwgCuiStatusGround.
 # Every test name starts with "w21_02_" (ctest -R ^w21_02_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
 #   w21_02_network_status_test   the NetworkStatusManager listener: ErrorMessage -> a message box "<name> : <description>", the previous box closes first, the CLOSED message

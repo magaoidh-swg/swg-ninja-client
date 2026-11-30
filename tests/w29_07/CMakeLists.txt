@@ -1,4 +1,4 @@
-# tests: the debug flags GroundScene::install registers.  Every test name starts with "w29_07_" (ctest -R ^w29_07_).
+# Tests of GroundScene's debug flags.  Every test name starts with "w29_07_" (ctest -R ^w29_07_).
 #   w29_07_ground_scene_debug_flags_test  GroundScene::install registers the seven ClientGame debug flags with DebugFlags in the original's names / sections
 #                                          and each takes its initial value from the configuration file
 if(TARGET swg_client_game_core AND TARGET swg_shared_diagnostics AND TARGET swg_shared_config)

@@ -39,7 +39,7 @@ namespace
 {
     bool s_installed = false;
 
-    // the x87 evaluation of the corner transform, every operation rounded to the
+    // the x87 evaluation of the corner transform in the original's order of operations, every operation rounded to the
     // precision control: the x and z rows are ((z * m2 + m0 * x) + y * m1) + t, the y row is ((z * m2 + m1 * y) + m0 * x) + t
     float transformComponentXZ(const X87::Rounder &r, const float *row, const Vector &c)
     {
@@ -50,7 +50,7 @@ namespace
         return static_cast<float>(r(r(r(r(static_cast<double>(c.z) * row[2]) + r(static_cast<double>(row[1]) * c.y)) + r(static_cast<double>(row[0]) * c.x)) + row[3]));
     }
 
-    // min / max updates of (fld acc; fcomp value; test ah,5; jnp keep): the accumulator stays only while it is strictly below (min) / above (max) the value, so an
+    // min / max updates (fld acc; fcomp value; test ah,5; jnp keep): the accumulator stays only while it is strictly below (min) / above (max) the value, so an
     // unordered compare takes the value
     void takeMin(float &accumulator, float value) { accumulator = accumulator < value ? accumulator : value; }
     void takeMax(float &accumulator, float value) { accumulator = value < accumulator ? accumulator : value; }
@@ -138,7 +138,7 @@ namespace
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// Projects the corners of the best-fit box to the screen.  minX / minY / maxX / maxY start at 100000 / 1e6 / 0 / 0.
+// after the best-fit box.  minX / minY / maxX / maxY start at 100000 / 1e6 / 0 / 0, as in the original.
 bool HudTargeting::projectBox(const Camera &camera, const Transform &o2w, const Vector &boxMin, const Vector &boxMax,
                               const std::function<bool(const Vector &, float &)> &terrainHeight, ScreenRect &rect)
 {
@@ -302,8 +302,7 @@ bool HudTargeting::examineObject(const NetworkId &id)
     if (!object)
         return false;
     // CuiMediatorFactory::activateInWorkspace reaches the game workspace through the mediator host service, which CuiWorkspace::setGameWorkspace (SwgCuiHud's
-    // constructor) points at the global for good (the UI effector classes exist, so SwgCuiWaypointMonitorBox finds its
-    // 'effectorFadeIn' CodeData object).
+    // constructor) points at the global for good.
     CuiMediator *const mediator = CuiMediatorFactory::activateInWorkspace(SwgCuiExamine::MediatorName, false, true);
     // activateInWorkspace only schedules the opening for the next frame, and CuiMediator::open needs the workspace service again; open it now, while
     // the service is there: the workspace takes its reference and the window is active when the frame update comes
@@ -336,7 +335,7 @@ void HudTargeting::install()
         ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
         if (!clientObject)
             return;
-        const float timeIn = GameObjectTypes::isTypeOf(static_cast<unsigned int>(clientObject->getGameObjectType()), 0x200b) ? 2.0f : 0.0f;             // the bits 0x40000000
+        const float timeIn = GameObjectTypes::isTypeOf(static_cast<unsigned int>(clientObject->getGameObjectType()), GameObjectTypes::GOT_misc_furniture) ? 2.0f : 0.0f;             // the bits 0x40000000
         CuiObjectTextManager::setNameRender(static_cast<const Object *>(clientObject), true, timeIn, 1.0f, false);
     };
     s.showTargetObjectName = [](const NetworkId &id) {

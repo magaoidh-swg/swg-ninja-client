@@ -1,5 +1,5 @@
 # Tests of the floor / pathfinding code (src/shared/collision/floor, src/shared/pathfinding).  Standalone:
-#   cmake -S tests/collisionFloor -B build/collisionFloor -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/collisionFloor -B build/collisionFloor -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/collisionFloor && ctest --test-dir build/collisionFloor --output-on-failure
 #
 # Tests
@@ -14,6 +14,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
 endif()
 
+get_filename_component(SWG_FLR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_shared_pathfinding)
     message(FATAL_ERROR "tests/collisionFloor needs swg_shared_pathfinding (build from the top level project)")
 endif()

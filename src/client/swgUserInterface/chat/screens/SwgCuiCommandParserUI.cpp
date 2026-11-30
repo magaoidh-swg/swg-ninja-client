@@ -62,7 +62,7 @@ namespace
     int toInt(const String_t &s) { return std::atoi(Unicode::wideToNarrow(s).c_str()); }                      // atoi of the narrowed text
     float toFloat(const String_t &s) { return static_cast<float>(std::atof(Unicode::wideToNarrow(s).c_str())); }
 
-    // the one shared 128 byte buffer of the original; the text is narrowed into the result
+    // 0x1048d... the one shared 128 byte buffer of the original; the text is narrowed into the result
 
     String_t formatText(const char *format, double a)
     {
@@ -392,7 +392,7 @@ bool Self::ShowParser::performParsing(const NetworkId &, const StringVector_t &a
         static const std::set<UILowerString> skipStrings(skipArray, skipArray + sizeof(skipArray) / sizeof(skipArray[0]));
 
         UIBaseObject::UIPropertyNameVector names;
-        object->GetPropertyNames(names, false);                                       // vtable +0x18
+        object->GetPropertyNames(names, false);
         if (names.empty())
             result += Unicode::narrowToWide("No props for you!");
         else
@@ -402,7 +402,7 @@ bool Self::ShowParser::performParsing(const NetworkId &, const StringVector_t &a
                 if (skipStrings.find(*it) != skipStrings.end())
                     continue;
                 UIString value;
-                if (object->GetProperty(*it, value))                                  // vtable +0x34
+                if (object->GetProperty(*it, value))
                 {
                     char buffer[128];
                     std::snprintf(buffer, sizeof(buffer), "  %-20s :   ", it->c_str());

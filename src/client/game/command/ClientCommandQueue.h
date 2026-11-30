@@ -49,7 +49,7 @@ public:
     typedef void(__cdecl *CommandCppFunc)(const Command &command, const NetworkId &actor, const NetworkId &target, const Unicode::String &params);
 
     // Services of the game the queue depends on.  The original reaches them through static functions of classes that are outside this
-    // package; the function each member stands for is named next to it.
+    // library; the function address of each is given.
     class Host
     {
     public:
@@ -57,16 +57,16 @@ public:
         virtual bool hasPlayer() const = 0;                                   // Game::getPlayer != 0
         virtual bool hasPlayerCreature() const = 0;                           // Game::getPlayerCreature != 0
         virtual NetworkId getPlayerNetworkId() const = 0;                     // Object::getNetworkId
-        virtual NetworkId getPlayerIntendedTarget() const = 0;                // CreatureObject intended target (the cached id at +0x598)
+        virtual NetworkId getPlayerIntendedTarget() const = 0;                // the intended target of the player's CreatureObject
         virtual NetworkId findObjectByName(const Unicode::String &name) const = 0;   // search for an object of that name around the player,
-                                                                              // unlimited range; null id when none
+                                                                              // unlimited range (position, name, -1.0f, false); null id when none
         virtual bool isTestIoWinMode() const = 0;                             // Game flag, set by Game::install for the io-win test mode
                                                                               // commands are queued but not sent to the server
         virtual void sendCommandToServer(uint32_t sequenceId, uint32_t commandHash, const NetworkId &target, const Unicode::String &params) = 0;
         virtual void sendRemoveToServer(uint32_t sequenceId) = 0;             // message 0x117; sequenceId 0 = everything
         virtual void sendSystemMessage(const Unicode::String &text) = 0;      // CuiSystemMessageManager::sendFakeSystemMessage(text, false)
-        // Localizes a prose package {stringId, actor (%TU), target (%TT), other (%TO)}: localizeProse for the three plain-text tokens,
-        // localizeProseTargetStringId for the package that carries a StringId in the target token.
+        // Localizes a prose package {stringId, actor (%TU), target (%TT), other (%TO)} (for the three plain-text tokens
+        // for the package that carries a StringId in the target token).
         virtual Unicode::String localizeProse(const StringId &stringId, const Unicode::String &actor, const Unicode::String &target,
                                               const Unicode::String &other) = 0;
         virtual Unicode::String localizeProseTargetStringId(const StringId &stringId, const StringId &target) = 0;

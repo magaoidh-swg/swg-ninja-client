@@ -124,14 +124,14 @@ void SwgCuiHudFactory::createPageFromTemplate(const std::string &pageName, const
     UIPage *const root = UIManager::gUIManager().GetRootPage();
     if (!root)
         return;
-    root->Pack();                                                           // vtable +0xec
+    root->Pack();
     templatePage->ForcePackChildren();
     if (oldPage)
-        root->RemoveChild(oldPage);                                         // vtable +0x44
-    UIBaseObject *const copy = templatePage->DuplicateObject();             // vtable +0x6c
+        root->RemoveChild(oldPage);
+    UIBaseObject *const copy = templatePage->DuplicateObject();
     copy->SetName(pageName);
-    root->InsertChildBefore(copy, templatePage);                            // vtable +0xe4
-    copy->Link();                                                           // vtable +0x68
+    root->InsertChildBefore(copy, templatePage);
+    copy->Link();
 }
 
 void SwgCuiHudFactory::createHud()

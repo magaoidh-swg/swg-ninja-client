@@ -67,9 +67,9 @@ namespace
 
     inline Vector vectorOf(const float *p) { return Vector(p[0], p[1], p[2]); }
 
-    Object *getEmitterObject(const FireProjectileActionTemplate &t, PlaybackScript &script)
+    Object *getEmitterObject(const FireProjectileActionTemplate &actionTemplate, PlaybackScript &script)
     {
-        return script.getActor(t.getEmittingActorIndex());
+        return script.getActor(actionTemplate.getEmittingActorIndex());
     }
 
     Object *getWeaponObject(PlaybackScript &script)
@@ -96,7 +96,7 @@ namespace
         if (!appearance)
             return false;
         Transform hardpointTransform;
-        if (!appearance->findHardpoint(hardpointName, hardpointTransform))                         // vtable +0x38
+        if (!appearance->findHardpoint(hardpointName, hardpointTransform))
             return false;
         position_w = object.rotateTranslate_o2w(hardpointTransform.getPosition_p());
         return true;
@@ -153,20 +153,20 @@ namespace
         i.normalize();
         const Vector j(i.z * k.y - i.y * k.z, k.z * i.x - i.z * k.x, i.y * k.x - k.y * i.x);
 
-        projectile.setParentCell(const_cast<CellProperty *>(startCell));                              // vtable +0x34
+        projectile.setParentCell(const_cast<CellProperty *>(startCell));
         CellProperty::setPortalTransitionsEnabled(false);
         Transform transform;
         transform.setLocalFrameIJK_p(i, j, k);
         transform.setPosition_p(start);
-        projectile.setTransform_o2p(transform);                                                        // rotationChanged + positionChanged (vtable +0x54 / +0x50)
+        projectile.setTransform_o2p(transform);                                                        // rotationChanged + positionChanged
         CellProperty::setPortalTransitionsEnabled(true);
     }
 
     // speed from the script's projectile velocity variable (1.0 when unset), lifetime = the flight length / speed (0.1 s for a zero length flight)
-    void setProjectileVelocityAndLifetime(const FireProjectileActionTemplate &t, PlaybackScript &script, Projectile &projectile, const Vector &start_w, const Vector &end_w)
+    void setProjectileVelocityAndLifetime(const FireProjectileActionTemplate &actionTemplate, PlaybackScript &script, Projectile &projectile, const Vector &start_w, const Vector &end_w)
     {
         float speed = 1.0f;
-        script.getFloatVariable(t.getProjectileVelocityVariable(), speed);
+        script.getFloatVariable(actionTemplate.getProjectileVelocityVariable(), speed);
         projectile.setSpeed(speed);
         const float distance = std::sqrt((end_w.x - start_w.x) * (end_w.x - start_w.x) + (end_w.y - start_w.y) * (end_w.y - start_w.y) + (end_w.z - start_w.z) * (end_w.z - start_w.z));
         if (distance <= 0.0f)
@@ -176,9 +176,9 @@ namespace
     }
 
     // the weapon's fire effect at the muzzle hardpoint
-    void createFireClientEvent(const FireProjectileActionTemplate &t, PlaybackScript &script)
+    void createFireClientEvent(const FireProjectileActionTemplate &actionTemplate, PlaybackScript &script)
     {
-        Object *const emitter = getEmitterObject(t, script);
+        Object *const emitter = getEmitterObject(actionTemplate, script);
         if (!emitter)
             return;
         Object *const weapon = getWeaponObject(script);
@@ -186,9 +186,9 @@ namespace
         const ClientWeaponObjectTemplate *const weaponTemplate = weaponObject ? weaponTemplateOf(weapon) : nullptr;
         if (!weaponTemplate)
             return;
-        if (const ClientEffectTemplate *const fireEffect = weaponTemplate->getFireClientEffectTemplate())      // +0x46c
+        if (const ClientEffectTemplate *const fireEffect = weaponTemplate->getFireClientEffectTemplate())
         {
-            const int muzzleIndex = t.getMuzzleIndex();
+            const int muzzleIndex = actionTemplate.getMuzzleIndex();
             if (muzzleIndex >= 0 && muzzleIndex < cs_muzzleHardpointCount)
                 playEffect(fireEffect, emitter, CrcLowerString(cs_muzzleHardpointNames[muzzleIndex]));
         }
@@ -217,7 +217,7 @@ namespace
     void addFireProjectileAction(PlaybackScript &script, int thread, FireProjectileActionTemplate *shotTemplate, CallbackAnimationNotification *notification, const std::string &messageName)
     {
         shotTemplate->fetch();
-        PlaybackAction *const action = shotTemplate->createFireProjectileAction(notification, messageName.c_str());       // vtable slot 4
+        PlaybackAction *const action = shotTemplate->createFireProjectileAction(notification, messageName.c_str());
         script.addAction(thread, action);
         shotTemplate->release();
     }
@@ -230,28 +230,28 @@ namespace
     }
 
     // a shot that hits: fire a tracking projectile, wait for it (WatcherAction), then the defender plays its hit reaction and takes the posture
-    void addHitShot(const FireSetupActionTemplate &t, PlaybackScript &script, bool hasUnderscore, int shotNumber, int muzzleIndex, CallbackAnimationNotification *notification)
+    void addHitShot(const FireSetupActionTemplate &actionTemplate, PlaybackScript &script, bool hasUnderscore, int shotNumber, int muzzleIndex, CallbackAnimationNotification *notification)
     {
         const int thread = script.addThread();
-        const int attacker = t.getAttackerActorIndex();
-        const int defender = t.getDefenderActorIndex();
+        const int attacker = actionTemplate.getAttackerActorIndex();
+        const int defender = actionTemplate.getDefenderActorIndex();
         const std::string name = shotMessageName(hasUnderscore, shotNumber, muzzleIndex);
         const int watcherActionIndex = script.getActionCount(thread) + 1;
         addFireProjectileAction(script, thread,
-                                new FireProjectileActionTemplate(true, attacker, muzzleIndex, TAG_PNAM, TAG_PVEL, defender, watcherActionIndex, thread, t.getTargetMode(), false),
+                                new FireProjectileActionTemplate(true, attacker, muzzleIndex, TAG_PNAM, TAG_PVEL, defender, watcherActionIndex, thread, actionTemplate.getTargetMode(), false),
                                 notification, name);
         script.addAction(thread, new WatcherAction);
         addPlaybackAction(script, thread, new PlaySkeletalAnimationActionTemplate(defender, TAG_DHAC, true, TAG_DEPS));
     }
 
     // a shot that misses (or hits something that is not the defender, depending on the target mode)
-    void addMissShot(const FireSetupActionTemplate &t, PlaybackScript &script, bool hasUnderscore, int shotNumber, int muzzleIndex, bool defenderDodges, CallbackAnimationNotification *notification)
+    void addMissShot(const FireSetupActionTemplate &actionTemplate, PlaybackScript &script, bool hasUnderscore, int shotNumber, int muzzleIndex, bool defenderDodges, CallbackAnimationNotification *notification)
     {
         const int thread = script.addThread();
-        const int attacker = t.getAttackerActorIndex();
-        const int defender = t.getDefenderActorIndex();
+        const int attacker = actionTemplate.getAttackerActorIndex();
+        const int defender = actionTemplate.getDefenderActorIndex();
         const std::string name = shotMessageName(hasUnderscore, shotNumber, muzzleIndex);
-        const int targetMode = t.getTargetMode();
+        const int targetMode = actionTemplate.getTargetMode();
         if (targetMode == 0)
         {
             FireProjectileActionTemplate *const shot = new FireProjectileActionTemplate(false, attacker, muzzleIndex, TAG_PNAM, TAG_PVEL, defender, -1, thread, targetMode, false);
@@ -277,10 +277,10 @@ namespace
     }
 
     // an attack without a fire message (melee): the defender plays its hit / miss reaction
-    void addDefenderReaction(const FireSetupActionTemplate &t, PlaybackScript &script)
+    void addDefenderReaction(const FireSetupActionTemplate &actionTemplate, PlaybackScript &script)
     {
         const int thread = script.addThread();
-        const int defender = t.getDefenderActorIndex();
+        const int defender = actionTemplate.getDefenderActorIndex();
         const int damage = getIntOrZero(script, TAG_DAMG);
         addPlaybackAction(script, thread, new PlaySkeletalAnimationActionTemplate(defender, damage > 0 ? TAG_DHAC : TAG_DMAC, true, TAG_DEPS));
     }
@@ -298,14 +298,14 @@ const char *CombatFireHooks::getMuzzleHardpointName(int muzzleIndex)
 
 // the target of the shot.  Target mode 0: the script's target actor (the emitter's first defender for "use emitter target"); modes 1 .. 4: the animation target
 // of the emitter's creature controller
-Object *CombatFireHooks::getTargetObject(const FireProjectileActionTemplate &t, PlaybackScript &script)
+Object *CombatFireHooks::getTargetObject(const FireProjectileActionTemplate &actionTemplate, PlaybackScript &script)
 {
-    const int mode = t.getTargetMode();
+    const int mode = actionTemplate.getTargetMode();
     if (mode != FireProjectileActionTemplate::TM_normal)
     {
         if (mode < 1 || mode > 4)
             return nullptr;
-        Object *const emitter = getEmitterObject(t, script);
+        Object *const emitter = getEmitterObject(actionTemplate, script);
         if (!emitter)
             return nullptr;
         CreatureController *const controller = dynamic_cast<CreatureController *>(emitter->getController());
@@ -316,35 +316,35 @@ Object *CombatFireHooks::getTargetObject(const FireProjectileActionTemplate &t, 
         controller->getAnimationLookAtTarget(target, flag);
         return target;
     }
-    if (!t.getUseEmitterTargetAsTargetActor())
-        return script.getActor(t.getTargetActorIndex());
-    CreatureObject *const emitterCreature = dynamic_cast<CreatureObject *>(getEmitterObject(t, script));
+    if (!actionTemplate.getUseEmitterTargetAsTargetActor())
+        return script.getActor(actionTemplate.getTargetActorIndex());
+    CreatureObject *const emitterCreature = dynamic_cast<CreatureObject *>(getEmitterObject(actionTemplate, script));
     if (!emitterCreature)
-        return script.getActor(t.getTargetActorIndex());
+        return script.getActor(actionTemplate.getTargetActorIndex());
     const std::vector<NetworkId> &defenders = emitterCreature->getDefenders();
     if (!defenders.empty())
         return CachedNetworkId(defenders.front()).getObject();
-    return script.getActor(t.getTargetActorIndex());
+    return script.getActor(actionTemplate.getTargetActorIndex());
 }
 
-bool CombatFireHooks::getProjectileStartPosition(const FireProjectileActionTemplate &t, PlaybackScript &script, const CellProperty *&startCell, Vector &startPosition_w)
+bool CombatFireHooks::getProjectileStartPosition(const FireProjectileActionTemplate &actionTemplate, PlaybackScript &script, const CellProperty *&startCell, Vector &startPosition_w)
 {
-    Object *const emitter = getEmitterObject(t, script);
+    Object *const emitter = getEmitterObject(actionTemplate, script);
     if (!emitter)
         return false;
     startCell = emitter->getParentCell();
-    const char *const hardpointName = getMuzzleHardpointName(t.getMuzzleIndex());
+    const char *const hardpointName = getMuzzleHardpointName(actionTemplate.getMuzzleIndex());
     if (!hardpointName)
         return false;
     return getHardpointPosition(*emitter, CrcLowerString(hardpointName), startPosition_w);
 }
 
-bool CombatFireHooks::fireProjectileUpdate(const FireProjectileActionTemplate &t, PlaybackScript &script, float deltaTime)
+bool CombatFireHooks::fireProjectileUpdate(const FireProjectileActionTemplate &actionTemplate, PlaybackScript &script, float deltaTime)
 {
     if (!s_allowShootingDeadTarget)
     {
         // a dead or incapacitated creature is not shot at
-        if (Object *const target = getTargetObject(t, script))
+        if (Object *const target = getTargetObject(actionTemplate, script))
             if (ClientObject *const clientObject = target->asClientObject())
                 if (CreatureObject *const creature = clientObject->asCreatureObject())
                 {
@@ -356,25 +356,36 @@ bool CombatFireHooks::fireProjectileUpdate(const FireProjectileActionTemplate &t
 
     const CellProperty *startCell = nullptr;
     Vector startPosition_w;
-    if (!getProjectileStartPosition(t, script, startCell, startPosition_w))
+    if (!getProjectileStartPosition(actionTemplate, script, startCell, startPosition_w))
         return false;
 
     Vector endPosition_w;
-    Object *const targetObject = getTargetObject(t, script);
+    Object *const targetObject = getTargetObject(actionTemplate, script);
     if (!targetObject || !getEndPosition(*targetObject, startPosition_w, endPosition_w))
         return false;
 
     // the weapon's projectile: a tracking one when the shot hits, a non tracking one when it misses (target modes decide, mode 2 is a ricochet)
     bool nonTracking = false;
     bool ricochet = false;
-    switch (t.getTargetMode())
+    switch (actionTemplate.getTargetMode())
     {
-    case FireProjectileActionTemplate::TM_normal: nonTracking = !t.getHitSuccessful(); break;
-    case FireProjectileActionTemplate::TM_animationTargetNoTrack: nonTracking = true; break;
-    case FireProjectileActionTemplate::TM_animationTargetTrackRicochet: nonTracking = false; ricochet = true; break;
+    case FireProjectileActionTemplate::TM_normal:
+        nonTracking = !actionTemplate.getHitSuccessful();
+        break;
+    case FireProjectileActionTemplate::TM_animationTargetNoTrack:
+        nonTracking = true;
+        break;
+    case FireProjectileActionTemplate::TM_animationTargetTrackRicochet:
+        nonTracking = false;
+        ricochet = true;
+        break;
     case FireProjectileActionTemplate::TM_animationTargetTrackReflect:
-    case FireProjectileActionTemplate::TM_animationTargetTrackReflectTarget: nonTracking = false; break;
-    default: nonTracking = true; break;
+    case FireProjectileActionTemplate::TM_animationTargetTrackReflectTarget:
+        nonTracking = false;
+        break;
+    default:
+        nonTracking = true;
+        break;
     }
     const ClientWeaponObjectTemplate *const weaponTemplate = weaponTemplateOf(getWeaponObject(script));
     if (!weaponTemplate)
@@ -382,10 +393,10 @@ bool CombatFireHooks::fireProjectileUpdate(const FireProjectileActionTemplate &t
     Projectile *const projectile = dynamic_cast<Projectile *>(weaponTemplate->createProjectile(nonTracking, ricochet));
     if (!projectile)
         return false;
-    projectile->setTarget(getTargetObject(t, script));
+    projectile->setTarget(getTargetObject(actionTemplate, script));
 
     setProjectileTransform(*projectile, startCell, startPosition_w, endPosition_w);
-    setProjectileVelocityAndLifetime(t, script, *projectile, startPosition_w, endPosition_w);
+    setProjectileVelocityAndLifetime(actionTemplate, script, *projectile, startPosition_w, endPosition_w);
 
     // the projectile trail (a swoosh appearance on an object that follows the projectile)
     int trail = 0;
@@ -395,19 +406,19 @@ bool CombatFireHooks::fireProjectileUpdate(const FireProjectileActionTemplate &t
         Object *const trailObject = new MemoryBlockManagedObject;
         trailObject->addNotification(ClientWorld::getIntangibleNotification());
         RenderWorld::addObjectNotifications(*trailObject);
-        trailObject->setParentCell(projectile->getParentCell());                                        // vtable +0x34
-        trailObject->setTransform_o2p(projectile->getTransform_o2p());                                  // 12 dwords copied, vtable +0x58
+        trailObject->setParentCell(projectile->getParentCell());
+        trailObject->setTransform_o2p(projectile->getTransform_o2p());
         const SwooshAppearanceTemplate *const swooshTemplate = static_cast<const SwooshAppearanceTemplate *>(AppearanceTemplateList::fetch(SwooshAppearanceTemplate::getDefaultTemplate()));
         trailObject->setAppearance(new SwooshAppearance(swooshTemplate, projectile));
-        trailObject->addToWorld();                                                                      // vtable +8
+        trailObject->addToWorld();
     }
 
-    if (t.getWatcherActionIndex() >= 0)
-        if (WatcherAction *const watcher = dynamic_cast<WatcherAction *>(script.getAction(t.getWatcherActionThread(), t.getWatcherActionIndex())))
+    if (actionTemplate.getWatcherActionIndex() >= 0)
+        if (WatcherAction *const watcher = dynamic_cast<WatcherAction *>(script.getAction(actionTemplate.getWatcherActionThread(), actionTemplate.getWatcherActionIndex())))
             watcher->setWatcherObject(projectile);
 
     World::queueObject(projectile);
-    createFireClientEvent(t, script);
+    createFireClientEvent(actionTemplate, script);
 
     // the time since the animation message went off is flown right away
     if (deltaTime > 0.0f)
@@ -465,7 +476,7 @@ void CombatFireHooks::parseFireMessages(const std::vector<std::string> &messageN
     shotCount = highest;
 }
 
-bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, PlaybackScript &script, float)
+bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &actionTemplate, PlaybackScript &script, float)
 {
     std::vector<int> muzzleIndices(8, 0);
     int shotCount = 0;
@@ -474,9 +485,9 @@ bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, Playback
 
     // the fire messages of the attacker's attack animation
     bool gotMessages = false;
-    if (!script.isActorActive(t.getAttackerActorIndex()))
+    if (!script.isActorActive(actionTemplate.getAttackerActorIndex()))
         shotCount = 0;
-    else if (PlaySkeletalAnimationAction *const animationAction = dynamic_cast<PlaySkeletalAnimationAction *>(script.getAction(t.getAnimationThreadIndex(), t.getAnimationActionIndex())))
+    else if (PlaySkeletalAnimationAction *const animationAction = dynamic_cast<PlaySkeletalAnimationAction *>(script.getAction(actionTemplate.getAnimationThreadIndex(), actionTemplate.getAnimationActionIndex())))
     {
         notification = animationAction->fetchNotification();
         if (notification && notification->getChannelCount() >= 1)
@@ -484,12 +495,12 @@ bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, Playback
             if (SkeletalAnimation *const animation = notification->fetchAnimation(0))
             {
                 SkeletalAnimation *leaf = animation;
-                while (SkeletalAnimation *const next = leaf->resolveSkeletalAnimation())                 // vtable +0x3c
+                while (SkeletalAnimation *const next = leaf->resolveSkeletalAnimation())
                     leaf = next;
                 std::vector<std::string> names;
-                const int messageCount = leaf->getMessageCount();                                        // vtable +0x30
+                const int messageCount = leaf->getMessageCount();
                 for (int i = 0; i < messageCount; ++i)
-                    names.push_back(leaf->getMessageName(i).getString());                                // vtable +0x34
+                    names.push_back(leaf->getMessageName(i).getString());
                 parseFireMessages(names, shotCount, muzzleIndices, hasUnderscore);
                 animation->release();
                 gotMessages = true;
@@ -501,7 +512,7 @@ bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, Playback
     {
         if (notification)
             notification->release();
-        script.abortPlayback();                                                                          // byte +0x64
+        script.abortPlayback();
         return false;
     }
     if (!notification)
@@ -512,7 +523,7 @@ bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, Playback
 
     if (shotCount == 0)
     {
-        addDefenderReaction(t, script);
+        addDefenderReaction(actionTemplate, script);
         notification->release();
         return false;
     }
@@ -523,7 +534,7 @@ bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, Playback
 
     const int damage = getIntOrZero(script, TAG_DAMG);
     std::vector<int> damagePerFire(static_cast<size_t>(shotCount), 0);
-    calculateDamagePerFire(t.getTargetMode(), damage, damagePerFire);
+    calculateDamagePerFire(actionTemplate.getTargetMode(), damage, damagePerFire);
 
     for (int shot = 0; shot < shotCount; ++shot)
     {
@@ -531,51 +542,51 @@ bool CombatFireHooks::fireSetupUpdate(const FireSetupActionTemplate &t, Playback
         if (damagePerFire[static_cast<size_t>(shot)] < 1)
         {
             // the defender dodges visibly only when the whole attack was a miss: no damage at all, the first shot, and not the ricochet target mode
-            const bool defenderDodges = !(t.getTargetMode() == 2 || damage > 0 || shot != 0);
-            addMissShot(t, script, hasUnderscore, shot + 1, muzzleIndex, defenderDodges, notification);
+            const bool defenderDodges = !(actionTemplate.getTargetMode() == 2 || damage > 0 || shot != 0);
+            addMissShot(actionTemplate, script, hasUnderscore, shot + 1, muzzleIndex, defenderDodges, notification);
         }
         else
-            addHitShot(t, script, hasUnderscore, shot + 1, muzzleIndex, notification);
+            addHitShot(actionTemplate, script, hasUnderscore, shot + 1, muzzleIndex, notification);
     }
     notification->release();
     return false;
 }
 
 // a copy of the weapon (the script's weapon object, else the template named by the fallback variable) attached to the actor's hand hardpoint
-bool CombatFireHooks::cloneWeaponUpdate(const CloneWeaponActionTemplate &t, PlaybackScript &script, float)
+bool CombatFireHooks::cloneWeaponUpdate(const CloneWeaponActionTemplate &actionTemplate, PlaybackScript &script, float)
 {
     const ObjectTemplate *objectTemplate = nullptr;
     if (Object *const weapon = script.getObjectVariable(TAG_AWPN))
     {
         objectTemplate = weapon->getObjectTemplate();
         if (objectTemplate)
-            objectTemplate->addReference();                                                             // vtable +4
+            objectTemplate->addReference();
     }
     else
     {
         std::string templateName;
-        if (!script.getStringVariable(t.getFallbackObjectTemplateNameVariable(), templateName) || !AppearanceTemplateList::fileExists(templateName.c_str()))
+        if (!script.getStringVariable(actionTemplate.getFallbackObjectTemplateNameVariable(), templateName) || !AppearanceTemplateList::fileExists(templateName.c_str()))
             return false;
         objectTemplate = ObjectTemplateList::fetch(templateName);
     }
     if (!objectTemplate)
         return false;
 
-    Object *const clone = objectTemplate->createObject();                                                // vtable +0x18
-    objectTemplate->releaseReference();                                                                  // vtable +8
+    Object *const clone = objectTemplate->createObject();
+    objectTemplate->releaseReference();
     if (!clone)
         return false;
 
     if (ClientObject *const clientObject = clone->asClientObject())
-        clientObject->endBaselines();                                                                    // vtable +0x7c
+        clientObject->endBaselines();
     RenderWorld::addObjectNotifications(*clone);
 
-    Object *const actor = script.getActor(t.getActorIndex());
+    Object *const actor = script.getActor(actionTemplate.getActorIndex());
     SkeletalAppearance2 *const skeletal = actor ? dynamic_cast<SkeletalAppearance2 *>(actor->getAppearance()) : nullptr;
     if (skeletal)
     {
         std::string hardpointName;
-        if (script.getStringVariable(t.getHardpointNameVariable(), hardpointName))
+        if (script.getStringVariable(actionTemplate.getHardpointNameVariable(), hardpointName))
             skeletal->attach(clone, CrcLowerString(hardpointName.c_str()));
     }
     return false;

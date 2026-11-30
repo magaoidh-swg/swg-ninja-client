@@ -1,15 +1,20 @@
 // ClientWaypointObject.h -- the in-world and datapad representation of a waypoint.
 //
 // The class statics:
-//   lists (std::vector of watchers): regular (shared_waypoint.iff objects), poi (ConstWatchers), active (the waypoints whose active flag is set) and
-//            the active list saved by the single waypoint mode (one non group waypoint active at a time)
-//   tables: install reads datatables/player/waypoint_planets.iff (planet -> "appearance/" + column 1, row "default" = the fallback) and
-//            datatables/player/waypoint_map.iff (colour name -> world waypoint template + VectorArgb a, r, g, b of columns 2 .. 5); it is run lazily by
+//   lists (std::vector of watchers)  regular (shared_waypoint.iff objects), poi (ConstWatchers),
+//                                    active (the waypoints whose active flag is set), the active list saved by the single waypoint mode
+//   tables install: datatables/player/waypoint_planets.iff (planet -> "appearance/" + column 1, row "default" = the fallback, map) and
+//            datatables/player/waypoint_map.iff (colour name -> world waypoint template + VectorArgb a, r, g, b of columns 2 .. 5, map); lazily run by
 //            the getters, then the CuiPreferences "show group waypoints" receiver is connected
-//   a one second tick switches off the waypoints of other planets.
+//   functions: planet appearance, createWorldWaypoint (colour -> object template -> object), random colour name, planet name without the
+//   instance mark "_2", the single waypoint mode (one non group waypoint active at a time), getPlanetName,
+//   assign from a Waypoint, createClientWaypoint(Waypoint, isGroup), createClientWaypoint(name, planet, location, colour, active, appearance,
+//   isPoi, isGroup), createWaypointForObject, setWaypointActive, the waypoint requests,
+//   the active / location / planet / colour callbacks, removeWorldObject, createWorldObject,
+//   alter, colour as VectorArgb, setDescription, the one second tick that switches off the waypoints of other planets.
 // The Transceiver emits of the callbacks (ActivatedChanged, LocationChanged, ColorChanged) go through ClientWaypointObject::hooks: their listeners are screens
 // above this library (bound by the application to SwgCuiDatapadMessages).
-// UNIMPLEMENTED: sends the controller message 0x11c (MessageQueueNetworkId, created) in a non single player game; the message class is not implemented.
+// UNIMPLEMENTED: the original sends the controller message 0x11c (MessageQueueNetworkId) in a non single player game; the message class is not implemented.
 #ifndef SWG_CLIENT_GAME_OBJECT_CLIENTWAYPOINTOBJECT_H
 #define SWG_CLIENT_GAME_OBJECT_CLIENTWAYPOINTOBJECT_H
 
@@ -40,7 +45,7 @@ public:
         void (*emitActivatedChanged)(const ClientWaypointObject &);                 // ClientWaypointObject::Messages::ActivatedChanged
         void (*emitLocationChanged)(const ClientWaypointObject &);                  // LocationChanged
         void (*emitColorChanged)(const ClientWaypointObject &);                     // ColorChanged
-        // multiplayer branch: player->getController()->appendMessage(0x11c, 0.0f, new MessageQueueNetworkId(object id), 0x83).
+        // multiplayer branch: player->getController->appendMessage(0x11c, 0.0f, new MessageQueueNetworkId(object id), 0x83).
         // `player` is the player creature.  Default: logs UNIMPLEMENTED.
         void (*requestWaypointAtObject)(Object &player, const NetworkId &object);
         Hooks();
@@ -62,7 +67,7 @@ public:
     const std::string &getAppearanceName() const { return m_appearance; }      // +0x398
     bool isWaypointActive() const { return m_waypointActive.get(); }
     bool isWaypointVisible() const { return m_waypointVisible.get(); }
-    const StringId &getDescription() const { return m_description; }          // +0x3a4 (SwgCuiInventoryInfo shows it as the description of a waypoint)
+    const StringId &getDescription() const { return m_description; }          // 0x3a4 (SwgCuiInventoryInfo shows it as the description of a waypoint)
     bool isPoi() const { return m_isPoi; }
     bool isGroupWaypoint() const { return m_isGroupWaypoint; }
     ClientWaypointObject *getWorldObject() const { return m_worldObject.getPointer(); }   // +0x394
@@ -98,7 +103,7 @@ public:
     static size_t getPoiWaypointCount();
     static size_t getSavedWaypointCount();                                     // the single waypoint mode
 
-    // Sets the single waypoint mode; the active waypoints are saved when it is switched on and switched on again when it goes off; with it on, one
+    // the single waypoint mode: the active waypoints are saved when it is switched on and switched on again when it goes off; with it on, one
     // non group waypoint (selected, else the first candidate) stays active.  `selected` is dynamic_cast to ClientWaypointObject.
     static void setSingleWaypointMode(bool on, Object *selected, bool force);
     static bool isSingleWaypointMode();

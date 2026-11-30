@@ -10,6 +10,7 @@
 #include "Watcher.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AppearanceTemplate;
 class CellProperty;
@@ -73,7 +74,14 @@ public:
     bool isPovHatActive() const { return m_povHatActive; }
     bool isUsingRecenterTimer() const { return m_useTimerForCameraRecenter; }
     const Transform &getCameraOffset_p() const { return m_cameraOffset_p; }
-    void setZoomSettingForTesting(int setting, float zoom, float currentZoom) { m_zoomSetting = setting; m_zoom = zoom; m_currentZoom = currentZoom; }
+    void setZoomSettingForTesting(int setting, float zoom, float currentZoom)
+    {
+        m_zoomSetting = setting;
+        m_zoom = zoom;
+        m_currentZoom = currentZoom;
+    }
+    // Test support: the ship the camera flies with, without a pilot creature in its seat (setActive finds it through the target creature)
+    void setShipTargetForTesting(Object *ship) { m_shipTarget = ship; }
     static const Vector &get1stPersonCameraOffset();
     static const Vector &get3rdPersonCameraOffset();
     static const Vector &getHyperspaceCameraOffsetVector();
@@ -120,8 +128,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(CockpitCamera) == 0x310, "CockpitCamera is 0x310 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CockpitCamera) == 0x310, "CockpitCamera is 0x310 bytes");
 
 #endif

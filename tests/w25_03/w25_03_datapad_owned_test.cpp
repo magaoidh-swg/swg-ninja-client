@@ -4,7 +4,7 @@
 // type 3), and only of those two; the waypoint tab (4) and the data tab (1) are not touched.  The flag makes getViewerForObject set the alter flag of the viewer of
 // every icon (CuiWidget3dObjectListViewer::setAlterObjects): the objects of those two tabs belong to the window -- the draft schematic objects are made by
 // DraftSchematicInfo and are in no world and no container -- so nothing else alters them.
-// The two stores happen after the construction of the viewers of type 5 and 3.
+// Expectations: the two stores of the flag come after the construction of the viewers of type 5 and 3.
 #include "TestHarness.h"
 
 #include "DatapadUiTestSupport.h"
@@ -51,7 +51,7 @@ namespace
             owners.push_back(v);
             return v;
         }
-        SwgCuiContainerProvider *createDraftProvider() override { return nullptr; }   // the draft provider belongs to the crafting code (the viewers are what is looked at here)
+        SwgCuiContainerProvider *createDraftProvider() override { return nullptr; }   // the draft provider belongs to crafting (the viewers are what is looked at here)
     };
 
     struct NullFileFactory : AbstractFileFactory

@@ -1,4 +1,4 @@
-// SharedFactoryObjectTemplate.cpp -- generated from the object template specification; see SharedFactoryObjectTemplate.h.
+// SharedFactoryObjectTemplate.cpp -- generated code (see SharedFactoryObjectTemplate.h).
 #include "SharedFactoryObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

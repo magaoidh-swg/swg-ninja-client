@@ -1,7 +1,7 @@
 // w25_03_container_owned_test -- SwgCuiInventoryContainer::getViewerForObject: the icon of an object of a container that is owned by the UI alters its object.
 //
-// The original does this: the viewer is made by CuiIconManager::createObjectIcon, which leaves the alter flag of the viewer off (the object is altered
-// by whoever owns it), and then the flag is set when the byte at this + 0xfc (m_ownedByUI) is set.  A container of the inventory (the objects are in a container of the player) keeps its icons
+// The original: the viewer is made by CuiIconManager::createObjectIcon, which leaves the alter flag of the viewer off (setAlterObjects(0), the object is altered
+// by whoever owns it), and then sets it when the byte at this + 0xfc is set (setAlterObjects(1)).  A container of the inventory (the objects are in a container of the player) keeps its icons
 // unaltered; the datapad's draft schematics and poi tabs (SwgCuiDataStorage stores the flag) make every icon alter its object.  The 3D viewer is the recording stand-in of
 // tests/inventory (its calls are listed in order).
 #include "TestHarness.h"

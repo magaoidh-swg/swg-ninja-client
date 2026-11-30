@@ -40,7 +40,7 @@ SwgCuiTradeHost &SwgCuiTradeHost::get()
     return s_host ? *s_host : defaultHost;
 }
 
-// cash +0x250, bank +0x26c of the player object: ClientObject's AutoDelta balances
+// the cash and bank balances of the player object (ClientObject's AutoDelta balances)
 bool SwgCuiTradeHost::getPlayerMoney(int &cash, int &bank)
 {
     const ClientObject *const player = SwgCuiProviderHost::get().getClientPlayer();
@@ -76,14 +76,14 @@ SwgCuiTradeHost::OtherFacts SwgCuiTradeHost::getOtherFacts()
     if (player)
     {
         facts.playerExists = true;
-        const Vector a = other->findPosition_w();
-        const Vector b = player->findPosition_w();
+        const Vector otherPosition = other->findPosition_w();
+        const Vector playerPosition = player->findPosition_w();
         // the differences, squares and sum are x87 register values (every operation rounded to the precision control: 24 bits in
-        // the retail client), summed as (dz*dz + dy*dy) + dx*dx; fsqrt rounds to the precision control and the root is stored as a float
+        // the retail client), summed as (dz*dz + dy*dy) + dx*dx; the square root rounds to the precision control and the root is stored as a float
         const X87::Rounder q;
-        const double dx = q(static_cast<double>(a.x) - static_cast<double>(b.x));
-        const double dy = q(static_cast<double>(a.y) - static_cast<double>(b.y));
-        const double dz = q(static_cast<double>(a.z) - static_cast<double>(b.z));
+        const double dx = q(static_cast<double>(otherPosition.x) - static_cast<double>(playerPosition.x));
+        const double dy = q(static_cast<double>(otherPosition.y) - static_cast<double>(playerPosition.y));
+        const double dz = q(static_cast<double>(otherPosition.z) - static_cast<double>(playerPosition.z));
         const double sum = q(q(q(dz * dz) + q(dy * dy)) + q(dx * dx));
         facts.distance = static_cast<float>(q.pc24() ? X87::sqrt24(sum) : std::sqrt(sum));
         facts.appearanceRadius = other->getAppearanceSphereRadius();
@@ -143,7 +143,7 @@ SwgCuiTradeHost::SplitSource SwgCuiTradeHost::findSplitSource(const NetworkId &i
     else if (factory)
     {
         source.kind = SplitSource::K_factoryCrate;
-        source.quantity = factory->getCount();                                         // +0x378
+        source.quantity = factory->getCount();
         const ClientObject *const contained = factory->getContainedObject();
         source.hasContained = contained != nullptr;
         if (contained)

@@ -3,7 +3,7 @@
 // A fake server sends the crafting controller messages (0x102 draft schematics, 0x103 draft slots, 0x10c / 0x113 / 0x1be generic int responses, 0x1c2 session ended) as the wire bytes of
 // ControllerPayloads.h that the real controller message factory unpacks, through the hook ClientController::handleMessage calls; the real CuiCraftManager answers with the
 // production wiring (CraftSessionBindings) in place and the commands / controller messages it sends are recorded.  The text builders of the crafting pages (DraftSchematicText) are
-// checked against strings built by hand with in-memory string tables.
+// checked against strings built by hand, with in-memory string tables.
 #include "TestHarness.h"
 #include "CraftingTestSupport.h"
 
@@ -327,7 +327,7 @@ namespace
         ClientController *controller;
     };
 
-    // The same bridge NetworkController::conclude calls in a live session must
+    // The same bridge NetworkController::conclude calls in the running client must
     // encode the concrete in-memory classes created by CuiCraftManager and
     // ManufactureSchematicObject. These are not MessageQueueWirePayload objects.
     void testOutboundCraftWire()
@@ -985,7 +985,7 @@ namespace
         //   Exp1: 60 * 800 + 40 * 500 = 68000 -> 0.68 over 1.0;  Exp2/A2: 100 * 900 -> 0.9 over 1.0;  misc: Decay is not an attribute of this resource (not counted)
         const float match = DraftSchematicText::calculateResourceMatch(info, NetworkId(6001));
         CHECK(match > 0.789f && match < 0.791f);
-        // bit exact: the original does fild / fmul by the FLOAT constants 1e-05f and 0.01f / fadd / fstp float, accumulated in map order
+        // bit exact: an integer load, a multiply by the FLOAT constants 1e-05f and 0.01f, an add and a store as float, accumulated in map order
         // (Quality 48000, Toughness 20000, Flavor 90000): the sums are 1.58f and 1.9999999f, the quotient 0x3f4a3d72 (with double constants: 2.0f and 0x3f4a3d71)
         {
             uint32_t bits = 0;
@@ -1001,8 +1001,8 @@ namespace
         const float partialMatch = DraftSchematicText::calculateResourceMatch(info, NetworkId(6003));
         CHECK(partialMatch > 0.249f && partialMatch < 0.251f);
 
-        // the considerResource rows of formatDraftAttribWeights: a resource container whose type has attributes, one without attributes ("Loading..."), a weight the
-        // resource has no value for ("-- x --% = ----"); the colour bands (<= 332 red, < 666 yellow) and the printf arguments of the original:
+        // the considerResource rows: a resource container whose type has attributes, one without attributes ("Loading..."), a weight the
+        // resource has no value for ("-- x --% = ----"); the colour bands (<= 332 red, < 666 yellow) and the printf arguments:
         // value, percent, (double)(percent * value) * 0.01f -> 5 x 70% = 3.4999999 prints "   3", 335 x 30% = 100.49999 prints " 100"
         {
             DraftSchematicInfo rated(std::make_pair(7u, 8u));
@@ -1114,7 +1114,7 @@ namespace
         Unicode::String header, d, attribs;
         CHECK(!host.formatDraftDescription(*draftObject, header, d, attribs, nullptr));   // an object that is no draft schematic's client object
 
-        // the experiment attribute / summary tooltip seam of the production CraftResultHost: formatDraftAttribWeights(info, out, name, false, 0); weights not received yet
+        // the experiment attribute / summary tooltip seam of the production CraftResultHost, called with (info, out, name, false, 0); weights not received yet
         Unicode::String tooltip;
         CraftResultHost::host().formatDraftAttribWeights(info, tooltip, Unicode::narrowToWide("Exp1"));
         CHECK(narrow(tooltip) == T("draft_attribs_waiting_data"));
@@ -1144,7 +1144,7 @@ namespace
 
     void testOtherDraftConsumers()
     {
-        std::printf("-- W14 final: the production icon / examine hosts reach DraftSchematicManager::formatDescriptionIfNewer\n");
+        std::printf("-- the production icon / examine hosts reach DraftSchematicManager::formatDescriptionIfNewer\n");
         Fixture f;
         SentinelIconHost widgets;
         CuiIconHost::setHost(&widgets);
@@ -1208,7 +1208,7 @@ namespace
                 CHECK_EQ(variable->getValue(), 5);
                 delete variable;
             }
-            // stops at the first existing variable; the palette cast is
+            // The lookup stops at the first existing variable; the palette cast is
             // made afterward. An incompatible direct match must not
             // fall through to a palette variable in /private.
             preview->setNetworkId(NetworkId(90999));

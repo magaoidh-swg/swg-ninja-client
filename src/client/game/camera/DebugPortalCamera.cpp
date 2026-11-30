@@ -31,7 +31,7 @@ namespace
     const float cms_initialMinimumFrameRate = 1000.0f;        // 0x447a0000
     const float cms_slowSpeed = 7.0f;
     const float cms_fastSpeed = 30.0f;
-    const unsigned cms_reserve = 0x2000;                      // 8 * 1024 entries of both frame lists
+    const unsigned cms_reserve = 8192;                        // 8 * 1024 entries of both frame lists
 
     DebugPortalCamera::ReadFileFunction s_readFile = nullptr;
     DebugPortalCamera::WriteFileFunction s_writeFile = nullptr;
@@ -78,7 +78,7 @@ void DebugPortalCamera::setReadFileFunction(ReadFileFunction function) { s_readF
 void DebugPortalCamera::setWriteFileFunction(WriteFileFunction function) { s_writeFile = function; }
 
 // GameCamera, the queue / counters / watcher cleared, the mode and path leg 0, the path time 30, the leg timer 0 / 0, the frame rates 1000 / 0, the three lists
-// (the two float lists reserve 0x2000 entries) and the dead reckoning model, the controller 0
+// (the two float lists reserve 8192 entries) and the dead reckoning model, the controller 0
 DebugPortalCamera::DebugPortalCamera()
 : GameCamera(),
   m_queue(nullptr),
@@ -125,9 +125,9 @@ void DebugPortalCamera::setActive(bool active)
     if (active && !isActive() && m_target.getPointer())
     {
         const Object *const target = m_target.getPointer();
-        setParentCell(target->getParentCell());                                  // slot 13 (+0x34)
+        setParentCell(target->getParentCell());
         CellProperty::setPortalTransitionsEnabled(false);
-        setTransform_o2p(target->getTransform_o2p());                            // the 12 floats copied, then slot 22 (positionAndRotationChanged)
+        setTransform_o2p(target->getTransform_o2p());                            // the 12 floats copied, then positionAndRotationChanged
         CellProperty::setPortalTransitionsEnabled(true);
         // move_o(unitY): the rotation of the new transform applied to (0, 1, 0) with the sum (uz * m02 + uy * m01) + ux * m00 per row
         X87::Rounder r;
@@ -227,7 +227,7 @@ float DebugPortalCamera::alter(float elapsedTime)
     {
         X87::Rounder r;
         if (yaw != 0.0f)
-            yaw_o(yaw);                                                           // Transform::yaw_l (+0x50), the re-orthonormalise counter, slot 21
+            yaw_o(yaw);                                                           // Transform::yaw_l, the re-orthonormalise counter, rotationChanged
         if (pitch != 0.0f)
             pitch_o(pitch);
 
@@ -314,7 +314,7 @@ float DebugPortalCamera::alter(float elapsedTime)
         const float t = m_pathLegTimerExpireTime == 0.0f ? 0.0f : F(r(D(m_pathLegTimerElapsed) / D(m_pathLegTimerExpireTime)));
         Transform transform = Transform::identity;
         m_deadReckoningModel->computeTransform(t, transform);
-        setTransform_o2p(transform);                                              // the 12 floats copied, slot 22
+        setTransform_o2p(transform);
         if (ConfigClientGame::getDebugPortalCameraPathDragPlayer())
             CameraExternals::hooks().playerControllerWarpClient(m_playerCreatureController, transform);
     }
@@ -382,7 +382,7 @@ bool DebugPortalCamera::loadPath(const char *fileName)
     return true;
 }
 
-// the same file written (an Iff of 0x400 bytes that grows, Iff::write to the file); false when the file cannot be written
+// the same file written (an Iff of 1024 bytes that grows, Iff::write to the file); false when the file cannot be written
 bool DebugPortalCamera::savePath(const char *fileName)
 {
     const unsigned count = static_cast<unsigned>(m_transformList->size());

@@ -2,6 +2,7 @@
 #include "SwgCuiStatusGround.h"
 
 #include "ByteStream.h"
+#include "CuiTextUtils.h"
 #include "CuiWorkspaceIcon.h"
 #include "Fatal.h"
 #include "MiscServerClientMessages.h"
@@ -18,7 +19,7 @@ namespace
     // the three status panels' attribute bars: the page names of the CodeData
     const char *const kBarPages[3] = { "pageH", "pageA", "pageM" };          // health, action, mind (setAttributes(0, 3, 6))
 
-    std::vector<SwgCuiStatusGround *> s_instances;                    // the registry that onMfdStatusUpdate walks
+    std::vector<SwgCuiStatusGround *> s_instances;                    // the registry walks
 
     // the colour of the value text per attribute: health red, action green, mind blue, the rest white
     const UIColor s_attributeColors[SwgCuiHudServices::kNumAttributes] = {
@@ -26,22 +27,24 @@ namespace
         UIColor(255, 255, 255, 255), UIColor(0, 0, 255, 255), UIColor(255, 255, 255, 255), UIColor(255, 255, 255, 255) };
     const UIColor s_defaultBarColor(255, 123, 5, 255);
 
-    UIString toUi(const char *s) { return UIUnicode::narrowToWide(s); }
+    const int kRidingMountState = 27;                                 // its icon is the "driving" one while the creature is on a vehicle
+
+    using CuiTextUtils::narrowToUi;
 
     bool isActive(const CuiMediator *m) { return m && m->isActive(); }
 
-    SwgCuiHudServices::Services &svc() { return SwgCuiHudServices::services(); }
+    SwgCuiHudServices::Services &hudServices() { return SwgCuiHudServices::services(); }
 
     bool getTarget(const NetworkId &id, SwgCuiHudServices::TargetInfo &out)
     {
         if (!(id != NetworkId::cms_invalid))
             return false;
-        if (!svc().describeTarget)
+        if (!hudServices().describeTarget)
         {
             SwgCuiHudServices::unimplemented("SwgCuiStatusGround: CachedNetworkId::getObject / the target getters: describeTarget is not installed");
             return false;
         }
-        return svc().describeTarget(id, out) && out.exists;
+        return hudServices().describeTarget(id, out) && out.exists;
     }
 }
 
@@ -76,7 +79,7 @@ SwgCuiStatusGround::SwgCuiStatusGround(UIPage &page)
     m_bars[0] = m_bars[1] = m_bars[2] = nullptr;
     m_attributes[0] = m_attributes[1] = m_attributes[2] = 0;
 
-    getCodeDataObject(TUIWidget, m_volumeStates, "volumeStates", true);             // the original looks it up as type 0x27 (UIVolumePage)
+    getCodeDataObject(TUIWidget, m_volumeStates, "volumeStates", true);             // a UIVolumePage (type 0x27)
     getCodeDataObject(TUIImage, m_postureIcon, "iconPosture", true);
     getCodeDataObject(TUIImage, m_difficultyIcon, "iconDifficulty", true);
     if (m_volumeStates)
@@ -92,7 +95,7 @@ SwgCuiStatusGround::SwgCuiStatusGround(UIPage &page)
         m_nameText->SetLocalText(UIString());
     }
 
-    for (int i = 0; i < 3; ++i)                                                     // the pages pageH / pageM / pageA (type 0x19) and a status bar mediator on each
+    for (int i = 0; i < 3; ++i)                                                     // the three bar pages, and a status bar mediator on each
     {
         UIPage *barPage = nullptr;
         getCodeDataObject(TUIPage, barPage, kBarPages[i], false);
@@ -118,15 +121,15 @@ SwgCuiStatusGround::SwgCuiStatusGround(UIPage &page)
     CuiWorkspaceIcon *const icon = new CuiWorkspaceIcon(this);
     icon->SetName("ChatIcon");
     icon->SetSize(UISize(32, 32));
-    icon->SetColor(UIColor(0, 0, 0, 0x32), false);                                  // the packed colour 0x32000000
+    icon->SetColor(UIColor(0, 0, 0, 50), false);
     icon->SetLocation(0, 256, false);
     setIcon(icon, icon);
 
     s_instances.push_back(this);                                                    // the registry insert
-    // vtable +0xf0 (slot 60, Clear) of the volume page (type 0x27): UIVolumePage::Clear (vtable; UIPage's own slot is), reached through
+    // slot 60 (Clear) of the volume page (type 0x27): UIVolumePage::Clear, reached through
     // the virtual call below: the sample icons of the page
-    // ("vs" of ui_ground_hud.inc holds seven Image children: cover, combat, peace ...) are removed, only the icons of the real states are added later.  Link() here
-    // (the earlier reading) left every sample icon on screen as if all states were active.
+    // ("vs" of ui_ground_hud.inc holds seven Image children: cover, combat, peace ...) are removed, only the icons of the real states are added later.  (Link() here
+    // would leave every sample icon on screen as if all states were active.)
     if (UIPage *const states = dynamic_cast<UIPage *>(m_volumeStates))
         states->Clear();
 }
@@ -148,7 +151,7 @@ SwgCuiStatusGround::~SwgCuiStatusGround()
     }
     m_volumeStates = nullptr;
     m_postureIcon = nullptr;
-    delete m_lastMfdStatus;                                                         // +0xf4, through its deleting destructor
+    delete m_lastMfdStatus;
     m_lastMfdStatus = nullptr;
     for (std::vector<SwgCuiStatusGround *>::iterator it = s_instances.begin(); it != s_instances.end();)
     {
@@ -180,7 +183,7 @@ void SwgCuiStatusGround::onVisualPostureChanged(const NetworkId &id)
 
 void SwgCuiStatusGround::onMfdStatusUpdate(const ClientMfdStatusUpdateMessage &message)
 {
-    // the registry is keyed by the panels' target ids; a panel whose target is the message's source gets the message (vtable +0x50, slot 20)
+    // the registry is keyed by the panels' target ids; a panel whose target is the message's source gets the message (slot 20)
     const NetworkId source(message.getSourceId());
     const std::vector<SwgCuiStatusGround *> copy = s_instances;
     for (size_t i = 0; i < copy.size(); ++i)
@@ -243,12 +246,12 @@ void SwgCuiStatusGround::setNameText(const UIString &name)
     const UIString text = m_namePrefix + name;
     if (text != m_nameText->GetLocalText())
         m_nameText->SetLocalText(text);
-    m_lastNameUpdate = svc().getElapsedTime ? svc().getElapsedTime() : 0.0f;
+    m_lastNameUpdate = hudServices().getElapsedTime ? hudServices().getElapsedTime() : 0.0f;
 }
 
 void SwgCuiStatusGround::updateName(const SwgCuiHudServices::TargetInfo &target)
 {
-    if (!svc().getPlayerId || !(svc().getPlayerId() != NetworkId::cms_invalid))
+    if (!hudServices().getPlayerId || !(hudServices().getPlayerId() != NetworkId::cms_invalid))
         return;
     if (!m_showDistance)
         setNameText(target.name);
@@ -256,10 +259,10 @@ void SwgCuiStatusGround::updateName(const SwgCuiHudServices::TargetInfo &target)
     {
         char distance[64];
         std::snprintf(distance, sizeof(distance), "\\#ffffff(%.0fm)\\#.", static_cast<double>(target.distanceToPlayer));
-        setNameText(target.name + toUi(distance));
+        setNameText(target.name + narrowToUi(distance));
     }
     if (target.name != m_lastName)
-        m_lastName = target.name;                                                   // +0xe8
+        m_lastName = target.name;
 }
 
 void SwgCuiStatusGround::updateDirectionArrow(const SwgCuiHudServices::TargetInfo &target)
@@ -276,11 +279,11 @@ void SwgCuiStatusGround::rotateDirectionArrow(float targetX, float targetZ, floa
     const double pi = 3.1415927410125732;
     const double toTarget = std::atan2(static_cast<double>(targetX) - static_cast<double>(viewerX), static_cast<double>(targetZ) - static_cast<double>(viewerZ));
     const double forward = std::atan2(static_cast<double>(forwardX), static_cast<double>(forwardZ));
-    const double twoPi = pi + pi;
-    m_directionArrow->SetRotation(static_cast<float>((toTarget - forward) / twoPi - 0.25));       // widget +0x4c
+    const double twoPi = pi + pi;                                                   // the original keeps the constant times 2 in a static
+    m_directionArrow->SetRotation(static_cast<float>((toTarget - forward) / twoPi - 0.25));
 }
 
-// slot 20: see the header.  The message is kept (+0xf4: packed and read back into the held copy, as the original does) so that can replay it every frame
+// slot 20: see the header.  The message is kept (packed and read back into the held copy, as the original does) so that can replay it every frame
 // while the object does not resolve.
 void SwgCuiStatusGround::handleMfdStatusUpdate(const ClientMfdStatusUpdateMessage &message)
 {
@@ -290,42 +293,42 @@ void SwgCuiStatusGround::handleMfdStatusUpdate(const ClientMfdStatusUpdateMessag
         if (!m_lastMfdStatus)
             m_lastMfdStatus = new ClientMfdStatusUpdateMessage(ri);
         else
-            m_lastMfdStatus->unpack(ri);                                            // vtable +0xc
+            m_lastMfdStatus->unpack(ri);
     }
     const ClientMfdStatusUpdateMessage &held = *m_lastMfdStatus;
 
-    const std::string sceneId = svc().getSceneId ? svc().getSceneId() : std::string();
+    const std::string sceneId = hudServices().getSceneId ? hudServices().getSceneId() : std::string();
     if (held.getSceneName() == sceneId)
     {
         const NetworkVector &location = held.getWorldCoordinates();                 // the Vector gives
         float viewerX = 0.0f, viewerZ = 0.0f, forwardX = 0.0f, forwardZ = 1.0f;
-        if (m_directionArrow && svc().getViewerFrame && svc().getViewerFrame(viewerX, viewerZ, forwardX, forwardZ))
+        if (m_directionArrow && hudServices().getViewerFrame && hudServices().getViewerFrame(viewerX, viewerZ, forwardX, forwardZ))
             rotateDirectionArrow(location.x, location.z, viewerX, viewerZ, forwardX, forwardZ);        // slot 22
-        if (m_showDistance)                                                         // +0xe0
+        if (m_showDistance)
         {
             float px = 0.0f, py = 0.0f, pz = 0.0f;
-            if (svc().getPlayerPosition && svc().getPlayerPosition(px, py, pz))      // Game::getPlayer
+            if (hudServices().getPlayerPosition && hudServices().getPlayerPosition(px, py, pz))   // Game::getPlayer
             {
-                // the distance (coordinates - player, summed as (dz*dz + dy*dy) + dx*dx, then fsqrt) is computed under the game's 24 bit precision control: every step rounds to float
+                // the distance (coordinates - player, summed as (dz*dz + dy*dy) + dx*dx) and fsqrt run under the game's 24 bit precision control: every step rounds to float
                 const float dx = location.x - px;
                 const float dy = location.y - py;
                 const float dz = location.z - pz;
                 const float distance = std::sqrt((dz * dz + dy * dy) + dx * dx);
                 char buffer[128];
-                std::snprintf(buffer, sizeof(buffer), "\\#ffffff  (%.0fm)\\#.", static_cast<double>(distance));      // format (fstp qword)
-                setNameText(m_lastName + toUi(buffer));                             // virtual slot 16 with the last name (+0xe8) + the text
+                std::snprintf(buffer, sizeof(buffer), "\\#ffffff  (%.0fm)\\#.", static_cast<double>(distance));
+                setNameText(m_lastName + narrowToUi(buffer));
             }
         }
         if (m_directionArrow)
-            m_directionArrow->SetVisible(true);                                     // vtable +0xb4(1)
+            m_directionArrow->SetVisible(true);
     }
     else
     {
         // another scene: "<last name> (<planet name>)"; the planet name is StringId("planet_n", scene).localize
-        const UIString planet = svc().getPlanetName ? svc().getPlanetName(held.getSceneName()) : toUi(held.getSceneName().c_str());
-        setNameText(m_lastName + toUi(" (") + planet + toUi(")"));                  // slot 16
+        const UIString planet = hudServices().getPlanetName ? hudServices().getPlanetName(held.getSceneName()) : narrowToUi(held.getSceneName().c_str());
+        setNameText(m_lastName + narrowToUi(" (") + planet + narrowToUi(")"));                  // slot 16
         if (m_directionArrow)
-            m_directionArrow->SetVisible(false);                                    // vtable +0xb4(0)
+            m_directionArrow->SetVisible(false);
     }
     if (m_directionArrow)
         m_directionArrow->SetColor(UIColor(0x60, 0x60, 0x60, 0xff), false);         // written by the static initialiser
@@ -345,12 +348,12 @@ void SwgCuiStatusGround::updatePostureIcon()
     SwgCuiHudServices::TargetInfo target;
     if (!m_postureIcon || !getTarget(m_target, target) || target.objectType != SwgCuiHudServices::kCreatureObjectType)
         return;
-    if (svc().postureIconPath && svc().setIconStyle)
-        svc().setIconStyle(*m_postureIcon, svc().postureIconPath(target.posture));
+    if (hudServices().postureIconPath && hudServices().setIconStyle)
+        hudServices().setIconStyle(*m_postureIcon, hudServices().postureIconPath(target.posture));
     else
         SwgCuiHudServices::unimplemented("SwgCuiStatusGround::updatePostureIcon: UIManager image style lookup / posture icon prefix");
-    if (svc().postureTooltip)
-        m_postureIcon->SetLocalTooltip(svc().postureTooltip(target.posture));
+    if (hudServices().postureTooltip)
+        m_postureIcon->SetLocalTooltip(hudServices().postureTooltip(target.posture));
 }
 
 void SwgCuiStatusGround::setTargetId(const NetworkId &id)
@@ -364,11 +367,11 @@ void SwgCuiStatusGround::setTargetId(const NetworkId &id)
     m_target = id;                                                                  // the registry entry for the old id leaves, the new one joins
     SwgCuiHudServices::TargetInfo target;
     const bool found = getTarget(m_target, target);
-    update(1000.0f);                                                                // push 0x447a0000; call [vtable + 0x10] (slot 4, update): the bars snap to the new values
+    update(1000.0f);                                                                // update (slot 4) with 1000.0f (0x447a0000): the bars snap to the new values
     if (found)
         updateName(target);                                                         // slot 18
     else
-        setNameText(UIString());
+        setNameText(UIString());                                                    // slot 16 with the empty string
     updateBarColors();
     updatePostureIcon();
 }
@@ -388,7 +391,7 @@ void SwgCuiStatusGround::update(float deltaTimeSecs)
     bool haveTangible = false;
     bool haveCreature = false;
     bool arrowDrawn = false;
-    const float now = svc().getElapsedTime ? svc().getElapsedTime() : 0.0f;
+    const float now = hudServices().getElapsedTime ? hudServices().getElapsedTime() : 0.0f;
 
     if (haveTarget)
     {
@@ -430,7 +433,7 @@ void SwgCuiStatusGround::update(float deltaTimeSecs)
         }
         if (m_lastMfdStatus)
         {
-            handleMfdStatusUpdate(*m_lastMfdStatus);                                // vtable +0x50: the held update is replayed every frame
+            handleMfdStatusUpdate(*m_lastMfdStatus);                                // the held update is replayed every frame
             return;
         }
         if (m_difficultyIcon)
@@ -467,7 +470,7 @@ void SwgCuiStatusGround::packContainer()
 
 void SwgCuiStatusGround::updateNonCreature(const SwgCuiHudServices::TargetInfo &target, float deltaTime)
 {
-    // a ship or any other tangible: its hit points are one bar.  (The original asks vtable +0x78 for the ShipObject chassis values and falls back to the
+    // a ship or any other tangible: its hit points are one bar.  (The original asks the object for its ShipObject chassis values and falls back to the
     // tangible's hit point getters; the host supplies hitPoints / maxHitPoints either way.)
     updateSingleBar(target.hitPoints, target.maxHitPoints, deltaTime);
 }
@@ -489,7 +492,7 @@ void SwgCuiStatusGround::updateSingleBar(int current, int max, float deltaTime)
             changed = !first->isActive();
             if (changed)
                 first->activate();
-            first->setValue(max, max, max, current, deltaTime, 0);                  // the original passes (bar, max, (float)max, (float)max, current, dt, 0)
+            first->setValue(max, max, max, current, deltaTime, 0);
         }
     }
     for (int i = 1; i < 3; ++i)
@@ -514,12 +517,12 @@ UIWidget *SwgCuiStatusGround::findStateIcon(const std::string &stateKey) const
 
 bool SwgCuiStatusGround::updateStateIcon(const std::string &key, bool active, UIWidget *&previous)
 {
-    UIWidget *const existing = findStateIcon(key);                                  // vtable +0x4c GetChild(name)
+    UIWidget *const existing = findStateIcon(key);
     if (!active)
     {
         if (existing)
         {
-            m_volumeStates->RemoveChild(existing);                                  // vtable +0x44
+            m_volumeStates->RemoveChild(existing);
             m_stateIcons.erase(key);
             return true;
         }
@@ -532,32 +535,32 @@ bool SwgCuiStatusGround::updateStateIcon(const std::string &key, bool active, UI
     }
     if (!m_sampleStateIcon)
         return false;
-    UIWidget *const icon = dynamic_cast<UIWidget *>(m_sampleStateIcon->Clone());   // vtable +0x6c
+    UIWidget *const icon = dynamic_cast<UIWidget *>(m_sampleStateIcon->Clone());
     if (!icon)
         return false;
     icon->SetName(key);
-    if (svc().stateIconPath && svc().setIconStyle)
-        svc().setIconStyle(*icon, svc().stateIconPath(key));
+    if (hudServices().stateIconPath && hudServices().setIconStyle)
+        hudServices().setIconStyle(*icon, hudServices().stateIconPath(key));
     else
         SwgCuiHudServices::unimplemented("SwgCuiStatusGround::updateStateIcon: UIManager image style lookup / state icon prefix");
     UIPage *const container = dynamic_cast<UIPage *>(m_volumeStates);              // a UIVolumePage in the retail pages (derived from UIPage)
     if (!container)
         return false;
     if (!previous)
-        container->InsertChildBefore(icon, nullptr);                                // vtable +0xe4
+        container->InsertChildBefore(icon, nullptr);
     else
-        container->InsertChildAfter(icon, previous);                                // vtable +0xe8
-    icon->Link();                                                                   // vtable +0x68
-    icon->SetVisible(true);                                                         // vtable +0xb4(1)
+        container->InsertChildAfter(icon, previous);
+    icon->Link();
+    icon->SetVisible(true);
     icon->SetEnabled(false);
     icon->SetEnabled(true);
     // the original also tints the icon with the "Color" property of its image style when the style was found; the style lookup is the
     // host's (setIconStyle), so the tint is applied there
-    if (svc().stateText)
+    if (hudServices().stateText)
     {
-        UIString tooltip = svc().stateText(key, false);
+        UIString tooltip = hudServices().stateText(key, false);
         tooltip.push_back(static_cast<UIChar>('\n'));
-        tooltip += svc().stateText(key, true);
+        tooltip += hudServices().stateText(key, true);
         icon->SetLocalTooltip(tooltip);
     }
     m_stateIcons[key] = icon;
@@ -639,13 +642,13 @@ void SwgCuiStatusGround::updateCreature(const SwgCuiHudServices::TargetInfo &cre
             {
                 if (state == kExcludedStates[0] || state == kExcludedStates[1] || state == kExcludedStates[2])
                     continue;
-                std::string key = svc().stateKey ? svc().stateKey(state) : std::string();
+                std::string key = hudServices().stateKey ? hudServices().stateKey(state) : std::string();
                 if (key.empty())
                     continue;
                 const bool has = creature.activeStates.count(state) != 0;
                 if (!has)
                 {
-                    if (state == 0x1b)
+                    if (state == kRidingMountState)
                     {
                         const std::string driving = "driving";
                         UIWidget *unusedPrevious = nullptr;
@@ -653,19 +656,19 @@ void SwgCuiStatusGround::updateCreature(const SwgCuiHudServices::TargetInfo &cre
                             layoutChanged = true;
                     }
                 }
-                else if (state == 0x1b && creature.onVehicle)
+                else if (state == kRidingMountState && creature.onVehicle)
                     key = "driving";
                 if (updateStateIcon(key, has, previous))
                     layoutChanged = true;
             }
             // the extra icons: the sneaking posture (posture 3) and the "tef" flag (pvp flag bit 3)
-            const std::string postureIcon = svc().postureKey ? svc().postureKey(3) : std::string();
+            const std::string postureIcon = hudServices().postureKey ? hudServices().postureKey(3) : std::string();
             if (!postureIcon.empty() && updateStateIcon(postureIcon, creature.posture == 3, previous))
                 layoutChanged = true;
             if (updateStateIcon("tef", ((creature.pvpFlags >> 3) & 1) != 0, previous))
                 layoutChanged = true;
             if (layoutChanged)
-                m_volumeStates->Link();                                             // vtable +0x68
+                m_volumeStates->Link();
         }
     }
 

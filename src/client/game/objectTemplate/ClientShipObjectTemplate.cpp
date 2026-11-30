@@ -42,7 +42,7 @@ void ClientShipObjectTemplate::install()
 
 Object *ClientShipObjectTemplate::createObject() const
 {
-    return ClientObjectFactory::create(ClientObjectFactory::K_Ship, this);   // the object class belongs to another library: operator new(0xdb8) + ctor
+    return ClientObjectFactory::create(ClientObjectFactory::K_Ship, this);   // object class of another library: operator new(0xdb8) + ctor
 }
 
 void ClientShipObjectTemplate::preloadAssets() const
@@ -80,7 +80,7 @@ void ClientShipObjectTemplate::postLoad()
     const char *const fileName = getInteriorLayoutFileName().c_str();
     if (fileName && *fileName)
     {
-        m_interiorLayoutReader = new InteriorLayoutReaderWriter;                           // operator new(0x18)
+        m_interiorLayoutReader = new InteriorLayoutReaderWriter;                           // sizeof 0x18
         m_interiorLayoutReader->load(fileName);                                            // the result is not examined
     }
 }

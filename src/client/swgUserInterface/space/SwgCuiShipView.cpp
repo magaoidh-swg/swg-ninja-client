@@ -4,7 +4,7 @@
 //     callbacks (GroupObject MembersChanged / MemberAdded / MemberRemoved, CreatureObject GroupChanged) that performActivate connects;
 //   * the group button only opens the space group launch window (it does not hand it the ship);
 //   * performActivate / performDeactivate count the open launch UIs in GroupManager instead of closing the launch window.
-// One quirk is kept on purpose: populateGroupButton tests the LAUNCH button (+0xAC), not the group button, before it looks at the player.
+// One quirk is kept on purpose: populateGroupButton tests the LAUNCH button, not the group button, before it looks at the player.
 #include "SwgCuiShipView.h"
 
 #include "CachedNetworkId.h"
@@ -261,7 +261,7 @@ void SwgCuiShipView::setShip(ShipObject *ship)
 void SwgCuiShipView::setTerminal(const NetworkId &terminal)
 {
     Object *const object = NetworkIdManager::getObjectById(terminal);
-    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;                 // vtable +0x40
+    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
     if (clientObject && clientObject->getGameObjectType() == SwgCuiShipManagementTypes::GOT_terminal_space)
     {
         s_terminal = terminal;
@@ -353,7 +353,7 @@ void SwgCuiShipView::populateGroupButton()
         CreatureObject *const player = SwgCuiShipManagementHost::get().getPlayerCreature();
         if (player)
         {
-            const CachedNetworkId group(player->getGroup());                                        // player + 0x7B8
+            const CachedNetworkId group(player->getGroup());
             Object *const groupObject = group.getObject();
             ShipObject *const ship = m_ship.getPointer();
             enabled = groupObject && ship && ship->isMultiPassenger();

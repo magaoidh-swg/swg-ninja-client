@@ -1,4 +1,4 @@
-// BlueprintTextureRendererSetup.h -- binds the two installer hooks SetupClientTextureRenderer::install leaves open to this package
+// BlueprintTextureRendererSetup.h -- binds the two installer hooks SetupClientTextureRenderer::install leaves open to this library
 //   ConfigClientTextureRenderer::install  and BlueprintTextureRendererTemplate::install.
 // Call bindBlueprintTextureRenderer() once before SetupClientTextureRenderer::install().
 #ifndef SWG_CLIENT_BLUEPRINTTEXTURERENDERER_BLUEPRINTTEXTURERENDERERSETUP_H

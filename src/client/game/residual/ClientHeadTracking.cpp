@@ -35,7 +35,7 @@ void ClientHeadTracking::install()
 
     s_installed = true;
 
-    char libraryName[0x200];
+    char libraryName[512];
     libraryName[0] = '\0';
     unsigned short npClientDllVersion = 0;
 
@@ -142,8 +142,8 @@ void ClientHeadTracking::getYawAndPitch(float &yaw, float &pitch)
         int const result = s_getData(&trackIrData);
         if (result == NPClient::NP_OK && trackIrData.wNPStatus == NPClient::NPSTATUS_REMOTEACTIVE && s_lastFrameSignature != trackIrData.wPFrameSignature)
         {
-            // yaw = fNPYaw * -6.1035156e-05f; fcom -1 / test ah, 5 / jp: only v < -1 takes -1 (an unordered v goes on to the second compare)
-            // fcom 1 / test ah, 0x41 / jne: only v > 1 takes 1.  A NaN passes through unchanged (it is not clamped to -1).
+            // yaw = fNPYaw * -6.1035156e-05f, then two x87 compares: only v < -1 takes -1 (an unordered v goes on to the second compare)
+            // and only v > 1 takes 1.  A NaN passes through unchanged; it is not clamped to -1.
             float v = trackIrData.fNPYaw * -6.1035156e-05f;
             if (v < -1.0f)
                 v = -1.0f;

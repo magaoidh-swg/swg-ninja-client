@@ -9,7 +9,14 @@ namespace ApprIff
     // describe / versionOf / enterForm / enterVersionForm / exitForm / enterChunk / exitChunk: inline shims over StrictIff (AppearanceCommon.h)
 
     Tag readTag(Iff &iff) { return iff.read_uint32(); }
-    Vector readVector(Iff &iff) { Vector v; v.x = iff.read_float(); v.y = iff.read_float(); v.z = iff.read_float(); return v; }
+    Vector readVector(Iff &iff)
+    {
+        Vector v;
+        v.x = iff.read_float();
+        v.y = iff.read_float();
+        v.z = iff.read_float();
+        return v;
+    }
 
     Transform readTransform(Iff &iff)
     {
@@ -41,7 +48,11 @@ namespace ApprIff
     std::string normalizePath(const std::string &s)
     {
         std::string r = s;
-        for (char &c : r) { if (c == '\\') c = '/'; else c = (char)std::tolower((unsigned char)c); }
+        for (char &c : r)
+        {
+            if (c == '\\') c = '/';
+            else c = (char)std::tolower((unsigned char)c);
+        }
         return r;
     }
 }

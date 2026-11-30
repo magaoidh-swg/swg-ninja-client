@@ -5,8 +5,8 @@
 // version offers the same kind of checks.  This module switches them on for a soak run and reports what they find, so that a use after free, a double delete or a
 // damaged block in a scene teardown is caught where it happens instead of crashing (or not) much later:
 //   * install(setting): the setting is the value of SWG_DEBUG_HEAP_CHECK -- a number N = _CrtCheckMemory every N heap calls (the frequency field of _CrtSetDbgFlag,
-//     1 .. 0xffff; 1 = every call, 0 = none; anything else = 1024) INSIDE the teardowns, or for the whole run when the setting contains "global" (a full replay with
-//     N = 4096 everywhere took 11 minutes to reach its first frame instead of 25 seconds: the whole heap is walked every time); plus the CRT report hook: every heap
+//     1 .. 0xffff; 1 = every call, 0 = none; anything else = 1024) INSIDE the teardowns, or for the whole run when the setting contains "global" (far
+//     slower: the whole heap is walked at every check, so a replay takes many times longer to reach its first frame); plus the CRT report hook: every heap
 //     report ("HEAP CORRUPTION DETECTED", "DAMAGE", "memory check error", the debug heap assertions of a double free) is written to the report function with the prefix
 //     "[heapcheck] REPORT".  In a Release build (no debug heap) install says so once and returns false.
 //   * beginTeardown(what) / endTeardown(what): around a scene teardown.  The blocks freed between them are kept until the process ends (_CRTDBG_DELAY_FREE_MEM_DF:

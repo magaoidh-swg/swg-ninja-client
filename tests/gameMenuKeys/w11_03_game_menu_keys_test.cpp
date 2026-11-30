@@ -1,10 +1,7 @@
-// w11_03_game_menu_keys_test -- the game menu and window key routes.  Expectations are derived by hand from the behaviour of the original client
-// (SwgCuiHudAction::performAction, SwgCuiGameMenu):
-//   * the default input map binds Shift + Escape to "/ui action gameMenuActivate" and the window keys to /ui action characterSheet / community / dataPad /
-//     holocron / inventoryClose / options / persistentMessageBrowser / planetMap / questJournal / service / skills ...: the router registers those ids;
-//   * the route gameMenuActivate activates "GameMenu": when the menu is up the HUD is deactivated, else the menu is closed and the HUD activated; the menu's
-//     Resume puts the HUD back, Exit calls Game::setDone unless the install argument is 1, Logout leaves for AvatarSelection;
-//   * the key pairs and the toggles of the router that live in other libraries answer true (the original answers true whatever the window did).
+// w11_03_game_menu_keys_test -- the game menu and window key routes of SwgCuiHudAction::performAction and SwgCuiGameMenu.  Expectations are derived by hand:
+//   * "/ui action gameMenuActivate" (Shift + Escape in the default input map) activates "GameMenu": when it is up the HUD is deactivated, else the menu is
+//     closed and the HUD activated; the menu's Resume puts the HUD back, Exit calls Game::setDone unless the install argument is 1, Logout leaves for AvatarSelection;
+//   * the key pairs and the toggles of the router that live in other packages answer true (the original answers true whatever the window did).
 #include "CuiCoreTestSupport.h"
 #include "TestHarness.h"
 
@@ -123,7 +120,7 @@ namespace
             CuiMediatorFactory::install();
 
         ConfigFile config;
-        config.loadString("[ClientGame]\n\thudDisabled=0\n", ".", "<game menu keys test>");
+        config.loadString("[ClientGame]\n\thudDisabled=0\n", ".", "<test>");
         GroundHudBindings::install(config);
         CuiManagerManager::install(nullptr);
         CHECK(SwgCuiToolbarHost::services().routeAction != nullptr);
@@ -167,7 +164,7 @@ namespace
         CHECK(!hud->isActive());
         CHECK(menu->getPointerInputActive());                                           // performActivate: the menu takes the pointer
 
-        // Resume (which closes the menu): the HUD is back and the menu gone
+        // Resume closes the menu: the HUD is back and the menu gone
         menu->OnButtonPressed(menu->getButtonResume());
         CHECK(!menu->isActive());
         CHECK(hud->isActive());

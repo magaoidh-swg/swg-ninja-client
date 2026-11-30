@@ -11,6 +11,7 @@
 #include "Transform.h"
 #include "Vector.h"
 #include "Watcher.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AppearanceTemplate;
 class ClientEffectTemplate;
@@ -107,8 +108,6 @@ private:
     CachedNetworkId m_source;                          // +0x110
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Missile) == 0x120, "Missile is 0x120 bytes (operator new 0x120 in MissileManager::addMissile)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Missile) == 0x120, "Missile is 0x120 bytes (operator new 0x120 in MissileManager::addMissile)");
 
 #endif

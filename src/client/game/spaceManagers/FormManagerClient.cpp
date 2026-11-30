@@ -49,7 +49,7 @@ void FormManagerClient::sendCreateObjectData(const std::string &templateName, co
         return;
 
     // "<CREATE_OBJECT> <template> <x> <y> <z> <cell> <datamap>"
-    char buf[0x400];
+    char buf[1024];
     std::snprintf(buf, sizeof(buf), "%d %s %f %f %f %s", static_cast<int>(FormManager::CREATE_OBJECT), templateName.c_str(), static_cast<double>(position.x),
                   static_cast<double>(position.y), static_cast<double>(position.z), cell.getValueString().c_str());
     Unicode::String params(Unicode::narrowToWide(buf));
@@ -65,7 +65,7 @@ void FormManagerClient::sendEditObjectData(const NetworkId &objectToEdit, const 
         return;
 
     // "<EDIT_OBJECT> <datamap>"
-    char buf[0x400];
+    char buf[1024];
     std::snprintf(buf, sizeof(buf), "%d ", static_cast<int>(FormManager::EDIT_OBJECT));
     Unicode::String params(Unicode::narrowToWide(buf));
     const FormManager::PackedFormData packedData = FormManager::packFormData(dataMap);
@@ -80,7 +80,7 @@ void FormManagerClient::requestEditObject(const NetworkId &objectToEdit)
         return;
 
     // "<REQUEST_EDIT_OBJECT>"
-    char buf[0x400];
+    char buf[1024];
     std::snprintf(buf, sizeof(buf), "%d", static_cast<int>(FormManager::REQUEST_EDIT_OBJECT));
     const Unicode::String params(Unicode::narrowToWide(buf));
 

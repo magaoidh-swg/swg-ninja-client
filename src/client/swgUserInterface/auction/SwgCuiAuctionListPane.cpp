@@ -24,6 +24,7 @@
 
 #include <cstdio>
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -100,7 +101,7 @@ int SwgCuiAuctionListPane::getObjectFlags(int type)
 SwgCuiAuctionListPane::NetworkIdVector SwgCuiAuctionListPane::getIdsFromPopup(UIBaseObject &popup)
 {
     UIString property;
-    popup.GetProperty(auctionIdProperty(), property);                           // vtable +0x34
+    popup.GetProperty(auctionIdProperty(), property);
 
     Unicode::UnicodeStringVector tokens;
     Unicode::tokenize(property, tokens, nullptr, nullptr);
@@ -177,7 +178,7 @@ SwgCuiAuctionListPane::SwgCuiAuctionListPane(const char *debugName, UIPage &page
     if (m_textListStatus)
     {
         m_textListStatus->SetPreLocalized(true);
-        m_textListStatus->SetVisible(false);                                    // vtable +0xb4
+        m_textListStatus->SetVisible(false);
     }
 
     if (objectFlags & OF_bid)
@@ -316,7 +317,7 @@ const NetworkId &SwgCuiAuctionListPane::findSelectedAuction(bool warn) const
     return m_view->findSelectedAuction(warn);
 }
 
-// the original is a plain cdecl: ECX holds the pane and the jump goes to the view's findSelectedAuctions
+// the original jumps straight to the view's findSelectedAuctions
 const SwgCuiAuctionListPane::NetworkIdVector &SwgCuiAuctionListPane::findSelectedAuctions(bool warn) const
 {
     return m_view->findSelectedAuctions(warn);
@@ -386,7 +387,7 @@ void SwgCuiAuctionListPane::enterBid(const NetworkId &auctionId) const
 
     AuctionManagerClient::setAuctionToBidOn(auctionId);
     const bool atCommodityMarket = AuctionManagerClient::isAtCommodityMarket();
-    if (data->header.byte20 == 0 && atCommodityMarket)                          // header+0x20: the buy now flag
+    if (data->header.byte20 == 0 && atCommodityMarket)                          // the buy now flag
         CuiMediatorFactory::activateInWorkspace(c_workspaceBid, false, true);
     else
         CuiMediatorFactory::activateInWorkspace(c_workspaceBuy, false, true);
@@ -531,7 +532,7 @@ void SwgCuiAuctionListPane::updateTextListStatus()
     }
 
     if (m_textListStatus)
-        m_textListStatus->SetVisible(!ready);                                   // vtable +0xb4
+        m_textListStatus->SetVisible(!ready);
 
     if (m_textPaging)
     {
@@ -727,7 +728,7 @@ SwgCuiAuctionListPane *SwgCuiAuctionListPane::getPaneOfLink(SwgCuiAuctionPaneLin
 void SwgCuiAuctionListPane::checkLayout()
 {
     // the offsets of the members relative to the first one (+0x88 in the original: this build's CuiMediator base is not 0x84 bytes, STL strings and vectors differ from STLport's)
-#define SWG_PANE_OFFSET(member, offset) static_assert(offsetof(SwgCuiAuctionListPane, member) - offsetof(SwgCuiAuctionListPane, m_listRoot) == (offset) - 0x88, #member)
+#define SWG_PANE_OFFSET(member, offset) SWG_ORIGINAL_LAYOUT(offsetof(SwgCuiAuctionListPane, member) - offsetof(SwgCuiAuctionListPane, m_listRoot) == (offset) - 0x88, #member)
     SWG_PANE_OFFSET(m_callback, 0x8c);
     SWG_PANE_OFFSET(m_filter, 0x90);
     SWG_PANE_OFFSET(m_type, 0x94);

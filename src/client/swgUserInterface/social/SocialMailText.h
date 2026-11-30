@@ -23,7 +23,7 @@ namespace SocialMailText
 
     // the subject of a reply / forward -- `prefix` + ' ' when the subject does not already start with the prefix, then the subject
     Unicode::String replySubject(const Unicode::String &localizedPrefix, const Unicode::String &subject);
-    // the browser's form: the prefix test reads the stored subject (`rawSubject`, message + 0x38), the text appended is its decoded form
+    // the browser's form: the prefix test reads the stored subject (`rawSubject`), the text appended is its decoded form
     Unicode::String replySubject(const Unicode::String &localizedPrefix, const Unicode::String &rawSubject, const Unicode::String &shownSubject);
 
     // a reply is refused when the sender is "system" (case insensitive) or an @stf reference

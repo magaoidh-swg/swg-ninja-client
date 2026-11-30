@@ -26,7 +26,7 @@ namespace
     int s_unimplementedCount = 0;
 
     Object *defaultGetPlayer() { return ClientObjectExternals::hooks().getPlayer ? ClientObjectExternals::hooks().getPlayer() : nullptr; }
-    // dynamic_cast<SkeletalAppearance2 const *>(appearance) != NULL, against SkeletalAppearance2
+    // dynamic_cast<SkeletalAppearance2 const *>(appearance) != NULL
     bool defaultIsSkeletalAppearance(const Appearance &appearance) { return dynamic_cast<const SkeletalAppearance2 *>(&appearance) != nullptr; }
 
     bool defaultGetCreatureTimedFlag(const Object &)

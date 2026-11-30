@@ -1,5 +1,5 @@
 // CustomizationDataAdapter.h -- RECONSTRUCTION GLUE: implements the CustomizationDataAccess seam of the skeletal mesh generators (src/client/skeletalAnimation/mesh) on top of the
-// real CustomizationData (src/shared/customizationData).  The original generators call CustomizationData directly; here they go through the interface.
+// real CustomizationData (src/shared/customizationData).  The original generators call CustomizationData directly; the mesh library reaches it only through the interface.
 //   findRangedIntVariable  -> CustomizationData::findConstVariable cast to RangedIntCustomizationVariable, getValue
 //   addRangedIntVariable  -> CustomizationData::addVariableTakeOwnership of a new BasicRangedIntCustomizationVariable(value, minimum, maximumExclusive)
 //   register / deregisterModificationListener -> CustomizationData::register / deregisterModificationListener through a trampoline that hands the

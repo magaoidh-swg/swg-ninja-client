@@ -38,9 +38,6 @@ const UILowerString UITabbedPane::DataProperties::DATA_TARGET("Target");
 const UILowerString UITabbedPane::DataProperties::Text("Text");
 const UILowerString UITabbedPane::DataProperties::LocalText("LocalText");
 
-typedef UITabbedPane::PropertyName PN;
-typedef UITabbedPane::DataProperties DP;
-
 namespace
 {
     // the index of `widget` among the Button children (-1 when it is not one of them)
@@ -102,24 +99,24 @@ void UITabbedPane::SetStyle(UITabbedPaneStyle *style)
 
 void UITabbedPane::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::Style);
-    out.push_back(PN::TargetPage);
+    out.push_back(UITabbedPane::PropertyName::DataSource);
+    out.push_back(UITabbedPane::PropertyName::Style);
+    out.push_back(UITabbedPane::PropertyName::TargetPage);
     UIWidget::GetLinkPropertyNames(out);   // UIPage has no override of its own
 }
 
 void UITabbedPane::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::ActiveTab);
-    out.push_back(PN::Style);
-    out.push_back(PN::TargetPage);
+    out.push_back(UITabbedPane::PropertyName::DataSource);
+    out.push_back(UITabbedPane::PropertyName::ActiveTab);
+    out.push_back(UITabbedPane::PropertyName::Style);
+    out.push_back(UITabbedPane::PropertyName::TargetPage);
     UIPage::GetPropertyNames(out, forCopy);
 }
 
 bool UITabbedPane::SetProperty(const UILowerString &name, const UIString &value)
 {
-    if (name == PN::DataSource)
+    if (name == UITabbedPane::PropertyName::DataSource)
     {
         UIDataSource *const source = static_cast<UIDataSource *>(GetObjectFromPath(value, TUIDataSource));
         if (source || value.empty())
@@ -128,7 +125,7 @@ bool UITabbedPane::SetProperty(const UILowerString &name, const UIString &value)
             return true;
         }
     }
-    else if (name == PN::TargetPage)
+    else if (name == UITabbedPane::PropertyName::TargetPage)
     {
         UIPage *const page = static_cast<UIPage *>(GetObjectFromPath(value, TUIPage));
         if (page || value.empty())
@@ -137,7 +134,7 @@ bool UITabbedPane::SetProperty(const UILowerString &name, const UIString &value)
             return true;
         }
     }
-    else if (name == PN::ActiveTab)
+    else if (name == UITabbedPane::PropertyName::ActiveTab)
     {
         long index = 0;
         if (UIUtils::ParseLong(value, index))
@@ -146,7 +143,7 @@ bool UITabbedPane::SetProperty(const UILowerString &name, const UIString &value)
             SetActiveTab(UIUnicode::wideToNarrow(value));
         return true;
     }
-    else if (name == PN::Style)
+    else if (name == UITabbedPane::PropertyName::Style)
     {
         UITabbedPaneStyle *const style = static_cast<UITabbedPaneStyle *>(GetObjectFromPath(value, TUITabbedPaneStyle));
         if (style || value.empty())
@@ -161,7 +158,7 @@ bool UITabbedPane::SetProperty(const UILowerString &name, const UIString &value)
 // reading the active tab marks the pane dirty again, exactly as in the original
 bool UITabbedPane::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::DataSource)
+    if (name == UITabbedPane::PropertyName::DataSource)
     {
         if (mDataSource)
         {
@@ -169,7 +166,7 @@ bool UITabbedPane::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::TargetPage)
+    else if (name == UITabbedPane::PropertyName::TargetPage)
     {
         if (mTargetPage)
         {
@@ -177,7 +174,7 @@ bool UITabbedPane::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::ActiveTab)
+    else if (name == UITabbedPane::PropertyName::ActiveTab)
     {
         if (UIUtils::FormatLong(value, mActiveTab))
         {
@@ -185,7 +182,7 @@ bool UITabbedPane::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::Style)
+    else if (name == UITabbedPane::PropertyName::Style)
     {
         if (mStyle)
         {
@@ -294,19 +291,19 @@ void UITabbedPane::RecreateButtons()
         button->SetTransient(true);
 
         UIString text;
-        if (!data->GetProperty(DP::LocalText, text) && !data->GetProperty(DP::Text, text) && !data->GetProperty(DP::DATA_NAME, text))
+        if (!data->GetProperty(UITabbedPane::DataProperties::LocalText, text) && !data->GetProperty(UITabbedPane::DataProperties::Text, text) && !data->GetProperty(UITabbedPane::DataProperties::DATA_NAME, text))
             text = UIUnicode::narrowToWide("UNNAMED");
         button->SetName(data->GetName());
         button->SetText(text);
 
         UIString value;
-        if (data->GetProperty(DP::DATA_DRAGTYPE, value))
+        if (data->GetProperty(UITabbedPane::DataProperties::DATA_DRAGTYPE, value))
         {
             button->SetDragable(true);
             button->SetProperty(UILowerString("DragType"), value);
         }
 
-        if (data->GetProperty(DP::DATA_EXTRA_PROPS, value))
+        if (data->GetProperty(UITabbedPane::DataProperties::DATA_EXTRA_PROPS, value))
         {
             // "name=value;name=value;..."
             size_t pos = 0;
@@ -326,13 +323,13 @@ void UITabbedPane::RecreateButtons()
         }
 
         bool flag = false;
-        if (data->GetPropertyBoolean(DP::DATA_CONTEXT_CAPABLE, flag))
+        if (data->GetPropertyBoolean(UITabbedPane::DataProperties::DATA_CONTEXT_CAPABLE, flag))
             button->SetContextCapable(flag, true);
         flag = false;
-        if (data->GetPropertyBoolean(DP::DATA_CONTEXT_TO_PARENT, flag))
+        if (data->GetPropertyBoolean(UITabbedPane::DataProperties::DATA_CONTEXT_TO_PARENT, flag))
             button->SetContextCapable(flag, true);   // sic: the original passes the ContextToParent value to SetContextCapable
         flag = false;
-        if (data->GetPropertyBoolean(DP::DATA_DROP_TO_PARENT, flag))
+        if (data->GetPropertyBoolean(UITabbedPane::DataProperties::DATA_DROP_TO_PARENT, flag))
         {
             button->SetDropToParent(flag);
             UIString dragAccepts;
@@ -341,10 +338,10 @@ void UITabbedPane::RecreateButtons()
         }
 
         UIString iconPath;
-        if (data->GetProperty(DP::DATA_ICON_PATH, iconPath))
-            button->SetProperty(DP::DATA_ICON_PATH, iconPath);
+        if (data->GetProperty(UITabbedPane::DataProperties::DATA_ICON_PATH, iconPath))
+            button->SetProperty(UITabbedPane::DataProperties::DATA_ICON_PATH, iconPath);
         UIColor iconColor(255, 255, 255, 255);
-        if (data->GetPropertyColor(DP::DATA_ICON_COLOR, iconColor))
+        if (data->GetPropertyColor(UITabbedPane::DataProperties::DATA_ICON_COLOR, iconColor))
             button->SetPropertyColor(UILowerString("IconColor"), iconColor);
 
         button->SetEnabled(index != mActiveTab);
@@ -378,7 +375,7 @@ void UITabbedPane::LayoutButtons()
         button->SetLocation(position);
         button->SetHeight(height);
         UIString iconPath;
-        button->GetProperty(DP::DATA_ICON_PATH, iconPath);
+        button->GetProperty(UITabbedPane::DataProperties::DATA_ICON_PATH, iconPath);
         button->SetProperty(UIButton::PropertyName::Icon, iconPath);
         UISize size(0, 0);
         if (button->GetDesiredSize(size))
@@ -471,10 +468,10 @@ void UITabbedPane::Notify(UINotificationServer *notifying, UIBaseObject *context
     if (code == UINotification::ChildAdded)
     {
         // a fresh tab gets default name and target properties first
-        if (!context->HasProperty(DP::DATA_NAME))
-            context->SetProperty(DP::DATA_NAME, UIUnicode::narrowToWide("Tab"));
-        if (!context->HasProperty(DP::DATA_TARGET))
-            context->SetProperty(DP::DATA_TARGET, UIUnicode::narrowToWide("SomeWidget"));
+        if (!context->HasProperty(UITabbedPane::DataProperties::DATA_NAME))
+            context->SetProperty(UITabbedPane::DataProperties::DATA_NAME, UIUnicode::narrowToWide("Tab"));
+        if (!context->HasProperty(UITabbedPane::DataProperties::DATA_TARGET))
+            context->SetProperty(UITabbedPane::DataProperties::DATA_TARGET, UIUnicode::narrowToWide("SomeWidget"));
     }
     else if (code != UINotification::ChildRemoved && code != UINotification::ChildChanged)
         return;
@@ -547,7 +544,7 @@ void UITabbedPane::SetActiveTab(long index)
         if (data)
         {
             UIString target;
-            if (data->GetProperty(DP::DATA_TARGET, target))
+            if (data->GetProperty(UITabbedPane::DataProperties::DATA_TARGET, target))
                 newWidget = static_cast<UIWidget *>(mTargetPage->GetObjectFromPath(target, TUIWidget));
         }
         UIObjectList targetChildren;
@@ -604,12 +601,12 @@ void UITabbedPane::SetButtonIcon(int index, UIBaseObject *icon)
     if (data)
     {
         mIgnoreDataChange = true;
-        data->SetPropertyNarrow(DP::DATA_ICON_PATH, icon ? icon->GetFullPath() : std::string());
+        data->SetPropertyNarrow(UITabbedPane::DataProperties::DATA_ICON_PATH, icon ? icon->GetFullPath() : std::string());
         mIgnoreDataChange = false;
     }
     UIButton *const button = GetTabButton(index);
     if (button)
-        button->SetPropertyNarrow(DP::DATA_ICON_PATH, icon ? icon->GetFullPath() : std::string());
+        button->SetPropertyNarrow(UITabbedPane::DataProperties::DATA_ICON_PATH, icon ? icon->GetFullPath() : std::string());
     LayoutButtons();
 }
 
@@ -619,7 +616,7 @@ void UITabbedPane::SetButtonIconColor(int index, const UIColor &color)
     if (data)
     {
         mIgnoreDataChange = true;
-        data->SetPropertyColor(DP::DATA_ICON_COLOR, color);
+        data->SetPropertyColor(UITabbedPane::DataProperties::DATA_ICON_COLOR, color);
         mIgnoreDataChange = false;
     }
     UIButton *const button = GetTabButton(index);
@@ -633,7 +630,7 @@ void UITabbedPane::SetButtonText(int index, const UIString &text)
     if (data)
     {
         mIgnoreDataChange = true;
-        data->SetProperty(DP::LocalText, text);
+        data->SetProperty(UITabbedPane::DataProperties::LocalText, text);
         mIgnoreDataChange = false;
     }
     UIButton *const button = GetTabButton(index);
@@ -648,10 +645,10 @@ UIData *UITabbedPane::AppendTab(const UIString &localLabel, UIWidget *tabTarget)
         return nullptr;
     mDirtySemaphore = true;
     UIData *const data = new UIData;
-    data->SetProperty(DP::DATA_NAME, localLabel);
-    data->SetProperty(DP::LocalText, localLabel);
+    data->SetProperty(UITabbedPane::DataProperties::DATA_NAME, localLabel);
+    data->SetProperty(UITabbedPane::DataProperties::LocalText, localLabel);
     if (tabTarget)
-        data->SetPropertyNarrow(DP::DATA_TARGET, tabTarget->GetFullPath());
+        data->SetPropertyNarrow(UITabbedPane::DataProperties::DATA_TARGET, tabTarget->GetFullPath());
     mDataSource->AddChild(data);
     return data;
 }
@@ -671,7 +668,7 @@ UIWidget *UITabbedPane::GetActiveWidget() const
         if (data)
         {
             UIString target;
-            if (data->GetProperty(DP::DATA_TARGET, target))
+            if (data->GetProperty(UITabbedPane::DataProperties::DATA_TARGET, target))
                 return static_cast<UIWidget *>(mTargetPage->GetObjectFromPath(target, TUIWidget));
         }
     }

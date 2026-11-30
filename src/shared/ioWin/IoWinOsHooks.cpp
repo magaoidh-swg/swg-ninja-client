@@ -1,4 +1,4 @@
-// IoWinOsHooks.cpp -- see IoWinOsHooks.h. The hook slots live in Os (OsWindow.cpp) since package input-camera-os.
+// IoWinOsHooks.cpp -- see IoWinOsHooks.h. The hook slots live in Os (OsWindow.cpp).
 #include "IoWinOsHooks.h"
 
 #include "Os.h"

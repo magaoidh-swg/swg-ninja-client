@@ -8,7 +8,7 @@ namespace
 {
     const char *const kSection = "ClientSkeletalAnimation";
 
-    int   s_freeShaderPrimitiveFrameCount = 0x1c2;
+    int   s_freeShaderPrimitiveFrameCount = 450;
     float s_noRenderScreenFraction = 0.01f;
     float s_noSkinningScreenFraction = 0.005f;
     float s_batchRenderScreenFraction = 0.0625f;
@@ -33,9 +33,9 @@ namespace
     float s_lodManagerFirstLodCount = 2.5f;
     int   s_lodManagerEveryOtherFrameSkinningCharacterCount = 10;
     int   s_lodManagerHardSkinningCharacterCount = 5;
-    int   s_skipActionGenerationFrameCount = 0x1e;
-    int   s_animationMaxValidReferenceCount = 0xf;
-    int   s_controllerMaxChannelCount = 0xf;
+    int   s_skipActionGenerationFrameCount = 30;
+    int   s_animationMaxValidReferenceCount = 15;
+    int   s_controllerMaxChannelCount = 15;
     bool  s_skeletonSegmentSanityCheckerEnabled = false;
     bool  s_optimizeSkinnedIndexBuffers = false;
 
@@ -51,7 +51,7 @@ namespace
 
 void ConfigClientSkeletalAnimation::install(const ConfigFile *config, int memoryClass)
 {
-    int freeShaderPrimitiveFrameCountDefault = 0x1c2;
+    int freeShaderPrimitiveFrameCountDefault = 450;
     if (memoryClass > 300)
         freeShaderPrimitiveFrameCountDefault = 900;
     if (memoryClass > 600)
@@ -91,13 +91,13 @@ void ConfigClientSkeletalAnimation::install(const ConfigFile *config, int memory
     s_lodManagerFirstLodCount = getFloat(config, "lodManagerFirstLodCount", 2.5f);
     s_lodManagerEveryOtherFrameSkinningCharacterCount = getInt(config, "lodManagerEveryOtherFrameSkinningCharacterCount", 10);
     s_lodManagerHardSkinningCharacterCount = getInt(config, "lodManagerHardSkinningCharacterCount", 5);
-    s_skipActionGenerationFrameCount = getInt(config, "skipActionGenerationFrameCount", 0x1e);
-    s_animationMaxValidReferenceCount = getInt(config, "animationMaxValidReferenceCount", 0xf);
-    s_controllerMaxChannelCount = getInt(config, "controllerMaxChannelCount", 0xf);
+    s_skipActionGenerationFrameCount = getInt(config, "skipActionGenerationFrameCount", 30);
+    s_animationMaxValidReferenceCount = getInt(config, "animationMaxValidReferenceCount", 15);
+    s_controllerMaxChannelCount = getInt(config, "controllerMaxChannelCount", 15);
     s_skeletonSegmentSanityCheckerEnabled = getBool(config, "skeletonSegmentSanityCheckerEnabled", false);
     s_optimizeSkinnedIndexBuffers = getBool(config, "optimizeSkinnedIndexBuffers", false);
 
-    // the values the animation variants read
+    // the values the animation variants (animation/) read
     SkeletalAnimationConfig::setAnimationMaxValidReferenceCount(s_animationMaxValidReferenceCount);
     SkeletalAnimationConfig::setSkipActionGenerationFrameCount(s_skipActionGenerationFrameCount);
     SkeletalAnimationConfig::setLogStringSelectorAnimation(s_logStringSelectorAnimation);
@@ -114,7 +114,7 @@ void ConfigClientSkeletalAnimation::remove()
     DebugFlags::unregisterFlag(s_renderPlaybackScriptFeedback);
     DebugFlags::unregisterFlag(s_allowSameTrackTrumping);
     DebugFlags::unregisterFlag(s_logSameTrackTrumping);
-    s_freeShaderPrimitiveFrameCount = 0x1c2;
+    s_freeShaderPrimitiveFrameCount = 450;
     s_noRenderScreenFraction = 0.01f;
     s_noSkinningScreenFraction = 0.005f;
     s_batchRenderScreenFraction = 0.0625f;
@@ -133,9 +133,9 @@ void ConfigClientSkeletalAnimation::remove()
     s_lodManagerFirstLodCount = 2.5f;
     s_lodManagerEveryOtherFrameSkinningCharacterCount = 10;
     s_lodManagerHardSkinningCharacterCount = 5;
-    s_skipActionGenerationFrameCount = 0x1e;
-    s_animationMaxValidReferenceCount = 0xf;
-    s_controllerMaxChannelCount = 0xf;
+    s_skipActionGenerationFrameCount = 30;
+    s_animationMaxValidReferenceCount = 15;
+    s_controllerMaxChannelCount = 15;
     s_skeletonSegmentSanityCheckerEnabled = false;
     s_optimizeSkinnedIndexBuffers = false;
 }

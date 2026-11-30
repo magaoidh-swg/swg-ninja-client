@@ -4,7 +4,7 @@
 #include "X87Precision.h"
 
 // idnum = 1 - Random::random (the "+1" keeps the seed different from the global generator's), iy = 0
-// iv[] zeroed (0x142 dwords).
+// iv[] zeroed (all NTAB entries).
 RandomGenerator::RandomGenerator()
     : idnum(1 - Random::random()), iy(0)
 {
@@ -43,7 +43,7 @@ int32_t RandomGenerator::random()
     }
     idnum = schrage(idnum);
     // `fild iy; fdiv dword; __ftol`: the quotient is rounded to the x87 precision control (24 bits in the retail client)
-    // before the truncation, so a quotient just below an integer can round up to it (seed 1134 is an example).  One double division and a
+    // before the truncation, so a quotient just below an integer can round up to it.  One double division and a
     // round to 24 bits is the single x87 rounding here: iy < 2^31 and NDIV has 23 bits, so iy/NDIV is never within 2^-53 (relative) of a 24 bit
     // tie it is not on (|iy - K * NDIV * 2^f| >= 2^f for a 25 bit K gives a relative distance of at least 2^-48).
     const X87::Rounder q;

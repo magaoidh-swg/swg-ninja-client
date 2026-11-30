@@ -222,7 +222,7 @@ InputMap *InputScheme::loadSchemeWithoutProfile(const std::string &schemeName, M
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
-// residual
+// scheme selection
 
 Callback *InputScheme::getCallback() { return s_callback; }
 

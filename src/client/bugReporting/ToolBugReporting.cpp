@@ -138,7 +138,7 @@ std::string ToolBugReporting::getSummary(const std::string &name)
         std::ifstream file(textFile.c_str());
         if (file.good())
         {
-            char line[0x400];
+            char line[1024];
             while (!file.eof())
             {
                 line[0] = 0;

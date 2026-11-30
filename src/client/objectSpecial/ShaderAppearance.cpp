@@ -71,7 +71,7 @@ void ShaderAppearance::LocalShaderPrimitive::prepareToDraw() const
     const float width = m_owner.m_width;
     const float height = m_owner.m_height;
     const float scale = m_owner.m_textureScale;
-    const float scaleTimesZero = f(rd(d(scale) * cms_zero));                    // fmul 0.0
+    const float scaleTimesZero = f(rd(d(scale) * cms_zero));
     const PackedArgb color(m_owner.m_color);
 
     DynamicVertexBuffer vertexBuffer(format);
@@ -149,7 +149,7 @@ ShaderAppearance::~ShaderAppearance()
 // the sphere of the extent (no null test in the original; an appearance always has the extent set by the constructor)
 const Sphere *ShaderAppearance::getSphere() const
 {
-    const Extent *const extent = getExtent();                                   // slot 5
+    const Extent *const extent = getExtent();
     return extent ? ObjectExternals::hooks().extentGetSphere(extent) : nullptr;
 }
 
@@ -158,7 +158,7 @@ float ShaderAppearance::alter(float time)
 {
     Appearance::alter(time);
     if (m_shader)
-        m_shader->alter(time);                                                  // Shader slot 4
+        m_shader->alter(time);
     return 0.0f;                                                                // alter again next frame
 }
 

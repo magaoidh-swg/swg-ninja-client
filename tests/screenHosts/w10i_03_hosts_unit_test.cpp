@@ -1,5 +1,5 @@
-// w10i_03_hosts_unit_test.cpp -- behaviour tests of the production screen hosts with expectations written by hand (no assets):
-//   * GameObjectTypeNames  * RadialMenuRanges (loader)
+// w10i_03_hosts_unit_test.cpp -- behaviour tests of the production screen hosts with hand-derived expectations (no assets):
+//   * GameObjectTypeNames and RadialMenuRanges (with its loader)
 //   * ClientScreenHosts::installAll / removeAll: every screen host is the production host afterwards, none is the library default (the "host-is-default probe")
 //   * the production hosts over a scripted game world (a NetworkScene with a player object, client objects in containers, the recording command queue, the system message
 //     manager): inventory, chat window, world overlays, alarm clock, trade, craft manager, mission, dialogs, datapad, social, auction, community, prose variables
@@ -209,7 +209,7 @@ namespace
     {
         std::printf("-- GameObjectTypeNames: getName, getLocalizedName, the key list (the table)\n");
         const std::vector<int> keys = GameObjectTypeNames::getKeys();
-        CHECK_EQ(static_cast<int>(keys.size()), 212);                    // 213 stores, 0x80005 twice
+        CHECK_EQ(static_cast<int>(keys.size()), 212);                    // the table stores 213 entries, 0x80005 twice
         bool ascending = true;
         for (size_t i = 1; i < keys.size(); ++i)
             ascending = ascending && keys[i - 1] < keys[i];
@@ -217,7 +217,7 @@ namespace
         CHECK_EQ(keys.front(), 0);
         CHECK_STR(GameObjectTypeNames::getName(0).c_str(), "none");
         CHECK_STR(GameObjectTypeNames::getName(1).c_str(), "corpse");
-        CHECK_STR(GameObjectTypeNames::getName(5).c_str(), "static");     // 5 -> s_static_018df8c4, 8 -> s_loadbeacon_018df8b8
+        CHECK_STR(GameObjectTypeNames::getName(5).c_str(), "static");
         CHECK_STR(GameObjectTypeNames::getName(8).c_str(), "loadbeacon");
         CHECK_STR(GameObjectTypeNames::getName(0x200a).c_str(), "misc_food");
         CHECK_STR(GameObjectTypeNames::getName(0x2000c).c_str(), "weapon_ranged_rifle");
@@ -318,7 +318,7 @@ namespace
         CHECK_EQ(static_cast<int>(ClientScreenHosts::getInstalledHostNames().size()), 16);
         CHECK(ClientScreenHosts::getDefaultHostNames().empty());          // the host-is-default probe
         CHECK(ScreenHostsInternal::isDroidCommandHostInstalled());         // installed beside the list (the host count stays 16)
-        // the managers: 43 steps of CuiManagerManager::install / remove / update were plugged at original addresses by (later packages add theirs: the combat manager's
+        // the managers: at least 43 steps of CuiManagerManager::install / remove / update are bound (other libraries add theirs, such as the combat manager's
         // two), none of them was rejected as unknown
         CHECK(ScreenHostsInternal::getBoundManagerStepCount() >= 43);
         CHECK_EQ(ScreenHostsInternal::getRejectedManagerStepCount(), 0);
@@ -447,7 +447,7 @@ namespace
         CHECK(!host.creatureHasPlayerObject(named));
         CHECK(!host.creatureIsAwayFromKeyBoard(named));
         CHECK(host.getPlayer() == &world.player);
-        CHECK(host.getClientPlayer() == &world.player);                   // answers the NetworkScene's player as well
+        CHECK(host.getClientPlayer() == &world.player);                   // the host answers the NetworkScene's player as well
         CHECK(host.getPlayerCreature() == nullptr && host.getPlayerPilotedShip() == nullptr);
         CHECK(host.isNetworkScene());
         CHECK(!host.getSinglePlayer());
@@ -543,7 +543,7 @@ namespace
         const CuiOverlay::NamePreferences prefs = host.getNamePreferences();
         CHECK(prefs.drawObjectNames && prefs.drawSelfName && isNear(prefs.objectNameRange, 55.0f));
 
-        // the chat bubble keys come from the configuration (the defaults of without a key)
+        // the chat bubble keys come from the configuration (the defaults without a key)
         CHECK(!host.getChatBubblesMinimized() && host.getChatBubblesEnabled() && host.getChatBubbleEmotesEnabled());
         CHECK(isNear(host.getChatBubbleDurationScale(), 0.25f) && isNear(host.getChatBubbleDurationMin(), 2.0f) && isNear(host.getChatBubbleDurationMax(), 10.0f));
         CHECK(isNear(host.getChatBubbleFontSize(), 1.0f) && isNear(host.getChatBubbleRangeFactor(), 1.0f));

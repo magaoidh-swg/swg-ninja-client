@@ -26,10 +26,18 @@ namespace
     struct WinsockInit
     {
         bool ok;
-        WinsockInit() { WSADATA d; ok = WSAStartup(MAKEWORD(2, 2), &d) == 0; }
+        WinsockInit()
+        {
+            WSADATA d;
+            ok = WSAStartup(MAKEWORD(2, 2), &d) == 0;
+        }
         ~WinsockInit() { if (ok) WSACleanup(); }
     };
-    WinsockInit &winsock() { static WinsockInit w; return w; }
+    WinsockInit &winsock()
+    {
+        static WinsockInit w;
+        return w;
+    }
 
     // CRT rand() % 100 < percent in the original; the reconstruction uses its own deterministic generator
     bool simulateLoss(int percent)

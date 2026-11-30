@@ -130,7 +130,7 @@ void ShipController::respondToCollision(const Vector &deltaToMove_p, const Vecto
     const Vector newVelocity(static_cast<float>(r(speed * newReflection_p.x)), static_cast<float>(r(speed * newReflection_p.y)), static_cast<float>(r(speed * newReflection_p.z)));
     m_shipDynamicsModel->setVelocity(newVelocity);
 
-    getOwner()->setTransform_o2p(transform);   // owner, vtable +0x58 positionAndRotationChanged
+    getOwner()->setTransform_o2p(transform);   // owner
 }
 
 const Vector &ShipController::getVelocity_p() const

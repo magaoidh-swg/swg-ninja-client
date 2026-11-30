@@ -1,16 +1,16 @@
 // SwgCuiDatapadHost.h -- what the datapad / planet map / waypoint / quest journal screens need from the rest of the client.
 //
-// The screens (SwgCuiDataStorage, SwgCuiPlanetMap, SwgCuiLocations, SwgCuiWaypointMonitor(Box), SwgCuiQuestJournal) are bound to the data managers
-// (PlanetMapManagerClient, ClientRegionManager, QuestJournalManager, ClientWaypointObject, DatapadExternals) and use those directly.  Everything else goes through
+// The screens (SwgCuiDataStorage, SwgCuiPlanetMap, SwgCuiLocations, SwgCuiWaypointMonitor(Box), SwgCuiQuestJournal) use the data managers of src/client/game
+// (PlanetMapManagerClient, ClientRegionManager, QuestJournalManager, ClientWaypointObject, DatapadExternals) directly.  Everything else goes through
 // this single interface, the way other screens reach their neighbours (SwgCuiCharacterHost, CuiManagersHost, SwgCuiProviderHost):
-//   * some widgets (UITreeView 0x25, UIVolumePage 0x27, UIColorEffector 0x43 / UIOpacityEffector 0x49) and the container viewer family of the inventory library
-//     (container window, container viewer);
+//   * widgets of other libraries (UITreeView 0x25, UIVolumePage 0x27, UIColorEffector 0x43 / UIOpacityEffector 0x49) and the container viewer family of the inventory library
+//     container window, container viewer
 //   * the camera and the player-object queries of the quest journal (PlayerObject helpers, the sharedGame Quest / QuestTask objects behind
-//     QuestJournalManager, which are not part of this repository);
-//   * ClientWaypointObject::setActive, the single waypoint mode switch, the preference store (CuiPreferences),
+//     QuestJournalManager, which are not part of this repository)
+//   * ClientWaypointObject::setActive, the single waypoint mode switch, the preference store (CuiPreferences)
 //     the locations.txt reader of the Locations dialog and the offline "teleport to terrain" code of that dialog.
-// Every method has a default that logs "UNIMPLEMENTED: <what>" once and answers neutrally -- nothing ever succeeds silently.  The executable (or a test) installs a host with
-// SwgCuiDatapadHost::setHost.  The original function behind every method is named.
+// Every method has a default; a default that cannot do its work logs "UNIMPLEMENTED: <what>" once and answers neutrally -- nothing ever succeeds silently.  The
+// executable installs the production host (DatapadScreenHost), a test its own, with SwgCuiDatapadHost::setHost.  The original function behind every method is named.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_DATAPAD_SWGCUIDATAPADHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_DATAPAD_SWGCUIDATAPADHOST_H
@@ -48,7 +48,7 @@ struct SwgCuiDatapadQuestEntry
     int taskId;                       // record +0x4c: 0 for a quest, the task number for a task
 };
 
-// a container viewer of the inventory package (SwgCuiContainerViewer, constructed on a "container*" page with a view type: 1 data, 3 draft, 4 waypoints, 5 poi)
+// a container viewer of the inventory library (SwgCuiContainerViewer, constructed on a "container*" page with a view type: 1 data, 3 draft, 4 waypoints, 5 poi)
 class SwgCuiDatapadViewer
 {
 public:
@@ -63,7 +63,7 @@ public:
     virtual int getSortColumn() = 0;
     virtual void setSortSettings(int column, int selection) = 0;
     virtual void setContainerObject(ClientObject *container, const std::string &slotName) = 0;   // the provider's setContainerObject, slot 4
-    // `*(bool *)(viewer + 0xfc) = 1` (SwgCuiInventoryContainer::m_ownedByUI, an inline store for the poi and the draft viewer): the objects the provider lists belong to
+    // `*(bool *)(viewer + 0xfc) = 1` (SwgCuiInventoryContainer::m_ownedByUI, which the original sets inline for the poi and the draft viewer): the objects the provider lists belong to
     // the window and are not in the world / a container the player alters, so getViewerForObject makes the icons' CuiWidget3dObjectListViewer alter them itself.
     // A viewer that does not implement the flag keeps its objects unaltered.
     virtual void setOwnedByUI(bool ownedByUI) { (void)ownedByUI; }
@@ -87,7 +87,7 @@ public:
     virtual Object *getClientPlayer();                                         // Game::getClientPlayer (the player as the client side object; the default = getPlayerObject)
     virtual Object *getCameraObject();                                         // Game::getCamera
     virtual bool getCameraFieldOfView(float &horizontal, float &vertical);     // camera object +0x100 / +0x104
-    virtual bool getTerrainMapWidth(float &width);                             // TerrainObject::getInstance -> its ClientProceduralTerrainAppearance, vtable +0xe4 (the map size in metres)
+    virtual bool getTerrainMapWidth(float &width);                             // TerrainObject::getInstance -> its ClientProceduralTerrainAppearance: the map size in metres
     virtual void preloadImageStyle(const std::string &path);                   // UIManager::GetObjectFromPath(path, TUIImageStyle) (the result is not used)
     virtual bool isSpace();                                                    // Game::isSpace (the distance of the waypoint monitor is 3D in space)
 
@@ -96,8 +96,8 @@ public:
     virtual void createWaypointAt(const std::string &name, const Vector &position);   // the server command "requestWaypointAtPosition" or, offline, a datapad waypoint
     virtual void destroyObject(const NetworkId &id, bool confirm);             // CuiInventoryManager::destroyObject
     virtual void promptRenameWaypoint(ClientWaypointObject &waypoint, int menuType);   // CuiRadialMenuManager::performDefaultAction with the SET_NAME entry
-    virtual void setSingleWaypointMode(bool on, ClientObject *selected, bool force);   // stores `on` and, when on, the selected waypoint
-    virtual void getWaypointVector(int which, std::vector<ClientWaypointObject *> &out);   // which: 1, 2 (regular) or 3 (active)
+    virtual void setSingleWaypointMode(bool on, ClientObject *selected, bool force);   // sets the single waypoint flag; when on, the selected waypoint is passed along
+    virtual void getWaypointVector(int which, std::vector<ClientWaypointObject *> &out);   // which: 1 active, 2 regular, 3 poi
     virtual void createWaypointAtPlayer(const Vector &position);               // DataStorage "buttonNewWaypoint": the waypoint under the player's feet
     virtual UIColor colorOfWaypoint(const ClientWaypointObject &waypoint);       // the colour name -> VectorArgb, then four __ftol into the four colour bytes
 
@@ -118,8 +118,8 @@ public:
     virtual void settingsSaveString(const std::string &owner, const char *name, const UIString &value);
     virtual bool settingsLoadString(const std::string &owner, const char *name, UIString &value);
 
-    // ---- widgets that are not reconstructed -----------------------------------------------------------------------------------------------------------------------------------
-    // UITreeView (type 0x25): the data source container is at +0x120 (SetDataSourceContainer), selected row, node of a row,
+    // ---- widgets of other libraries --------------------------------------------------------------------------------------------------------------------------------------------
+    // UITreeView (type 0x25): the data source container is at +0x120 (SetDataSourceContainer), selected row, node of a row
     // row of a node, expand, FindParentOfSelectedNode
     virtual UIDataSourceContainer *treeGetContainer(UIWidget &tree);           // +0x120
     virtual void treeSetContainer(UIWidget &tree, UIDataSourceContainer *container, bool rebuild);
@@ -134,7 +134,7 @@ public:
     // UIVolumePage (type 0x27): the selected index
     virtual int volumeGetSelectedIndex(UIWidget &volume);
     virtual void volumeSetSelectedIndex(UIWidget &volume, int index);
-    // UIWidget::CancelEffector(UIEffector *) / ExecuteEffector(UIEffector *) with a UIColorEffector (0x43) / UIOpacityEffector (0x49) (the real calls)
+    // UIWidget::CancelEffector(UIEffector *) / ExecuteEffector(UIEffector *) with a UIColorEffector (0x43) / UIOpacityEffector (0x49) (the default makes the real calls)
     virtual void effectorCancel(UIWidget &target, UIBaseObject &effector);
     virtual void effectorExecute(UIWidget &target, UIBaseObject &effector);
 

@@ -1,9 +1,9 @@
 // MeshSplitter.cpp -- see MeshSplitter.h.
 //
-// step by step (every comparison and every rounding as the machine code does it; X87Precision.h)
+// The split, step by step (every comparison and every rounding as the original does it; X87Precision.h):
 //  1. Two index lists (front, back) with room for the source's index count; the list of new vertices; the source vertex buffer locked read-only, the index
 //     buffer locked read-only.
-//  2. Per triangle: the signed distances of its corners to the plane (dot product of Vector + d).  The first two are stored as floats, the third
+//  2. Per triangle: the signed distances of its corners to the plane (the Vector dot product + d).  The first two are stored as floats, the third
 //     stays in the register for the counts (fst) and is stored for the rest.  A corner is in front above 0.001, behind below -0.001, on the plane otherwise.
 //     - exactly two corners on the plane: their positions are one cut edge;
 //     - no corner behind: the triangle goes to the front list as it is; no corner in front: to the back list;
@@ -54,7 +54,7 @@ namespace
         std::vector<std::vector<float> > textureCoordinates;       // +0x1c
     };
 
-    // a corner of the source triangle: the vertex data (the iterator) and its position / normal copied out (local_f4 / local_12c)
+    // a corner of the source triangle: the vertex data (the iterator) and its position / normal copied out
     struct Corner
     {
         const uint8_t *data;
@@ -62,16 +62,14 @@ namespace
         Vector normal;
     };
 
-    // `fadd [plane + 0xc]`: ((p.z * n.z + p.y * n.y) + p.x * n.x) + d, every operation rounded to the precision control
+    // plus the plane's d: ((p.z * n.z + p.y * n.y) + p.x * n.x) + d, every operation rounded to the precision control
     double planeDistance(const X87::Rounder &r, const Plane &plane, const Vector &p)
     {
         const Vector &n = plane.getNormal();
         return r(r(r(r(D(p.z) * n.z) + r(D(p.y) * n.y)) + r(D(p.x) * n.x)) + plane.getD());
     }
 
-    // fcomp 0.001; test ah, 0x41; jne: above 0.001
     bool inFront(double distance) { return distance > cs_onPlaneEpsilon; }
-    // fcomp -0.001; test ah, 5; jp: below -0.001
     bool behind(double distance) { return distance < cs_negativeOnPlaneEpsilon; }
     // not below -0.001 (an unordered value is not on the plane) and not above 0.001
     bool onPlane(float distance) { return distance >= cs_negativeOnPlaneEpsilon && distance <= cs_onPlaneEpsilon; }
@@ -91,17 +89,17 @@ namespace
         vertex.normal.normalize();
 
         vertex.textureCoordinates.clear();                                                 // erase(begin, end)
-        const int sets = format.getNumberOfTextureCoordinateSets();                        // (format >> 8) & 0xf
+        const int sets = format.getNumberOfTextureCoordinateSets();
         vertex.textureCoordinates.resize(static_cast<size_t>(sets));
         for (int set = 0; set < sets; ++set)
         {
             std::vector<float> &coordinates = vertex.textureCoordinates[static_cast<size_t>(set)];
-            const int dimension = format.getTextureCoordinateSetDimension(set);           // ((format >> (12 + 2 * set)) & 3) + 1
+            const int dimension = format.getTextureCoordinateSetDimension(set);
             coordinates.reserve(static_cast<size_t>(dimension));
             const float *const ta = reinterpret_cast<const float *>(a + descriptor.offsetTextureCoordinateSet[set]);
             const float *const tb = reinterpret_cast<const float *>(b + descriptor.offsetTextureCoordinateSet[set]);
             for (int i = 0; i < dimension; ++i)
-                coordinates.push_back(F(r(r(r(D(tb[i]) - ta[i]) * t) + ta[i])));          // fld a; fld b; fsub st(1); fmul t; fadd st(1)
+                coordinates.push_back(F(r(r(r(D(tb[i]) - ta[i]) * t) + ta[i])));
         }
     }
 
@@ -184,7 +182,7 @@ MeshSplitter::PrimitiveData::~PrimitiveData()
         m_shader->release();
         m_shader = 0;
     }
-    delete m_vertexBuffer;                                                                // vtable slot 0 with 1
+    delete m_vertexBuffer;
     m_vertexBuffer = 0;
     delete m_indexBuffer;
     m_indexBuffer = 0;
@@ -197,17 +195,17 @@ void MeshSplitter::PrimitiveData::set(const Shader &shader, const StaticVertexBu
         m_shader->release();
         m_shader = 0;
     }
-    m_shader = shader.getShaderTemplate().fetchShader();                                 // *(shader + 8), ShaderTemplate slot 8
+    m_shader = shader.getShaderTemplate().fetchShader();
     delete m_vertexBuffer;
     m_vertexBuffer = 0;
     delete m_indexBuffer;
     m_indexBuffer = 0;
 
     m_indexBuffer = new StaticIndexBuffer(static_cast<int>(indices.size()));
-    const int numberOfVertices = vertexBuffer.getNumberOfVertices();                      // +0x18
+    const int numberOfVertices = vertexBuffer.getNumberOfVertices();
     m_vertexBuffer = new StaticVertexBuffer(vertexBuffer.getFormat(), numberOfVertices);
-    m_vertexBuffer->lock();                                                               // +0x20 = 0, lock(false)
-    vertexBuffer.lockReadOnly();                                                          // +0x20 = 1, lock(true)
+    m_vertexBuffer->lock();
+    vertexBuffer.lockReadOnly();
     {
         VertexBufferReadWriteIterator destination = m_vertexBuffer->begin();
         const VertexBufferReadIterator source = vertexBuffer.beginReadOnly();
@@ -217,7 +215,7 @@ void MeshSplitter::PrimitiveData::set(const Shader &shader, const StaticVertexBu
     m_vertexBuffer->unlock();
     vertexBuffer.unlock();
 
-    m_indexBuffer->lock();                                                                // +0x14 = 0, lock(false)
+    m_indexBuffer->lock();
     Index *destination = m_indexBuffer->begin();
     for (std::vector<Index>::const_iterator it = indices.begin(); it != indices.end(); ++it)
         *destination++ = *it;
@@ -234,10 +232,10 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
     std::vector<Index> &backIndices = geometry.backIndices;
     frontIndices.clear();
     backIndices.clear();
-    std::vector<SplitVertex> newVertices;                                                // local_78
+    std::vector<SplitVertex> newVertices;
 
-    const int numberOfIndices = indexBuffer.getNumberOfIndices();                         // +8
-    const int numberOfVertices = vertexBuffer.getNumberOfVertices();                      // +0x18 (local_b8)
+    const int numberOfIndices = indexBuffer.getNumberOfIndices();
+    const int numberOfVertices = vertexBuffer.getNumberOfVertices();
     frontIndices.reserve(static_cast<size_t>(numberOfIndices));
     backIndices.reserve(static_cast<size_t>(numberOfIndices));
 
@@ -246,7 +244,7 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
     const VertexBufferDescriptor &descriptor = vertexBuffer.getVertexDescriptor();
     const uint8_t *const vertexData = static_cast<const uint8_t *>(vertexBuffer.beginReadOnly().getDataPointer());
     indexBuffer.lockReadOnly();
-    const Index *const indexData = indexBuffer.beginReadOnly();                           // +0x10
+    const Index *const indexData = indexBuffer.beginReadOnly();
 
     for (int i = 0; i < numberOfIndices; i += 3)
     {
@@ -254,7 +252,7 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
         Corner corner[3];
         for (int k = 0; k < 3; ++k)
         {
-            corner[k].data = vertexData + static_cast<int>(descriptor.vertexSize) * static_cast<int>(index[k]);   // movsx: the size is signed
+            corner[k].data = vertexData + static_cast<int>(descriptor.vertexSize) * static_cast<int>(index[k]);   // the vertex size is sign-extended
             corner[k].position = readVector(corner[k].data, descriptor.offsetPosition);
             corner[k].normal = readVector(corner[k].data, descriptor.offsetNormal);
         }
@@ -262,7 +260,7 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
         const float distance0 = F(planeDistance(r, plane, corner[0].position));
         const float distance1 = F(planeDistance(r, plane, corner[1].position));
         const double distance2Register = planeDistance(r, plane, corner[2].position);
-        const float distance2 = F(distance2Register);                                    // fst
+        const float distance2 = F(distance2Register);                                    // stored as a float; the counts below compare the value still in the register
         const float distance[3] = { distance0, distance1, distance2 };
 
         const int numberInFront = (inFront(distance2Register) ? 1 : 0) + (inFront(distance1) ? 1 : 0) + (inFront(distance0) ? 1 : 0);
@@ -305,8 +303,8 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
             }
 
         // the cut vertices on the edges (0, 1), (1, 2), (2, 0); `opposite` is the corner that is not on that edge
-        static const int cs_edges[3][3] = { { 0, 1, 2 }, { 1, 2, 0 }, { 2, 0, 1 } };   // local_1c8 .. local_1a8
-        SplitVertex cut[3];                                                               // local_2b8
+        static const int cs_edges[3][3] = { { 0, 1, 2 }, { 1, 2, 0 }, { 2, 0, 1 } };
+        SplitVertex cut[3];
         int opposite[2] = { -1, -1 };
         int numberOfCuts = 0;
         for (int e = 0; e < 3; ++e)
@@ -375,14 +373,14 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
     indexBuffer.unlock();
     vertexBuffer.unlock();
 
-    // 3. the jitter (test ah, 0x44; jp: any component that is not equal to the zero vector's)
+    // 3. the jitter (when any component differs from the zero vector's)
     if (!(jitter.x == Vector::zero.x && jitter.y == Vector::zero.y && jitter.z == Vector::zero.z))
     {
         for (size_t v = 0; v < newVertices.size(); ++v)
         {
             if (newVertices[v].jittered)
                 continue;
-            const float negativeY = -jitter.y;                                            // fchs; fstp
+            const float negativeY = -jitter.y;                                            // negated and stored as a float
             const float negativeZ = -jitter.z;
             const int drawY = Random::random();
             const float offsetY = F(r(r(r.mul(static_cast<double>(drawY), r(D(jitter.y) - negativeY)) * cs_oneOverTwoTo31) + negativeY));
@@ -447,8 +445,8 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
             }
         }
 
-        const bool hasColor0 = format.hasColor0();                                        // (format >> 3) & 1
-        const bool hasColor1 = format.hasColor1();                                        // (format >> 4) & 1
+        const bool hasColor0 = format.hasColor0();
+        const bool hasColor1 = format.hasColor1();
         const uint32_t red = PackedArgb::solidRed.getArgb();
         for (size_t v = 0; v < newVertices.size(); ++v, ++sourceIndex)
         {
@@ -481,7 +479,7 @@ void MeshSplitter::splitGeometry(const Vector &jitter, const Plane &plane, Stati
     if (back)
         back->unlock();
 
-    // the lists renumbered (find; the value of the node at +0x12)
+    // the lists renumbered (find)
     for (std::vector<Index>::iterator it = frontIndices.begin(); it != frontIndices.end(); ++it)
         *it = frontMap.find(*it)->second;
     for (std::vector<Index>::iterator it = backIndices.begin(); it != backIndices.end(); ++it)
@@ -497,10 +495,10 @@ void MeshSplitter::split(const Vector &jitter, const Plane &plane, const Shader 
     Geometry geometry;
     splitGeometry(jitter, plane, vertexBuffer, indexBuffer, geometry, edges);
     if (!geometry.frontIndices.empty())
-        front = new PrimitiveData(shader, *geometry.frontVertexBuffer, geometry.frontIndices);   // 0xc bytes in the original
+        front = new PrimitiveData(shader, *geometry.frontVertexBuffer, geometry.frontIndices);
     if (!geometry.backIndices.empty())
         back = new PrimitiveData(shader, *geometry.backVertexBuffer, geometry.backIndices);
-    delete geometry.frontVertexBuffer;                                                    // vtable slot 0 with 1
+    delete geometry.frontVertexBuffer;
     delete geometry.backVertexBuffer;
 }
 

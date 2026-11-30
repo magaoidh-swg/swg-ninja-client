@@ -1,5 +1,5 @@
-// EditableAnimationState.cpp -- see EditableAnimationState.h.  Warning / Fatal texts are the original's own strings.
-// A Fatal of the original throws SkeletalAnimationError here (StateGraph::dataFatal).
+// EditableAnimationState.cpp -- see EditableAnimationState.h for the class description.
+// Warning / Fatal texts are the original program's own strings.  A Fatal of the original throws SkeletalAnimationError here (StateGraph::dataFatal).
 #include "EditableAnimationState.h"
 
 #include "AnimationStateNameIdManager.h"
@@ -140,7 +140,7 @@ const AnimationStateNameId EditableAnimationState::getStateNameId() const
     return *m_name;
 }
 
-// The path is rebuilt from the root on every call.
+// the cached path is rebuilt from the root on every call
 const AnimationStatePath &EditableAnimationState::getStatePath() const
 {
     appendPathTo(m_pathCache);
@@ -240,7 +240,7 @@ int EditableAnimationState::getDeniedActionGroupIndex(int slot) const
     return (*m_denied)[static_cast<std::size_t>(slot)];
 }
 
-// this state's logical animation (unless empty), then what its actions (vtable +0x14), links (+0x10) and children (+0x40) reference
+// this state's logical animation (unless empty), then what its actions, links and children reference
 void EditableAnimationState::addReferencedLogicalAnimationNames(CrcLowerStringSet &names) const
 {
     const char *const own = m_animationName.getString();
@@ -271,7 +271,7 @@ void EditableAnimationState::setStateNameId(const AnimationStateNameId &name)
     *m_name = name;
 }
 
-// the text and crc are taken as they are (CrcString set(text, crc), vtable +0xc)
+// the text and crc are taken as they are (CrcString set(text, crc))
 void EditableAnimationState::setLogicalAnimationName(CrcString const &animationName)
 {
     m_animationName.set(animationName.getString(), animationName.getCrc());
@@ -586,11 +586,11 @@ void EditableAnimationState::readStateInfo(Iff &iff, int format)
     if (format >= 2)
     {
         const std::string animationName = StateGraph::readBoundedString(iff);
-        m_animationName.set(animationName.c_str(), true);        // vtable +0x10: normalised
+        m_animationName.set(animationName.c_str(), true);        // normalised
     }
     else
     {
-        // the original looks the index up without a range check (vtable +0x14 of the hierarchy template)
+        // the original looks the index up without a range check
         const int tableIndex = iff.read_int16();
         const int tableSize  = m_owner.getLogicalAnimationCount();
         if (tableIndex < 0 || tableIndex >= tableSize)

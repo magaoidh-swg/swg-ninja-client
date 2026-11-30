@@ -1,5 +1,6 @@
 // environment_unit_test.cpp -- behaviour of the environment classes on synthetic input.  The engine singletons read the slot definitions of a
-// game installation (--client <dir>, SWG_CLIENT_DIR); without one the test is skipped (exit code 77).  The numeric expectations are written independently (double arithmetic / explicit tables).
+// game installation (--client <dir>, SWG_CLIENT_DIR); without one the test is skipped (exit code 77).  The numeric expectations are written
+// independently (double arithmetic / explicit tables).
 #include "EnvironmentTestSupport.h"
 #include "TestHarness.h"
 
@@ -373,7 +374,7 @@ namespace
         families.ids["global"] = 3;
         families.ids["dunes"] = 9;
         MemoryFiles files;
-        IffBuilder b;     // minimal DTII with the 25 columns would need the DataTable writer; use a missing file here (empty manager) and the real tables in the asset test
+        IffBuilder b;     // minimal DTII with the 25 columns would need the DataTable writer; use a missing file here (empty manager)
         EnvironmentBlockManager empty(&families, "datatables/environment/does_not_exist.iff");
         CHECK_EQ(empty.getNumberOfBlocks(), 0);
         const EnvironmentBlock *def = empty.getDefaultEnvironmentBlock();

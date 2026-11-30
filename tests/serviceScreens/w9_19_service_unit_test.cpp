@@ -1,7 +1,7 @@
 // w9_19_service_unit_test -- behaviour of the help screens (SwgCuiHolocron, SwgCuiHarassmentReport / Message, SwgCuiService with its pages and the comment window,
-// SwgCuiTicketSubmission with its pages) with expectations written by hand.  The widgets, the knowledge base (CuiKnowledgeBaseManager on synthetic tables),
-// the customer service manager and the message transceivers are the real classes; the tree view, the message boxes, the network and the action manager are
-// recording stand-ins (SwgCuiServiceHost).  No client install needed.
+// SwgCuiTicketSubmission with its pages) with expectations derived by hand.
+// The widgets, the knowledge base (CuiKnowledgeBaseManager on synthetic tables), the customer service manager and the message transceivers are the real
+// classes; the tree view, the message boxes, the network and the action manager are recording stand-ins (SwgCuiServiceHost).  No client install needed.
 #include "TestHarness.h"
 #include "ServiceTestSupport.h"
 
@@ -246,7 +246,7 @@ namespace
         }
         const UIDataSourceContainer *const introNode = dynamic_cast<const UIDataSourceContainer *>(f.tree()->container->GetChild("intro"));
         CHECK(introNode != nullptr && introNode->GetDataSourceBaseList().size() == 1);          // intro has the one page below it (sub); strings and buttons are no tree rows
-        CHECK(f.tree()->clears >= 1 && f.tree()->sets >= 2);                                    // cleared once, set with 0 and with the container
+        CHECK(f.tree()->clears >= 1 && f.tree()->sets >= 2);                                    // one clear, then a set with null and a set with the container
         CHECK(f.p->GetObjectFromPath("treeTopics") != nullptr && f.tree()->getWidget() == f.p->GetObjectFromPath("treeTopics"));
     }
 
@@ -369,7 +369,7 @@ namespace
         const size_t depth = f.h->getBackHistory().size();
         f.h->showPage("other", false, false);
         CHECK(f.h->getBackHistory().size() == depth && f.h->getCurrentPage() == "other");
-        // a page left twice in a row is remembered once (compares with the top of the stack)
+        // a page left twice in a row is remembered once (pushBack compares with the top of the stack)
         f.h->showPage("intro", false, true);
         f.h->showPage("other", false, true);
         f.h->showPage("intro", false, true);

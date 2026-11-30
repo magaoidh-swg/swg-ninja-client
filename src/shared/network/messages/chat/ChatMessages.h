@@ -1,17 +1,17 @@
-// ChatMessages.h -- the remaining chat / persistent-message / chat-room / friends-list network messages of the client
-// (the part of sharedNetworkMessages that is not an ObjController payload).
+// ChatMessages.h -- the remaining chat / persistent-message / chat-room / friends-list network messages of the client (those
+// that are not ObjController payloads).
 //
-// Every class below is a GameNetworkMessage subclass:
-//   wire = u16 memberCount (incl. the type member), u32 type (Crc of the message name), then the members in addVariable order.
-// The message name is the class name in every case, so the type is Crc::calculate(className).
-// The in-memory layout of the original is not preserved; its object offsets are given in the comments (members start at +0x38).
+// Every class is a GameNetworkMessage: wire = u16 memberCount (incl. the type member), u32 type (Crc of the message name, which
+// is the class name), then the members in addVariable order.  Each class has a "build" constructor that takes the values and an
+// "unpack" constructor that reads them from a ReadIterator.  The comment at each class lists the members with their offsets in
+// the original object (the members start at +0x38).
 //
 // Element encodings (all via Archive::put / get found by ADL):
-//   u32 / bool(1 byte)                 raw little-endian image
-//   std::string (D)                    u16 length (0xFFFF + u32 for longer) + bytes
-//   Unicode::String (G)                u32 character count + UTF-16LE units
-//   ChatAvatarId (GameMessageTypes.h)  3 x std::string game, galaxy, name
-//   NetworkId                          int64
+//   u32 / bool (1 byte)   raw little-endian image
+//   std::string           u16 length (0xFFFF + u32 for longer) + bytes
+//   Unicode::String       u32 character count + UTF-16LE units
+//   ChatAvatarId          3 x std::string game, galaxy, name (GameMessageTypes.h)
+//   NetworkId             int64
 #ifndef SWG_NETWORK_MESSAGES_CHAT_CHATMESSAGES_H
 #define SWG_NETWORK_MESSAGES_CHAT_CHATMESSAGES_H
 
@@ -52,7 +52,14 @@ public:
     const ChatAvatarId &getToCharacterName() const { return m_toCharacterName.get(); }
 
 private:
-    void init() { addVariable(m_message); addVariable(m_outOfBand); addVariable(m_sequence); addVariable(m_subject); addVariable(m_toCharacterName); }
+    void init()
+    {
+        addVariable(m_message);
+        addVariable(m_outOfBand);
+        addVariable(m_sequence);
+        addVariable(m_subject);
+        addVariable(m_toCharacterName);
+    }
     Archive::AutoVariable<std::u16string> m_message, m_outOfBand;
     Archive::AutoVariable<uint32_t> m_sequence;
     Archive::AutoVariable<std::u16string> m_subject;
@@ -60,7 +67,7 @@ private:
 };
 
 // ChatOnSendPersistentMessage
-//   +0x38 u32 result, +0x40 u32 sequence.  Build ctor parameters are (sequence, result): param_2 -> +0x38, param_1 -> +0x40.
+//   +0x38 u32 result, +0x40 u32 sequence.  Build ctor parameters are (sequence, result): the second goes to +0x38, the first to +0x40.
 class ChatOnSendPersistentMessage : public GameNetworkMessage
 {
 public:
@@ -71,7 +78,11 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<uint32_t> m_result, m_sequence;
 };
 
@@ -82,7 +93,11 @@ class ChatDeletePersistentMessage : public GameNetworkMessage
 public:
     static constexpr const char *kMessageName = "ChatDeletePersistentMessage";
     explicit ChatDeletePersistentMessage(uint32_t messageId) : GameNetworkMessage(kMessageName), m_messageId(messageId) { init(); }
-    explicit ChatDeletePersistentMessage(Archive::ReadIterator &source) : GameNetworkMessage(kMessageName) { init(); unpack(source); }
+    explicit ChatDeletePersistentMessage(Archive::ReadIterator &source) : GameNetworkMessage(kMessageName)
+    {
+        init();
+        unpack(source);
+    }
     uint32_t getMessageId() const { return m_messageId.get(); }
 
 private:
@@ -103,7 +118,11 @@ public:
     int64_t getTargetNetworkId() const { return m_targetNetworkId.get(); }
 
 private:
-    void init() { addVariable(m_sourceNetworkId); addVariable(m_targetNetworkId); }
+    void init()
+    {
+        addVariable(m_sourceNetworkId);
+        addVariable(m_targetNetworkId);
+    }
     Archive::AutoVariable<int64_t> m_sourceNetworkId, m_targetNetworkId;
 };
 
@@ -119,14 +138,18 @@ public:
     bool getSuccess() const { return m_success.get(); }
 
 private:
-    void init() { addVariable(m_targetName); addVariable(m_success); }
+    void init()
+    {
+        addVariable(m_targetName);
+        addVariable(m_success);
+    }
     Archive::AutoVariable<std::string> m_targetName;
     Archive::AutoVariable<bool> m_success;
 };
 
 // ChatRequestPersistentMessage
-//   wire: +0x40 u32 sequence FIRST, then +0x38 u32 messageId (addVariable order puVar2, puVar1); build ctor (sequence, messageId):
-//   param_1 -> +0x40, param_2 -> +0x38.
+//   wire: +0x40 u32 sequence FIRST, then +0x38 u32 messageId (the addVariable order); build ctor (sequence, messageId):
+//   the first goes to +0x40, the second to +0x38.
 class ChatRequestPersistentMessage : public GameNetworkMessage
 {
 public:
@@ -137,7 +160,11 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_sequence); addVariable(m_messageId); }
+    void init()
+    {
+        addVariable(m_sequence);
+        addVariable(m_messageId);
+    }
     Archive::AutoVariable<uint32_t> m_messageId, m_sequence;
 };
 
@@ -146,7 +173,7 @@ private:
 // ---------------------------------------------------------------------------------------------------------------------
 
 // ChatAddFriend
-//   +0x38 ChatAvatarId characterName, +0x60 u32 sequence.  (ChatRemoveFriend has no RTTI / string in this client.)
+//   +0x38 ChatAvatarId characterName, +0x60 u32 sequence.  (This client has no ChatRemoveFriend message.)
 class ChatAddFriend : public GameNetworkMessage
 {
 public:
@@ -157,7 +184,11 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_characterName); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_characterName);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<ChatAvatarId> m_characterName;
     Archive::AutoVariable<uint32_t> m_sequence;
 };
@@ -174,7 +205,11 @@ public:
     bool getIsOnline() const { return m_isOnline.get(); }
 
 private:
-    void init() { addVariable(m_characterName); addVariable(m_isOnline); }
+    void init()
+    {
+        addVariable(m_characterName);
+        addVariable(m_isOnline);
+    }
     Archive::AutoVariable<ChatAvatarId> m_characterName;
     Archive::AutoVariable<bool> m_isOnline;
 };
@@ -193,10 +228,19 @@ public:
 protected:
     ChatAvatarRoomRequest(const char *name, uint32_t sequence, const ChatAvatarId &avatarId, const std::string &roomName)
         : GameNetworkMessage(name), m_avatarId(avatarId), m_roomName(roomName), m_sequence(sequence) { init(); }
-    ChatAvatarRoomRequest(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name) { init(); unpack(source); }
+    ChatAvatarRoomRequest(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name)
+    {
+        init();
+        unpack(source);
+    }
 
 private:
-    void init() { addVariable(m_avatarId); addVariable(m_roomName); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_avatarId);
+        addVariable(m_roomName);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<ChatAvatarId> m_avatarId;
     Archive::AutoVariable<std::string> m_roomName;
     Archive::AutoVariable<uint32_t> m_sequence;
@@ -209,33 +253,27 @@ public:                                                                         
         : ChatAvatarRoomRequest(kMessageName, sequence, avatarId, roomName) {}                                \
     explicit Class(Archive::ReadIterator &source) : ChatAvatarRoomRequest(kMessageName, source) {}
 
-// ChatInviteAvatarToRoom
 class ChatInviteAvatarToRoom : public ChatAvatarRoomRequest
 {
     SWG_CHATMSG_ROOM_REQUEST(ChatInviteAvatarToRoom)
 };
-// ChatUninviteFromRoom
 class ChatUninviteFromRoom : public ChatAvatarRoomRequest
 {
     SWG_CHATMSG_ROOM_REQUEST(ChatUninviteFromRoom)
 };
-// ChatBanAvatarFromRoom
 class ChatBanAvatarFromRoom : public ChatAvatarRoomRequest
 {
     SWG_CHATMSG_ROOM_REQUEST(ChatBanAvatarFromRoom)
 };
-// ChatUnbanAvatarFromRoom
 class ChatUnbanAvatarFromRoom : public ChatAvatarRoomRequest
 {
     SWG_CHATMSG_ROOM_REQUEST(ChatUnbanAvatarFromRoom)
 };
-// ChatAddModeratorToRoom
-//   (the unpack ctor also zero-initialises the u32, the siblings leave it indeterminate until unpack: unobservable)
+// (the original's unpack ctor also zero-initialises the u32; the siblings leave it indeterminate until unpack, which cannot be observed)
 class ChatAddModeratorToRoom : public ChatAvatarRoomRequest
 {
     SWG_CHATMSG_ROOM_REQUEST(ChatAddModeratorToRoom)
 };
-// ChatRemoveModeratorFromRoom
 class ChatRemoveModeratorFromRoom : public ChatAvatarRoomRequest
 {
     SWG_CHATMSG_ROOM_REQUEST(ChatRemoveModeratorFromRoom)
@@ -253,13 +291,17 @@ public:
     const std::string &getRoomName() const { return m_roomName.get(); }
 
 private:
-    void init() { addVariable(m_avatarId); addVariable(m_roomName); }
+    void init()
+    {
+        addVariable(m_avatarId);
+        addVariable(m_roomName);
+    }
     Archive::AutoVariable<ChatAvatarId> m_avatarId;
     Archive::AutoVariable<std::string> m_roomName;
 };
 
 // ChatDestroyRoom
-//   +0x38 u32 roomId, +0x40 u32 sequence; build ctor (sequence, roomId): param_2 -> +0x38, param_1 -> +0x40.
+//   +0x38 u32 roomId, +0x40 u32 sequence; build ctor (sequence, roomId): the second goes to +0x38, the first to +0x40.
 class ChatDestroyRoom : public GameNetworkMessage
 {
 public:
@@ -270,7 +312,11 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_roomId); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_roomId);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<uint32_t> m_roomId, m_sequence;
 };
 
@@ -292,10 +338,21 @@ public:
 protected:
     ChatOnAvatarRoomResult(const char *name, uint32_t sequence, uint32_t result, const std::string &roomName, const ChatAvatarId &first, const ChatAvatarId &second)
         : GameNetworkMessage(name), m_roomName(roomName), m_first(first), m_second(second), m_result(result), m_sequence(sequence) { init(); }
-    ChatOnAvatarRoomResult(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name) { init(); unpack(source); }
+    ChatOnAvatarRoomResult(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name)
+    {
+        init();
+        unpack(source);
+    }
 
 private:
-    void init() { addVariable(m_roomName); addVariable(m_first); addVariable(m_second); addVariable(m_result); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_roomName);
+        addVariable(m_first);
+        addVariable(m_second);
+        addVariable(m_result);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<std::string> m_roomName;
     Archive::AutoVariable<ChatAvatarId> m_first, m_second;
     Archive::AutoVariable<uint32_t> m_result, m_sequence;
@@ -308,31 +365,31 @@ public:                                                                         
         : ChatOnAvatarRoomResult(kMessageName, sequence, result, roomName, first, second) {}                  \
     explicit Class(Archive::ReadIterator &source) : ChatOnAvatarRoomResult(kMessageName, source) {}
 
-// ChatOnBanAvatarFromRoom  (banner, bannee)
+// the two avatars are (banner, bannee)
 class ChatOnBanAvatarFromRoom : public ChatOnAvatarRoomResult
 {
     SWG_CHATMSG_ON_ROOM_RESULT(ChatOnBanAvatarFromRoom)
     const ChatAvatarId &getBanner() const { return getFirstAvatar(); }
     const ChatAvatarId &getBannee() const { return getSecondAvatar(); }
 };
-// ChatOnUnbanAvatarFromRoom  (unbanner, unbannee)
+// the two avatars are (unbanner, unbannee)
 class ChatOnUnbanAvatarFromRoom : public ChatOnAvatarRoomResult
 {
     SWG_CHATMSG_ON_ROOM_RESULT(ChatOnUnbanAvatarFromRoom)
 };
-// ChatOnInviteToRoom  (invitor, invitee)
+// the two avatars are (invitor, invitee)
 class ChatOnInviteToRoom : public ChatOnAvatarRoomResult
 {
     SWG_CHATMSG_ON_ROOM_RESULT(ChatOnInviteToRoom)
 };
-// ChatOnUninviteFromRoom  (uninvitor, uninvitee)
+// the two avatars are (uninvitor, uninvitee)
 class ChatOnUninviteFromRoom : public ChatOnAvatarRoomResult
 {
     SWG_CHATMSG_ON_ROOM_RESULT(ChatOnUninviteFromRoom)
 };
 
 // ChatOnReceiveRoomInvitation
-//   +0x38 ChatAvatarId invitorAvatar, +0x60 std::string roomName; build ctor (roomName, invitor): param_1 -> +0x60, param_2 -> +0x38.
+//   +0x38 ChatAvatarId invitorAvatar, +0x60 std::string roomName; build ctor (roomName, invitor): the first goes to +0x60, the second to +0x38.
 class ChatOnReceiveRoomInvitation : public GameNetworkMessage
 {
 public:
@@ -344,7 +401,11 @@ public:
     const std::string &getRoomName() const { return m_roomName.get(); }
 
 private:
-    void init() { addVariable(m_invitorAvatar); addVariable(m_roomName); }
+    void init()
+    {
+        addVariable(m_invitorAvatar);
+        addVariable(m_roomName);
+    }
     Archive::AutoVariable<ChatAvatarId> m_invitorAvatar;
     Archive::AutoVariable<std::string> m_roomName;
 };
@@ -363,10 +424,21 @@ public:
 protected:
     ChatOnModeratorResult(const char *name, uint32_t resultCode, uint32_t sequenceId, const ChatAvatarId &avatarId, const ChatAvatarId &granterId, const std::string &roomName)
         : GameNetworkMessage(name), m_avatarId(avatarId), m_granterId(granterId), m_resultCode(resultCode), m_roomName(roomName), m_sequenceId(sequenceId) { init(); }
-    ChatOnModeratorResult(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name) { init(); unpack(source); }
+    ChatOnModeratorResult(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name)
+    {
+        init();
+        unpack(source);
+    }
 
 private:
-    void init() { addVariable(m_avatarId); addVariable(m_granterId); addVariable(m_resultCode); addVariable(m_roomName); addVariable(m_sequenceId); }
+    void init()
+    {
+        addVariable(m_avatarId);
+        addVariable(m_granterId);
+        addVariable(m_resultCode);
+        addVariable(m_roomName);
+        addVariable(m_sequenceId);
+    }
     Archive::AutoVariable<ChatAvatarId> m_avatarId, m_granterId;
     Archive::AutoVariable<uint32_t> m_resultCode;
     Archive::AutoVariable<std::string> m_roomName;
@@ -380,19 +452,17 @@ public:                                                                         
         : ChatOnModeratorResult(kMessageName, resultCode, sequenceId, avatarId, granterId, roomName) {}       \
     explicit Class(Archive::ReadIterator &source) : ChatOnModeratorResult(kMessageName, source) {}
 
-// ChatOnAddModeratorToRoom
 class ChatOnAddModeratorToRoom : public ChatOnModeratorResult
 {
     SWG_CHATMSG_ON_MODERATOR(ChatOnAddModeratorToRoom)
 };
-// ChatOnRemoveModeratorFromRoom
 class ChatOnRemoveModeratorFromRoom : public ChatOnModeratorResult
 {
     SWG_CHATMSG_ON_MODERATOR(ChatOnRemoveModeratorFromRoom)
 };
 
 // ChatOnSendRoomMessage
-//   +0x38 u32 result, +0x40 u32 sequence; build ctor (sequence, result): param_2 -> +0x38, param_1 -> +0x40.
+//   +0x38 u32 result, +0x40 u32 sequence; build ctor (sequence, result): the second goes to +0x38, the first to +0x40.
 class ChatOnSendRoomMessage : public GameNetworkMessage
 {
 public:
@@ -403,7 +473,11 @@ public:
     uint32_t getSequence() const { return m_sequence.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_sequence); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_sequence);
+    }
     Archive::AutoVariable<uint32_t> m_result, m_sequence;
 };
 

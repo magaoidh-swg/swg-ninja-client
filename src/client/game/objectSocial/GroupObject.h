@@ -75,7 +75,7 @@ public:
 
     const GroupMember *findMember(const NetworkId &id, bool &isLeader) const;
     const GroupMember *findMember(const std::string &name, bool &isLeader) const;
-    const GroupMember *findMemberByIndex(int index, const NetworkId &ignoreId) const;
+    const GroupMember *findMemberByIndex(int indexToFind, const NetworkId &ignoreId) const;
     NetworkId findShipByIndex(int index) const;
     int getIndexForMember(const NetworkId &id) const;
     const NetworkId &getLeader() const;
@@ -85,9 +85,9 @@ public:
     std::vector<ShipMemberData> getMembersInShipsList() const;
     bool isGroupMember(const NetworkId &networkId) const;
 
-    // CreatureObject::targetGroupMember (the "targetGroup0" .. "targetGroup7" hot keys of the HUD), placed here because the object library cannot see the
-    // group: the creature's group; a creature on the ground (seat type 0) looks at the index-th group member that is not itself (none: the invalid id), a creature in a ship
-    // seat at the ship of the (index + 1)-th ship of the group.  Nothing happens without a group.
+    // CreatureObject::targetGroupMember (the "targetGroup0" .. "targetGroup7" hot keys of the HUD), placed here because the object library cannot see
+    // GroupObject.  In the creature's group, a creature on the ground (seat type 0) looks at the index-th group member that is not itself (none: the invalid
+    // id), a creature in a ship seat at the ship with index (index + 1) in the group's ship list.  Nothing happens without a group.
     static void targetGroupMember(CreatureObject &creature, int index);
 
     void membersOnChanged();

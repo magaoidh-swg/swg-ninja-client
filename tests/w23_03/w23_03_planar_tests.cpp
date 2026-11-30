@@ -1,5 +1,5 @@
-// w23_03_planar_tests.cpp -- the planar space radar (SwgCuiSpaceRadarPlanar, Blip ..) on a synthetic "radarPlanar" page: the view math, the blip pool, the
-// decay of blips and the depth buffer.  Expectations are derived by hand from the behaviour of the original client.
+// w23_03_planar_tests.cpp -- the planar space radar (SwgCuiSpaceRadarPlanar, Blip) on a synthetic "radarPlanar" page: the view math, the blip pool, the
+// decay of blips and the depth buffer.  Expectations are derived by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"
@@ -144,7 +144,7 @@ namespace
         CHECK(blip->m_imageHead != nullptr && blip->m_imageTail != nullptr);
         CHECK(blip->m_imageHead != radar->getHeadTemplate() && blip->m_imageTail != radar->getTailTemplate());      // duplicates of the templates
         CHECK_EQ(radar->getGBuffer()->GetPrimitiveCount(), static_cast<size_t>(2));       // head and tail went into the depth buffer
-        CHECK_EQ(radar->getBlipCacheCount(), static_cast<size_t>(1));                     // a new blip is entered into the cache as well (the original never takes it out again)
+        CHECK_EQ(radar->getBlipCacheCount(), static_cast<size_t>(1));                     // a new blip is entered into the cache as well (the image never takes it out again)
 
         // the head sits where getViewOffset puts the rotated local position; the tail is one pixel wide and as high as the distance to the plane
         Vector rotated(0.0f, 0.0f, 0.0f);

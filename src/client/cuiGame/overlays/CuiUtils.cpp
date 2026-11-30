@@ -106,6 +106,7 @@ UIColor CuiUtils::convertColor(uint32_t packedArgb)
                    static_cast<unsigned char>((packedArgb >> 24) & 0xff));
 }
 
+// the packed dword a << 24 | r << 16 | g << 8 | b (the value a PackedArgb holds)
 uint32_t CuiUtils::convertColor(const UIColor &color)
 {
     return (((static_cast<uint32_t>(color.a) << 8 | color.r) << 8 | color.g) << 8) | color.b;
@@ -194,7 +195,7 @@ time_t CuiUtils::GetSystemSeconds()
     return t;
 }
 
-// the timezone of struct _timeb (_ftime) is in minutes
+// struct _timeb (_ftime): timezone is in minutes
 time_t CuiUtils::GetTimeZoneDifferenceFromUTC()
 {
     struct _timeb t;

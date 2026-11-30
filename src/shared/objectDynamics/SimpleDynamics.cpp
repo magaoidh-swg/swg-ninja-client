@@ -1,4 +1,4 @@
-// SimpleDynamics.cpp -- see SimpleDynamics.h.  alter read from the assembly (lane orders of the inlined/compiler-copied rotations).
+// SimpleDynamics.cpp -- see SimpleDynamics.h.  alter follows the assembly (lane orders of the inlined/compiler-copied rotations).
 #include "SimpleDynamics.h"
 #include "DynamicsCommon.h"
 #include "Fatal.h"

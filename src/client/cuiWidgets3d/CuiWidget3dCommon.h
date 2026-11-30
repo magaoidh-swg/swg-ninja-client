@@ -3,6 +3,7 @@
 #define SWG_CLIENT_CUIWIDGETS3D_COMMON_H
 
 #include "Colors.h"
+#include "MathCommon.h"
 #include "UIString.h"
 
 class ClientObject;
@@ -11,9 +12,8 @@ class Object;
 
 namespace CuiWidget3d
 {
-    // The widgets keep angles as floats; 6.2831855f (0x40c90fdb) is the constant, 3.1415927f the literal.
+    // The widgets keep angles as floats; 6.2831855f (0x40c90fdb) is the constant.  Pi, the literal 3.1415927f, is SharedMath::PI.
     extern const float kTwoPi;
-    extern const float kPi;
 
     // a < 0: (floor(-(a / 2pi)) + 1) * 2pi + a;  a > 2pi: a - floor(a / 2pi) * 2pi;  otherwise a unchanged.  (A value of exactly 2pi stays 2pi.)
     float wrapAngle(float radians);

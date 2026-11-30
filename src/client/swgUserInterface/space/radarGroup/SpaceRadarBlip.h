@@ -1,7 +1,5 @@
 // SpaceRadarBlip.h -- the two blip functions the spherical space radars (SwgCuiSpaceRadarSpherical and Spherical2) share.  The original keeps two byte identical copies, one in each
-// BlipPane (only the call from renderBlip to convertToWidgetSpace differs); here one implementation serves both panes:
-//   convertToWidgetSpace
-//   renderBlip
+// BlipPane (only the call from renderBlip to convertToWidgetSpace differs); here convertToWidgetSpace and renderBlip have one implementation each,
 // plus the two CRT calls they depend on and the constants of their translation unit.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_RADARGROUP_SPACERADARBLIP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_RADARGROUP_SPACERADARBLIP_H

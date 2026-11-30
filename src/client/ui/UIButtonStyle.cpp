@@ -106,10 +106,26 @@ bool UIButtonStyle::ParseStatePropertyName(const char *name, int &state, int &ki
     if (!found)
         return false;
     const char *rest = name + length;
-    if (_stricmp(rest, "TextStyle") == 0) { kind = K_TextStyle; return true; }
-    if (_stricmp(rest, "TextColor") == 0) { kind = K_TextColor; return true; }
-    if (_stricmp(rest, "TextMargin") == 0) { kind = K_TextMargin; return true; }
-    if (_stricmp(rest, "IconColor") == 0) { kind = K_IconColor; return true; }
+    if (_stricmp(rest, "TextStyle") == 0)
+    {
+        kind = K_TextStyle;
+        return true;
+    }
+    if (_stricmp(rest, "TextColor") == 0)
+    {
+        kind = K_TextColor;
+        return true;
+    }
+    if (_stricmp(rest, "TextMargin") == 0)
+    {
+        kind = K_TextMargin;
+        return true;
+    }
+    if (_stricmp(rest, "IconColor") == 0)
+    {
+        kind = K_IconColor;
+        return true;
+    }
     return false;
 }
 

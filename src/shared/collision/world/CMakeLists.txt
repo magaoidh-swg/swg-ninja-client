@@ -1,5 +1,5 @@
 # sharedCollision world code: CollisionWorld, CollisionProperty, SpatialDatabase, DoorObject, CollisionNotification, CollisionDetect, ShapeTests.
-# Integrate from the top level after src/shared/collision/floor
+# Integrate from the top level after src/shared/collision/floor:
 #     add_subdirectory(src/shared/collision/world)
 cmake_minimum_required(VERSION 3.16)
 

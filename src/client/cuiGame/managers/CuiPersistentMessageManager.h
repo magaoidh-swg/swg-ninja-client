@@ -72,7 +72,7 @@ public:
     static void attachObjectToComposeWindow(ClientObject &obj);
     static void startComposingNewMessage(const std::string &recipients, const Unicode::String &subject, const Unicode::String &body, const Unicode::String &oob);
     static void startWritingEmailsToDisk();
-    // "the mail export waits for the bodies of the headers".  The export itself (in the production host: ManagersServices.cpp) clears it first
+    // "The mail export waits for the bodies of the headers".  The export itself (in the production host: ManagersServices.cpp) clears it first
     // thing, so a header that arrives after the export is not requested any more.
     static void setWaitingForBodiesToWriteEmailsToDisk(bool waiting);
 

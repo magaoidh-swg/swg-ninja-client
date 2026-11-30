@@ -1,5 +1,5 @@
 // w23_03_launch_tests.cpp -- GroupManager's second invitation (GroupSpaceLaunch, the dispatcher cases and the emit) replayed with
-// synthetic controller messages and a scripted consent window.  Expectations come from the behaviour of the original client.
+// synthetic controller messages and a scripted consent window.  Expectations are derived by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"
@@ -182,7 +182,7 @@ namespace
         CHECK(g_script.log.empty());
     }
 
-    // the dispatcher cases: the controller messages 0x437 and 0x439
+    // the controller messages 0x437 and 0x439
     struct Answer
     {
         std::vector<std::pair<int64_t, bool> > received;

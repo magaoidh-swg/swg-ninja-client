@@ -7,7 +7,7 @@
 
 namespace
 {
-    // tables at (narrow) and (wide): reserve sizes per command type
+    // tables (narrow and wide): reserve sizes per command type
     const size_t s_narrowSizes[SuiCommand::SCT_numTypes] = { 0, 1, 3, 2, 2, 3, 2, 1 };
     const size_t s_wideSizes[SuiCommand::SCT_numTypes] = { 0, 0, 0, 1, 1, 0, 1, 0 };
 }

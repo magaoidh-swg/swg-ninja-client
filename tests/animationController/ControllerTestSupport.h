@@ -1,4 +1,4 @@
-// ControllerTestSupport.h -- test doubles of controller_unit_test.
+// ControllerTestSupport.h -- the test doubles of controller_unit_test.
 //
 //   CycleAnimation : a SkeletalAnimation that plays cycles of a configurable length (alterSingleCycle consumes at most the rest of the cycle and reports the unused time
 //     in deltaTimeRemaining like the real animations do), optionally dies after a number of cycles (returning false with a replacement), and answers every query

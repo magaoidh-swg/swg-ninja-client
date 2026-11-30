@@ -53,7 +53,7 @@ private:
     Vector m_velocity;            // +0xa0
     Vector m_spinRates;           // +0xac
     Vector m_fallTowardFrame;     // +0xb8 (the last position of the piece's sphere center in the space of the player's ship)
-    bool m_flag;                  // +0xc4 (inside the player's ship box at the last step; starts true)
+    bool m_insidePlayerShipBox;   // +0xc4 (inside the player's ship box at the last step; starts true)
     float m_lifetime;             // +0xc8
     Watcher<Object> m_fallTowardObject;   // +0xcc
     bool m_infiniteLifetime;      // +0xd4

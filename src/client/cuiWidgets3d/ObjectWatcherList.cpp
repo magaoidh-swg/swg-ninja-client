@@ -12,7 +12,7 @@ namespace
 {
     void setRegionOfInfluenceEnabledRecursive(Object *object, bool enabled)
     {
-        object->setRegionOfInfluenceEnabled(enabled);          // vtable +0x1c
+        object->setRegionOfInfluenceEnabled(enabled);
         for (int i = 0; i < object->getNumberOfChildObjects(); ++i)
             setRegionOfInfluenceEnabledRecursive(object->getChildObject(i), enabled);
     }
@@ -69,7 +69,7 @@ void ObjectWatcherList::removeAll(bool deleteObjects)
     if (deleteObjects)
         for (size_t i = 0; i < m_objects.size(); ++i)
             if (m_objects[i].getPointer())
-                delete m_objects[i].getPointer();       // the deleting destructor (vtable slot 0, argument 1); the watcher of the entry clears itself
+                delete m_objects[i].getPointer();       // the watcher of the entry clears itself
     m_objects.clear();
 }
 
@@ -121,7 +121,7 @@ void ObjectWatcherList::conclude()
     {
         Object *const object = m_objects[i].getPointer();
         if (object && object->isInitialized())
-            object->conclude();                         // vtable +0x14
+            object->conclude();
     }
 }
 
@@ -143,7 +143,7 @@ void ObjectWatcherList::render(const Object *excludedObject) const
             if (appearance)
             {
                 appearance->setTransform_w(object->getTransform_o2w());
-                appearance->objectListCameraRender();                         // vtable +0x60
+                appearance->objectListCameraRender();
             }
         }
     }

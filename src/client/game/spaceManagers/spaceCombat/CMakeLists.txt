@@ -1,4 +1,5 @@
-# swg_client_game_space_combat -- the space branches of the scene receiver (GroundScene::receiveMessage: SpaceSceneReceiver), the Missile and Countermeasure
+# swg_client_game_space_combat -- the space branches of the scene receiver
+# (GroundScene::receiveMessage: SpaceSceneReceiver), the Missile and Countermeasure
 # objects, ShipProjectile, SpaceDeath and the bindings of the SpaceManagersExternals seams (SpaceCombatInstall).
 # Top-level integration (after src/client/game/spaceControl, src/client/game/spaceVisuals, src/client/game/combat, src/client/game/core):
 #     add_subdirectory(src/client/game/spaceManagers/spaceCombat)

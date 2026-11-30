@@ -16,7 +16,7 @@ ResourceContainerObject::ResourceContainerObject(const SharedObjectTemplate *new
     addSharedVariable_np(m_resourceName);   // +0x418
 }
 
-// `if (isInWorld()) TangibleObject::removeFromWorld()` (called directly), then the members, then ~TangibleObject
+// an object that is in the world leaves it first (TangibleObject::removeFromWorld, called directly), then the members, then ~TangibleObject
 ResourceContainerObject::~ResourceContainerObject()
 {
     if (isInWorld())

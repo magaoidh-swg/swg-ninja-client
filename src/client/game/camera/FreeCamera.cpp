@@ -164,12 +164,12 @@ void FreeCamera::setActive(bool active)
 
         const Transform &t = root->getTransform_o2w();
         const Vector k(t.matrix[0][2], t.matrix[1][2], t.matrix[2][2]);
-        m_yaw = x87Atan2(k.x, k.z);                                       // fld x; fld z; fpatan; fstp
+        m_yaw = x87Atan2(k.x, k.z);
         m_pitch = kQuarterPi;
         const float radius = root->getAppearanceSphereRadius();
         X87::Rounder r;
 
-        resetRotateTranslate_o2p();                                      // position read, identity, rotations = 0, slot 22
+        resetRotateTranslate_o2p();                                      // position read, identity, rotations = 0
 
         // offset = (2 * unitY) * radius + position of the root (o2p translation), rotated by the (identity) transform, moved by
         const float up[3] = { F(r(2.0 * D(Vector::unitY.x))), F(r(2.0 * D(Vector::unitY.y))), F(r(2.0 * D(Vector::unitY.z))) };
@@ -246,7 +246,7 @@ void FreeCamera::setCell(CellProperty *cell)
     m_cell = cell;
     m_destinationYaw = x87YawCorrection(m_destinationYaw, newTransform2.matrix[0][2], newTransform2.matrix[2][2], oldKx, oldKz);
 
-    setParentCell(cell);                                                 // slot 13 (+0x34)
+    setParentCell(cell);
 }
 
 float FreeCamera::alter(float elapsedTime)
@@ -266,15 +266,15 @@ float FreeCamera::alter(float elapsedTime)
         int settled = 0;
         const double wrapped = wrapAngle_6dba20(m_destinationYaw);
         const float wrappedYaw = F(wrapped);
-        m_destinationYaw = wrappedYaw;                                   // fst [ebp-8] / fstp [+0x288]
+        m_destinationYaw = wrappedYaw;
 
         // pitch limits: fchs pi; fcom [+0x28c]; test ah,0x41; jne: "-pi <= pitch or unordered" keeps the value (then pi is the upper limit)
         {
-            const bool lowerKept = (-D(kPi) <= D(m_destinationPitch)) || std::isnan(m_destinationPitch);
+            const bool lowerKept = (-D(SharedMath::PI) <= D(m_destinationPitch)) || std::isnan(m_destinationPitch);
             if (!lowerKept)
-                m_destinationPitch = -kPi;
-            else if (D(kPi) < D(m_destinationPitch))
-                m_destinationPitch = kPi;
+                m_destinationPitch = -SharedMath::PI;
+            else if (D(SharedMath::PI) < D(m_destinationPitch))
+                m_destinationPitch = SharedMath::PI;
         }
 
         const double a = r(D(m_position.x) - D(m_destinationPosition.x));
@@ -336,15 +336,15 @@ float FreeCamera::alter(float elapsedTime)
 
     m_yaw = F(wrapAngle_6dba20(m_yaw));
     {
-        const bool lowerKept = (-D(kPi) <= D(m_pitch)) || std::isnan(m_pitch);
+        const bool lowerKept = (-D(SharedMath::PI) <= D(m_pitch)) || std::isnan(m_pitch);
         if (!lowerKept)
-            m_pitch = -kPi;
-        else if (D(kPi) < D(m_pitch))
-            m_pitch = kPi;
+            m_pitch = -SharedMath::PI;
+        else if (D(SharedMath::PI) < D(m_pitch))
+            m_pitch = SharedMath::PI;
     }
 
-    m_moveForward = m_moveBackward = m_strafeLeft = m_strafeRight = false;    // 0x24c dword := 0
-    m_fast = false;                                                       // 0x250
+    m_moveForward = m_moveBackward = m_strafeLeft = m_strafeRight = false;    // the original clears the four flags as one dword
+    m_fast = false;
 
     // ---- input messages ----
     const int count = m_inputQueue->getNumberOfMessages();
@@ -503,10 +503,10 @@ float FreeCamera::alter(float elapsedTime)
     }
 
     // ---- yaw limits ----
-    if (kPi < m_yaw)
-        m_yaw = F(r(D(m_yaw) - r(D(kPi) + D(kPi))));                     // fld pi; fadd st,st; fsubr [yaw]
-    if (!(-D(kPi) <= D(m_yaw) || std::isnan(m_yaw)))
-        m_yaw = F(r(r(D(kPi) + D(kPi)) + D(m_yaw)));                     // fld pi; fadd st,st; fadd [yaw]
+    if (SharedMath::PI < m_yaw)
+        m_yaw = F(r(D(m_yaw) - r(D(SharedMath::PI) + D(SharedMath::PI))));   // 2 pi is computed as pi + pi
+    if (!(-D(SharedMath::PI) <= D(m_yaw) || std::isnan(m_yaw)))
+        m_yaw = F(r(r(D(SharedMath::PI) + D(SharedMath::PI)) + D(m_yaw)));
 
     // ---- the transform: rebuilt from position, yaw, pitch ----
     const float limit = F(r(D(kHalfPi) * D(kEighth)));

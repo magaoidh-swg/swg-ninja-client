@@ -1,4 +1,4 @@
-// CraftSlotMatch.cpp -- see CraftSlotMatch.h (CuiCraftManager::getValidSlotOptions).
+// CraftSlotMatch.cpp -- see CraftSlotMatch.h.
 #include "CraftSlotMatch.h"
 
 #include "ClientObject.h"

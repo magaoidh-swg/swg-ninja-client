@@ -163,9 +163,12 @@ void ParticleDescriptionQuad::write(ParticleIff::Writer &writer) const
     ParticleDescription::write(writer);
     writer.insertForm(ParticleIff::tag0001());
     std::vector<uint8_t> block;
-    m_rotation.write(block);  writer.insertBlock(block);
-    m_length.write(block);    writer.insertBlock(block);
-    m_width.write(block);     writer.insertBlock(block);
+    m_rotation.write(block);
+    writer.insertBlock(block);
+    m_length.write(block);
+    writer.insertBlock(block);
+    m_width.write(block);
+    writer.insertBlock(block);
     m_particleTexture.write(writer);
     writer.insertChunk(ParticleIff::tag0000());
     writer.insertChunkData(static_cast<uint8_t>(m_lengthAndWidthLinked ? 1 : 0));

@@ -19,7 +19,7 @@ void CustomerServiceCategoryArchive::get(Archive::ReadIterator &source, Customer
     Archive::get(source, id);
     category.m_categoryId = id;
 
-    // the sub category count is a SIGNED int (test eax, eax / jle; cmp ebx, eax / jl): a count >= 0x80000000 reads no sub category and the
+    // the sub category count is a SIGNED int (signed compares): a count >= 0x80000000 reads no sub category and the
     // flags follow directly
     int32_t count = 0;
     Archive::get(source, count);

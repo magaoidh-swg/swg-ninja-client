@@ -2,14 +2,15 @@
 //
 //   * the server's ConsentRequestMessage.  SwgCuiHudWindowManager::receiveMessage (the branch of "ConsentRequestMessage", connected by its activate): the
 //     message is unpacked (a ProsePackage question and the request id), the question is translated into text (ProsePackageManagerClient::appendTranslation)
-//     and text and id go to CuiConsentManager::showConsentWindow with clientOnly false -- the window answers the server (CuiConsent::respond:
+//     and text and id are handed to CuiConsentManager::showConsentWindow with clientOnly false -- the window answers the server (CuiConsent::respond:
 //     ConsentResponseMessage through GameNetwork::send, the player's network id and the request id).  The window manager of the image forwards the message to
-//     SwgCuiToolbarHost::Services::handleHudMessage (the follow-up is a window of another library); this file chains the follow-up in front of it.
+//     SwgCuiToolbarHost::Services::handleHudMessage (the follow-up is a window of another part of the client); this file chains the follow-up in front of it.
 //   * the HUD action "askconsent" (SwgCuiHudAction::performAction, the branch of the static string = "askconsent"): a debug action that opens a
-//     consent window with an empty question and no callback (CuiConsentManager::askLocalConsent);
-//     the route answers true.
+//     consent window with an empty question and no callback (CuiConsentManager::askLocalConsent; is the empty static Unicode string
+// the route answers true.
 //
-// The HUD binds its own router and message hook (GroundHudBindings::install), so the routes wrap them after it has run (ClientScreenHosts::installAfterGame), like the commerce routes.
+// The HUD binds its own router and message hook (GroundHudBindings::install), so the routes wrap them after it has run (ClientScreenHosts::installAfterGame), like the commerce
+// routes.
 #include "ScreenHostsInternal.h"
 
 #include "Archive.h"
@@ -49,7 +50,7 @@ namespace
         return prose;
     }
 
-    // the ConsentRequestMessage branch: showConsentWindow(text, id, 0)
+    // the ConsentRequestMessage branch (= showConsentWindow(text, id, 0))
     bool handleConsentRequest(const MessageDispatch::MessageBase &message)
     {
         if (!message.isType("ConsentRequestMessage"))

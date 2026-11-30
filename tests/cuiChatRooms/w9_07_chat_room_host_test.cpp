@@ -1,6 +1,6 @@
 // w9_07_chat_room_host_test -- the CuiChatHost binding: the three room members (sendToRoom, findChatRoomShortPath = findRoomNode +
 // getRoomShortPath, enterChatRoom) reach CuiChatRoomManager; every other member still goes to the previous host.
-// Also covered: the listener path the client runs (CuiChatRoomManagerListener -> CuiChatRoomManager through CuiChatRoomBindings' adapter).
+// It also covers the listener path the client runs (CuiChatRoomManagerListener -> CuiChatRoomManager through CuiChatRoomBindings' adapter).
 #include "ChatRoomTestSupport.h"
 #include "CuiChatHost.h"
 #include "CuiChatRoomBindings.h"

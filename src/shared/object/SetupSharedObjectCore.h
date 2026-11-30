@@ -14,9 +14,9 @@ class SetupSharedObjectCore
 public:
     struct Data
     {
-        Data();   // version 0xd, objectsAlterChildrenAndContents / loadObjectTemplateCrcStringTable as the client defaults
+        Data();   // version 13, objectsAlterChildrenAndContents / loadObjectTemplateCrcStringTable as the client defaults
 
-        int version;                                    // +0, 0xd
+        int version;                                    // +0, 13
         SetupSharedObject::SlotData slot;               // +4 .. +0xc, +0x18 (useSlotIdManager / useCustomizationIdManager)
         bool useMovementTable;                          // +0xd   (UNIMPLEMENTED install step)
         std::string movementTableFile;                  // *(+0x10)

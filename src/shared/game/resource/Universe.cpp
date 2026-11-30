@@ -14,7 +14,7 @@ Universe::Universe() : m_resourceClassNameMap(new ResourceClassNameMap), m_resou
 
 Universe::~Universe()
 {
-    // loop..: for every node, if (value) (*value->vtbl[0])(1) i.e. delete value
+    // loop..: every non-null value is deleted through its virtual destructor
     for (ResourceClassNameMap::iterator i = m_resourceClassNameMap->begin(); i != m_resourceClassNameMap->end(); ++i)
         delete i->second;
     delete m_resourceClassNameMap;
@@ -55,8 +55,8 @@ void Universe::registerResourceClassObject(ResourceClassObject &resourceClass)
 {
     if (resourceClass.getParent() == 0)
         m_resourceTreeRoot = &resourceClass;
-    // map::operator[] only creates an entry when the key is not present; the stored pointer is then assigned.
-    // In the original the assignment runs only on the not-found path.
+    // map::operator only creates an entry when the key is not present, and the original assigns the stored pointer
+    // only on that not-found path: a name that is already registered keeps its first object.
     ResourceClassNameMap::iterator i = m_resourceClassNameMap->find(resourceClass.getResourceClassName());
     if (i == m_resourceClassNameMap->end())
         (*m_resourceClassNameMap)[resourceClass.getResourceClassName()] = &resourceClass;

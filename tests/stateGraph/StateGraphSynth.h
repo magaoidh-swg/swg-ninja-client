@@ -1,7 +1,7 @@
 // StateGraphSynth.h -- TEST-ONLY generators of synthetic .ash / .lat IFF files from structured specifications.
 //
 // The spec structs are the oracle of the unit test: the loaders are checked against the specification that produced the bytes.  The byte layouts written here
-// follow the formats the original loaders read (ASH 0000, 0001, 0002; STAT; AGRP; ACTN; MVAC; LINK; LATT).
+// follow the formats the original's loaders read (ASH 0000, 0001, 0002; STAT; AGRP; ACTN; MVAC; LINK; LATT).
 #ifndef SWG_TESTS_STATEGRAPHSYNTH_H
 #define SWG_TESTS_STATEGRAPHSYNTH_H
 

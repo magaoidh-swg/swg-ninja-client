@@ -1,6 +1,6 @@
-// SpaceManagersInstall.h -- binds the space combat managers to the seams of the neighbouring packages that expect them.
+// SpaceManagersInstall.h -- binds the space combat managers to the seams of the neighbouring libraries that expect them.
 //
-// The ship object reaches the weapon group manager, the missile manager and the projectile manager through ShipObjectExternals::hooks.  The original calls
+// The ship object (src/client/game/ship) reaches the weapon group manager, the missile manager and the projectile manager through ShipObjectExternals::hooks().  The original calls
 // them directly; this reconstruction connects them here.  The binding is explicit (not a static initialiser) so a test or the game core decides when it is made.
 #ifndef SWG_CLIENT_GAME_SPACEMANAGERS_SPACEMANAGERSINSTALL_H
 #define SWG_CLIENT_GAME_SPACEMANAGERS_SPACEMANAGERSINSTALL_H

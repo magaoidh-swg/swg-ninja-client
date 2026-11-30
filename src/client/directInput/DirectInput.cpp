@@ -16,6 +16,7 @@
 #include <cstring>
 #include <map>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 #ifdef _MSC_VER
 #pragma comment(lib, "dinput8.lib")
@@ -24,14 +25,14 @@
 
 namespace
 {
-    const int cms_maxBufferedEventCount = 0x200;   // 512
+    const int cms_maxBufferedEventCount = 512;
     const int cms_numberOfJoysticks = 8;
     const int cms_numberOfJoystickAxis = 6;
     const int cms_numberOfJoystickSliders = 2;
     // the DIJOFS_* offsets of x, y, z, rx, ry, rz
     const DWORD cms_axisLookup[6] = {0, 4, 8, 0xc, 0x10, 0x14};
     const float cms_DirectInputAnglesToRadians = 1.74532925199E-4f;   // constant
-    const float cms_deadZoneFactor = 10000.0f / 100.0f;                // constant at (100.0f)
+    const float cms_deadZoneFactor = 10000.0f / 100.0f;                // constant (100.0f)
 
     class Device;
     class KeyboardDevice;
@@ -76,7 +77,7 @@ namespace
         virtual void submitEvent() = 0;            // pure virtual
         virtual void unacquire();
         int getRemainingEventCount() const { return m_nextEventIndex - m_eventCount; }   // negative while events remain
-        uint32_t getNextEventSequenceNumber() const { return m_eventData[m_nextEventIndex].dwSequence; }   // +0xc of the 0x14 byte record
+        uint32_t getNextEventSequenceNumber() const { return m_eventData[m_nextEventIndex].dwSequence; }
     protected:
         Device(const GUID &deviceGuid, int maxBufferedEventCount);
         int                    m_eventCount;
@@ -97,8 +98,8 @@ namespace
         if (FAILED(hr))
             fatalHr("failed to create DirectInput device (%d)", hr);
         DIPROPDWORD dipdw;
-        dipdw.diph.dwSize = sizeof(DIPROPDWORD);            // 0x14
-        dipdw.diph.dwHeaderSize = sizeof(DIPROPHEADER);     // 0x10
+        dipdw.diph.dwSize = sizeof(DIPROPDWORD);
+        dipdw.diph.dwHeaderSize = sizeof(DIPROPHEADER);
         dipdw.diph.dwObj = 0;
         dipdw.diph.dwHow = DIPH_DEVICE;
         dipdw.dwData = static_cast<DWORD>(maxBufferedEventCount);
@@ -340,7 +341,7 @@ namespace
         HRESULT hr = m_directInputDevice->SetDataFormat(&c_dfDIMouse);
         if (FAILED(hr))
             fatalHr("failed to set data format for mouse (%d)", hr);
-        hr = m_directInputDevice->SetCooperativeLevel(s_window, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);   // 6
+        hr = m_directInputDevice->SetCooperativeLevel(s_window, DISCL_FOREGROUND | DISCL_NONEXCLUSIVE);
         if (FAILED(hr))
             fatalHr("failed to set cooperative level (%d)", hr);
         m_directInputDevice->Acquire();
@@ -420,10 +421,10 @@ namespace
         virtual void update();
         virtual void submitEvent();
         int getNumberOfAxis() const;
-        void setJoystickTranslationRange(float xc, float xh, bool xf, float yc, float yh, bool yf, float zc, float zh, bool zf);
+        void setJoystickTranslationRange(float xCenter, float xHalfRange, bool xFlip, float yCenter, float yHalfRange, bool yFlip, float zCenter, float zHalfRange, bool zFlip);
         void setJoystickTranslationDeadZone(float x, float y, float z);
         void setJoystickTranslationSaturation(float x, float y, float z);
-        void setJoystickRotationRange(float xc, float xh, bool xf, float yc, float yh, bool yf, float zc, float zh, bool zf);
+        void setJoystickRotationRange(float xCenter, float xHalfRange, bool xFlip, float yCenter, float yHalfRange, bool yFlip, float zCenter, float zHalfRange, bool zFlip);
         void setJoystickRotationDeadZone(float x, float y, float z);
         void setJoystickRotationSaturation(float x, float y, float z);
         void setJoystickSliderRange(int sliderIndex, float centerVal, float halfRange, bool flip);
@@ -488,13 +489,13 @@ namespace
             fatalHr("failed to set data format for mouse (%d)", hr);   // (sic: the retail string says "mouse")
         DIDEVCAPS caps;
         std::memset(&caps, 0, sizeof(caps));
-        caps.dwSize = sizeof(DIDEVCAPS);   // 0x2c
+        caps.dwSize = sizeof(DIDEVCAPS);
         hr = m_directInputDevice->GetCapabilities(&caps);
         if (FAILED(hr))
             fatalHr("failed to get joystick device caps (%d)", hr);
         m_pollIsNeeded = (caps.dwFlags & DIDC_POLLEDDATAFORMAT) != 0;
         getRangeData();
-        hr = m_directInputDevice->SetCooperativeLevel(s_window, DISCL_FOREGROUND | DISCL_EXCLUSIVE);   // 5
+        hr = m_directInputDevice->SetCooperativeLevel(s_window, DISCL_FOREGROUND | DISCL_EXCLUSIVE);
         if (FAILED(hr))
             fatalHr("failed to set cooperative level (%d)", hr);
         m_directInputDevice->Acquire();
@@ -508,8 +509,8 @@ namespace
     {
         DIPROPRANGE pr;
         std::memset(&pr, 0, sizeof(pr));
-        pr.diph.dwSize = sizeof(DIPROPRANGE);          // 0x18
-        pr.diph.dwHeaderSize = sizeof(DIPROPHEADER);   // 0x10
+        pr.diph.dwSize = sizeof(DIPROPRANGE);
+        pr.diph.dwHeaderSize = sizeof(DIPROPHEADER);
         pr.diph.dwHow = DIPH_BYOFFSET;
         pr.diph.dwObj = 0;
 
@@ -710,18 +711,24 @@ namespace
             IoWinManager::queueJoystickSlider(m_joystickNumber, 1, static_cast<float>((data - m_slider[1].deviceCenter) * m_slider[1].deviceHalfRange * m_slider[1].clientHalfRange + m_slider[1].clientCenter));
     }
 
-    void JoystickDevice::setJoystickTranslationRange(float xc, float xh, bool xf, float yc, float yh, bool yf, float zc, float zh, bool zf)
+    void JoystickDevice::setJoystickTranslationRange(float xCenter, float xHalfRange, bool xFlip, float yCenter, float yHalfRange, bool yFlip, float zCenter, float zHalfRange, bool zFlip)
     {
-        m_xClientCenter = xc; m_xClientHalfRange = xf ? -xh : xh;
-        m_yClientCenter = yc; m_yClientHalfRange = yf ? -yh : yh;
-        m_zClientCenter = zc; m_zClientHalfRange = zf ? -zh : zh;
+        m_xClientCenter = xCenter;
+        m_xClientHalfRange = xFlip ? -xHalfRange : xHalfRange;
+        m_yClientCenter = yCenter;
+        m_yClientHalfRange = yFlip ? -yHalfRange : yHalfRange;
+        m_zClientCenter = zCenter;
+        m_zClientHalfRange = zFlip ? -zHalfRange : zHalfRange;
     }
 
-    void JoystickDevice::setJoystickRotationRange(float xc, float xh, bool xf, float yc, float yh, bool yf, float zc, float zh, bool zf)
+    void JoystickDevice::setJoystickRotationRange(float xCenter, float xHalfRange, bool xFlip, float yCenter, float yHalfRange, bool yFlip, float zCenter, float zHalfRange, bool zFlip)
     {
-        m_rxClientCenter = xc; m_rxClientHalfRange = xf ? -xh : xh;
-        m_ryClientCenter = yc; m_ryClientHalfRange = yf ? -yh : yh;
-        m_rzClientCenter = zc; m_rzClientHalfRange = zf ? -zh : zh;
+        m_rxClientCenter = xCenter;
+        m_rxClientHalfRange = xFlip ? -xHalfRange : xHalfRange;
+        m_ryClientCenter = yCenter;
+        m_ryClientHalfRange = yFlip ? -yHalfRange : yHalfRange;
+        m_rzClientCenter = zCenter;
+        m_rzClientHalfRange = zFlip ? -zHalfRange : zHalfRange;
     }
 
     // DIPROPDWORD dead zone / saturation for one object: dwData = (DWORD)ftol(percent * 100.0f); DIERR_OBJECTNOTFOUND is tolerated
@@ -785,7 +792,7 @@ namespace
         return m_slider[sliderIndex].exists;
     }
 
-    // IDirectInputDevice8::EnumEffectsInFile(file, callback, &joystickNumber, DIFEF_MODIFYIFNEEDED = 0x10)
+    // sets the template; IDirectInputDevice8::EnumEffectsInFile(file, callback, &joystickNumber, DIFEF_MODIFYIFNEEDED = 0x10)
     BOOL CALLBACK enumEffectsInFileIntoTemplateProc(LPCDIFILEEFFECT effect, LPVOID ref);
     void JoystickDevice::loadForceFeedbackEffectIntoTemplate(const std::string &file, ForceFeedbackEffectTemplate *effectTemplate)
     {
@@ -898,16 +905,14 @@ namespace
         }
     }
 
-    static_assert(sizeof(DIDEVICEOBJECTDATA) == 0x14, "DIDEVICEOBJECTDATA is the 0x14 byte record the original indexes with *0x14");
+    SWG_ORIGINAL_LAYOUT(sizeof(DIDEVICEOBJECTDATA) == 0x14, "DIDEVICEOBJECTDATA is the 0x14 byte record the original indexes with *0x14");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Device) == 0x18, "Device is 0x18 bytes");
-static_assert(sizeof(KeyboardDevice) == 0x130, "KeyboardDevice is 0x130 bytes (operator new(0x130))");
-static_assert(sizeof(MouseDevice) == 0x34, "MouseDevice is 0x34 bytes (operator new(0x34))");
-static_assert(sizeof(JoystickDevice) == 0xc4, "JoystickDevice is 0xc4 bytes (operator new(0xc4))");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Device) == 0x18, "Device is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(KeyboardDevice) == 0x130, "KeyboardDevice is 0x130 bytes (operator new(0x130))");
+SWG_ORIGINAL_LAYOUT(sizeof(MouseDevice) == 0x34, "MouseDevice is 0x34 bytes (operator new(0x34))");
+SWG_ORIGINAL_LAYOUT(sizeof(JoystickDevice) == 0xc4, "JoystickDevice is 0xc4 bytes (operator new(0xc4))");
 
 DirectInput::ForceFeedbackEffect::ForceFeedbackEffect() {}
 DirectInput::ForceFeedbackEffect::~ForceFeedbackEffect() {}
@@ -964,7 +969,11 @@ void DirectInput::remove()
 }
 
 bool DirectInput::isInstalled() { return s_installed; }
-void DirectInput::suspendInput() { unacquireAllDevices(); s_suspended = true; }
+void DirectInput::suspendInput()
+{
+    unacquireAllDevices();
+    s_suspended = true;
+}
 void DirectInput::resumeInput() { s_suspended = false; }
 
 bool DirectInput::getFullscreenWindowsKeyEnabled() { return s_keyboardDevice ? s_keyboardDevice->getFullscreenWindowsKeyEnabled() : false; }

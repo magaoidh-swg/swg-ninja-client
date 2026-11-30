@@ -20,8 +20,8 @@ namespace
     // a float times every component of a vector, each product stored (the Vector constructor takes three floats)
     inline Vector scaled(const Vector &v, float s) { return Vector(f(d(v.x) * s), f(d(v.y) * s), f(d(v.z) * s)); }
 
-    // the bottom centre of the yawed box / oriented cylinder: centre - extentY * axisY.  asm (is the same
-    // sequence): the x product stays on the x87 stack for its subtraction, the y and z products are stored floats first
+    // the bottom centre of the yawed box / oriented cylinder: centre - extentY * axisY.  The x product stays on the
+    // x87 stack for its subtraction, the y and z products are stored floats first
     Vector bottomCenter(const Vector &center, const Vector &axisY, float extentY)
     {
         const X87::Rounder q;
@@ -79,7 +79,7 @@ MultiShape::MultiShape(const AxialBox &box)
     const Vector &mn = box.getMin();
     const Vector &mx = box.getMax();
     const float sx = mx.x + mn.x, sy = mx.y + mn.y, sz = mx.z + mn.z;
-    const double half = 1.0f / 2.0f;                  // fVar3 = 1.0 / 2.0
+    const double half = 1.0f / 2.0f;
     m_center = Vector(f(half * sx), f(half * sy), f(half * sz));
     m_extentX = f((static_cast<double>(mx.x) - mn.x) * 0.5);
     m_extentY = f((static_cast<double>(mx.y) - mn.y) * 0.5);
@@ -123,12 +123,15 @@ MultiShape::MultiShape(const OrientedBox &box)
 {
 }
 
-// which of the three local axes still coincide with the world axes decides the shape type
+// which of the three local axes still coincide with the world axes decides the shape type.  Each of the three tests
+// keeps the differences in registers and compares ((dz*dz + dy*dy) + dx*dx), every step rounded to the precision control
+// (24 bits in the retail client's collision update), with the float 1e-7.
 void MultiShape::updateShapeType()
 {
-    auto aligned = [](const Vector &axis, const Vector &unit) {
-        const double dx = static_cast<double>(axis.x) - unit.x, dy = static_cast<double>(axis.y) - unit.y, dz = static_cast<double>(axis.z) - unit.z;
-        return ((dz * dz + dy * dy) + dx * dx) < kAxisEpsilon;
+    const X87::Rounder q;
+    auto aligned = [&q](const Vector &axis, const Vector &unit) {
+        const X87::Ext dx = q.e(axis.x) - unit.x, dy = q.e(axis.y) - unit.y, dz = q.e(axis.z) - unit.z;
+        return ((dz * dz + dy * dy) + dx * dx) < static_cast<double>(kAxisEpsilon);
     };
     const bool x = aligned(m_axisX, Vector::unitX);
     const bool y = aligned(m_axisY, Vector::unitY);
@@ -144,23 +147,27 @@ void MultiShape::updateShapeType()
     m_shapeType = kShapeTypeTable[m_baseType][orientation];
 }
 
+// radius sqrt((eY*eY + eZ*eZ) + eX*eX) in that order, every step in a register rounded to the precision control
 Sphere MultiShape::getBoundingSphere() const
 {
     float radius;
     if (m_baseType == MSBT_Sphere)
         radius = m_extentX;
     else
-        radius = f(std::sqrt((static_cast<double>(m_extentX) * m_extentX + static_cast<double>(m_extentZ) * m_extentZ) +
-                             static_cast<double>(m_extentY) * m_extentY));
+    {
+        const X87::Rounder q;
+        const X87::Ext ex = q.e(m_extentX), ey = q.e(m_extentY), ez = q.e(m_extentZ);
+        radius = f(q.sqrt((ey * ey + ez * ez) + ex * ex));
+    }
     if (radius < 0.0f)
         WarningStrictFatal("Sphere has negative radius");
     return Sphere(m_center, radius);
 }
 
-// the oriented cases.  The axis aligned shapes answer their own box.  The others grow an empty box
+// The axis aligned shapes answer their own box.  The others grow an empty box
 // over eight corners with AxialBox::add, in the corner order of the original (the order only matters for signed zeros)
-//   oriented cylinder / oriented box (types 2 and 5, asm): the OrientedBox record and OrientedBox::getCorner
-//   yawed box (type 4, asm): the YawedBox record and its corners inline, from the BOTTOM centre
+//   oriented cylinder / oriented box (types 2 and 5): the OrientedBox record and OrientedBox::getCorner
+//   yawed box (type 4): the YawedBox record and its corners inline, from the BOTTOM centre
 //     X = axisX * extentX, U = unitY * height, Z = axisZ * extentZ (all three rebuilt, as stored floats, in every iteration)
 //     corner 0..3 = (base -/+ X) -/+ Z (bit 0 X, bit 1 Z), corners 4..7 the same plus U; every partial sum a stored Vector.
 // Any other type gives the empty box.
@@ -247,9 +254,9 @@ Sphere MultiShape::getSphere() const
     return Sphere(m_center, m_extentX);
 }
 
-// base = centre - extentY * axisY, height = 2 * extentY.  the y and z products are stored floats before their subtraction
-// (asm, the sequence), only the x product stays on the x87 stack; the former version kept all three unrounded, which
-// differs as soon as axisY is not exactly unitY (a cylinder placed by a transform whose Y axis is within the 1e-7)
+// base = centre - extentY * axisY, height = 2 * extentY.  The y and z products are stored floats before their subtraction,
+// only the x product stays on the x87 stack; keeping all three unrounded would
+// differ as soon as axisY is not exactly unitY (a cylinder placed by a transform whose Y axis is within the 1e-7 tolerance)
 Cylinder MultiShape::getCylinder() const
 {
     return Cylinder(bottomCenter(m_center, m_axisY, m_extentY), m_extentX, f(static_cast<double>(m_extentY) + m_extentY));
@@ -293,15 +300,19 @@ Transform MultiShape::getTransform_l2p() const
     return t;
 }
 
+// Every product and sum is an x87 register value rounded to the precision control (X87::Ext: 24 bits
+// in the retail client's collision update, identity at 53); only the transformed centre and the rotated axes are stored as floats.
 MultiShape ShapeUtils::transform(const MultiShape &s, const Transform &t, float scale)
 {
+    typedef X87::Ext E;
+    const X87::Rounder q;
     const float (&m)[3][4] = t.matrix;
-    // the scaled centre stays in extended precision (never stored as a float)
-    const double A = static_cast<double>(scale) * s.getCenter().x, B = static_cast<double>(scale) * s.getCenter().y, C = static_cast<double>(scale) * s.getCenter().z;
+    // the scaled centre stays in registers (never stored as a float)
+    const E A = q.e(scale) * s.getCenter().x, B = q.e(scale) * s.getCenter().y, C = q.e(scale) * s.getCenter().z;
     const float nx = f(((A * m[0][0] + C * m[0][2]) + B * m[0][1]) + m[0][3]);
     const float ny = f(((C * m[1][2] + B * m[1][1]) + A * m[1][0]) + m[1][3]);
     const float nz = f(((A * m[2][0] + C * m[2][2]) + B * m[2][1]) + m[2][3]);
-    auto d = [](float a, float b) { return static_cast<double>(a) * b; };
+    auto d = [&q](float a, float b) { return q.e(a) * b; };
     // axis X is rotated with (m02*z + m01*y) + m00*x etc., the Y and Z axes use the other two orders of the original
     const Vector &ax0 = s.getAxisX(), &ay0 = s.getAxisY(), &az0 = s.getAxisZ();
     Vector ax(f((d(m[0][2], ax0.z) + d(m[0][1], ax0.y)) + d(m[0][0], ax0.x)),
@@ -343,7 +354,7 @@ Line3d ShapeUtils::transform_p2l(const Line3d &line, const Transform &l2p, float
     return Line3d(Vector(px, py, pz), Vector(dx, dy, dz));
 }
 
-// The result leaves in st0 and the caller stores it as a float, so the value returned here is the float of the register.
+// The original returns the result in an x87 register and the caller stores it as a float, so the value returned here is the float of the register.
 //   sphere / cylinder     extentX
 //   oriented cylinder     max(|sqrt(axisY.x^2 + axisY.z^2) * extentX + axisY.y * extentY|, sqrt(extentX^2 + (axisY.y * extentY)^2)): the product
 //                         axisY.y * extentY stays a register value (never stored), the two results are stored floats that are compared (a < b ? b : a)
@@ -391,7 +402,7 @@ float MultiShape::calcAvoidanceRadius() const
         const float magD = f(planar(dd));
         const float magAStored = f(magA);
         const float magCStored = f(magC);
-        const float cd = magC.v < static_cast<double>(magD) ? magD : magCStored;       // fcomp against the stored D, the winner is a stored float
+        const float cd = magC.v < static_cast<double>(magD) ? magD : magCStored;       // compared against the stored D, the winner is a stored float
         const float ab = magA.v < static_cast<double>(magB) ? magB : magAStored;
         return ab < cd ? cd : ab;
     }

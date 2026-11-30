@@ -1,14 +1,13 @@
-// w20_01_actions_test -- the runtime combat playback actions on REAL objects, scripts and templates, with expectations derived by hand from the
-// behaviour of the original client:
-//   bindings        the eight templates create their runtime classes once CombatActionBindings is installed (the UnreconstructedGameAction stand-in before that)
-//   WaitForBolt     distance / bolt speed ('PVEL', 55 m/s), the 10 m initial wait of the .pst templates, the countdown
-//   FaceTarget      a synthetic skeletal actor yaws at 2 PI rad/s towards the target until it is within 10 degrees
-//   ChangeScale     the blend between the creature's scale factor and the target scale, both blend modes, the failure cases
-//   HomingTarget    the TimerObject target between attacker and defender, fraction * (1 + dt)
-//   ArcTarget       the arc target above the defender, its side, speed and the random side flip
-//   AlignToHardpoint   the mover takes the aligner's cell and o2c * hardpoint
-//   GrenadeLob      the throw message, the hand hardpoint, the drop onto the ground (two rays), the parabola, the landing quirk, the explosion
-//   StartTrails / StopTrails   the trail objects of the bits, the weapon trails, stopTrails, forceTrailsOnAllActions
+// w20_01_actions_test -- the runtime combat playback actions on REAL objects, scripts and templates, with expectations derived by hand:
+//   bindings          the eight templates create their runtime classes once CombatActionBindings is installed (the UnreconstructedGameAction stand-in before)
+//   WaitForBolt       distance / bolt speed ('PVEL', 55 m/s), the 10 m initial wait of the .pst templates, the countdown
+//   FaceTarget        a synthetic skeletal actor yaws at 2 PI rad/s towards the target until it is within 10 degrees
+//   ChangeScale       the blend between the creature's scale factor and the target scale, both blend modes, the failure cases
+//   HomingTarget      the TimerObject target between attacker and defender, fraction * (1 + dt)
+//   ArcTarget         the arc target above the defender, its side, speed and the random side flip
+//   AlignToHardpoint  the mover takes the aligner's cell and o2c * hardpoint
+//   GrenadeLob        the throw message, the hand hardpoint, the drop onto the ground (two rays), the parabola, the landing quirk, the explosion
+//   StartTrails / StopTrails  the trail objects of the bits, the weapon trails, stopTrails, forceTrailsOnAllActions
 #include "AnimationNotification.h"
 #include "AppearanceTemplate.h"
 #include "AppearanceTemplateList.h"
@@ -749,7 +748,7 @@ namespace
             CHECKF(swoosh != nullptr, "trail %d", i);
             CHECK(trail && trail->getAttachedTo() == actor);
         }
-        // the StopTrails template of the same script stops them (GamePlaybackServices::stopTrails ->)
+        // the StopTrails template of the same script stops them (through GamePlaybackServices::stopTrails)
         CHECK(!s.script->getAction(1, 0)->update(0.1f, *s.script));
         CHECK(!t->hasTrailList() && t->getTrailCount() == 0);
 

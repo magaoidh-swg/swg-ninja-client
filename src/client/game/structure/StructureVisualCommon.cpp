@@ -36,7 +36,7 @@ bool StructureVisual::loadSettings(const char *const fileName, const char *const
 
 Object *StructureVisual::createNode(Object &owner, ObjectList &list, const std::string &appearancePath, const Vector &position, const bool rotate, const float yaw)
 {
-    Object *const node = new Object;                                          // operator new 0xa0
+    Object *const node = new Object;
     node->setAppearance(StructureVisualExternals::hooks().createAppearance(appearancePath.c_str()));
     if (rotate && yaw != 0.0f)
         node->yaw_o(yaw);                                                      // rotation counter (reorthonormalize at 0xff), rotationChanged
@@ -47,10 +47,10 @@ Object *StructureVisual::createNode(Object &owner, ObjectList &list, const std::
     return node;
 }
 
-Object *StructureVisual::createRibbonObject(Object &owner, const std::vector<Vector> &points, const StructureVisualSettings &settings, const bool ribbonFlag)
+Object *StructureVisual::createRibbonObject(Object &owner, const std::vector<Vector> &points, const StructureVisualSettings &settings, const bool closed)
 {
     Object *const ribbonObject = new Object;
-    ribbonObject->setAppearance(StructureVisualExternals::hooks().createRibbonAppearance(points, settings.width, settings.color, ribbonFlag));
+    ribbonObject->setAppearance(StructureVisualExternals::hooks().createRibbonAppearance(points, settings.width, settings.color, closed));
     StructureVisualExternals::hooks().renderWorldAddObjectNotifications(*ribbonObject);
     owner.addChildObject_p(ribbonObject);
     return ribbonObject;
@@ -77,7 +77,7 @@ void StructureVisual::followTerrain(Object &owner, Object *const ribbonObject, c
         const Vector local = owner.getTransform_o2w().rotateTranslate_p2l(world);
 
         if (node)
-            node->setPosition_p(local);   // stores the translation, vtable slot 20 positionChanged(false, oldPosition)
+            node->setPosition_p(local);   // stores the translation and notifies positionChanged(false, oldPosition)
 
         // the ribbon point rises by the height offset: point = local + unitY * offset
         const float ox = Vector::unitY.x * heightOffset, oy = Vector::unitY.y * heightOffset, oz = Vector::unitY.z * heightOffset;

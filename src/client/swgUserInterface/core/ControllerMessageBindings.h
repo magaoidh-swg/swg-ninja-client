@@ -1,5 +1,5 @@
-// ControllerMessageBindings.h -- the consumers of three controller messages that ClientController::handleMessage handles itself and that no consumer was bound
-// to: 0x140 weapon ranges, 0x22b object menu dirty, 0x22c object attributes dirty.
+// ControllerMessageBindings.h -- the consumers of three controller messages that ClientController::handleMessage handles itself
+// 0x140 weapon ranges, 0x22b object menu dirty, 0x22c object attributes dirty.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CORE_CONTROLLERMESSAGEBINDINGS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CORE_CONTROLLERMESSAGEBINDINGS_H

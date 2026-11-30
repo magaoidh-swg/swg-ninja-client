@@ -30,22 +30,23 @@ if(EXISTS ${SWG_MDT_ROOT}/src/shared/autoDelta/CMakeLists.txt AND NOT TARGET swg
     add_subdirectory(${SWG_MDT_ROOT}/src/shared/autoDelta ${CMAKE_BINARY_DIR}/src_shared_autoDelta)
 endif()
 
-# the assertion header (TestHarness.h) of these tests
-set(SWG_MDT_HARNESS_DIR "${SWG_MDT_ROOT}/tests/localization/lowimage")
+# the assertion helpers (TestHarness.h) are shared with tests/localization
+set(SWG_LOWIMAGE_SRC "${SWG_MDT_ROOT}/tests/localization/lowimage")
 
 enable_testing()
 
 add_executable(messagedispatch_unit_test messagedispatch_unit_test.cpp)
 target_link_libraries(messagedispatch_unit_test PRIVATE swg_shared_message_dispatch)
-target_include_directories(messagedispatch_unit_test PRIVATE ${SWG_MDT_HARNESS_DIR})
+target_include_directories(messagedispatch_unit_test PRIVATE ${SWG_LOWIMAGE_SRC})
 target_compile_options(messagedispatch_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 add_test(NAME messagedispatch_unit_test COMMAND messagedispatch_unit_test)
 set_tests_properties(messagedispatch_unit_test PROPERTIES TIMEOUT 120)
 
+# ---- AutoDelta unit tests --------------------------------------------------------------------------------------------------
 if(TARGET swg_shared_autodelta)
     add_executable(autodelta_unit_test autodelta_unit_test.cpp)
     target_link_libraries(autodelta_unit_test PRIVATE swg_shared_autodelta)
-    target_include_directories(autodelta_unit_test PRIVATE ${SWG_MDT_HARNESS_DIR})
+    target_include_directories(autodelta_unit_test PRIVATE ${SWG_LOWIMAGE_SRC})
     target_compile_options(autodelta_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
     add_test(NAME autodelta_unit_test COMMAND autodelta_unit_test)
     set_tests_properties(autodelta_unit_test PROPERTIES TIMEOUT 120)

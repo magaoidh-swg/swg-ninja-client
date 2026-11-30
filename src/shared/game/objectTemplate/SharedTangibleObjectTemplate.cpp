@@ -1,4 +1,4 @@
-// SharedTangibleObjectTemplate.cpp -- generated from the object template specification; see SharedTangibleObjectTemplate.h.
+// SharedTangibleObjectTemplate.cpp -- generated code (see SharedTangibleObjectTemplate.h).
 #include "SharedTangibleObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 
@@ -712,7 +712,7 @@ int SharedTangibleObjectTemplate::_RangedIntCustomizationVariable::getMaxValueEx
 
 // SharedObjectTemplate::postLoad, then, when the structure footprint file name (getStructureFootprintFileName, over the base data chain)
 // is not empty, the template creates its StructureFootprint (operator new 0x28 + the constructor, then load(fileName)) into the member at +0x404.
-// corrects the earlier note, which took the 0x28 byte object for a customization variable lookup: the footprint is not a member of this template here -- the
+// The footprint is not a member of this template here -- the
 // client creates it on first use and keeps one per file name (StructureFootprints::get in src/client/game/structure/ClientLotManagerNotification.cpp, which every user of
 // the template's footprint goes through), because this shared library does not link the lot manager.  Nothing is left to do in this function.
 void SharedTangibleObjectTemplate::postLoad()

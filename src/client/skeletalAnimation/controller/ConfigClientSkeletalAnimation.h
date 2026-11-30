@@ -1,36 +1,36 @@
 // ConfigClientSkeletalAnimation.h -- the [ClientSkeletalAnimation] configuration values.
 //
-//   key (section ClientSkeletalAnimation)            default
-//   freeShaderPrimitiveFrameCount                    0x1c2 / 900 / 9000  (default from the memory class: > 300 -> 900, > 600 -> 9000)
-//   noRenderScreenFraction                           0.01f
-//   noSkinningScreenFraction                         0.005f
-//   batchRenderScreenFraction                        0.0625f
-//   hardSkinningScreenFraction                       0.25f
-//   lod3ScreenFraction / lod2 / lod1                 0.05 / 0.1 / 0.2
-//   targetPitchClampDegrees                          45.0f
-//   lookAtYawClampDegrees                            70.0f
-//   maxHeadTurnSpeed                                 600.0f
-//   missingLodWarningThreshold                       4
-//   logStateTraversal (DebugFlag)                    false
-//   logActionSelection (DebugFlag)                   false
-//   logAnimationLoading (DebugFlag)                  false
-//   logAnimationLookup (DebugFlag)                   false
-//   logSktCreateDestroy (DebugFlag)                  false
-//   logStringSelectorAnimation (DebugFlag)           false  -> SkeletalAnimationConfig
-//   renderPlaybackScriptFeedback (DebugFlag)         false
-//   allowSameTrackTrumping (DebugFlag)               true
-//   logSameTrackTrumping (DebugFlag)                 false
-//   lodManagerEnable                                 true
-//   lodManagerFirstLodCount                          2.5f
-//   lodManagerEveryOtherFrameSkinningCharacterCount  10
-//   lodManagerHardSkinningCharacterCount             5
-//   skipActionGenerationFrameCount                   0x1e  -> SkeletalAnimationConfig
-//   animationMaxValidReferenceCount                  0xf  -> SkeletalAnimationConfig
-//   controllerMaxChannelCount                        0xf
-//   skeletonSegmentSanityCheckerEnabled              false
-//   optimizeSkinnedIndexBuffers                      false
-// The float keys are read with ConfigFile::getKeyFloat (last value of a repeated key wins, default when the section / key is absent); the
-// bool and int keys with getKeyBool / getKeyInt.  This code reads value 0 of a key (see ConfigFile.h for repeated keys).
+//   key (section ClientSkeletalAnimation)             default
+//   freeShaderPrimitiveFrameCount                     450 / 900 / 9000  (by the memory class passed to install: > 300 -> 900, > 600 -> 9000)
+//   noRenderScreenFraction                            0.01f
+//   noSkinningScreenFraction                          0.005f
+//   batchRenderScreenFraction                         0.0625f
+//   hardSkinningScreenFraction                        0.25f
+//   lod3ScreenFraction / lod2 / lod1                  0.05 / 0.1 / 0.2
+//   targetPitchClampDegrees                           45.0f
+//   lookAtYawClampDegrees                             70.0f
+//   maxHeadTurnSpeed                                  600.0f
+//   missingLodWarningThreshold                        4
+//   logStateTraversal (DebugFlag)                     false
+//   logActionSelection (DebugFlag)                    false
+//   logAnimationLoading (DebugFlag)                   false
+//   logAnimationLookup (DebugFlag)                    false
+//   logSktCreateDestroy (DebugFlag)                   false
+//   logStringSelectorAnimation (DebugFlag)            false  -> SkeletalAnimationConfig (animation/)
+//   renderPlaybackScriptFeedback (DebugFlag)          false
+//   allowSameTrackTrumping (DebugFlag)                true
+//   logSameTrackTrumping (DebugFlag)                  false
+//   lodManagerEnable                                  true
+//   lodManagerFirstLodCount                           2.5f
+//   lodManagerEveryOtherFrameSkinningCharacterCount   10
+//   lodManagerHardSkinningCharacterCount              5
+//   skipActionGenerationFrameCount                    30  -> SkeletalAnimationConfig (animation/)
+//   animationMaxValidReferenceCount                   15  -> SkeletalAnimationConfig (animation/)
+//   controllerMaxChannelCount                         15
+//   skeletonSegmentSanityCheckerEnabled               false
+//   optimizeSkinnedIndexBuffers                       false
+// The original reads the float keys with ConfigFile::getKeyFloat (the last value of a repeated key wins; the default applies when the section or
+// key is absent) and the bool and int keys with getKeyBool / getKeyInt.  This code reads value 0 of each key.
 #ifndef SWG_CLIENT_SKELETALANIMATION_CONTROLLER_CONFIGCLIENTSKELETALANIMATION_H
 #define SWG_CLIENT_SKELETALANIMATION_CONTROLLER_CONFIGCLIENTSKELETALANIMATION_H
 

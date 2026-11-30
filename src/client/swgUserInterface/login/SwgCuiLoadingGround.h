@@ -7,7 +7,7 @@
 //   +0xd8 checkterraingenerated | +0xdc checkplayerready.
 //
 // setLoadingInfo picks the flag / planet / generic images, the planet name and the texts; the loading datatable picker that calls it with its row (CuiLoadingManager
-// 703 bytes) is not reconstructed.
+// 703 bytes) is CuiLoadingPicker (swgUserInterface/core).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUILOADINGGROUND_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUILOADINGGROUND_H
 
@@ -26,8 +26,8 @@ class UIPage;
 class UIText;
 
 // The five load-stage flags of the loading screen and the "loading ground screen is showing" flag: CuiLoadingManager statics (setters
-// getters) and.  They are part of the CuiLoadingManager translation unit, whose reconstruction
-// does not have them, so they live here.
+// getters) and.  The stage flags are kept by CuiLoadingManager (set / get forward to its
+// setLoadStage / getLoadStage); the two other flags live in SwgCuiLoadingGround.cpp.
 namespace CuiLoadingStages
 {
     enum Stage
@@ -43,7 +43,7 @@ namespace CuiLoadingStages
     bool get(Stage stage);
     void setLoadingGroundShowing(bool b);
     bool isLoadingGroundShowing();
-    // the loading data picker CuiLoadingManager (not reconstructed) sets it when it fell back to the "general" datatable
+    // the loading data picker CuiLoadingManager sets it when it fell back to the "general" datatable
     // setLoadingInfo then shows the generic flag and a generic picture instead of the planet's
     void setGenericLoadingData(bool b);
     bool isGenericLoadingData();

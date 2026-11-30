@@ -25,8 +25,6 @@
 
 namespace
 {
-    typedef GroupObject::Messages GM;
-
     const char *const cs_groupTable = "group";
     const char *const cs_outOfRangeSuffix = "out_of_range_suffix";       // StringId("group", "out_of_range_suffix")
 
@@ -115,20 +113,20 @@ SwgCuiGroup::SwgCuiGroup(UIPage &page)
 {
     UIPage *sample = nullptr;
     getCodeDataObject(TUIPage, sample, "sample", false);
-    UIBaseObject *const duplicate = sample->DuplicateObject();                      // vtable +0x6c
+    UIBaseObject *const duplicate = sample->DuplicateObject();
     m_sample = dynamic_cast<UIPage *>(duplicate);
-    m_sample->Attach(nullptr);                                                      // vtable +0x10 (held)
+    m_sample->Attach(nullptr);                                                      // held
     getCodeDataObject(TUIComposite, m_composite, "composite", false);
-    m_composite->Clear();                                                           // vtable +0xf0
+    m_composite->Clear();
 
-    m_callback->connect(*this, &SwgCuiGroup::onMembersChanged, static_cast<GM::MembersChanged *>(nullptr));
-    m_callback->connect(*this, &SwgCuiGroup::onMemberAdded, static_cast<GM::MemberAdded *>(nullptr));
-    m_callback->connect(*this, &SwgCuiGroup::onMemberRemoved, static_cast<GM::MemberRemoved *>(nullptr));
+    m_callback->connect(*this, &SwgCuiGroup::onMembersChanged, static_cast<GroupObject::Messages::MembersChanged *>(nullptr));
+    m_callback->connect(*this, &SwgCuiGroup::onMemberAdded, static_cast<GroupObject::Messages::MemberAdded *>(nullptr));
+    m_callback->connect(*this, &SwgCuiGroup::onMemberRemoved, static_cast<GroupObject::Messages::MemberRemoved *>(nullptr));
     m_callback->connect(*this, &SwgCuiGroup::onGroupChanged, static_cast<CreatureObject::Messages::GroupChanged *>(nullptr));
-    m_callback->connect(*this, &SwgCuiGroup::onLootChanged, static_cast<GM::LootMasterChanged *>(nullptr));
-    m_callback->connect(*this, &SwgCuiGroup::onLootChanged, static_cast<GM::LootRuleChanged *>(nullptr));
+    m_callback->connect(*this, &SwgCuiGroup::onLootChanged, static_cast<GroupObject::Messages::LootMasterChanged *>(nullptr));
+    m_callback->connect(*this, &SwgCuiGroup::onLootChanged, static_cast<GroupObject::Messages::LootRuleChanged *>(nullptr));
 
-    registerMediatorObject(getPage(), true);                                        // the page is +0x10
+    registerMediatorObject(getPage(), true);
 }
 
 SwgCuiGroup::~SwgCuiGroup()
@@ -137,7 +135,7 @@ SwgCuiGroup::~SwgCuiGroup()
     delete m_callback;                                                              // virtual deleting destructor: every connected receiver
     m_callback = nullptr;
     if (m_sample)
-        m_sample->Detach(nullptr);                                                  // vtable +0x14
+        m_sample->Detach(nullptr);
     m_sample = nullptr;
     m_composite = nullptr;
     delete m_panels;                                                                // the vector storage; the panels were released by clear()
@@ -166,9 +164,9 @@ void SwgCuiGroup::clear()
         (*i)->release();
     }
     m_panels->clear();
-    m_composite->Clear();                                                           // vtable +0xf0
+    m_composite->Clear();
     m_mouseDown = false;
-    getPage().SetHeight(0);                                                         // vtable +0x80
+    getPage().SetHeight(0);
     m_userResized = false;
 }
 
@@ -182,12 +180,12 @@ void SwgCuiGroup::refresh()
         clear();
     else
     {
-        GroupObject *const group = host.getPlayerGroup();                           // creature +0x7b8
+        GroupObject *const group = host.getPlayerGroup();
         if (!group || group->getGroupMembers().empty())
             clear();
         else
         {
-            m_composite->Clear();                                                   // vtable +0xf0
+            m_composite->Clear();
             const NetworkId playerId = host.getPlayerId();
             int index = 0;
             const GroupObject::GroupMemberVector &members = group->getGroupMembers();
@@ -201,35 +199,35 @@ void SwgCuiGroup::refresh()
                 {
                     if (static_cast<int>(m_panels->size()) <= index)
                     {
-                        UIPage *const memberPage = dynamic_cast<UIPage *>(m_sample->DuplicateObject());     // vtable +0x6c
+                        UIPage *const memberPage = dynamic_cast<UIPage *>(m_sample->DuplicateObject());
                         SwgCuiMfdStatus *const created = host.createMemberStatus(m_isSpace, *memberPage);
                         if (!created)
                             continue;                                               // guard (the original has no null case): no panel, the index stays so later members still find theirs
                         created->fetch();
                         if (SwgCuiStatusGround *const ground = dynamic_cast<SwgCuiStatusGround *>(created))
-                            ground->setShowDistance(true);                          // vtable +0x4c
+                            ground->setShowDistance(true);
                         m_panels->push_back(created);
                         memberPage->AddCallback(this);
                         memberPage->SetContextCapable(true, true);
                     }
                     SwgCuiMfdStatus *const panel = (*m_panels)[static_cast<size_t>(index)];
-                    panel->setTargetId(m->first);                                   // vtable +0x30
+                    panel->setTargetId(m->first);
                     SwgCuiStatusGround *const ground = dynamic_cast<SwgCuiStatusGround *>(panel);
                     if (ground)
-                        ground->setNamePrefix(formatMemberPrefix(group, m->first)); // vtable +0x3c
+                        ground->setNamePrefix(formatMemberPrefix(group, m->first));
                     if (!host.isObjectInWorld(m->first))
                     {
                         if (ground)
                         {
-                            ground->setNameText(formatOutOfRangeName(m->second));  // vtable +0x40
-                            ground->setLastName(Unicode::narrowToWide(m->second));  // vtable +0x44
+                            ground->setNameText(formatOutOfRangeName(m->second));
+                            ground->setLastName(Unicode::narrowToWide(m->second));
                         }
                     }
                     UIPage &page = panel->getPage();
                     page.SetActivated(false);
                     page.SetPropertyNarrow(UILowerString(PropertyMemberId), m->first.getValueString());
-                    m_composite->AddChild(&page);                                   // vtable +0x40
-                    page.SetWidth(m_composite->GetSize().x);                        // vtable +0x7c
+                    m_composite->AddChild(&page);
+                    page.SetWidth(m_composite->GetSize().x);
                     page.SetLocation(UIPoint(0, 0), false);
                     panel->activate(nullptr);
                 }
@@ -237,8 +235,8 @@ void SwgCuiGroup::refresh()
             }
             if (index < static_cast<int>(m_panels->size()))
                 m_panels->resize(static_cast<size_t>(index));                       // the surplus panels are dropped WITHOUT being released (as in the original)
-            m_composite->Link();                                                    // vtable +0x68
-            m_composite->Pack();                                                    // vtable +0xec
+            m_composite->Link();
+            m_composite->Pack();
         }
     }
     updateVisibility();
@@ -257,7 +255,7 @@ void SwgCuiGroup::updateVisibility()
         GroupObject *const group = host.getPlayerGroup();
         visible = group && !group->getGroupMembers().empty();
     }
-    getPage().SetVisible(visible);                                                  // vtable +0xb4
+    getPage().SetVisible(visible);
 }
 
 void SwgCuiGroup::updateSize(int previousMemberCount)
@@ -270,17 +268,17 @@ void SwgCuiGroup::updateSize(int previousMemberCount)
     long height;
     if (previousMemberCount == 0)
     {
-        page.SetHeight(0);                                                          // vtable +0x80
-        height = page.GetSizeIncrement().y * (count - 1);                           // page + 0xb8 (mSizeIncrement.y)
+        page.SetHeight(0);
+        height = page.GetSizeIncrement().y * (count - 1);
     }
     else
         height = page.GetSizeIncrement().y * delta;
-    page.SetHeight(static_cast<UIScalar>(height + page.GetSize().y));               // the page height is page +0x38
-    if (CuiWorkspaceHost *const workspace = getContainingWorkspace())               // this + 0x2c
+    page.SetHeight(static_cast<UIScalar>(height + page.GetSize().y));
+    if (CuiWorkspaceHost *const workspace = getContainingWorkspace())
     {
         // CuiWorkspace::positionMediator(this, &location, true) on the page with the rect (location, location + size) and squash; it only
         // reads the location, so the that follows puts the page back at the location it had before (the size the workspace chose stays)
-        const UIPoint location = page.GetLocation();                                // page + 0x2c / + 0x30
+        const UIPoint location = page.GetLocation();
         workspace->autoPositionMovingRect(page, UIRect(location.x, location.y, location.x + page.GetSize().x, location.y + page.GetSize().y), true);
         page.SetLocation(location, false);
     }
@@ -293,17 +291,17 @@ void SwgCuiGroup::updateFocus()
         return;
     if (!host.getPlayerGroup())
         return;
-    const NetworkId lookAt = host.getPlayerLookAtTarget();                          // creature +0x598 (invalid when the object is gone)
+    const NetworkId lookAt = host.getPlayerLookAtTarget();                          // invalid when the object is gone
     UIWidget *focusPage = nullptr;
     for (std::vector<SwgCuiMfdStatus *>::const_iterator i = m_panels->begin(); i != m_panels->end(); ++i)
     {
         SwgCuiMfdStatus *const panel = *i;
         UIPage &page = panel->getPage();
         UIWidget *const icon = dynamic_cast<UIWidget *>(page.GetChild(ChildIconFocus));         // page, IconFocus, 0x16 = TUIImage
-        const NetworkId &target = panel->getTargetId();                             // vtable +0x38
+        const NetworkId &target = panel->getTargetId();
         const bool focused = target.isValid() && target == lookAt;
         if (icon)
-            icon->SetVisible(focused);                                              // vtable +0xb4
+            icon->SetVisible(focused);
         if (focused)
             focusPage = &page;
     }
@@ -322,7 +320,7 @@ void SwgCuiGroup::onMembersChanged(const GroupObject &group)
     if (SocialHost::get().hasPlayerCreature())
     {
         GroupObject *const own = SocialHost::get().getPlayerGroup();
-        // the original compares the group id stored in the player creature (+0x7b8) with the id of the changed group
+        // the original compares the group id stored in the player creature with the id of the changed group
         if (own && own->getNetworkId() == group.getNetworkId())
             refresh();
     }
@@ -354,7 +352,7 @@ void SwgCuiGroup::OnWidgetRectChanging(UIWidget *context, UIRect &rect)
     {
         const UIPoint location = context->GetLocation();
         const UISize size = context->GetSize();
-        if (location.y != rect.top || size.y + location.y != rect.bottom)           // +0x30 != rect + 4, +0x38 + +0x30 != rect + 0xc
+        if (location.y != rect.top || size.y + location.y != rect.bottom)
             m_userResized = true;
     }
 }
@@ -431,7 +429,7 @@ bool SwgCuiGroup::OnMessage(UIWidget *context, const UIMessage &msg)
                 menuShown = true;
             }
         }
-        return !menuShown;                                                          // without a menu the message is not handled
+        return !menuShown;                                                          // without a menu the message is not handled (true is returned)
     }
     return true;
 }

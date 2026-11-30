@@ -1,6 +1,6 @@
 # swg_client_game_mount_tables / swg_client_game_mount -- the client mount layer:
 #   swg_client_game_mount_tables   SaddleManager's three sorted saddle tables: entry classes, loaders (datatables/mount/*.iff), install / remove and the equal_range
-#                                  lookups (without the mount functions).  Needs only foundation / DataTable.
+#                                  lookups.  Needs only foundation / DataTable.
 #   swg_client_game_mount          the mount side of SaddleManager (dressing, saddle attachment, saddle object lookup), RiderSpineTransformModifier
 #                                  and WanderController.
 #

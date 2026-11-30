@@ -1,4 +1,4 @@
-// ExamineTestSupport.h -- TEST-ONLY helpers shared by the examine tests: recording stand-ins for the 3D widgets (CuiWidget3dObjectListViewer and
+// ExamineTestSupport.h -- TEST-ONLY helpers shared by the examine tests: recording stand-ins for the 3D widgets (CuiWidget3dObjectListViewer /
 // CuiWidget3dPaperdoll belong to another library), a page loader that knows them, a scripted ExamineHost and the localization set-up.
 #ifndef SWG_TESTS_EXAMINE_SUPPORT_H
 #define SWG_TESTS_EXAMINE_SUPPORT_H

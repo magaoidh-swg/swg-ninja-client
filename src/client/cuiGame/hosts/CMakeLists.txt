@@ -1,9 +1,9 @@
 # swg_client_screen_hosts -- the production hosts of the game screens.
 #
-# The screen libraries (inventory, chat, overlays, datapad, social, dialogs, trade, crafting, mission, character, community, alarm ...) reach the client through small
-# Host interfaces; their defaults answer like a client without a game world.  ClientScreenHosts::installAll binds those hosts to the Game, object classes and
+# The screen libraries (inventory, chat, overlays, datapad, social, dialogs, trade, crafting, mission, character, community, alarm ...) reach the live client through small
+# Host interfaces; their defaults answer like a client without a game world.  ClientScreenHosts::installAll binds those hosts to the reconstructed Game, object classes and
 # managers (the inventory host, the chat host, the world overlay host, ...); RadialMenuRanges (RadialMenuManager::getRangeForMenuType, table loader) and
-# GameObjectTypeNames (GameObjectTypes::getName / getLocalizedName, the table) are two small helpers the hosts need.
+# GameObjectTypeNames (GameObjectTypes::getName / getLocalizedName, the table) are two small classes the hosts need.
 #
 # Integration (top level): add_subdirectory(src/client/cuiGame/hosts) in CMakeLists.txt after src/client/swgUserInterface/core (it needs every screen library) and before
 # src/game/client/application/SwgClient; add_subdirectory(screenHosts) in tests/CMakeLists.txt.  The executable links swg_client_screen_hosts and calls

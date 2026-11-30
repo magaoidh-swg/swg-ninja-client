@@ -5,6 +5,7 @@
 
 #include "RangedIntCustomizationVariable.h"
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 class SlotRule;
@@ -43,8 +44,6 @@ private:
     bool            m_ruleState;  // +0x14
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SlotCustomizationVariable) == 0x18, "SlotCustomizationVariable is 0x18 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SlotCustomizationVariable) == 0x18, "SlotCustomizationVariable is 0x18 bytes");
 
 #endif

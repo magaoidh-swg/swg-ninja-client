@@ -150,10 +150,10 @@ CraftDraftSchematicsMessage CraftSessionBindings::convert(const DraftSchematicsD
 CraftDraftSlotsMessage CraftSessionBindings::convert(const DraftSlotsData &wire)
 {
     CraftDraftSlotsMessage message;
-    message.tool = NetworkId(wire.tool);                                         // +0x10
-    message.manufactureSchematic = NetworkId(wire.manufactureSchematic);        // +0x18
-    message.prototype = NetworkId(wire.prototype);                               // +0x20
-    message.canManufacture = wire.canManufacture != 0;                           // +0x2c
+    message.tool = NetworkId(wire.tool);
+    message.manufactureSchematic = NetworkId(wire.manufactureSchematic);
+    message.prototype = NetworkId(wire.prototype);
+    message.canManufacture = wire.canManufacture != 0;
     for (const DraftSlotEntry &entry : wire.slots)
         message.slots.push_back(convertSlot(entry));
     return message;

@@ -31,7 +31,7 @@ public:
     float getPitchMaximumRadiansPerSecond() const { return m_pitchMaximumRadiansPerSecond; }
     bool getState() const { return m_on; }
 
-    // the two fpatan sequences of (exposed for the differential test)
+    // the two fpatan sequences (exposed for the differential test)
     static float x87Theta(float x, float z);
     static float x87Phi(float x, float y, float z);
 

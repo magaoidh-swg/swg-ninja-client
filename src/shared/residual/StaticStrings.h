@@ -1,7 +1,7 @@
-// StaticStrings.h -- the namespace-scope `const std::string x("literal")` objects whose initialisers no other package claimed.
+// StaticStrings.h -- the namespace-scope `const std::string x("literal")` objects whose initialisers no other library reconstructs.
 //
 //
-// 24 of the initialisers do not copy a literal but a char in the zero-initialised tail of .data (.bss): the empty string that STLport's
+// 24 of the initialisers do not copy a literal but the char at in the zero-initialised tail of .data (.bss): the empty string that STLport's
 // c_str() returns for a string without storage (the export has address-of and read references to it, no write), so those entries have the literal ""
 // flagged in the table; the differential test runs the original initialiser and finds the empty string.  The second SharedObjectAttributes copy is the only large family; the first
 // five or so of its constants are claimed by other indexes and are not in the table.

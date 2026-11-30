@@ -1,6 +1,6 @@
-// player_control_unit_test.cpp -- behaviour tests of the player control code (PlayerCreatureController, CommandCppFuncs, the ClientCommandQueue network link, the
-// controller wire bridge, the camera binding and the audio adapter) that need no client assets.  The expectations follow the observed behaviour of the original
-// client and are written independently of the code under test.
+// player_control_unit_test.cpp -- behaviour tests of the player control package (PlayerCreatureController, CommandCppFuncs, the ClientCommandQueue network link, the
+// controller wire bridge, the camera binding and the audio adapter) that need no client assets.  The expectations derive from the behaviour of the
+// original client, never from the code under test.
 #include "TestHarness.h"
 
 #include "AudioObject.h"
@@ -145,7 +145,7 @@ namespace
         Player() : tmpl(0), creature(0), controller(0) {}
     };
 
-    // a player creature of the test template with a PlayerCreatureController (run 5.376 / walk 1.549 like the capture)
+    // a player creature of the test template with a PlayerCreatureController (run 5.376 / walk 1.549, the usual speeds of a player)
     Player makePlayer(int64_t id)
     {
         Player p;
@@ -260,7 +260,7 @@ namespace
         return r;
     }
 
-    // 1. the command function table (CommandCppFuncs::install) -
+    // 1. the command function table (CommandCppFuncs::install)
     void testCommandTable()
     {
         std::printf("-- CommandCppFuncs table\n");
@@ -285,14 +285,14 @@ namespace
         CHECK(CommandTable::lookupCppFunc("sitClient") == reinterpret_cast<Command::CppFunc>(&CommandCppFuncs::sitClient));
         CHECK(CommandTable::lookupCppFunc("examine") != 0);
         CHECK(CommandTable::lookupCppFunc("sitServer") == 0);   // a server command: no client function
-        // the crcs of the server commands the expansion sends (observed in the capture)
+        // the crcs of the server commands the expansion sends
         CHECK_EQ(Crc::normalizeAndCalculate("sitServer"), 0xB719FA26u);
         CHECK_EQ(Crc::normalizeAndCalculate("logoutServer"), 0xCBC43B59u);
         CHECK_EQ(Crc::normalizeAndCalculate("logout"), 0x03B65950u);
         CHECK_EQ(Crc::normalizeAndCalculate("stand"), 0xA8A25C79u);
     }
 
-    // 2b. the small command functions: logChat, macro, echo, dumpPausedCommands -
+    // 2b. the small command functions: logChat, macro, echo, dumpPausedCommands
     struct FakeChatLogHost : ChatLogManager::Host
     {
         std::vector<std::string> chat;
@@ -413,7 +413,7 @@ namespace
 
     void testLogout()
     {
-        std::printf("-- /logout expansion (observed: logout, sitserver, logoutserver)\n");
+        std::printf("-- /logout expansion (logout, sitserver, logoutserver)\n");
         Player p = makePlayer(1001);
         installPlayerHooks(p);
         bindCapture();
@@ -452,7 +452,7 @@ namespace
             }
             CHECK(g_sent[1].params.empty());   // no chair: no parameter
             CHECK(g_sent[2].params.empty());
-            // the wire form is the CommandQueueEnqueue payload of the capture (46 bytes for an empty parameter string)
+            // the wire form is the CommandQueueEnqueue payload of the original client (46 bytes for an empty parameter string)
             if (g_sent[1].wire)
             {
                 const CommandQueueEnqueueData *d = g_sent[1].wire->dataAs<CommandQueueEnqueueData>();
@@ -465,7 +465,7 @@ namespace
                 }
                 CHECK_EQ(g_sent[1].wire->pack().getSize(), static_cast<size_t>(46));
             }
-            // three different queue sequence numbers (the capture: 32-step ids)
+            // three different queue sequence numbers
             CHECK(g_sent[0].sequence != g_sent[1].sequence && g_sent[1].sequence != g_sent[2].sequence);
         }
 
@@ -494,7 +494,7 @@ namespace
         ClientCommandQueue::install();
         CommandCppFuncs::Func logoutFunc = &CommandCppFuncs::logout;
         const Command &logoutCommand = CommandTable::getCommand(0x03B65950u);
-        // the +0x8d9 byte is set by endBaselines when the baseline posture (the server posture, which copies into the visual posture)
+        // the +0x8d9 byte is set by endBaselines when the baseline posture (the server posture, which endBaselines copies into the visual posture)
         // is sitting and the sittingOnChair state is on
         p.creature->setState(CreatureObject::S_sittingOnChair, true);
         CreatureObjectTestAccess::setServerPosture(*p.creature, static_cast<uint8_t>(CreatureObject::P_sitting));
@@ -656,7 +656,7 @@ namespace
         destroy(p);
     }
 
-    // the DataTransform cadence of the capture: unreliable about every 200 ms while the transform changes, reliable at the start and about every 4 s, one more of each
+    // the DataTransform cadence of the original client: unreliable about every 200 ms while the transform changes, reliable at the start and about every 4 s, one more of each
     // after a stop, then silence
     void testCadence()
     {
@@ -672,7 +672,7 @@ namespace
         CHECK_EQ(g_sent.size(), static_cast<size_t>(0));
         CHECK(p.controller->isReliableDue());
 
-        // 7 s straight movement at the run speed of the capture (5.376 m/s)
+        // 7 s straight movement at the run speed (5.376 m/s)
         const size_t beforeMove = g_sent.size();
         for (int i = 0; i < 234; ++i)
         {
@@ -707,7 +707,7 @@ namespace
             // the reliable one is sent at the start (it became due after 4 s of idle time) and then each time the 4 s timer of the controller (which runs
             // independently of the sends) elapses: after 2.9 s (the timer was 1.1 s old at the start) and 4 s later
             CHECK_EQ(reliable, 3);
-            // the unreliable interval is the first multiple of the frame time that reaches 0.2 s: 7 frames of 30 ms = 210 ms (capture median 205 / 209 ms)
+            // the unreliable interval is the first multiple of the frame time that reaches 0.2 s: 7 frames of 30 ms = 210 ms (the original client's median is 205 / 209 ms)
             CHECK(!intervals.empty());
             for (size_t i = 0; i < intervals.size(); ++i)
                 CHECK(intervals[i] >= 0.2 - 1e-9 && intervals[i] <= 0.2 + dt + 1e-9);
@@ -716,7 +716,7 @@ namespace
                 std::vector<double> sorted(intervals);
                 std::sort(sorted.begin(), sorted.end());
                 const double median = sorted[sorted.size() / 2];
-                CHECK(median >= 0.200 && median <= 0.215);   // the capture: median 205 ms (step 2) / 209 ms (step 3)
+                CHECK(median >= 0.200 && median <= 0.215);   // the original client: median 205 ms / 209 ms
             }
             // the position of the messages follows the creature
             CHECK(moving.back()->z > moving[0]->z);
@@ -872,7 +872,7 @@ namespace
         destroy(p);
     }
 
-    // follow, /stopFollow (PlayerCreatureController::setTarget) and the "@<unique id>" parameter
+    // /follow, /stopFollow (PlayerCreatureController::setTarget) and the "@<unique id>" parameter
     void testFollowAndAtParameter()
     {
         std::printf("-- /follow, /stopFollow, the @<unique id> parameter\n");
@@ -901,7 +901,7 @@ namespace
         CommandCppFuncs::stopFollow(command, p.creature->getNetworkId(), NetworkId(), Unicode::String());
         CHECK(p.controller->getTarget() == 0);
 
-        // "@<n>": n is the client side UNIQUE id (ClientObject +0x280, map), parsed by atol (white space, sign, decimal digits, the first other
+        // "@<n>": n is the client side UNIQUE id (ClientObject +0x280), parsed by atol (white space, sign, decimal digits, the first other
         // character ends it); the network id does not name the object
         char text[64];
         const uint32_t unique = q.creature->getUniqueId();

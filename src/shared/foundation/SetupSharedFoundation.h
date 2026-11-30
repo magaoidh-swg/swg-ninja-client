@@ -1,8 +1,9 @@
-// SetupSharedFoundation.h -- engine-startup sequencing for the sharedFoundation services (NON-WINDOW parts).
+// SetupSharedFoundation.h -- engine-startup sequencing for the sharedFoundation services.
 #ifndef SWG_FOUNDATION_SETUPSHAREDFOUNDATION_H
 #define SWG_FOUNDATION_SETUPSHAREDFOUNDATION_H
 
 #include <cstdint>
+#include "LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ConfigFile;
 
@@ -45,14 +46,12 @@ public:
     static const char *getApplicationVersion();
     static const char *getApplicationVersionNumber();
 
-    // the step at calls CrashReportInformation::install (sharedDebug) directly.  The reconstruction keeps
+    // In the original the step at calls CrashReportInformation::install (sharedDebug) directly.  The reconstruction keeps
     // swg_shared_crash_report above swg_shared_foundation_core (it uses ExitChain), so the application registers that install here before install(); it runs at
     // the original position (after Clock::install).  Not set: the step is skipped (tools and tests that link only the foundation core).
     static void setCrashReportInformationInstall(void (*installFunction)());
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(SetupSharedFoundation::Data) == 0x40, "SetupSharedFoundation::Data is 0x40 bytes (zeroes 0x10 dwords)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SetupSharedFoundation::Data) == 0x40, "SetupSharedFoundation::Data is 0x40 bytes (zeroes 0x10 dwords)");
 
 #endif

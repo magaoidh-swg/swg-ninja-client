@@ -1,4 +1,4 @@
-// SkeletalMeshGeneratorTemplate.cpp -- see SkeletalMeshGeneratorTemplate.h.
+// SkeletalMeshGeneratorTemplate.cpp -- see SkeletalMeshGeneratorTemplate.h for the class description.
 //
 // x87 precision: the original runs with the precision control at 53 bits.  Expressions the original keeps on the FPU stack are evaluated in `double`
 // here; values are rounded to `float` exactly where the original stores them (see the individual notes).
@@ -719,10 +719,14 @@ void SkeletalMeshGeneratorTemplate::remove()
     if (!s_installed)
         return;
     s_installed = false;
-    delete s_blendedDot3Vectors;        s_blendedDot3Vectors = nullptr;
-    delete s_meshConstructionHelper;    s_meshConstructionHelper = nullptr;
-    delete s_combinationsOccluded;      s_combinationsOccluded = nullptr;
-    delete s_perShaderDataScratchpad;   s_perShaderDataScratchpad = nullptr;
+    delete s_blendedDot3Vectors;
+    s_blendedDot3Vectors = nullptr;
+    delete s_meshConstructionHelper;
+    s_meshConstructionHelper = nullptr;
+    delete s_combinationsOccluded;
+    s_combinationsOccluded = nullptr;
+    delete s_perShaderDataScratchpad;
+    s_perShaderDataScratchpad = nullptr;
     if (MeshGeneratorTemplateList::isInstalled())
         MeshGeneratorTemplateList::deregisterMeshGeneratorTemplate(TAG_SKMG);
 }
@@ -776,7 +780,7 @@ void SkeletalMeshGeneratorTemplate::load(Iff &iff)
         }
     }
 
-    preloadAssets();                  // vtable slot 2
+    preloadAssets();
     m_isLoaded = true;
 }
 
@@ -1387,7 +1391,7 @@ const std::vector<Dot3Vector> *SkeletalMeshGeneratorTemplate::prepareDot3Vectors
 
 // an Appearance that shows just this mesh generator on its first referenced skeleton template (a development helper: the SkeletalAppearanceTemplate and
 // SkeletalAppearance2 it builds belong to the skeletal appearance library, which binds MeshAssetServices::createAppearance).  Nothing without a skeleton template.
-// The whole body is one try block whose only handler is `catch (const FatalException &)` (FuncInfo, handler: continue, return
+// The whole body is one try block whose only handler is `catch (const FatalException &)` (it returns
 // null); any other exception propagates.
 Appearance *SkeletalMeshGeneratorTemplate::createAppearance() const
 {

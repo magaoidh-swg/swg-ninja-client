@@ -24,6 +24,10 @@
 //                       disableVertexAndPixelShaders -> (0,0); allowTearing (v == 1); fullscreenRefreshRate = v
 //   [SharedFile]        enableAsynchronousLoader -> disableAsynchronousLoader = (v == 0)
 //   [SharedFoundation]  screenWidth, screenHeight, windowed (as in ClientGraphics)
+//   [ClientImprovements] renderer -> useVulkan = (value is "vulkan", any case; the key absent = Vulkan, the default)
+//                        anisotropicFiltering, renderScale, renderScaleFilter, msaa, smaa, aa (=smaa: smaa on), shadowSoftness, hdr, hdrHighlights,
+//                        hdrPaperWhite, hdrPeak -> visualQuality, read as the client reads them (VisualQuality::fromFileValue; these keys without case, as
+//                        ConfigFile); a key the file has is written back; every other key of the section is kept and written back verbatim
 //   [SharedGame]        defaultLocale (en|ja, else en), fontLocale (en|j5, else en); either key marks the locale as set
 //   [SharedUtility]     disableFileCaching (v == 1)
 // Section [ClientObject] is recognised and ignored; unknown sections and keys are ignored. Lines are trimmed, '#' at the start is a comment,
@@ -36,6 +40,9 @@
 #define SWG_CLIENT_SETUP_OPTIONS_H
 
 #include <string>
+#include <vector>
+
+#include "VisualQuality.h"
 
 namespace Options
 {
@@ -74,6 +81,12 @@ namespace Options
         std::wstring soundProvider = L"Windows Speaker Configuration";
         std::wstring defaultLocale = L"en";
         std::wstring fontLocale = L"en";
+        bool useVulkan = true;                // x64 only, no original counterpart: [ClientImprovements] renderer (absent / vulkan = Vulkan, the default since; any other word = Direct3D 9)
+        bool rendererChosen = false;          // the file has the key, or the user changed the choice: save writes renderer=vulkan | d3d9; an untouched default writes nothing (the client's own default)
+        VisualQuality::Settings visualQuality;   // the "Visual quality" page ([ClientImprovements], the plugin's defaults)
+        bool visualInFile[VisualQuality::K_count] = {};   // options.cfg had the key (aa=smaa counts as smaa): save() writes it back even at its default
+        bool improvementsEnabled = true;                 // [ClientImprovements] enabled (the last value, read as getKeyBool): false = the client improves nothing; the key itself is kept in otherImprovements
+        std::vector<std::wstring> otherImprovements;     // the file's other [ClientImprovements] lines (enabled, msaaAlphaToCoverage, ...), written back as they were
     };
 
     State &state();
@@ -87,6 +100,7 @@ namespace Options
     void setDefaultLocale(const std::wstring &locale);
     void setFontLocale(const std::wstring &locale);
     void setSoundProvider(const wchar_t *provider);
+    long long getGameMemorySizeMb();                      // the figure the Advanced page shows: x86 = getGameMemorySize() / 1 MB; x64 = 75 % of the physical memory, 250 MB .. the address space
     int getGameMemorySize();                              // bytes: 75 % of physical memory, clamped to 250 MB .. 2000 MB
 
     // accessors of the original
@@ -149,6 +163,25 @@ namespace Options
     void setAllowCustomerContact(bool value);
     const wchar_t *getDefaultLocale();
     const wchar_t *getSoundProvider();
+
+    // x64 only; the x86 setup has no renderer choice: the renderer the client starts with.  Written by save as
+    // "[ClientImprovements] renderer=vulkan | d3d9" into options.cfg (the file swgemu.cfg includes); only once a choice is made (the file had the key
+    // or the user changed it): an absent key is Vulkan, the client's default.  load() reads the key (vulkan / d3d9, case-insensitive; any other
+    // word is Direct3D 9, as the client treats it).
+    bool getUseVulkan();
+    void setUseVulkan(bool value);
+    // Vulkan cannot run on this machine (the Graphics page greys it out): Direct3D 9 is what the page shows, and a "vulkan" (the file's, or the
+    // untouched default) is dropped WITHOUT becoming a choice -- save() then writes no renderer key, so the client's default and its automatic fallback decide
+    // (a Vulkan driver installed later is used without a visit to the setup); a file that said d3d9 keeps it.
+    void dropUnavailableVulkan();
+
+    // the picture upgrades of the "Visual quality" page (VisualQuality.h).  save() writes a key into [ClientImprovements] when its value
+    // is not the plugin's default or options.cfg had the key; an untouched page writes nothing.  The setter stores the values as the plugin would read them
+    // (VisualQuality::normalize), so nothing outside the plugin's ranges is ever written.
+    bool getImprovementsEnabled();   // options.cfg's [ClientImprovements] enabled (absent = true); the page greys everything out with enabled=0
+    const VisualQuality::Settings &getVisualQuality();
+    void setVisualQuality(const VisualQuality::Settings &value);
+    void setVisualQuality(VisualQuality::Key key, int value);
 }
 
 #endif

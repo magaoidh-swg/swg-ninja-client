@@ -1,22 +1,23 @@
 // Direct3d9_TextureData and the global texture registry of s207_r.dll (the format conversions of lock / unlock are SurfaceConvert.cpp)
 // Direct3d9Texture.cpp
 //
-//   Direct3d9_TextureData::install   -- "Direct3d9_TextureData::memoryBlockManager", asks the device which of the 16 engine texture
-//                                                  formats it supports (TextureFormatInfo::setSupported), creates the global texture registry
-//   Direct3d9_TextureData::remove    operator new / delete (block manager)
-//   ctor (CreateTexture / CreateCubeTexture with format fallback)   dtor   getNativeFormat
-//   lock    unlock    Gl_api::createTextureData
-//   setGlobalTexture   releaseAllGlobalTextures   findGlobalTexture   isGlobalTextureTag
+//   Direct3d9_TextureData::install creates "Direct3d9_TextureData::memoryBlockManager", asks the device which of the 16 engine texture
+//   formats it supports (TextureFormatInfo::setSupported) and creates the global texture registry.
+//   The rest: Direct3d9_TextureData::remove, operator new / delete (block manager), the constructor (CreateTexture / CreateCubeTexture
+//   with format fallback), the destructor, getNativeFormat, lock, unlock, Gl_api::createTextureData, setGlobalTexture,
+//   releaseAllGlobalTextures, findGlobalTexture and isGlobalTextureTag.
 //
 // The engine's Texture is read by raw offset (Direct3d9Engine.h plus +0x15 cube map flag, +0x20 mipmap level count); TextureGraphicsData is
 // the abstract base the exe calls through (vtable: dtor, getNativeFormat, lock, unlock).
 #include "Direct3d9Internal.h"
 #include "Direct3d9Engine.h"
+#include "Direct3d9Ex.h"
 #include "Direct3d9GraphicsData.h"
 #include "MemoryBlockManager.h"
 #include "SurfaceConvert.h"
 
 #include <map>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -33,21 +34,13 @@ namespace
     std::map<uint32_t, GlobalTexture> s_globalTextures;
     void *s_missingSlot = nullptr;
 
-    inline bool textureIsCubeMap(const void *texture) { return textureBytes(texture)[0x15] != 0; }     // Texture+0x15
-    inline int textureLevels(const void *texture) { return *reinterpret_cast<int *>(textureBytes(texture) + 0x20); }   // Texture+0x20
+    inline bool textureIsCubeMap(const void *texture) { return textureBytes(texture)[EngineObjectLayout::Texture::cube] != 0; }     // Texture+0x15
+    inline int textureLevels(const void *texture) { return *reinterpret_cast<int *>(textureBytes(texture) + EngineObjectLayout::Texture::mipmapLevelCount); }   // Texture+0x20
 
-    // Texture::LockData (exe class): in: format +0, cubeFace +4, level +8, x +0xc, y +0x10, width +0x14, height +0x18, discard +0x1c, readOnly +0x1d;
-    // out: pitch +0x20, bits +0x24, staging surface +0x28 (when the lock needed a format conversion)
-    struct LockData
-    {
-        int format, cubeFace, level, x, y, width, height;
-        char discard, readOnly, pad[2];
-        int pitch;
-        void *bits;
-        IDirect3DSurface9 *surface;
-    };
-    static_assert(sizeof(LockData) == 0x2c, "Texture::LockData as the plugin reads it");
-    static_assert(offsetof(LockData, discard) == 0x1c && offsetof(LockData, pitch) == 0x20 && offsetof(LockData, surface) == 0x28, "LockData layout");
+    // Texture::LockData (exe class): Direct3d9::TextureLockData of Direct3d9Engine.h (shared with Direct3d9Ex.cpp)
+    typedef Direct3d9::TextureLockData LockData;
+    SWG_ORIGINAL_LAYOUT(sizeof(LockData) == 0x2c, "Texture::LockData as the plugin reads it");
+    SWG_ORIGINAL_LAYOUT(offsetof(LockData, discard) == 0x1c && offsetof(LockData, pitch) == 0x20 && offsetof(LockData, surface) == 0x28, "LockData layout");
 }
 
 namespace Direct3d9
@@ -60,6 +53,8 @@ namespace Direct3d9
         TextureData(const void *engineTexture, const int *formats, int numberOfFormats)
             : m_texture(engineTexture), m_d3dTexture(nullptr), m_selectedFormat(6)
         {
+            // the Direct3D texture the stage code reads by offset (Direct3d9Engine.h DataLayout), on every architecture
+            SWG_PORTABLE_LAYOUT(offsetof(TextureData, m_d3dTexture) == DataLayout::textureD3dTexture, "Direct3d9_TextureData layout");
             const bool renderTarget = textureIsRenderTarget(engineTexture);
             const unsigned usage = renderTarget ? 1u : 0u;                                  // D3DUSAGE_RENDERTARGET
             const D3DPOOL pool = renderTarget ? D3DPOOL_DEFAULT : D3DPOOL_MANAGED;
@@ -107,46 +102,46 @@ namespace Direct3d9
 
         void lock(void *lockDataPointer) override
         {
-            LockData &d = *static_cast<LockData *>(lockDataPointer);
+            LockData &lockData = *static_cast<LockData *>(lockDataPointer);
             const bool cube = textureIsCubeMap(m_texture);
-            const DWORD flags = d.readOnly ? D3DLOCK_READONLY : 0;
-            if (d.format == 0x11) d.format = m_selectedFormat;                                  // "native format"
-            if (d.format == m_selectedFormat)
+            const DWORD flags = lockData.readOnly ? D3DLOCK_READONLY : 0;
+            if (lockData.format == 0x11) lockData.format = m_selectedFormat;                                  // "native format"
+            if (lockData.format == m_selectedFormat)
             {
-                RECT rect = { d.x, d.y, d.x + d.width, d.y + d.height };
+                RECT rect = { lockData.x, lockData.y, lockData.x + lockData.width, lockData.y + lockData.height };
                 D3DLOCKED_RECT locked;
                 HRESULT hr;
-                if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->LockRect(static_cast<UINT>(d.level), &locked, &rect, flags);
-                else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->LockRect(static_cast<D3DCUBEMAP_FACES>(d.cubeFace), static_cast<UINT>(d.level), &locked, &rect, flags);
+                if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->LockRect(static_cast<UINT>(lockData.level), &locked, &rect, flags);
+                else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->LockRect(static_cast<D3DCUBEMAP_FACES>(lockData.cubeFace), static_cast<UINT>(lockData.level), &locked, &rect, flags);
                 if (FAILED(hr)) fatalHr("LockRect failed %d", hr);
-                d.surface = nullptr;
-                d.bits = locked.pBits;
-                d.pitch = locked.Pitch;
+                lockData.surface = nullptr;
+                lockData.bits = locked.pBits;
+                lockData.pitch = locked.Pitch;
                 return;
             }
             // different format than the texture's: lock a scratch surface of the requested format and convert on unlock
-            int width = d.width, height = d.height;
-            if (d.format == 7 || d.format == 8 || d.format == 9 || d.format == 10 || d.format == 11)       // DXT1..DXT5 need whole 4x4 blocks
+            int width = lockData.width, height = lockData.height;
+            if (lockData.format == 7 || lockData.format == 8 || lockData.format == 9 || lockData.format == 10 || lockData.format == 11)       // DXT1..DXT5 need whole 4x4 blocks
             {
                 if (width < 4) width = 4;
                 if (height < 4) height = 4;
             }
             IDirect3DSurface9 *staging = nullptr;
-            HRESULT hr = device->CreateOffscreenPlainSurface(static_cast<UINT>(width), static_cast<UINT>(height), static_cast<D3DFORMAT>(s_textureFormats[d.format]),
+            HRESULT hr = device->CreateOffscreenPlainSurface(static_cast<UINT>(width), static_cast<UINT>(height), static_cast<D3DFORMAT>(s_textureFormats[lockData.format]),
                                                               D3DPOOL_SCRATCH, &staging, nullptr);
             if (FAILED(hr)) fatalHr("CreateOffscreenPlainSurface failed %d", hr);
-            d.surface = staging;
-            if (!d.discard)                                                                    // keep the existing texels
+            lockData.surface = staging;
+            if (!lockData.discard)                                                                    // keep the existing texels
             {
                 IDirect3DSurface9 *source = nullptr;
-                if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->GetSurfaceLevel(static_cast<UINT>(d.level), &source);
-                else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(d.cubeFace), static_cast<UINT>(d.level), &source);
+                if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->GetSurfaceLevel(static_cast<UINT>(lockData.level), &source);
+                else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(lockData.cubeFace), static_cast<UINT>(lockData.level), &source);
                 if (FAILED(hr)) fatalHr(cube ? "GetCubeMapSurface failed %d" : "GetSurfaceLevel failed %d", hr);
-                RECT sourceRect = { d.x, d.y, d.x + d.width, d.y + d.height };
+                RECT sourceRect = { lockData.x, lockData.y, lockData.x + lockData.width, lockData.y + lockData.height };
                 // D3DXLoadSurfaceFromSurface(staging, NULL, NULL, source, NULL, &sourceRect, D3DX_FILTER_NONE, 0)
                 hr = SurfaceCopy::loadSurfaceFromSurface(staging, nullptr, source, &sourceRect);
                 if (hr == E_NOTIMPL)
-                    svc.reportPrintf("UNIMPLEMENTED Direct3d9_TextureData::lock: no reconstructed D3DX conversion from texture format %d to format %d", m_selectedFormat, d.format);
+                    svc.reportPrintf("UNIMPLEMENTED Direct3d9_TextureData::lock: no reconstructed D3DX conversion from texture format %d to format %d", m_selectedFormat, lockData.format);
                 else if (FAILED(hr))
                     fatalHr("D3DXLoadSurfaceFromSurface failed %d", hr);
                 source->Release();
@@ -155,59 +150,63 @@ namespace Direct3d9
             D3DLOCKED_RECT locked;
             hr = staging->LockRect(&locked, &whole, flags);
             if (FAILED(hr)) fatalHr("LockRect failed %d", hr);
-            d.bits = locked.pBits;
-            d.pitch = locked.Pitch;
+            lockData.bits = locked.pBits;
+            lockData.pitch = locked.Pitch;
         }
 
         void unlock(void *lockDataPointer) override
         {
-            LockData &d = *static_cast<LockData *>(lockDataPointer);
+            LockData &lockData = *static_cast<LockData *>(lockDataPointer);
             const bool cube = textureIsCubeMap(m_texture);
-            IDirect3DSurface9 *staging = d.surface;
+            IDirect3DSurface9 *staging = lockData.surface;
             if (!staging)
             {
                 HRESULT hr;
-                if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->UnlockRect(static_cast<UINT>(d.level));
-                else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->UnlockRect(static_cast<D3DCUBEMAP_FACES>(d.cubeFace), static_cast<UINT>(d.level));
+                if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->UnlockRect(static_cast<UINT>(lockData.level));
+                else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->UnlockRect(static_cast<D3DCUBEMAP_FACES>(lockData.cubeFace), static_cast<UINT>(lockData.level));
                 if (FAILED(hr)) fatalHr("failed to unlock rect %d", hr);
-                d.pitch = 0; d.bits = nullptr; d.surface = nullptr;
+                lockData.pitch = 0;
+                lockData.bits = nullptr;
+                lockData.surface = nullptr;
                 return;
             }
             HRESULT hr = staging->UnlockRect();
             if (FAILED(hr)) fatalHr("UnlockRect failed %d", hr);
             IDirect3DSurface9 *destination = nullptr;
-            if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->GetSurfaceLevel(static_cast<UINT>(d.level), &destination);
-            else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(d.cubeFace), static_cast<UINT>(d.level), &destination);
+            if (!cube) hr = static_cast<IDirect3DTexture9 *>(m_d3dTexture)->GetSurfaceLevel(static_cast<UINT>(lockData.level), &destination);
+            else hr = static_cast<IDirect3DCubeTexture9 *>(m_d3dTexture)->GetCubeMapSurface(static_cast<D3DCUBEMAP_FACES>(lockData.cubeFace), static_cast<UINT>(lockData.level), &destination);
             if (FAILED(hr)) fatalHr(cube ? "GetCubeMapSurface failed %d" : "GetSurfaceLevel failed %d", hr);
-            RECT destinationRect = { d.x, d.y, d.x + d.width, d.y + d.height };
+            RECT destinationRect = { lockData.x, lockData.y, lockData.x + lockData.width, lockData.y + lockData.height };
             // A read only lock of a texture that is stored compressed (Texture::computeRepresentativeColor reads the 1 x 1 top of every DXT texture as ARGB_8888): the original
             // compresses the scratch surface into the texture again; D3DX's DXT compressor is not reconstructed (SurfaceConvert.cpp) and a read only lock cannot have changed
             // anything, so nothing is written back (the original rewrites the block with the recompressed pixel -- a loss the texture does not need).
             const bool compressedNative = m_selectedFormat >= 7 && m_selectedFormat <= 11;
-            if (!(d.readOnly && compressedNative))
+            if (!(lockData.readOnly && compressedNative))
             {
                 // D3DXLoadSurfaceFromSurface(destination, NULL, &destinationRect, staging, NULL, NULL, D3DX_FILTER_NONE, 0)
                 hr = SurfaceCopy::loadSurfaceFromSurface(destination, &destinationRect, staging, nullptr);
                 if (hr == E_NOTIMPL)
-                    svc.reportPrintf("UNIMPLEMENTED Direct3d9_TextureData::unlock: no reconstructed D3DX conversion from format %d to texture format %d", d.format, m_selectedFormat);
+                    svc.reportPrintf("UNIMPLEMENTED Direct3d9_TextureData::unlock: no reconstructed D3DX conversion from format %d to texture format %d", lockData.format, m_selectedFormat);
                 else if (FAILED(hr))
                     fatalHr("D3DXLoadSurfaceFromSurface failed %d", hr);
             }
             destination->Release();
             staging->Release();
-            d.pitch = 0; d.bits = nullptr; d.surface = nullptr;
+            lockData.pitch = 0;
+            lockData.bits = nullptr;
+            lockData.surface = nullptr;
         }
     private:
         const void *m_texture;                   // +4
         IDirect3DBaseTexture9 *m_d3dTexture;     // +8
         int m_selectedFormat;                    // +0xc
     };
-    static_assert(sizeof(TextureData) == 0x10, "Direct3d9_TextureData is 0x10 bytes (MemoryBlockManager element size)");
+    SWG_ORIGINAL_LAYOUT(sizeof(TextureData) == 0x10, "Direct3d9_TextureData is 0x10 bytes (MemoryBlockManager element size)");
 
     void installTextureManager()
     {
-        s_textureManager = new MemoryBlockManager("Direct3d9_TextureData::memoryBlockManager", true, 0x10, 0, 0, 0);
-        for (int format = 0; format < 0x10; ++format)
+        s_textureManager = new MemoryBlockManager("Direct3d9_TextureData::memoryBlockManager", true, memoryBlockElementSize<TextureData>(0x10), 0, 0, 0);
+        for (int format = 0; format < 16; ++format)
         {
             bool supported = false;
             if (s_textureFormats[format] != 0)
@@ -234,23 +233,26 @@ namespace Direct3d9
     // Gl_api slot 69
     ::TextureGraphicsData *createTextureData(const void *engineTexture, const int *runtimeFormats, int numberOfRuntimeFormats)
     {
+        if (Ex::active) return Ex::createTextureData(engineTexture, runtimeFormats, numberOfRuntimeFormats);   // no D3DPOOL_MANAGED on a 9Ex device
         return new TextureData(engineTexture, runtimeFormats, numberOfRuntimeFormats);
     }
+
+    unsigned textureFormatToD3d(int engineFormat) { return static_cast<unsigned>(engineFormat) < 18u ? s_textureFormats[engineFormat] : 0u; }
 
     // Gl_api slot 52
     void setGlobalTextureImpl(uint32_t tag, const void *texture)
     {
         auto found = s_globalTextures.find(tag);
-        void *graphicsData = *reinterpret_cast<void **>(textureBytes(texture) + 0x24);
+        void *graphicsData = *reinterpret_cast<void **>(textureBytes(texture) + EngineObjectLayout::Texture::graphicsData);   // Texture+0x24
         if (found == s_globalTextures.end())
         {
             s_globalTextures[tag] = GlobalTexture{ texture, graphicsData };
-            svc.textureFetch(texture, nullptr);
+            svc.textureFetch(SWG_THIS_ARG(texture));
         }
         else if (found->second.texture != texture)
         {
-            svc.textureFetch(texture, nullptr);
-            svc.textureRelease(found->second.texture, nullptr);
+            svc.textureFetch(SWG_THIS_ARG(texture));
+            svc.textureRelease(SWG_THIS_ARG(found->second.texture));
             found->second.texture = texture;
             found->second.graphicsData = graphicsData;
         }
@@ -262,7 +264,7 @@ namespace Direct3d9
         while (!s_globalTextures.empty())
         {
             auto first = s_globalTextures.begin();
-            svc.textureRelease(first->second.texture, nullptr);
+            svc.textureRelease(SWG_THIS_ARG(first->second.texture));
             s_globalTextures.erase(first);
         }
     }

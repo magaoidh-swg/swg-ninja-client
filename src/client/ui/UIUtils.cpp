@@ -7,7 +7,9 @@
 #include "UIOutputStream.h"
 
 #include <algorithm>
+#include <atomic>
 #include <cstdarg>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cmath>
@@ -60,7 +62,7 @@ namespace
             return t;
         }
         const bool neg = std::signbit(v);
-        const bool exactZero = (v == 0.0);   // a negative zero prints without a sign in the 2005 CRT (found by the deformer property storms; -0.001 still prints "-0.00")
+        const bool exactZero = (v == 0.0);   // a negative zero prints without a sign in the 2005 CRT (-0.001 still prints "-0.00")
         if (neg) v = -v;
         std::string digits;
         int exp10 = 0;
@@ -95,8 +97,15 @@ namespace
         if (up)
         {
             int i = static_cast<int>(all.size()) - 1;
-            while (i >= 0 && all[static_cast<size_t>(i)] == '9') { all[static_cast<size_t>(i)] = '0'; --i; }
-            if (i < 0) all.insert(all.begin(), '1'); else ++all[static_cast<size_t>(i)];
+            while (i >= 0 && all[static_cast<size_t>(i)] == '9')
+            {
+                all[static_cast<size_t>(i)] = '0';
+                --i;
+            }
+            if (i < 0)
+                all.insert(all.begin(), '1');
+            else
+                ++all[static_cast<size_t>(i)];
         }
         std::string r = all.substr(0, all.size() - 2) + "." + all.substr(all.size() - 2);
         return (neg && !exactZero ? "-" : "") + r;
@@ -195,6 +204,134 @@ namespace
     }
 }
 
+// ---- new code ([ClientImprovements] smoothPlay): the conversions' memory (UIUtils::SetFastConversions) ------------------------------------
+namespace
+{
+    std::atomic<bool> s_fastConversions{ false };
+
+    bool fastConversions() { return s_fastConversions.load(std::memory_order_relaxed); }
+
+    // a direct mapped table of a thread's answers, allocated by its first use and never freed (the UI's thread; a few KB)
+    template <class Entry, size_t Size> struct Memo
+    {
+        Entry entries[Size];
+        Entry &at(uint32_t hash) { return entries[hash & (Size - 1)]; }
+    };
+
+    uint32_t mix(uint32_t h) { h ^= h >> 16; h *= 0x7feb352du; h ^= h >> 15; h *= 0x846ca68bu; h ^= h >> 16; return h; }
+
+    uint32_t hashString(const UIString &s)
+    {
+        uint32_t h = 2166136261u;
+        for (size_t i = 0; i < s.size(); ++i)
+            h = (h ^ static_cast<uint32_t>(s[i])) * 16777619u;
+        return mix(h ^ static_cast<uint32_t>(s.size()));
+    }
+
+    // value -> text (FormatFloat, FormatLong, FormatPoint, FormatColor): the key is the value's bits
+    struct FormatEntry
+    {
+        bool used = false;
+        uint64_t key = 0;
+        UIString text;
+    };
+    // text -> value (ParseFloat, ParseLong, ParsePoint, ParseColor): the parse's result and the value it wrote
+    struct ParseEntry
+    {
+        bool used = false;
+        UIString key;
+        bool ok = false;
+        uint64_t value = 0;
+    };
+
+    enum Conversion { C_float, C_long, C_point, C_color, C_count };
+    typedef Memo<FormatEntry, 256> FormatMemo;
+    typedef Memo<ParseEntry, 256> ParseMemo;
+    thread_local FormatMemo *t_format[C_count] = { nullptr, nullptr, nullptr, nullptr };
+    thread_local ParseMemo *t_parse[C_count] = { nullptr, nullptr, nullptr, nullptr };
+
+    FormatEntry &formatEntry(Conversion c, uint64_t key)
+    {
+        if (!t_format[c])
+            t_format[c] = new FormatMemo;
+        return t_format[c]->at(mix(static_cast<uint32_t>(key) ^ mix(static_cast<uint32_t>(key >> 32) + static_cast<uint32_t>(c))));
+    }
+
+    ParseEntry &parseEntry(Conversion c, const UIString &s)
+    {
+        if (!t_parse[c])
+            t_parse[c] = new ParseMemo;
+        return t_parse[c]->at(hashString(s));
+    }
+
+    // the remembered text of `key`, else `format` makes it (and it is remembered)
+    template <class Format> bool rememberedFormat(Conversion c, uint64_t key, UIString &out, Format format)
+    {
+        FormatEntry &e = formatEntry(c, key);
+        if (e.used && e.key == key)
+        {
+            out = e.text;
+            return true;
+        }
+        const bool ok = format(out);
+        e.used = true;
+        e.key = key;
+        e.text = out;
+        return ok;
+    }
+
+    // the remembered result of parsing `s`: true and the value (written through `store`), or false (nothing written, as the parse does)
+    template <class Parse, class Store> bool rememberedParse(Conversion c, const UIString &s, Parse parse, Store store)
+    {
+        ParseEntry &e = parseEntry(c, s);
+        if (e.used && e.key == s)
+        {
+            if (e.ok)
+                store(e.value);
+            return e.ok;
+        }
+        uint64_t value = 0;
+        const bool ok = parse(value);
+        e.used = true;
+        e.key = s;
+        e.ok = ok;
+        e.value = value;
+        if (ok)
+            store(value);
+        return ok;
+    }
+
+    uint64_t packFloat(float f) { uint32_t bits = 0; std::memcpy(&bits, &f, sizeof(bits)); return bits; }
+    float unpackFloat(uint64_t v) { const uint32_t bits = static_cast<uint32_t>(v); float f = 0.0f; std::memcpy(&f, &bits, sizeof(f)); return f; }
+    uint64_t packPoint(const UIPoint &p) { return (static_cast<uint64_t>(static_cast<uint32_t>(p.x)) << 32) | static_cast<uint32_t>(p.y); }
+    UIPoint unpackPoint(uint64_t v) { return UIPoint(static_cast<UIScalar>(static_cast<int32_t>(static_cast<uint32_t>(v >> 32))), static_cast<UIScalar>(static_cast<int32_t>(static_cast<uint32_t>(v)))); }
+    uint64_t packColor(const UIColor &c) { return (static_cast<uint64_t>(c.a) << 24) | (static_cast<uint64_t>(c.r) << 16) | (static_cast<uint64_t>(c.g) << 8) | c.b; }
+    UIColor unpackColor(uint64_t v)
+    {
+        UIColor c;
+        c.a = static_cast<unsigned char>(v >> 24);
+        c.r = static_cast<unsigned char>(v >> 16);
+        c.g = static_cast<unsigned char>(v >> 8);
+        c.b = static_cast<unsigned char>(v);
+        return c;
+    }
+
+    // the original bodies of the functions below, without the conversion memory (the two calls they make into UIUtils are named here)
+    using UIUtils::CrtAtoi;
+    using UIUtils::CrtAtof;
+    bool parseLongUncached(const UIString &s, long &out);
+    bool parseFloatUncached(const UIString &s, float &out);
+    bool parsePointUncached(const UIString &s, UIPoint &p);
+    bool parseColorUncached(const UIString &s, UIColor &out);
+    bool formatLongUncached(UIString &out, long in);
+    bool formatFloatUncached(UIString &out, float in);
+    bool formatPointUncached(UIString &out, const UIPoint &in);
+    bool formatColorUncached(UIString &out, const UIColor &in);
+}
+
+void UIUtils::SetFastConversions(bool enabled) { s_fastConversions.store(enabled); }
+bool UIUtils::GetFastConversions() { return fastConversions(); }
+
 int UIUtils::CrtAtoi(const char *s)
 {
     // MSVC6 atol: skip isspace, optional sign, accumulate in a 32-bit int (wraps on overflow)
@@ -238,6 +375,16 @@ bool UIUtils::ParseBoolean(const UIString &s, bool &b)
 
 bool UIUtils::ParseLong(const UIString &s, long &out)
 {
+    if (fastConversions())   // the remembered answer (SetFastConversions)
+        return rememberedParse(C_long, s, [&s](uint64_t &v) { long l = 0; const bool ok = parseLongUncached(s, l); v = static_cast<uint32_t>(l); return ok; },
+                               [&out](uint64_t v) { out = static_cast<long>(static_cast<int32_t>(static_cast<uint32_t>(v))); });
+    return parseLongUncached(s, out);
+}
+
+namespace
+{
+bool parseLongUncached(const UIString &s, long &out)
+{
     UIString n;
     UIString::const_iterator i = skipSpace(s, s.begin());
     if (i == s.end())
@@ -255,6 +402,7 @@ bool UIUtils::ParseLong(const UIString &s, long &out)
     out = CrtAtoi(UIUnicode::wideToNarrow(n).c_str());
     return true;
 }
+}
 
 bool UIUtils::ParseInteger(const UIString &s, int &out)
 {
@@ -268,6 +416,16 @@ bool UIUtils::ParseInteger(const UIString &s, int &out)
 }
 
 bool UIUtils::ParseFloat(const UIString &s, float &out)
+{
+    if (fastConversions())
+        return rememberedParse(C_float, s, [&s](uint64_t &v) { float f = 0.0f; const bool ok = parseFloatUncached(s, f); v = packFloat(f); return ok; },
+                               [&out](uint64_t v) { out = unpackFloat(v); });
+    return parseFloatUncached(s, out);
+}
+
+namespace
+{
+bool parseFloatUncached(const UIString &s, float &out)
 {
     UIString n;
     UIString::const_iterator i = skipSpace(s, s.begin());
@@ -286,6 +444,7 @@ bool UIUtils::ParseFloat(const UIString &s, float &out)
     out = static_cast<float>(CrtAtof(UIUnicode::wideToNarrow(n).c_str()));
     return true;
 }
+}
 
 bool UIUtils::ParseFloatPoint(const UIString &s, UIFloatPoint &p)
 {
@@ -299,6 +458,16 @@ bool UIUtils::ParseFloatPoint(const UIString &s, UIFloatPoint &p)
 
 bool UIUtils::ParsePoint(const UIString &s, UIPoint &p)
 {
+    if (fastConversions())
+        return rememberedParse(C_point, s, [&s](uint64_t &v) { UIPoint q(0, 0); const bool ok = parsePointUncached(s, q); v = packPoint(q); return ok; },
+                               [&p](uint64_t v) { p = unpackPoint(v); });
+    return parsePointUncached(s, p);
+}
+
+namespace
+{
+bool parsePointUncached(const UIString &s, UIPoint &p)
+{
     const size_t comma = s.find(UIChar(','), 0);
     if (comma == UIString::npos)
         return false;
@@ -306,6 +475,7 @@ bool UIUtils::ParsePoint(const UIString &s, UIPoint &p)
     p.x = CrtAtoi(tmp.c_str());
     p.y = CrtAtoi(tmp.c_str() + comma + 1);
     return true;
+}
 }
 
 bool UIUtils::ParseRect(const UIString &ws, UIRect &out)
@@ -329,6 +499,16 @@ bool UIUtils::ParseRect(const UIString &ws, UIRect &out)
 
 bool UIUtils::ParseColor(const UIString &s, UIColor &out)
 {
+    if (fastConversions())
+        return rememberedParse(C_color, s, [&s](uint64_t &v) { UIColor c; const bool ok = parseColorUncached(s, c); v = packColor(c); return ok; },
+                               [&out](uint64_t v) { out = unpackColor(v); });
+    return parseColorUncached(s, out);
+}
+
+namespace
+{
+bool parseColorUncached(const UIString &s, UIColor &out)
+{
     UIString c[4];
     if (!parseHexColor(s, 3, c))
         return false;
@@ -337,6 +517,7 @@ bool UIUtils::ParseColor(const UIString &s, UIColor &out)
     out.b = static_cast<unsigned char>(hexToUl(c[2]));
     out.a = 0xff;
     return true;
+}
 }
 
 bool UIUtils::ParseColorARGB(const UIString &s, UIColor &out)
@@ -416,15 +597,34 @@ bool UIUtils::FormatBoolean(UIString &out, bool in)
 
 bool UIUtils::FormatLong(UIString &out, long in)             // _snprintf(buf, 128, "%d", In)
 {
+    if (fastConversions())
+        return rememberedFormat(C_long, static_cast<uint32_t>(in), out, [in](UIString &text) { return formatLongUncached(text, in); });
+    return formatLongUncached(out, in);
+}
+
+namespace
+{
+bool formatLongUncached(UIString &out, long in)
+{
     static char buffer[128];
     crtSnprintf(buffer, sizeof(buffer), "%d", static_cast<int>(in));
     bufferToWide(buffer, out);
     return true;
 }
+}
 
 bool UIUtils::FormatInteger(UIString &out, int in) { return FormatLong(out, in); }
 
 bool UIUtils::FormatFloat(UIString &out, float in)           // _snprintf(buf, 32, "%0.2f", (double)In)
+{
+    if (fastConversions())
+        return rememberedFormat(C_float, packFloat(in), out, [in](UIString &text) { return formatFloatUncached(text, in); });
+    return formatFloatUncached(out, in);
+}
+
+namespace
+{
+bool formatFloatUncached(UIString &out, float in)
 {
     static char buffer[33];
     buffer[32] = 0;   // the original continues into the neighbouring static for results >= 32 characters; we stop at 32
@@ -432,13 +632,24 @@ bool UIUtils::FormatFloat(UIString &out, float in)           // _snprintf(buf, 3
     bufferToWide(buffer, out);
     return true;
 }
+}
 
 bool UIUtils::FormatPoint(UIString &out, const UIPoint &in)
+{
+    if (fastConversions())
+        return rememberedFormat(C_point, packPoint(in), out, [&in](UIString &text) { return formatPointUncached(text, in); });
+    return formatPointUncached(out, in);
+}
+
+namespace
+{
+bool formatPointUncached(UIString &out, const UIPoint &in)
 {
     static char buffer[128];
     crtSnprintf(buffer, sizeof(buffer), "%d,%d", static_cast<int>(in.x), static_cast<int>(in.y));
     bufferToWide(buffer, out);
     return true;
+}
 }
 
 bool UIUtils::FormatFloatPoint(UIString &out, const UIFloatPoint &in)   // sprintf (unbounded)
@@ -460,10 +671,20 @@ bool UIUtils::FormatRect(UIString &out, const UIRect &in)
 
 bool UIUtils::FormatColor(UIString &out, const UIColor &in)
 {
+    if (fastConversions())   // the key holds the alpha too, which "#%02X%02X%02X" does not print (the same text: still exact)
+        return rememberedFormat(C_color, packColor(in), out, [&in](UIString &text) { return formatColorUncached(text, in); });
+    return formatColorUncached(out, in);
+}
+
+namespace
+{
+bool formatColorUncached(UIString &out, const UIColor &in)
+{
     static char buffer[128];
     crtSnprintf(buffer, sizeof(buffer), "#%02X%02X%02X", static_cast<unsigned>(in.r), static_cast<unsigned>(in.g), static_cast<unsigned>(in.b));
     bufferToWide(buffer, out);
     return true;
+}
 }
 
 bool UIUtils::FormatColorARGB(UIString &out, const UIColor &in)   // alpha is lower-case hex in the original format string

@@ -1,5 +1,5 @@
 // ShaderIffBuilders.h -- writers for the shader / effect / implementation IFF images used by shader_unit_test.cpp.
-// The byte layouts follow the shipped files themselves, not the code under test.
+// The byte layouts follow the files themselves, NOT the code under test.
 #ifndef SWG_TESTS_CLIENTSHADER_BUILDERS_H
 #define SWG_TESTS_CLIENTSHADER_BUILDERS_H
 

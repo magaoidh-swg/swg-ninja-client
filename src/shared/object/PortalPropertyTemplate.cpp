@@ -41,8 +41,7 @@ namespace
     const Tag TAG_0005 = TAG_STR("0005");
 
     // the radians-per-degree factor, initialised at startup by as PI * (1 / 180) (0.0055555557f), the
-    // exact product rounded once to float.  This is 0x3c8efa36, one ulp above the float quotient PI / 180.0f (0x3c8efa35)
-    const float s_piOver180 = static_cast<float>(static_cast<double>(SharedMath::PI) * static_cast<double>(1.0f / 180.0f));
+    // exact product rounded once to float.  This is 0x3c8efa36, one ulp above the float quotient PI / 180.0f (0x3c8efa35): SharedMath::PI_OVER_180
 
     bool s_installed = false;
     std::map<PersistentCrcString, Transform> s_ejectionTransformMap;
@@ -103,7 +102,7 @@ namespace
             const float yawDegrees = table->getFloatValue(ejectYawColumn, row);
 
             Transform ejectionTransform;
-            ejectionTransform.yaw_l(s_piOver180 * yawDegrees);
+            ejectionTransform.yaw_l(SharedMath::PI_OVER_180 * yawDegrees);
             ejectionTransform.setPosition_p(Vector(ejectX, ejectY, ejectZ));
 
             PersistentCrcString key(pobFileName.c_str(), true);
@@ -616,6 +615,7 @@ bool PortalPropertyTemplate::extractPortalLayoutCrc(const char *fileName, uint32
     return extractPortalLayoutCrc(iff, portalLayoutCrc);
 }
 
+// Loads the template and builds the radar geometry.
 PortalPropertyTemplate::PortalPropertyTemplate(const CrcString &name, Iff &iff)
     : m_referenceCount(0), m_name(name), m_shortName(), m_portalGeometryList(), m_portalOwnersList(), m_cellList(), m_cellNameList(), m_crc(0),
       m_radarPortalGeometry(), m_pathGraph(nullptr)

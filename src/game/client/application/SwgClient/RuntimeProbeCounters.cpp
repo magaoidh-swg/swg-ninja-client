@@ -1,9 +1,9 @@
-// RuntimeProbeCounters.cpp -- the counts the "[perf]" run time probe of the client samples (RuntimeProbe.h).  Diagnostics with no original
+// RuntimeProbeCounters.cpp -- the counts the "[perf]" run time probe of the client samples (RuntimeProbe.h).  Reconstruction diagnostics, no original
 // counterpart: they show what grows over a session.
 //
 // SWG_PERF_PROBE_SECONDS = the sampling interval in seconds of real time (default 60; 0 switches the probe off).
 // SWG_PERF_PROFILE = the sampling profiler: 0 off, r the scene teardowns / builds and the shutdown, 1 those and a 3 s slice of the main loop after every sample
-// default 0 in every run since the profiler suspends the main thread for its stack walks, a diagnostic that is not the original's behaviour; ask for it.
+// (default 0 in every run: the profiler suspends the main thread for its stack walks, a diagnostic that is not the original's behaviour; ask for it).
 #include "RuntimeProbeCounters.h"
 
 #include "AppearanceTemplateList.h"
@@ -81,8 +81,7 @@ void RuntimeProbeCounters::install(bool automatedRun)
     RuntimeProbe::install(interval);
     // the sampling profiler, OFF unless SWG_PERF_PROFILE asks for it: r profiles the scene teardowns and builds and the shutdown (a few hundred "[prof]" lines
     // per scene change), 1 adds a 3 s slice of the main loop after every sample.  The sampler thread suspends
-    // the main thread for every stack walk (dbghelp, which allocates from the process heap), so a profiled teardown / shutdown does not behave like
-    // the original's (the free-heavy phase takes 1.05 .. 1.11 x as long).
+    // the main thread for every stack walk (dbghelp, which allocates from the process heap), so a profiled teardown / shutdown is not the original's.
     (void)automatedRun;
     const char *const profile = std::getenv("SWG_PERF_PROFILE");
     const char mode = profile ? profile[0] : '0';

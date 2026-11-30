@@ -25,7 +25,7 @@ namespace
         return ids;
     }
 
-    // droidCommand / spawnGroupLootLottery / closeGroupLootLottery convert the whole parameter string (narrow, then), without a split
+    // droidCommand / spawnGroupLootLottery / closeGroupLootLottery convert the whole parameter string (narrowed, then NetworkId(std::string)), without a split
     NetworkId wholeId(const Unicode::String &params)
     {
         return NetworkId(Unicode::wideToNarrow(params));
@@ -74,7 +74,7 @@ bool SwgCuiHudActionGround::performAction(const std::string &id, const Unicode::
         }
         else if (found == SwgCuiToolbarHost::Services::STS_none && host.sendFakeSystemMessage)
             host.sendFakeSystemMessage(Unicode::narrowToWide("You must be near a terminal to do this."));
-        return true;                                                // STS_noPlayer: jumps straight to the end
+        return true;                                                // STS_noPlayer: nothing else happens
     }
     if (id == s_actionIds[3])
     {

@@ -1,9 +1,11 @@
-// Camera.cpp -- see Camera.h.  Every routine follows the x87 operation order of the original.
+// see Camera.h
+// Camera.cpp -- every routine follows the x87 operation order of the original.
 #include "clientGraphics/Camera.h"
 
 #include "clientGraphics/Graphics.h"
 #include "clientGraphics/ShaderPrimitiveSorter.h"
 #include "X87Precision.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 #include "Fatal.h"
 #include "Plane.h"
 #include "Transform.h"
@@ -12,7 +14,7 @@
 
 namespace
 {
-    // Constants in the original: 1.0f, 0.5f, -1.0f, -2.0f.
+    // Constants in the image: 1.0f, 0.5f, -1.0f, -2.0f.
     const float kOne = 1.0f;
     const float kHalf = 0.5f;
 
@@ -20,30 +22,13 @@ namespace
     // transcendental x87 instruction and is evaluated here by the same instruction.
     float x87TanHalf(float angle)
     {
-        float result;
-        __asm {
-            fld   dword ptr [angle]
-            fmul  dword ptr [kHalf]
-            fptan
-            fstp  st(0)
-            fstp  dword ptr [result]
-        }
-        return result;
+        return X87Client::tanHalf(angle);   // x64: the same instructions as an ml64 routine
     }
 
     // fld angle; fmul 0.5f; fptan; fstp st(0); fdivr dword [1.0f]; fstp dword [result]  -- 1 / tan(angle / 2), the division in x87 precision
     float x87CotHalf(float angle)
     {
-        float result;
-        __asm {
-            fld   dword ptr [angle]
-            fmul  dword ptr [kHalf]
-            fptan
-            fstp  st(0)
-            fdivr dword ptr [kOne]
-            fstp  dword ptr [result]
-        }
-        return result;
+        return X87Client::cotHalf(angle);   // x64: the same instructions as an ml64 routine
     }
 }
 
@@ -83,20 +68,20 @@ Camera::Camera()
     Camera::setup();                                                 // a direct (non virtual) call in the constructor
 }
 
-// ~Volume x2 then the Object destructor body
+// destroys the two Volume members, then runs the Object destructor body
 Camera::~Camera() {}
 
 // ======================================================================================================================
 void Camera::setup()
 {
     const X87::Rounder r;
-    float *const m = &m_projectionMatrix.matrix[0][0];     // m[0] = +0xa0 ... m[15] = +0xdc
+    float *const m = &m_projectionMatrix.matrix[0][0];
     if (m_projectionMode == PM_Perspective)
     {
         const int w = m_viewportWidth;
         const int h = m_viewportHeight;
         if (w != 0)
-            m_oneOverViewportWidth = static_cast<float>(r(1.0 / static_cast<double>(w)));       // fild; fdivr 1.0f; fstp
+            m_oneOverViewportWidth = static_cast<float>(r(1.0 / static_cast<double>(w)));
         else
             m_oneOverViewportWidth = 3.4028234663852886e+38f;                                    // 0x7f7fffff
         if (h != 0)
@@ -104,7 +89,7 @@ void Camera::setup()
         else
             m_oneOverViewportHeight = 3.4028234663852886e+38f;
 
-        // fild h; fmul hfov; fidiv w; fst/fstp float
+        // operand order of the original: (h * hfov) / w, then stored as a float
         m_verticalFieldOfView = static_cast<float>(r(r(static_cast<double>(h) * static_cast<double>(m_horizontalFieldOfView)) / static_cast<double>(w)));
         m_tanOfHalfHorizontalFov = x87TanHalf(m_horizontalFieldOfView);
         m_tanOfHalfVerticalFov = x87TanHalf(m_verticalFieldOfView);
@@ -132,38 +117,38 @@ void Camera::setup()
         m_frustumVolume.setPlane(FP_Bottom, Plane(Vector::zero, m_frustumVertex[FV_FarLowerRight], m_frustumVertex[FV_FarLowerLeft]));
         m_frustumVolume.setPlane(FP_Left,   Plane(Vector::zero, m_frustumVertex[FV_FarLowerLeft],  m_frustumVertex[FV_FarUpperLeft]));
 
-        // Q = far / (far - near): fld far; fsub near; fdivr far -- kept on the x87 stack; c8 stores a float copy (fst), cc multiplies the register
+        // Q = far / (far - near), kept in x87 precision: m[10] stores a float copy of it, m[11] multiplies the unrounded value
         const double q = r(static_cast<double>(m_farPlane) / r(static_cast<double>(m_farPlane) - static_cast<double>(m_nearPlane)));
-        m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;                         // +0xa4 +0xa8 +0xac
-        m[4] = 0.0f;                                                   // +0xb0
-        m[6] = 0.0f; m[7] = 0.0f;                                      // +0xb8 +0xbc
-        m[8] = 0.0f; m[9] = 0.0f;                                      // +0xc0 +0xc4
-        m[12] = 0.0f; m[13] = 0.0f;                                    // +0xd0 +0xd4
-        m[14] = 1.0f;                                                  // +0xd8
-        m[15] = 0.0f;                                                  // +0xdc
-        m[0] = x87CotHalf(m_horizontalFieldOfView);                    // +0xa0
-        m[5] = x87CotHalf(m_verticalFieldOfView);                      // +0xb4
-        m[10] = static_cast<float>(q);                                 // +0xc8
-        m[11] = static_cast<float>(-r(q * static_cast<double>(m_nearPlane)));   // +0xcc
+        m[1] = 0.0f; m[2] = 0.0f; m[3] = 0.0f;
+        m[4] = 0.0f;
+        m[6] = 0.0f; m[7] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f;
+        m[12] = 0.0f; m[13] = 0.0f;
+        m[14] = 1.0f;
+        m[15] = 0.0f;
+        m[0] = x87CotHalf(m_horizontalFieldOfView);
+        m[5] = x87CotHalf(m_verticalFieldOfView);
+        m[10] = static_cast<float>(q);
+        m[11] = static_cast<float>(-r(q * static_cast<double>(m_nearPlane)));
     }
     else if (m_projectionMode == PM_Parallel)
     {
-        m[1] = 0.0f; m[2] = 0.0f; m[4] = 0.0f; m[6] = 0.0f;           // +0xa4 +0xa8 +0xb0 +0xb8
-        m[8] = 0.0f; m[9] = 0.0f; m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f;   // +0xc0 +0xc4 +0xd0 +0xd4 +0xd8
-        m[15] = 1.0f;                                                  // +0xdc
+        m[1] = 0.0f; m[2] = 0.0f; m[4] = 0.0f; m[6] = 0.0f;
+        m[8] = 0.0f; m[9] = 0.0f; m[12] = 0.0f; m[13] = 0.0f; m[14] = 0.0f;
+        m[15] = 1.0f;
 
         const double oodx = r(1.0 / r(static_cast<double>(m_right) - static_cast<double>(m_left)));
         const double oody = r(1.0 / r(static_cast<double>(m_bottom) - static_cast<double>(m_top)));
         const float oodz = static_cast<float>(r(1.0 / r(static_cast<double>(m_farPlane) - static_cast<double>(m_nearPlane))));
-        m[10] = oodz;                                                  // +0xc8
-        m[0] = static_cast<float>(r(oodx + oodx));                     // +0xa0
-        m[3] = static_cast<float>(r(r(r(oodx * static_cast<double>(m_left)) * -2.0) - 1.0));   // +0xac
-        m[5] = static_cast<float>(r(-2.0 * oody));                     // +0xb4
+        m[10] = oodz;
+        m[0] = static_cast<float>(r(oodx + oodx));
+        m[3] = static_cast<float>(r(r(r(oodx * static_cast<double>(m_left)) * -2.0) - 1.0));
+        m[5] = static_cast<float>(r(-2.0 * oody));
         {
             const double t = r(oody * static_cast<double>(m_top));
-            m[7] = static_cast<float>(r(r(t + t) + 1.0));              // +0xbc
+            m[7] = static_cast<float>(r(r(t + t) + 1.0));
         }
-        m[11] = static_cast<float>(-r(static_cast<double>(oodz) * static_cast<double>(m_nearPlane)));   // +0xcc
+        m[11] = static_cast<float>(-r(static_cast<double>(oodz) * static_cast<double>(m_nearPlane)));
 
         m_frustumVertex[FV_NearUpperLeft]  = Vector(m_left,  m_top,    m_nearPlane);
         m_frustumVertex[FV_NearUpperRight] = Vector(m_right, m_top,    m_nearPlane);
@@ -199,7 +184,7 @@ void Camera::_updateWorldFrustumVolume()
         const double x = m_frustumVertex[i].x;
         const double y = m_frustumVertex[i].y;
         const double z = m_frustumVertex[i].z;
-        // x87 order of the original: ((y*m01 + z*m02) + x*m00) + m03 etc.
+        // the original's x87 order: ((y*m01 + z*m02) + x*m00) + m03 etc.
         const float xw = static_cast<float>(r(r(r(r(y * t.matrix[0][1]) + r(z * t.matrix[0][2])) + r(x * t.matrix[0][0])) + t.matrix[0][3]));
         const float yw = static_cast<float>(r(r(r(r(z * t.matrix[1][2]) + r(y * t.matrix[1][1])) + r(x * t.matrix[1][0])) + t.matrix[1][3]));
         const float zw = static_cast<float>(r(r(r(r(static_cast<double>(t.matrix[2][2]) * z) + r(x * t.matrix[2][0])) + r(y * t.matrix[2][1])) + t.matrix[2][3]));
@@ -239,7 +224,7 @@ void Camera::getViewport(float &x0, float &y0, float &x1, float &y1) const
     x0 = static_cast<float>(m_viewportX0);
     y0 = static_cast<float>(m_viewportY0);
     const X87::Rounder r;
-    x1 = static_cast<float>(r(static_cast<double>(m_viewportWidth - 1) + static_cast<double>(x0)));    // fild; fadd st, [x0]
+    x1 = static_cast<float>(r(static_cast<double>(m_viewportWidth - 1) + static_cast<double>(x0)));
     y1 = static_cast<float>(r(static_cast<double>(m_viewportHeight - 1) + static_cast<double>(y0)));
 }
 
@@ -249,7 +234,7 @@ void Camera::setViewport(int x0, int y0, int width, int height)
     m_viewportY0 = y0;
     m_viewportWidth = width;
     m_viewportHeight = height;
-    setup();                                                                                    // vtable +0x68
+    setup();
 }
 
 void Camera::setNearPlane(float newNearPlane)
@@ -286,7 +271,7 @@ bool Camera::testVisibility_w(const Sphere &sphere) const { return m_frustumVolu
 
 namespace
 {
-    inline bool inRange(float v) { return v >= -1.0f && v <= 1.0f; }     // fcomp -1.0f / fcomp 1.0f (NaN fails)
+    inline bool inRange(float v) { return v >= -1.0f && v <= 1.0f; }     // a NaN fails both comparisons
 }
 
 bool Camera::projectInCameraSpace(const Vector &v, float *x, float *y, float *z, bool testSides) const
@@ -298,7 +283,7 @@ bool Camera::projectInCameraSpace(const Vector &v, float *x, float *y, float *z,
     if (v.z > m_farPlane)
         return false;
     const double vx = v.x, vy = v.y, vz = v.z;
-    // w = ((m30*x + m32*z) + m31*y) + m33 (+0xd0, +0xd8, +0xd4, +0xdc)
+    // w = ((m30*x + m32*z) + m31*y) + m33
     const float ooW = static_cast<float>(r(1.0 / r(r(r(r(m[12] * vx) + r(m[14] * vz)) + r(m[13] * vy)) + m[15])));
     const float px = static_cast<float>(r(r(r(r(r(m[0] * vx) + r(m[2] * vz)) + r(m[1] * vy)) + m[3]) * ooW));
     const float py = static_cast<float>(r(r(r(r(r(m[4] * vx) + r(m[6] * vz)) + r(m[5] * vy)) + m[7]) * ooW));
@@ -372,7 +357,7 @@ bool Camera::computeRadiusInScreenSpace(const Vector &vector, float radius, floa
 const Vector Camera::reverseProjectInViewportSpace(int x, int y) const
 {
     const X87::Rounder r;
-    const float deltaX = static_cast<float>(r(r(static_cast<double>(x) + 0.5) / static_cast<double>(m_viewportWidth)));    // fild; fadd 0.5f; fidiv; fstp
+    const float deltaX = static_cast<float>(r(r(static_cast<double>(x) + 0.5) / static_cast<double>(m_viewportWidth)));
     const float deltaY = static_cast<float>(r(r(static_cast<double>(y) + 0.5) / static_cast<double>(m_viewportHeight)));
     if (m_projectionMode == PM_Perspective)
     {
@@ -397,7 +382,7 @@ const Vector Camera::reverseProjectInViewportSpace(float xViewport, float yViewp
     if (m_projectionMode == PM_Perspective)
     {
         const X87::Rounder r;
-        const double ySide = r(r(static_cast<double>(yViewport) + 0.5) * 2.0);                              // fld y; fadd 0.5f; fadd st0,st0
+        const double ySide = r(r(static_cast<double>(yViewport) + 0.5) * 2.0);
         const double yFraction = r(r(static_cast<double>(m_viewportHeight) - ySide) * m_oneOverViewportHeight);
         const double xSide = r(r(r(static_cast<double>(xViewport) + 0.5) * 2.0) - static_cast<double>(m_viewportWidth));
         const double xFraction = r(xSide * m_oneOverViewportWidth);
@@ -435,8 +420,8 @@ void Camera::renderScene() const
 {
     if (isActive())
     {
-        beginScene();                                                                          // vtable +0x5c
-        drawScene();                                                                           // vtable +0x60
-        endScene();                                                                            // vtable +0x64
+        beginScene();
+        drawScene();
+        endScene();
     }
 }

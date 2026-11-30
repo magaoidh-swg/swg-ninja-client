@@ -56,7 +56,7 @@ DraftSchematicInfo::~DraftSchematicInfo()
     m_assemblyWeights = 0;
     m_resourceMaxWeights = 0;
 
-    delete m_clientObject;                                                  // virtual deleting destructor (vtable slot 0)
+    delete m_clientObject;
     m_clientObject = 0;
 
     delete m_slots;
@@ -96,35 +96,35 @@ void DraftSchematicInfo::createClientObject() const
     if (m_clientObject)
         return;
 
-    const SharedDraftSchematicObjectTemplate *sdsot = 0;
+    const SharedDraftSchematicObjectTemplate *schematicTemplate = 0;
     const ObjectTemplateList::ConstCharCrcString schematicName = ObjectTemplateList::lookUp(getSharedDraftSchematicTemplate());
     if (!schematicName.isEmpty())
-        sdsot = dynamic_cast<const SharedDraftSchematicObjectTemplate *>(ObjectTemplateList::fetch(schematicName.text));
+        schematicTemplate = dynamic_cast<const SharedDraftSchematicObjectTemplate *>(ObjectTemplateList::fetch(schematicName.text));
 
-    if (!sdsot)
+    if (!schematicTemplate)
         Warning("DraftSchematicInfo could not find SharedDraftSchematicTemplate [%s]", schematicName.text.c_str());
     else
     {
-        const SharedObjectTemplate *const sot = fetchCraftedSharedObjectTemplate(*sdsot);
-        if (!sot)
+        const SharedObjectTemplate *const craftedTemplate = fetchCraftedSharedObjectTemplate(*schematicTemplate);
+        if (!craftedTemplate)
             Warning("DraftSchematicInfo could not fetch CraftedSharedObjectTemplate from [%s]", schematicName.text.c_str());
         else
         {
-            Object *const created = sot->createObject();                    // vtable slot 6
+            Object *const created = craftedTemplate->createObject();
             m_clientObject = dynamic_cast<ClientObject *>(created);
             if (created && !m_clientObject)
                 delete created;                                             // not a ClientObject (the original does not check)
             if (!m_clientObject)
-                Warning("DraftSchematicInfo failed to create object from [%s] for [%s]", sot->getName() ? sot->getName() : "", schematicName.text.c_str());
+                Warning("DraftSchematicInfo failed to create object from [%s] for [%s]", craftedTemplate->getName() ? craftedTemplate->getName() : "", schematicName.text.c_str());
             else
             {
-                m_clientObject->endBaselines();                             // vtable slot 31
-                m_clientObject->setObjectNameStringId(getCraftedName(*sdsot));
+                m_clientObject->endBaselines();
+                m_clientObject->setObjectNameStringId(getCraftedName(*schematicTemplate));
                 m_clientObject->setNetworkId(ClientObject::getNextFakeNetworkId());
             }
-            sot->releaseReference();
+            craftedTemplate->releaseReference();
         }
-        sdsot->releaseReference();
+        schematicTemplate->releaseReference();
     }
 
     if (!m_clientObject)
@@ -153,7 +153,7 @@ void DraftSchematicInfo::createClientObject() const
     // does not wait for them until it is first drawn
     if (Appearance *const appearance = m_clientObject->getAppearance())
     {
-        if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()))   // appearance vtable +0x78
+        if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()))
         {
             const int count = skeletal->getDetailLevelCount();
             for (int level = 0; level < count && level < 2; ++level)
@@ -265,18 +265,18 @@ void DraftSchematicInfo::setResourceWeights(const AttribWeightVector &weights, c
         return;
     }
 
-    const SharedDraftSchematicObjectTemplate *sdsot = 0;
+    const SharedDraftSchematicObjectTemplate *schematicTemplate = 0;
     const ObjectTemplateList::ConstCharCrcString schematicName = ObjectTemplateList::lookUp(getSharedDraftSchematicTemplate());
     if (!schematicName.isEmpty())
-        sdsot = dynamic_cast<const SharedDraftSchematicObjectTemplate *>(ObjectTemplateList::fetch(schematicName.text));
+        schematicTemplate = dynamic_cast<const SharedDraftSchematicObjectTemplate *>(ObjectTemplateList::fetch(schematicName.text));
 
-    if (!sdsot)
+    if (!schematicTemplate)
     {
         Warning("DraftSchematicInfo::setResourceWeights could not find SharedDraftSchematicTemplate [%s]", schematicName.text.c_str());
         return;
     }
 
-    const int attributeCount = sdsot->getAttributesCount();
+    const int attributeCount = schematicTemplate->getAttributesCount();
     const int numWeights = static_cast<int>(m_assemblyWeights->size());
 
     if (attributeCount < numWeights)
@@ -296,7 +296,7 @@ void DraftSchematicInfo::setResourceWeights(const AttribWeightVector &weights, c
             if (weightsResourceMax.empty())
                 continue;
 
-            const SharedDraftSchematicObjectTemplate::_SchematicAttribute *const attribute = sdsot->getAttributes(i);
+            const SharedDraftSchematicObjectTemplate::_SchematicAttribute *const attribute = schematicTemplate->getAttributes(i);
             const int attribMin = attribute->getValueMin();
             const int attribMax = attribute->getValueMax();
 
@@ -340,7 +340,7 @@ void DraftSchematicInfo::setResourceWeights(const AttribWeightVector &weights, c
         }
     }
 
-    sdsot->releaseReference();
+    schematicTemplate->releaseReference();
     if (s_hooks.emitChanged)
         s_hooks.emitChanged(*this);
 }

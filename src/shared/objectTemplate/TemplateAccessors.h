@@ -1,7 +1,8 @@
 // TemplateAccessors.h -- shared helpers for the generated Shared*ObjectTemplate parameter accessors.
 //
-//   The accessor logic is the standard generated-template getter (e.g. getContainerVolumeLimit / getScale): if the
-//   parameter itself was not loaded the value comes from the base
+// Behaviour:
+//   The accessor logic is the standard generated-template getter (e.g. getContainerVolumeLimit / getScale): if the parameter
+//   itself was not loaded the value comes from the base
 //   template (m_baseData cast to the same class); a loaded Integer/Float with delta type '+', '-', '=' (percent of base,
 //   up) or '_' (percent of base, down) is combined with the base template's value (see
 //   applyDelta). Integer parameters that are enums in the original (containerType, gameObjectType, surfaceType,
@@ -32,9 +33,9 @@ namespace TemplateAccess
         return empty;
     }
 
-    // Delta arithmetic exactly as the original getters do it (e.g. SharedObjectTemplate
+    // Delta arithmetic exactly as the 2005 getters do it (VERIFIED from the binary, e.g. SharedObjectTemplate
     // getContainerType / Min / Max for Integer, getScale / Min for
-    // Float). The percent factor is the float constant 0.01f and the x87 code multiplies in this order:
+    // Float). The percent factor is the float constant 0.01f and the x87 code multiplies in this order
     //   Integer '=':  base + __ftol((float)value * 0.01f * base)      (fild value; fmul 0.01f; fimul base)
     //   Integer '_':  base - __ftol((float)value * 0.01f * base)
     //   Float   '=':  (value * 0.01f + 1.0f) * base                   (fmul 0.01f; fadd 1.0f; fmul base)
@@ -42,7 +43,7 @@ namespace TemplateAccess
     //   '+': value + base, '-': base - value.
     // The intermediate stays on the x87 stack; it is evaluated here in double (the MSVC default x87 precision control
     // is 53 bits) and the float result is rounded once on return.
-    // For example, Integer base 50 with '=' 10 gives 54, not 55 (0.01f is slightly below 0.01 and __ftol truncates).
+    // (base + base * (value / 100.0f)): e.g. Integer base 50 with '=' 10 gives 54 in the binary (0.01f is slightly
     template <class V>
     V applyDelta(char delta, V baseValue, V value)
     {

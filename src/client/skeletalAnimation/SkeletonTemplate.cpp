@@ -28,7 +28,7 @@ namespace
     bool s_lodInstalled = false;
     bool s_skipL0 = false;
 
-    typedef LessPointerComparator LessCrcStringPointer;   // compares the pointees with CrcString::operator< (src/shared/foundation/LessPointerComparator.h)
+    typedef LessPointerComparator LessCrcStringPointer;   // CrcString::operator< on the pointees (src/shared/foundation/LessPointerComparator.h)
     typedef std::map<Tag, SkeletonTemplateList::CreateFunction> CreateFunctionMap;
     typedef std::map<const CrcString *, SkeletonTemplate *, LessCrcStringPointer> TemplateMap;
     bool                s_listInstalled = false;
@@ -105,7 +105,7 @@ BasicSkeletonTemplate::BasicSkeletonTemplate(Iff *iff, CrcString const &name) : 
 
 BasicSkeletonTemplate::~BasicSkeletonTemplate() {}
 
-// Version 0001 carries the bind-pose model-to-joint transforms (BPMJ), which are read and ignored; version 0002 has none.
+// version 0001 has the bind-pose model-to-joint transforms BPMJ (read and ignored); version 0002 does not
 void BasicSkeletonTemplate::load_0001(Iff *iff) { loadCommon(iff, true); }
 void BasicSkeletonTemplate::load_0002(Iff *iff) { loadCommon(iff, false); }
 
@@ -226,7 +226,7 @@ int BasicSkeletonTemplate::referenceJointCountAccumulator(int currentCount, cons
     return currentCount + skeletonTemplate.m_jointCount;
 }
 
-// BasicSkeletonTemplate::createSkeleton(TransformAnimationResolver &) is defined in appearance/Skeleton.cpp, next to the Skeleton class.
+// BasicSkeletonTemplate::createSkeleton(TransformAnimationResolver &): defined in appearance/Skeleton.cpp, next to the Skeleton class.
 
 // for each joint, localToParent = (post * bindRotation * pre) with the bind translation; modelToJoint = invert(localToParent) * parent's modelToJoint
 void BasicSkeletonTemplate::buildModelToJointTransforms(const Transform &inheritedModelToRootTransform, TransformVector &modelToJointTransforms) const
@@ -333,7 +333,7 @@ void LodSkeletonTemplate::setSkipL0ForTesting(bool skip) { s_skipL0 = skip; }
 SkeletonTemplate *LodSkeletonTemplate::create(Iff &iff, CrcString const &filename) { return new LodSkeletonTemplate(iff, filename); }
 
 // DEVIATION: an unsupported version is not an error in the release build (the version string is built and dropped, the template stays
-// empty and the FORM is left unread); this code reports it instead
+// empty and the FORM is left unread); the reconstruction reports it instead
 LodSkeletonTemplate::LodSkeletonTemplate(Iff &iff, CrcString const &filename) : SkeletonTemplate(filename)
 {
     SkelIff::enterForm(iff, TAG_SLOD);

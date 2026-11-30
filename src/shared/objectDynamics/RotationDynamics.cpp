@@ -1,4 +1,4 @@
-// RotationDynamics.cpp -- see RotationDynamics.h.
+// RotationDynamics.cpp -- see RotationDynamics.h.  realAlter follows the assembly.
 #include "RotationDynamics.h"
 #include "DynamicsCommon.h"
 #include "Object.h"

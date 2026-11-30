@@ -3,7 +3,7 @@
 # SwgCuiReticle lives with the HUD screens (src/client/swgUserInterface/hud).
 # swg_client_cui_combat_install -- the production bindings (CuiCombatBindings) and CuiCombatActions (CuiCombatManager::install / remove, the twelve
 # CuiActions and their dispatcher, the target acquisition, the look-at history): the services of the manager, the text hosts of the prose expansion, the reticle, the
-# fly text hook and the seams of the combat HUD / radar.  Separate so the package tests do not link the game layers.
+# fly text hook and the seams of the combat HUD / radar.  Separate so the unit tests do not link the game layers.
 #
 # Top-level integration (after src/client/swgUserInterface/combatHud, radar and cuiGame/overlays, game/combatVisuals, game/command, game/core):
 #     add_subdirectory(src/client/cuiGame/combat)
@@ -53,9 +53,9 @@ elseif(MSVC)
     target_compile_options(swg_client_cui_combat_install PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 endif()
 
-# swg_client_combat_flow_bindings -- the links of the combat flow (ClientController case 0x140 WeaponRanges, the combat
+# swg_client_combat_flow_bindings -- the remaining links of the combat flow (ClientController case 0x140 WeaponRanges, the combat
 # playback's creature / controller hooks, the command queue's system messages and cmd_err prose, the posture messages and the death sound detach of CreatureObject).
-# The client calls CombatFlowBindings::install(config) after CuiCombatBindings::install.
+# The client calls CombatFlowBindings::install(config) after CuiCombatBindings::install().
 foreach(dep swg_client_game_player swg_client_game_combat_playback swg_client_cui_managers swg_client_cui_text swg_client_game_community swg_client_audio
             swg_shared_game_data swg_shared_game_packaging)
     if(NOT TARGET ${dep})

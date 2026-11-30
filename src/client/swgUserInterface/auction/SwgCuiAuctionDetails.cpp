@@ -84,7 +84,7 @@ SwgCuiAuctionDetails::SwgCuiAuctionDetails(UIPage &page)
     getCodeDataObject(TUIText, m_textAttribs, "textAttribs", false);
 
     {
-        // The viewer is fetched with the widget type test (0xb); a page without the viewer leaves the pointer null (the original does not call Fatal here and would crash later).
+        // a page without the viewer leaves the pointer null (the original does not call Fatal here and would crash later)
         UIWidget *widget = nullptr;
         getCodeDataObject(TUIWidget, widget, "viewer", true);
         m_viewer = dynamic_cast<CuiWidget3dObjectListViewer *>(widget);
@@ -175,7 +175,7 @@ void SwgCuiAuctionDetails::populate(const Data &data)
         isAcceptable = AuctionManagerClient::isItemAcceptable(itemId);
     }
 
-    m_buttonRetrieve->SetVisible(isRetrievable);                                                                           // vtable +0xb4
+    m_buttonRetrieve->SetVisible(isRetrievable);
     m_buttonWithdraw->SetVisible(isWithdrawable);
     m_buttonAccept->SetVisible(isAcceptable);
     m_buttonBid->SetVisible(!isRetrievable && !isWithdrawable && !isAcceptable);
@@ -184,7 +184,7 @@ void SwgCuiAuctionDetails::populate(const Data &data)
     {
         m_buttonWithdraw->SetText(CuiStringIdsAuction::withdraw().localize());
         m_buttonSell->SetVisible(false);
-        if (data.header.byte20 != 0)                                                                                       // data + 0x28: instant sale
+        if (data.header.byte20 != 0)                                                                                       // instant sale
         {
             m_textPrice->SetTextColor(UIColor::green);
             m_labelPrice->SetLocalText(CuiStringIdsAuction::details_instant_sale().localize());
@@ -216,7 +216,7 @@ void SwgCuiAuctionDetails::populate(const Data &data)
                 NetworkId playerId;
                 if (SwgCuiAuctionHost::get().getPlayerNetworkId(playerId))                                                 // Game::getPlayer
                 {
-                    if (playerId == AuctionHeader::ownerId(data.header))                                                   // data + 0x38
+                    if (playerId == AuctionHeader::ownerId(data.header))
                         m_buttonWithdraw->SetText(CuiStringIdsAuction::withdraw().localize());
                     else
                         m_buttonWithdraw->SetText(CuiStringIdsAuction::reject().localize());
@@ -234,7 +234,7 @@ void SwgCuiAuctionDetails::populate(const Data &data)
     m_textLocation->SetLocalText(location);
     m_textSeller->SetLocalText(Unicode::narrowToWide(data.header.ownerName));
 
-    m_compositeText->Pack();                                                                                               // vtable +0xec
+    m_compositeText->Pack();
 
     populateDetails(data);
 }
@@ -291,7 +291,7 @@ void SwgCuiAuctionDetails::populateDetails(const Data &data)
         }
 
         m_textAttribs->SetLocalText(str);
-        m_textDesc->SetLocalText(data.details.userDescription);                                                            // data + 0x80
+        m_textDesc->SetLocalText(data.details.userDescription);
 
         if (m_viewer)
         {
@@ -301,7 +301,7 @@ void SwgCuiAuctionDetails::populateDetails(const Data &data)
         }
     }
 
-    m_compositeDesc->Pack();                                                                                               // vtable +0xec
+    m_compositeDesc->Pack();
 }
 
 void SwgCuiAuctionDetails::OnButtonPressed(UIWidget *context)
@@ -318,7 +318,7 @@ void SwgCuiAuctionDetails::OnButtonPressed(UIWidget *context)
         if (data)
         {
             AuctionManagerClient::setAuctionToBidOn(m_itemId);
-            if (data->header.byte20 != 0)                                                                                  // data + 0x28
+            if (data->header.byte20 != 0)
                 CuiMediatorFactory::activateInWorkspace("WS_AuctionBuy", false, true);
             else
                 CuiMediatorFactory::activateInWorkspace("WS_AuctionBid", false, true);
@@ -381,7 +381,7 @@ void SwgCuiAuctionDetails::onAuctionToViewChanged(const AuctionManagerClient::Me
 
     UIBaseObject *const parent = getPage().GetParent();
     if (parent)
-        parent->MoveChild(&getPage(), UIBaseObject::Top);                                                                  // vtable +0x64 (page, 2)
+        parent->MoveChild(&getPage(), UIBaseObject::Top);
 
     populate(data);
 }
@@ -394,7 +394,7 @@ void SwgCuiAuctionDetails::updateTimeRemaining(int secsRemaining)
         Unicode::String text;
         CuiUtils::FormatTimeDuration(text, secsRemaining, true, true, true, true, false);
         m_textTime->SetLocalText(text);
-        m_textTime->SetVisible(true);                                                                                      // vtable +0xb4
+        m_textTime->SetVisible(true);
     }
 }
 
@@ -410,7 +410,7 @@ void SwgCuiAuctionDetails::update(float deltaTimeSecs)
         {
             const AuctionManagerClientData *const data = AuctionManagerClient::findAuction(m_itemId);
             if (data)
-                updateTimeRemaining(data->header.timer);                                                                   // data + 0x24
+                updateTimeRemaining(data->header.timer);
         }
     }
 

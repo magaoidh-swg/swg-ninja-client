@@ -3,7 +3,7 @@
 #   cmake --build build/customizationData && ctest --test-dir build/customizationData --output-on-failure
 # As part of the top-level build: add_subdirectory(src/shared/customizationData) and add_subdirectory(tests/customizationData).
 #
-#   customization_data_unit_test  behavioural tests of CustomizationData / variables / property
+#   customization_data_unit_test  behavioural tests of CustomizationData / variables / property (hand-derived expectations)
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_customization_data_tests CXX)

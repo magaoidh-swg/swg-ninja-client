@@ -1,4 +1,3 @@
-// PlayerCreationManagerClient.h -- sets up a newly created player creature for a profession and strips its equipment.
 #ifndef SWG_PLAYERCREATIONMANAGERCLIENT_H
 #define SWG_PLAYERCREATIONMANAGERCLIENT_H
 #include <string>

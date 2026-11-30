@@ -35,7 +35,7 @@ CuiFontSizer::CuiFontSizer(UIPage &page)
     getCodeDataObject(TUIButton, m_buttonCancel, "buttonCancel", false);
     getCodeDataObject(TUISliderbar, m_slider, "slider", false);
     getCodeDataObject(TUIText, m_textSample, "textSample", false);
-    setState(MS_closeable);                                                            // +0x1c |= 4
+    setState(MS_closeable);
 }
 
 CuiFontSizer::~CuiFontSizer()
@@ -88,7 +88,7 @@ void CuiFontSizer::clear()
 {
     if (m_target)
     {
-        m_target->Detach(nullptr);                                                     // vtable +0x14 (0)
+        m_target->Detach(nullptr);
         m_target = nullptr;
     }
     m_sizes.clear();
@@ -97,10 +97,10 @@ void CuiFontSizer::clear()
 
 void CuiFontSizer::setTarget(UIText *target, const IntVector &sizes)
 {
-    target->Attach(nullptr);                                                           // vtable +0x10 (0)
+    target->Attach(nullptr);
     clear();
-    m_target = target;                                                                 // +0x98
-    m_sizes = sizes;                                                                   // +0x9c
+    m_target = target;
+    m_sizes = sizes;
     m_slider->SetLowerLimit(0, true);
     if (!m_sizes.empty())
         m_slider->SetUpperLimit(static_cast<long>(m_sizes.size()) - 1, true);
@@ -115,7 +115,7 @@ void CuiFontSizer::setTarget(UIText *target, const IntVector &sizes)
 
 bool CuiFontSizer::getFontPrefix(const UIText &text, const IntVector &sizes, std::string &prefix, int &index)
 {
-    UITextStyle *const style = text.GetTextStyle();                                    // +0x104
+    UITextStyle *const style = text.GetTextStyle();
     if (!style)
         return false;
     prefix = style->GetFullPath();
@@ -164,7 +164,7 @@ UITextStyle *CuiFontSizer::findTextStyle(const UIText &text, const IntVector &si
 // the sample shows the size the slider points at
 void CuiFontSizer::updateSample()
 {
-    m_index = static_cast<int>(m_slider->GetValue());                                  // slider +0x164 -> +0xac
+    m_index = static_cast<int>(m_slider->GetValue());
     m_textSample->SetTextStyle(findTextStyle(*m_textSample, m_sizes, m_prefix, m_index, m_size));
 }
 
@@ -172,7 +172,7 @@ void CuiFontSizer::apply()
 {
     if (!m_target)
         return;
-    m_target->SetTextStyle(m_textSample->GetTextStyle());                              // the sample's +0x104
+    m_target->SetTextStyle(m_textSample->GetTextStyle());
     m_target->SetPropertyInteger(Properties::FontSize(), m_size);
     m_target->SetPropertyInteger(Properties::FontIndex(), m_index);
 }

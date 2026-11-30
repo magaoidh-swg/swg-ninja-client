@@ -16,7 +16,7 @@ public:
         void (*getLocalTime)(struct tm *out) = nullptr;                                                    // time + localtime
         bool (*writeMiniDump)(char const *fileName, _EXCEPTION_POINTERS *exceptionPointers) = nullptr;     // DebugHelp::writeMiniDump
         char const *(*getFatalText)() = nullptr;                                                           // the Fatal buffer
-        char const *(*getProgramName)() = nullptr;                                                         // Os::getShortProgramName (null = the real one)
+        char const *(*getProgramName)() = nullptr;                                                         // not in the original: Os::getShortProgramName (null = the real one)
     };
 
     static void setWriteMiniDumps(bool enabled);
@@ -25,7 +25,7 @@ public:
     static bool isFatalDeclared();
     static void reset();                                                                         // test isolation
 
-    // additions (not in the original): the same reports without the Fatal tail, into a chosen directory
+    // Additions (not in the original): the same reports without the Fatal tail, into a chosen directory
     static void setOutputDirectory(char const *directory);                                       // "" = current directory (the original)
     static bool writeReports(_EXCEPTION_POINTERS *exceptionPointers);                            // up to the Fatal call; true when a file was written
     static char const *getLastTextFileName();                                                    // full path of the last .txt ("" = none)

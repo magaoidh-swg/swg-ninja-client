@@ -7,6 +7,7 @@
 #include "AppearanceTemplate.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ConfigFile;
 class IndexedTriangleList;
@@ -50,7 +51,7 @@ public:
     DPVS::Model *getTestModel() const;
     DPVS::Model *peekTestModel() const { return m_testModel; }
     void  setTestModel(DPVS::Model *model) const;
-    DPVS::Model *getWriteModel() const { return m_writeModel; }                // [this + 0x34]
+    DPVS::Model *getWriteModel() const { return m_writeModel; }
     bool  getUsePivotPoint() const { return m_usePivotPoint; }
 
 private:
@@ -85,9 +86,7 @@ private:
     bool                       m_usePivotPoint;  // +0x38
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(DetailAppearanceTemplate::DetailInfo) == 0x14, "DetailInfo is 0x14 bytes");
-static_assert(sizeof(DetailAppearanceTemplate) == 0x3c, "DetailAppearanceTemplate is 0x3c bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(DetailAppearanceTemplate::DetailInfo) == 0x14, "DetailInfo is 0x14 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(DetailAppearanceTemplate) == 0x3c, "DetailAppearanceTemplate is 0x3c bytes (allocation size)");
 
 #endif

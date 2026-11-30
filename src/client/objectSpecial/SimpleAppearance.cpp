@@ -11,7 +11,7 @@ namespace
 
 SimpleAppearance::SimpleAppearance() : Appearance(nullptr), m_primitive(nullptr) {}
 
-// The attached primitive is deleted through its virtual destructor, then the Appearance destructor runs.
+// the attached primitive is deleted through its virtual destructor, then the Appearance destructor runs
 SimpleAppearance::~SimpleAppearance()
 {
     delete m_primitive;
@@ -21,7 +21,7 @@ SimpleAppearance::~SimpleAppearance()
 float SimpleAppearance::alter(float time)
 {
     if (m_primitive)
-        return m_primitive->alter(time);                                        // vtable slot 2
+        return m_primitive->alter(time);
     return cms_alterNextFrame;
 }
 

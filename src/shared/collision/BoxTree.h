@@ -6,6 +6,7 @@
 #include "Shapes3d.h"
 #include <cstddef>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -40,7 +41,7 @@ public:
     BoxTreeNode *m_childB;
 };
 
-static_assert(sizeof(BoxTreeNode) == 0x28, "BoxTreeNode is 0x28 bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(BoxTreeNode) == 0x28, "BoxTreeNode is 0x28 bytes (MemoryBlockManager element size)");
 
 class BoxTree
 {
@@ -78,6 +79,9 @@ public:
     static bool overlapRayBox(const Ray3d &ray, const AxialBox &box);
     static bool overlapSegmentBox(const Segment3d &segment, const AxialBox &box);
     static double distanceSquaredPointBox(const Vector &v, const AxialBox &box);
+    // Distance3d::ClosestPointABox.  The one copy; FloorGeometry::Distance3d::ClosestPointABox
+    // Distance2PointABox (and through them ShapeTests::closestPointABox) call these
+    static Vector closestPointBox(const Vector &v, const AxialBox &box);
 
 protected:
     void clear();
@@ -94,6 +98,6 @@ private:
     BoxTree &operator=(const BoxTree &);
 };
 
-static_assert(sizeof(BoxTree) == 0xc, "BoxTree is 0xc bytes (the original allocates it with operator new(0xc))");
+SWG_ORIGINAL_LAYOUT(sizeof(BoxTree) == 0xc, "BoxTree is 0xc bytes (operator new(0xc))");
 
 #endif

@@ -13,7 +13,7 @@ namespace
         const char *name;
     };
 
-    // 227 statements of (generated, see SpeciesTable.inc)
+    // 227 statements (generated, see SpeciesTable.inc)
     const SpeciesEntry s_table[] = {
 #include "SpeciesTable.inc"
     };

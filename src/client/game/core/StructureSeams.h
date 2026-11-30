@@ -1,4 +1,4 @@
-// StructureSeams.h -- binds the seams of the structure outline objects (StructureVisualExternals of src/client/game/structure) to the terrain, render world and
+// StructureSeams.h -- binds the seams of the structure outline objects (StructureVisualExternals of src/client/game/structure) to the reconstructed terrain, render world and
 // ribbon appearance.
 //
 #ifndef SWG_CLIENT_GAME_CORE_STRUCTURESEAMS_H

@@ -1,7 +1,8 @@
-// CuiDialogsUtil.h -- small helpers shared by the dialogs.
+// CuiDialogsUtil.h -- small helpers shared by the generic dialogs.
 #ifndef SWG_CLIENT_CUIGAME_DIALOGS_CUIDIALOGSUTIL_H
 #define SWG_CLIENT_CUIGAME_DIALOGS_CUIDIALOGSUTIL_H
 
+#include "CuiTextUtils.h"
 #include "UIString.h"
 #include "UIText.h"
 
@@ -11,13 +12,7 @@
 namespace CuiDialogsUtil
 {
     // UIText::Clear: a pre-localized text is emptied through SetLocalText, any other through SetText
-    inline void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     // UIText::SizeToContent: the widget takes the size of its laid-out text plus the margins (1 pixel of width)
     inline void sizeTextToContent(UIText &text)

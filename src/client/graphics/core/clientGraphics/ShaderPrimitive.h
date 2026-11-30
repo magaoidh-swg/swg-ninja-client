@@ -5,6 +5,7 @@
 #define SWG_CLIENT_GRAPHICS_CORE_SHADERPRIMITIVE_H
 
 #include "Vector.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CollisionInfo;
 class CustomizationData;
@@ -51,6 +52,6 @@ private:
     ShaderPrimitive &operator=(const ShaderPrimitive &);
 };
 
-static_assert(sizeof(ShaderPrimitive) == 4, "ShaderPrimitive is just the vptr (stores only [this])");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderPrimitive) == 4, "ShaderPrimitive is just the vptr (stores only [this])");
 
 #endif

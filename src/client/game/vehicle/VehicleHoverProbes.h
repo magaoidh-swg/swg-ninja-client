@@ -1,5 +1,5 @@
-// VehicleHoverProbes.h -- the two terrain probes of the hover vehicle physics: VehicleHoverDynamics::alter asks them where the ground is below the vehicle
-// (through VehicleHoverDynamics::externals(), which VehicleHoverBinding binds).
+// VehicleHoverProbes.h -- the two terrain probes of the hover vehicle physics.
+//
 #ifndef SWG_CLIENT_GAME_VEHICLE_VEHICLEHOVERPROBES_H
 #define SWG_CLIENT_GAME_VEHICLE_VEHICLEHOVERPROBES_H
 

@@ -44,7 +44,9 @@ target_link_libraries(swg_client_object_special PUBLIC
     swg_shared_foundation_core swg_shared_foundation swg_shared_diagnostics
     swg_client_game_world swg_client_skeletal_appearance
     # PortalBarrierAppearance renders only while its BarrierObject is active
-    swg_shared_collision_world)
+    swg_shared_collision_world
+    # ShadowVolume reads [ClientImprovements] cachedShadowVolumes through the shared reader
+    swg_shared_client_improvements)
 target_compile_features(swg_client_object_special PUBLIC cxx_std_17)
 swg_target_warnings(swg_client_object_special)
 
@@ -56,3 +58,8 @@ target_include_directories(swg_client_object_setup PUBLIC ${CMAKE_CURRENT_SOURCE
 target_link_libraries(swg_client_object_setup PUBLIC swg_client_object swg_client_object_special swg_shared_utility_services)
 target_compile_features(swg_client_object_setup PUBLIC cxx_std_17)
 swg_target_warnings(swg_client_object_setup)
+
+# the x87 blocks of this library as ml64 routines on x64 (cmake/SwgClientX87.cmake; nothing on x86)
+if(TARGET swg_client_object_special)
+    swg_use_client_x87(swg_client_object_special)
+endif()

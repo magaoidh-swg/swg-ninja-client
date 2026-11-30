@@ -18,10 +18,10 @@ namespace
     bool s_throwOnFatal = false;
     bool s_strict = false;
     int  s_warningCount = 0;
-    int  s_fatalDepth = 0x20;      // ConfigSharedFoundation::fatalCallStackDepth default
+    int  s_fatalDepth = 32;        // ConfigSharedFoundation::fatalCallStackDepth default
     int  s_warningDepth = -1;      // ConfigSharedFoundation::warningCallStackDepth default
-    const size_t kFatalBufferSize = 0x8000;   // 0x8000 - strlen(preamble)
-    const size_t kWarningBufferSize = 0x1000;
+    const size_t kFatalBufferSize = 32768;    // 0x8000 - strlen(preamble)
+    const size_t kWarningBufferSize = 4096;   // 0x1000
     std::string s_preamble;
 
     void defaultSink(int, const char *text)
@@ -130,7 +130,7 @@ namespace
         }
         if (s_throwOnFatal)
             throw FatalException(message);
-        // original: int3 (breakpoint -> unhandled exception filter). Reconstruction: terminate.
+        // The original executes int3 here (breakpoint -> unhandled exception filter); this implementation terminates.
         std::abort();
     }
 

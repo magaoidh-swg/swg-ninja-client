@@ -1,12 +1,12 @@
-// SwgCuiCommunitySetup.h -- opening the community window and the one-call installation of the community services (package).
+// SwgCuiCommunitySetup.h -- opening the community window and the one-call installation of the community services.
 //
 // SwgCuiCommunity is not a factory screen: the window manager of the ground HUD builds it when the "community" action (the button of the button bar, the /community
 // command) runs: SwgCuiHudWindowManager looks for a community window in the game workspace, toggles it when it exists and otherwise makes one with
-// SwgCuiCommunity::createInto below the workspace page, centres it, adds it to the workspace, activates it, focuses it and enables it.  The caller of is the
-// base performAction of the HUD actions (UNIMPLEMENTED in package), which has to call toggleWindow for the action "community".
+// SwgCuiCommunity::createInto below the workspace page, centres it, adds it to the workspace, activates it, focuses it and enables it.  The caller is the
+// base performAction of the HUD actions; the ground HUD bindings (core/GroundHudToolbar.cpp) call toggleWindow for the action "community".
 //
 // Mediator registration: the six pages are made by the community window itself and the window by createInto, so this package registers nothing with the
-// CuiMediatorFactory (the plan's SwgCuiMediatorFactorySetup call line has nothing to add: installMediators is an intentional no-op that says so).
+// CuiMediatorFactory (installMediators is an intentional no-op that says so).
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_COMMUNITY_SWGCUICOMMUNITYSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_COMMUNITY_SWGCUICOMMUNITYSETUP_H

@@ -3,14 +3,23 @@
 
 #include "SetupStrings.h"
 #include "resource.h"
+#ifdef SWG_SETUP_VULKAN_CHOICE
+#include "VisualQuality.h"
+#endif
 
 #include <commctrl.h>
 #include <cstdio>
 
 namespace
 {
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    // Information, Graphics, Visual quality (0: its text is VisualQuality::tabText()), Sound, Game, Advanced, Debug
+    const int s_pageCount = 7;
+    const unsigned s_tabTexts[s_pageCount] = { 1083, 1080, 0, 1086, 1077, 1069, 1073 };
+#else
     const int s_pageCount = 6;
     const unsigned s_tabTexts[s_pageCount] = { 1083, 1080, 1086, 1077, 1069, 1073 };
+#endif
 }
 
 SwgClientSetupDlg::SwgClientSetupDlg() : SetupDialog(IDD_SWGCLIENTSETUP_DIALOG), m_icon(nullptr), m_tab(nullptr), m_activePage(-1)
@@ -22,8 +31,31 @@ SwgClientSetupDlg::~SwgClientSetupDlg()
 {
 }
 
+int SwgClientSetupDlg::pageCount()
+{
+    return s_pageCount;
+}
+
+std::wstring SwgClientSetupDlg::tabText(int index)
+{
+    if (index < 0 || index >= s_pageCount)
+        return std::wstring();
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    if (s_tabTexts[index] == 0)
+        return VisualQuality::tabText();
+#endif
+    return SetupStrings::load(s_tabTexts[index]);
+}
+
 SetupPage *SwgClientSetupDlg::page(int index)
 {
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    // the Visual quality page after Graphics
+    if (index == 2)
+        return &m_pageVisualQuality;
+    if (index > 2)
+        --index;
+#endif
     switch (index)
     {
     case 0:
@@ -65,7 +97,7 @@ BOOL SwgClientSetupDlg::onInitDialog()
 
     for (int i = 0; i < s_pageCount; ++i)
     {
-        const std::wstring text = SetupStrings::load(s_tabTexts[i]);
+        const std::wstring text = tabText(i);
         TCITEMW tab = {};
         tab.mask = TCIF_TEXT;
         tab.pszText = const_cast<wchar_t *>(text.c_str());

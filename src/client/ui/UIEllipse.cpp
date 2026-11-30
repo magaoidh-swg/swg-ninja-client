@@ -24,7 +24,7 @@ namespace
     const float kPiTwo = 6.2831855f;
     const float kOpacityMin = 0.001953125f;
     const float kAlphaScale = 255.5f;
-    const int kDefaultCircleSegments = 0x30;
+    const int kDefaultCircleSegments = 48;
 
     // fcos / fsin of an x87 operand: the result keeps the 64 bit mantissa until the next store; a double is the closest host value
     double cosd(float x) { return std::cos(static_cast<double>(x)); }
@@ -205,7 +205,7 @@ void UIEllipse::OnLocationChanged(const UIPoint &newLocation, const UIPoint &old
 void UIEllipse::Render(UICanvas &canvas) const
 {
     RenderDefault(canvas);
-    canvas.EnableFiltering(true);       // canvas vtable +0xb0
+    canvas.EnableFiltering(true);
 
     // the image style underneath (the same frame / fragment selection as UIImage::Render)
     const UITime animationState = UIManager::gUIManager().GetAnimationState();

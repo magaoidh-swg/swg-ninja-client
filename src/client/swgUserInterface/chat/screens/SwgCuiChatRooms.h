@@ -48,7 +48,7 @@ public:
     void who();
     void onMessageBoxClosedConfirmDestroy(const CuiMessageBox &box);
 
-    // the TU's anonymous namespace; the addresses sit just below the plan range of this package: one tree node of a room and the whole tree below it
+    // the translation unit's anonymous namespace in the original: one tree node of a room and the whole tree below it
     static void setupDataSourceObject(UIDataSourceBase &obj, const CuiChatRoomDataNode &roomNode, const Unicode::String &iconJoinPath);
     static void populateDataSource(UIDataSourceContainer &container, const CuiChatRoomDataNode &room, const Unicode::String &iconJoinPath);
 

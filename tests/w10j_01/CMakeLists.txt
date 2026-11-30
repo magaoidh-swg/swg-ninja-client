@@ -1,4 +1,4 @@
-# Ground input, movement and the chat Enter key.  Select every test with: ctest -R w10j_01
+# Ground input, movement and the chat window's Enter key.  Select every test with: ctest -R w10j_01_
 #   w10j_01_chat_input_test       the chat window's command line as the live chain drives it: Enter on the page sends and releases the keyboard, the 23 chat actions, startChat text,
 #                                 the root window's command parser receiver (no assets)
 get_filename_component(SWG_W10J01_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

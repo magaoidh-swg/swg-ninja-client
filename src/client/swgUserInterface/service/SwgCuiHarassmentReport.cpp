@@ -22,7 +22,7 @@ namespace
 SwgCuiHarassmentReport::SwgCuiHarassmentReport(UIPage &page)
 : CuiMediator("SwgCuiHarassmentReport", page),
   UIEventCallback(),
-  m_callback(new MessageDispatch::Callback),                          // a 0x10 byte object
+  m_callback(new MessageDispatch::Callback),
   m_buttonSubmit(nullptr),
   m_buttonCancel(nullptr),
   m_buttonVerifyName(nullptr),
@@ -59,7 +59,7 @@ SwgCuiHarassmentReport::SwgCuiHarassmentReport(UIPage &page)
 
 SwgCuiHarassmentReport::~SwgCuiHarassmentReport()
 {
-    delete m_callback;                                                  // vtable +0 (deleting)
+    delete m_callback;
     m_callback = nullptr;
     m_buttonSubmit = nullptr;
     m_buttonCancel = nullptr;
@@ -138,7 +138,7 @@ void SwgCuiHarassmentReport::update(float deltaTimeSecs)
     {
         m_dotTimer = cs_dotInterval;
         if (m_dots.size() < 3)
-            m_dots += Unicode::narrowToWide(".");                       // a function-local static "." in the original, appended
+            m_dots += Unicode::narrowToWide(".");                       // the original appends a function-local static "."
         else
             m_dots.clear();
         m_textVerifyName->SetLocalText(CuiStringIdsCustomerService::harassment_waiting_for_response().localize() + m_dots);
@@ -165,7 +165,7 @@ void SwgCuiHarassmentReport::OnButtonPressed(UIWidget *context)
     {
         if (!m_verifiedName.empty())
         {
-            if (Unicode::getTrim(m_textBoxPlayerName->GetLocalText()) == m_verifiedName)
+            if (Unicode::getTrim(m_textBoxPlayerName->GetLocalText()) == m_verifiedName)    // trims L" \n\r\t"
             {
                 Unicode::String playerName;
                 if (SwgCuiServiceHost::get().getPlayerName(playerName))   // dynamic_cast to ClientObject
@@ -178,7 +178,7 @@ void SwgCuiHarassmentReport::OnButtonPressed(UIWidget *context)
                     m_textBoxPlayerName->SetLocalText(UIString());
                     m_textComments->SetLocalText(UIString());
                     m_verifiedName.clear();
-                    close();                                              // vtable +8
+                    close();
                 }
                 return;
             }

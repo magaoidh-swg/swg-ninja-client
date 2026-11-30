@@ -1,4 +1,5 @@
-// Camera.h -- Camera (sizeof 0x1f4, derives from sharedObject Object).
+// Camera (sizeof 0x1f4, derives from sharedObject Object)
+// Camera.h
 //
 // Every floating point routine follows the x87 operation order of the original; intermediates that stay on the x87 stack are modelled in double
 // (PC_53 convention).
@@ -10,6 +11,7 @@
 #include "Sphere.h"
 #include "Vector.h"
 #include "Volume.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 #pragma pack(push, 4)
 class Camera : public Object
@@ -151,8 +153,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(Camera) == 0x1f4, "Camera is 0x1f4 bytes (Object 0xa0 + 0x154)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Camera) == 0x1f4, "Camera is 0x1f4 bytes (Object 0xa0 + 0x154)");
 
 #endif

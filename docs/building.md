@@ -1,320 +1,442 @@
 # Building
 
-This document explains how to install the tools, configure, build, test and package the client. How to
-point the finished client at a game installation, and every setting it reads at run time, is described in
+This document describes how to install the build tools, and how to configure, build, test, run and package
+the client. The files that the client needs at run time and its configuration are described in
 [configuration.md](configuration.md). The structure of the code is described in
 [architecture.md](architecture.md).
 
-Contents:
+The project builds on Windows with the Microsoft compiler (MSVC) only. The build system is CMake with
+Ninja. PowerShell scripts in `scripts\setup` and `scripts\build` wrap the usual steps; you can also call
+CMake yourself (see [Plain CMake](#plain-cmake)).
 
-- [What is built](#what-is-built)
+Run all commands in PowerShell, in the root directory of the repository.
+
+## Contents
+
 - [Prerequisites](#prerequisites)
 - [Installing the toolchain](#installing-the-toolchain)
-- [The build environment](#the-build-environment)
+- [Presets and build directories](#presets-and-build-directories)
+- [CMake options](#cmake-options)
 - [Configure](#configure)
 - [Build](#build)
-- [Test](#test)
+- [The HLSL helper program](#the-hlsl-helper-program)
 - [Run](#run)
+- [Test](#test)
 - [Package](#package)
 - [The compiler cache](#the-compiler-cache)
-- [Git worktrees](#git-worktrees)
+- [Plain CMake](#plain-cmake)
 - [Troubleshooting](#troubleshooting)
-
-## What is built
-
-The client is a 32-bit (x86) Windows program written in C++17. It is built with the Microsoft C++ compiler
-(MSVC), CMake and Ninja. The top-level `CMakeLists.txt` stops with an error when the compiler is not MSVC or
-when it does not produce 32-bit code. There is no build for another compiler, another operating system or
-64 bit on this branch.
-
-A build produces these files in `build\x86-release\bin` (or `build\x86-debug\bin`):
-
-| File | What it is |
-|------|------------|
-| `SwgClient_r.exe` | The client. A `.pdb` file and a linker map are written in Release builds too. |
-| `recon_s207_r.dll` | The Direct3D 9 graphics plugin. The client loads it by this name; it has to stay next to the executable. |
-| `SwgClientSetup_r.exe` | The settings program (see [configuration.md](configuration.md#the-settings-program)). |
-| `terrain_heightmap.exe` | A command line tool that computes terrain heights from the terrain files of a game installation. |
-| `swg_setup_extract_icon.exe` | A build tool, used only when `SWG_CLIENT_DIR` is set (see [CMake options](#cmake-options)). |
-| test executables | One or more per directory under `tests/`, when `SWG_BUILD_TESTS` is `ON`. |
-
-The executable and the plugin link the C runtime statically, so they do not need the Visual C++
-redistributable.
-
-A game installation is not needed to build or to run the tests. It is needed to run the client.
 
 ## Prerequisites
 
-- Windows on a 64-bit x86 machine. The tools that the install script downloads are 64-bit programs; the
-  code they produce is 32 bit.
-- PowerShell. All scripts are PowerShell scripts (`.ps1`).
-- Internet access while the toolchain is installed.
-- Python 3 on `PATH`, for one step only: the download of the portable MSVC. It is not needed when Visual
-  Studio (or the Visual Studio Build Tools) with the C++ x86 tools is installed.
-- Git is optional. The scripts use it only to find the main checkout from a git worktree
-  (see [Git worktrees](#git-worktrees)).
+- Windows on a 64-bit PC. The tools that the toolchain script downloads are 64-bit programs.
+- PowerShell 5.1 or later.
+- MSVC with the Windows SDK, with the compiler for x64, and the one for x86 if you build the helper
+  program. The code is C++17. The build also uses the assembler `ml64`, which is part of MSVC.
+- CMake and Ninja. `CMakePresets.json` uses version 6 of the preset format, which CMake reads from release
+  3.25 on.
+- Python 3 on `PATH`, for two things: the download of the portable MSVC, and the tests that are Python
+  scripts. The build itself does not need Python.
+- An internet connection for the toolchain script.
 
-No administrator rights are needed. Everything is installed into `tools\bin` inside the checkout, which
-is ignored by git.
+You do not need a game installation to build or to run the tests. You need one to run the client.
 
 ## Installing the toolchain
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup\Install-Toolchain.ps1
-```
+    scripts\setup\Install-Toolchain.ps1 [-AcceptMsvcLicense] [-Sccache]
 
-The script installs into `tools\bin`:
+The script installs the tools into `tools\bin` and needs no administrator rights. `tools\bin` is not
+tracked by git. The script can be run again at any time; it installs only what is missing. Every download
+is checked against a SHA-256 value that the script contains.
 
-| Tool | Version | Directory |
-|------|---------|-----------|
-| CMake | 4.4.4 | `tools\bin\cmake` |
-| Ninja | 1.13.2 | `tools\bin\ninja` |
-| sccache (optional compiler cache) | 0.18.0 | `tools\bin\sccache` |
-| MSVC x86 and x64 compilers with the Windows SDK, portable | whatever the download script selects | `tools\bin\msvc` |
+| What | Installed | Where |
+|------|-----------|-------|
+| CMake 4.4.4 | Always. | `tools\bin\cmake` |
+| Ninja 1.13.2 | Always. | `tools\bin\ninja` |
+| MSVC and Windows SDK, portable, x86 and x64 | Only with `-AcceptMsvcLicense`. | `tools\bin\msvc` |
+| A Python virtual environment | When Python 3 is on `PATH`. No packages are installed. | `tools\bin\venv` |
+| sccache 0.18.0 | Only with `-Sccache`. | `tools\bin\sccache` |
 
-Things to know about it:
+`-AcceptMsvcLicense` downloads the compiler and the SDK and accepts the license terms of Microsoft Visual
+Studio in your name. Read those terms first. For the download the script fetches a third-party Python
+script, checks its SHA-256 value and runs it; that script gets the packages from Microsoft's servers.
+Without the switch nothing of MSVC is downloaded, and the script prints a warning.
 
-- Every download is checked against a SHA-256 value that is written in the script. A file that does not
-  match is deleted and the script stops.
-- The script can be run again at any time. A tool that is already there is skipped.
-- `-NoSccache` leaves sccache out. The build works without it.
-- The portable MSVC is fetched by a third-party Python script (`portable-msvc.py`), which the install
-  script downloads, checks against its SHA-256 value and runs. That script downloads the compiler and SDK
-  packages from Microsoft. The install script passes `--accept-license` to it, so by running the install
-  script you accept the licence terms of those Microsoft packages. Read `Install-Toolchain.ps1` before you
-  run it if this matters to you.
-- The MSVC step is skipped when `tools\bin\msvc\setup_x86.bat` exists. There is no switch to skip it
-  otherwise. When Python 3 is not on `PATH`, the script stops at this step with an error; CMake, Ninja and
-  sccache are installed by then.
+A Visual Studio installation with the "Desktop development with C++" tools works as well: the scripts find
+it with `vswhere` when `tools\bin\msvc` does not exist. CMake and Ninja may also come from `PATH` instead
+of `tools\bin`.
 
-### Using an installed Visual Studio instead
+Check the result:
 
-When `tools\bin\msvc\setup_x86.bat` does not exist, the build environment looks for a Visual Studio
-installation with the component `Microsoft.VisualStudio.Component.VC.Tools.x86.x64` (through `vswhere.exe`)
-and uses its x86 compiler. CMake and Ninja are still taken from `tools\bin` when they are there; otherwise
-they must be on `PATH`. `CMakePresets.json` uses version 6 of the preset format, which CMake reads from
-version 3.25 on.
+    scripts\setup\Test-Environment.ps1 -Arch x64
 
-### Checking the result
+The script prints the version of every tool. `cl` for the given architecture, `link`, `cmake` and `ninja`
+are required; `git`, `python` and `sccache` are optional. The exit code is 1 when a required tool is
+missing. `-Arch` is `x64` (the default) or `x86`.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts\setup\Test-Environment.ps1
-```
+The build scripts enter the developer environment themselves. To use the tools by hand, dot-source the
+script that does it:
 
-The script prints one line per tool with its version. `cl` (which must be the x86 compiler), `link`, `cmake`
-and `ninja` are required; `git` and `sccache` are optional. The exit code is 1 when a required tool is
-missing.
+    . .\scripts\setup\Enter-DevEnv.ps1 -Arch x64
 
-## The build environment
+It sets the MSVC environment variables for the architecture and puts CMake, Ninja and the Python
+environment on `PATH` for the current PowerShell session. `-Arch` is `x64` (the default) or `x86`. You can
+enter the other architecture later in the same session.
 
-```powershell
-. .\scripts\setup\Enter-DevEnv.ps1
-```
+## Presets and build directories
 
-`Enter-DevEnv.ps1` prepares the current PowerShell session: it loads the x86 MSVC environment, puts CMake
-and Ninja on `PATH`, and sets the variables of the compiler cache. It has to be dot-sourced (note the
-leading dot), because it changes the environment of the calling session. It prints
-`Dev env ready (x86). Tools: <directory>` at the end.
+`CMakePresets.json` defines four presets. Each one has its own build directory, so all four can exist side
+by side.
 
-You need it only for the direct `cmake` and `ctest` commands shown below. Every script in `scripts\build`
-calls it itself.
+| Preset | Architecture | Configuration | Build directory | What it builds |
+|--------|--------------|---------------|-----------------|----------------|
+| `x64-debug` | 64-bit | Debug | `build\x64-debug` | The client, the plugin, the setup program, the tests. |
+| `x64-release` | 64-bit | Release | `build\x64-release` | The same. |
+| `x86-debug` | 32-bit | Debug | `build\x86-debug` | The helper program `hlslHelper.exe` only. |
+| `x86-release` | 32-bit | Release | `build\x86-release` | The same. |
 
-The script sets two variables that other parts of the build read. You do not set them yourself:
-`SWG_ROOT` is the root of the checkout, and `SWG_BIN` is the `tools\bin` directory in use.
+A preset does not select the compiler. The compiler is the one of the developer environment that is active,
+and the preset states which architecture it expects. When the two do not match, the configure step stops
+with an error (see [Troubleshooting](#troubleshooting)).
+
+The scripts take `-Arch x64|x86` and `-Config Debug|Release` and derive the preset from them. Their defaults
+are `x64` and `Release`. On this branch the client and the tests are built for x64 only, and the x86
+presets are there for the target `hlslHelper` (see [The HLSL helper program](#the-hlsl-helper-program)).
+The 32-bit client is on the branch `original`. [x64.md](x64.md) describes the 64-bit client.
+
+All programs and DLLs of a build go to `build\<preset>\bin`.
+
+## CMake options
+
+| Name | Default | Meaning |
+|------|---------|---------|
+| `SWG_BUILD_TESTS` | `ON` | Build the test programs and register them with CTest, and build `terrain_heightmap` with every build. The scripts set it to `OFF` unless they get `-WithTests`. |
+| `SWG_USE_SCCACHE` | `ON` | Use sccache as the compiler launcher when one is found. |
+| `SWG_VULKAN` | `ON` | Build the renderer choice Direct3D 9 / Vulkan (DXVK). |
+| `SWG_CLIENT_DIR` | empty | The directory of a game installation. Optional; see below. |
+| `SWG_PYTHON` | found | The Python interpreter of the tests that are scripts. |
+| `SWG_ARCH` | from the preset | `x86` or `x64`. Derived from the compiler; do not set it by hand. |
+
+`SWG_VULKAN` compiles no Vulkan code and needs no Vulkan SDK. It builds the code that can load DXVK at run
+time, and the renderer choice of the setup program (see [renderer.md](renderer.md)).
+
+`SWG_CLIENT_DIR` names the directory that holds `swgemu.cfg`. The build does not need it. CMake takes the
+value from `-DSWG_CLIENT_DIR=<dir>`, or from the environment variable `SWG_CLIENT_DIR` while the build
+directory has no value yet, and stores it in the build directory. When it is set:
+
+- `SwgClientSetup_r.exe` gets its application icon, which the build extracts from `SWGEmu_Setup.exe` in
+  that directory with the small build tool `swg_setup_extract_icon.exe`. Without it the program is built
+  without an icon, and the tool is not built.
+- The tool `terrain_heightmap` and the tests that can read game data use the directory as their default.
+  Without it those tests skip the part that needs game data.
+
+A directory without `swgemu.cfg` gives a warning, not an error.
+
+`SWG_PYTHON` is found in this order: a value given with `-DSWG_PYTHON=<python.exe>`, `tools\bin\venv`, the
+`venv` of the `tools\bin` directory that the developer environment uses, `python3` or `python` on `PATH`.
+Without a Python the tests that are Python scripts are not registered.
 
 ## Configure
 
-```powershell
-scripts\build\Configure.ps1 [-Config Debug|Release] [-Clean] [-ClientDir <dir>] [-NoSccache]
-```
+    scripts\build\Configure.ps1 [-Config Debug|Release] [-Arch x64|x86] [-Clean]
+                                [-ClientDir <dir>] [-WithTests]
 
 | Parameter | Meaning |
 |-----------|---------|
 | `-Config` | `Release` (the default) or `Debug`. |
-| `-Clean` | Removes the build directory first. |
-| `-ClientDir <dir>` | Stores the directory of your game installation in the CMake cache variable `SWG_CLIENT_DIR`. The directory must exist. Without the parameter, the value that is already in the build directory is kept. |
-| `-NoSccache` | Configures with `SWG_USE_SCCACHE=OFF`. Without the switch the script passes `SWG_USE_SCCACHE=ON`. |
+| `-Arch` | `x64` (the default) or `x86` (for the helper program only). |
+| `-Clean` | Delete the build directory first. |
+| `-ClientDir <dir>` | The game installation (it must hold `swgemu.cfg`); passed on as `SWG_CLIENT_DIR`. |
+| `-WithTests` | Configure the tests and `terrain_heightmap` too (`SWG_BUILD_TESTS=ON`). |
+| `-NoTests` | The default (`SWG_BUILD_TESTS=OFF`): the programs only. Accepted so that older command lines work. |
 
-`Build.ps1` configures before it builds, so you rarely call `Configure.ps1` by hand.
+Example:
 
-### Presets
+    scripts\build\Configure.ps1 -Config Release -ClientDir "C:\path\to\installation"
 
-`CMakePresets.json` defines two configurations. Each has a configure preset, a build preset and a test
-preset of the same name.
+Every configure sets `SWG_BUILD_TESTS`, so a later configure without `-WithTests` turns the tests off again.
+The presets themselves set `SWG_BUILD_TESTS=ON` (see [Plain CMake](#plain-cmake)).
 
-| Preset | Build type | Build directory |
-|--------|------------|-----------------|
-| `x86-release` | `Release` | `build\x86-release` |
-| `x86-debug` | `Debug` | `build\x86-debug` |
-
-Both use the Ninja generator and set `SWG_BUILD_TESTS=ON`. The scripts map `-Config Release` to
-`x86-release` and `-Config Debug` to `x86-debug`.
-
-The direct form, after `Enter-DevEnv.ps1`:
-
-```powershell
-cmake --preset x86-release
-cmake --preset x86-release -DSWG_CLIENT_DIR=C:/path/to/installation -DSWG_USE_SCCACHE=OFF
-```
-
-### CMake options
-
-| Variable | Default | Meaning |
-|----------|---------|---------|
-| `SWG_BUILD_TESTS` | `ON` | Builds the tests and registers them with CTest. The presets set it to `ON` on every configure. |
-| `SWG_USE_SCCACHE` | `ON` | Uses sccache as the compiler launcher when it is found in `tools/bin/sccache`, in `$SWG_BIN/sccache` or on `PATH`. When it is not found, the build compiles without a cache. `Configure.ps1` and `Build.ps1` set this variable on every configure. |
-| `SWG_CLIENT_DIR` | the environment variable `SWG_CLIENT_DIR` at the first configure, otherwise empty | Directory of the game installation. Optional; the build does not need it. See below. |
-
-`SWG_CLIENT_DIR` has two effects at build time, and only when it is set:
-
-- `SwgClientSetup_r.exe` gets an application icon. The icon is extracted at build time from
-  `SWGEmu_Setup.exe` in that directory and is written into the build directory. Without it the program is
-  built without an icon, and CMake prints a status line that says so.
-- `terrain_heightmap.exe` uses the directory as its default installation.
-
-CMake prints a warning when the variable is set to something that is not a directory.
-
-To build without the tests, use the direct commands. The scripts always configure with the preset, which
-turns the tests on again.
-
-```powershell
-. .\scripts\setup\Enter-DevEnv.ps1
-cmake --preset x86-release -DSWG_BUILD_TESTS=OFF
-cmake --build --preset x86-release
-```
-
-Settings that are fixed in `CMakeLists.txt` and are not options: C++17 without compiler extensions, the
-static C runtime (`/MT`, `/MTd`), and debug information embedded in the object files for Debug builds
-(`/Z7`), which is what allows the compiler cache to work.
+You rarely need this script on its own, because `Build.ps1` configures before it builds.
 
 ## Build
 
-```powershell
-scripts\build\Build.ps1 [-Config Debug|Release] [-Clean] [-ClientDir <dir>] [-NoSccache]
-```
+    scripts\build\Build.ps1 [-Config Debug|Release] [-Arch x64|x86] [-Clean] [-KeepGoing]
+                            [-ClientDir <dir>] [-WithTests]
 
-The script enters the build environment, starts the compiler cache server when sccache is installed (not
-with `-NoSccache`), configures as `Configure.ps1` does with the same parameters, and builds every target of
-the preset. At the end it prints the path of `SwgClient_r.exe`.
+The script enters the developer environment, starts the sccache server when sccache is installed, runs
+`Configure.ps1` with the same parameters, and builds every target of the preset. `-Clean`, `-ClientDir`,
+`-WithTests` and `-NoTests` mean the same as for `Configure.ps1`: by default the build makes the programs a
+player needs, and `-WithTests` adds the tests and `terrain_heightmap`. In the x86 preset only the target `hlslHelper` builds, so
+`Build.ps1 -Arch x86` stops with a message that names `Build-HlslHelper.ps1` (see
+[The HLSL helper program](#the-hlsl-helper-program)). `Test.ps1`, `Run-Client.ps1` and `Package.ps1` do
+the same with `-Arch x86`.
 
-The direct form, after `Enter-DevEnv.ps1` and a configure:
+With `-KeepGoing` Ninja builds everything that can be built and reports every failing step. The script then
+prints `BUILD FINISHED WITH ERRORS (exit code N)` and does not fail.
 
-```powershell
-cmake --build --preset x86-release
-cmake --build --preset x86-release --target SwgClient
-```
+Examples:
 
-The second command builds only the client and what it depends on, including the graphics plugin. The CMake
-target names of the three programs are `SwgClient`, `recon_s207_r` and `SwgClientSetup`.
+    scripts\build\Build.ps1 -Config Release              # client only
+    scripts\build\Build.ps1 -Config Release -WithTests   # client, tests and terrain_heightmap
+    scripts\build\Build-HlslHelper.ps1 -Config Release   # the 32-bit helper program
 
-## Test
+What a build produces in `build\<preset>\bin`:
 
-```powershell
-scripts\build\Test.ps1 [-Config Debug|Release] [-Include <regex>] [-Exclude <regex>] [-Jobs N]
-```
+| File | What it is |
+|------|------------|
+| `SwgClient_r.exe` | The game client. `SwgClient_r.pdb` and `SwgClient_r.map` are written beside it. |
+| `recon_s207_r.dll` | The graphics plugin. The client loads it from its own directory. |
+| `SwgClientSetup_r.exe` | The setup program: an options editor that writes `options.cfg`. |
+| `hlslHelper.exe` | The 32-bit helper program (see below): built in an x86 tree, copied into an x64 tree. |
+| `dxvk\d3d9.dll`, `dxvk\LICENSE.txt` | DXVK, the Vulkan renderer, copied from `third_party/dxvk` (x64 trees with `SWG_VULKAN=ON`). |
+| `swg_setup_extract_icon.exe` | The build tool that extracts the setup program's icon. Only when `SWG_CLIENT_DIR` holds `SWGEmu_Setup.exe`. |
+| `terrain_heightmap.exe` | A developer tool that computes the terrain height of a planet from a game installation. Only with `-WithTests` (`SWG_BUILD_TESTS=ON`), or on request: `cmake --build --preset <preset> --target terrain_heightmap` in the developer environment. |
+| Test programs | Only with `-WithTests` (`SWG_BUILD_TESTS=ON`). |
 
-| Parameter | Meaning |
-|-----------|---------|
-| `-Config` | Which build directory to test. `Release` is the default. Build it first. |
-| `-Include <regex>` | Runs only the tests whose name matches (`ctest -R`). |
-| `-Exclude <regex>` | Leaves out the tests whose name matches (`ctest -E`). Can be combined with `-Include`. |
-| `-Jobs N` | How many tests run at the same time (`ctest -j`). The default is 3; the range is 1 to 64. |
+The programs and the plugin link the C runtime statically. They need no Visual C++ redistributable.
 
-The exit code of the script is the exit code of `ctest`. Output of failing tests is shown
-(`--output-on-failure`).
+Debug builds, and the client and plugin of Release builds, have `.pdb` files. Keep them with the binaries:
+crash reports use them to name functions.
 
-The direct forms, after `Enter-DevEnv.ps1`:
+## The HLSL helper program
 
-```powershell
-ctest --preset x86-release
-ctest --test-dir build\x86-release --output-on-failure -R "^math_"
-```
+The game data contains vertex programs in HLSL source. The original compiles them with the compiler
+inside `s207_r.dll`, a 32-bit library of the game installation, which the 64-bit client cannot load. By
+default the client compiles them in its own process with `D3DCompiler_47.dll` of Windows
+(`[ClientImprovements] hlslInProcess=1`, see [improvements.md](improvements.md#the-hlsl-compiler)), and
+needs no helper. With `hlslInProcess=0`, or when no 64-bit compiler DLL can be loaded, it starts
+`hlslHelper.exe`, a 32-bit program that loads `s207_r.dll` and compiles on request. [x64.md](x64.md)
+explains both ways.
 
-The tests are ordinary executables under `tests/`, one directory per area, and each is registered with
-CTest. They build their own input and need no server. A few run additional checks when the environment
-variable `SWG_CLIENT_DIR` names a game installation and leave those checks out otherwise;
-`environment_unit_test` and `music_unit_test` need an installation as a whole (the environment variable,
-else `SWG_CLIENT_DIR` of the configure) and are reported as skipped without one. The comment at the top of
-the `CMakeLists.txt` of a test directory says so where it applies.
-[contributing.md](contributing.md) describes how a test is written.
+`hlslHelper.exe` is a 32-bit program, so only an x86 build tree produces it. Build it alone:
+
+    scripts\build\Build-HlslHelper.ps1 [-Config Debug|Release]
+
+The script configures the preset `x86-<config>` and builds the one target `hlslHelper`. It prints the path
+of the result, `build\x86-<config>\bin\hlslHelper.exe`.
+
+How the 64-bit client gets the helper:
+
+- An x64 build copies the helper beside the 64-bit `SwgClient_r.exe` when an x86 build of it exists at that
+  time.
+- `scripts\build\Run-Client.ps1` looks beside the 64-bit executable, then in `build\x86-<config>\bin`,
+  then in `build\x86-release\bin`, and tells the client where the helper is.
+- The environment variable `SWG_HLSL_HELPER_EXE` names a helper at another place. The client and
+  `Package.ps1` read it.
+- When you start `SwgClient_r.exe` by hand and the helper is used, the helper must be beside it, or the
+  variable must be set.
+
+When the helper is used but cannot be found, the client can use only the vertex programs that its shader
+cache already holds.
 
 ## Run
 
-```powershell
-scripts\build\Run-Client.ps1 -Client <game installation directory> [-Config Debug|Release]
-```
+    scripts\build\Run-Client.ps1 -Client <dir> [-Config Debug|Release] [-Arch x64|x86] [-Prewarm]
+                                 [-NoSplash] [-DebugScene] [-Smoke] [-Frames N] [-ClientArgs '<arguments>']
 
-The script starts `SwgClient_r.exe` from the build directory against the installation, waits for it, prints
-the client log and returns the exit code of the client. The installation, the remaining parameters of the
-script, the command line of the client and its configuration files are described in
-[configuration.md](configuration.md).
+`-Client <dir>` names the game installation: the directory that holds `swgemu.cfg`. Without the parameter
+the script uses the environment variable `SWG_CLIENT_DIR`. One of the two is required. The client writes
+profiles and options into that directory, so use a copy of your installation.
+
+The script starts `build\<arch>-<config>\bin\SwgClient_r.exe --client <dir>`, waits for it, prints the log
+and returns the exit code of the client. The log is `build\<arch>-<config>\bin\SwgClient_recon.log`.
+
+| Parameter | Meaning |
+|-----------|---------|
+| `-Prewarm` | First run `hlslHelper.exe --prewarm --client <dir>` (see below). |
+| `-NoSplash` | Start at the login page, without the splash screen (`--cui-no-splash`). |
+| `-DebugScene` | Run a debug scene with a free camera instead of the user interface (`--debug-scene`). |
+| `-Smoke`, `-Frames N` | Run N frames (default 120) and exit (`--smoke N`). |
+| `-ClientArgs '<arguments>'` | More arguments for the client, passed on as they are. |
+
+`-Prewarm` compiles the HLSL vertex programs of the installation with the helper into the shader cache
+before the client starts, so the client does not have to compile each one when it is first used. These
+entries serve the helper only; the in-process compiler of the default does not use them (see
+[improvements.md](improvements.md#the-hlsl-compiler)). `-ClientArgs` can carry a
+configuration override, for example `-ClientArgs '-s ClientImprovements renderer=d3d9'`.
+
+To start the client without the script, see [configuration.md](configuration.md). It also lists the command
+line options of the client.
+
+## Test
+
+    scripts\build\Test.ps1 [-Config Debug|Release] [-Arch x64|x86] [-Name <regex>] [-Exclude <regex>]
+                           [-Fast] [-Range '<start>,<end>'] [-Jobs N]
+
+Build first with `-WithTests` and the same `-Config` and `-Arch`. A build directory without the tests stops
+the script with a message that says so. The script runs `ctest` on the build directory and returns its exit
+code. The tests are built for x64 only; `-Arch` keeps its default.
+
+| Parameter | Meaning |
+|-----------|---------|
+| (none) | Run every test. |
+| `-Name <regex>` | Run only the tests whose name matches (`ctest -R`), for example `-Name '^math_'`. |
+| `-Exclude <regex>` | Leave out the tests whose name matches (`ctest -E`). |
+| `-Fast` | Leave out the tests with the label `slow` (`ctest -LE slow`). At present no test has that label. |
+| `-Range '<start>,<end>'` | Run the tests with these numbers (`ctest -I`), for example `-Range '1,300'`. |
+| `-Jobs N` | Run N tests at the same time. The default is 3, the maximum 16. |
+
+The parameters can be combined. `ctest --test-dir build\<preset> -N` lists the tests with their numbers. A
+range with an open end, such as `-Range '301,'`, runs from that number to the last test.
+
+Things to know about the tests:
+
+- They are plain programs without a test framework. A test passes when its program returns 0.
+  [contributing.md](contributing.md) describes how to add one.
+- They need no file from outside the repository. A few can also read a game installation. They find it
+  through the environment variable `SWG_CLIENT_DIR`, else through `SWG_CLIENT_DIR` of the configure, and
+  skip that part when there is none. `environment_unit_test` and `music_unit_test` need an installation
+  as a whole; without one CTest reports them as skipped.
+- The tests that are Python scripts are registered only when a Python was found at configure time.
+- No test starts the client, and no test loads DXVK.
+- `tests/hlslHelper` holds two tests of the HLSL compilers. `w64c_03_protocol_test` checks the wire
+  format of the helper and its client library against fake helpers. `hlsl_inprocess_unit_test` compiles a
+  program written for the test with the `D3DCompiler_47.dll` of Windows, and skips when that DLL does not
+  load. Neither needs a game installation.
+- Passing tests show that the parts they cover behave as the tests expect. They do not show that the client
+  as a whole behaves like the original.
 
 ## Package
 
-```powershell
-scripts\build\Package.ps1 [-Config Release|Debug]
-```
+    scripts\build\Package.ps1 [-Config Debug|Release] [-Arch x64|x86] [-HelperExe <path>] [-NoBuildHelper]
+                              [-OutDir <dir>] [-NoZip]
 
-The script copies `SwgClient_r.exe`, `SwgClient_r.pdb`, `recon_s207_r.dll` and `recon_s207_r.pdb` from the
-build directory to `out\package` and writes `out\SwgClient_recon_release.zip` (or `..._debug.zip`) with the
-same four files. An existing `out\package` directory and an existing zip file are replaced. The settings
-program is not part of the package. The package contains no game content; it is useful only together with
-a game installation.
+The script copies the binaries of a finished build into a directory and makes a zip file of it. With the
+default `-Arch x64` it packs `build\x64-<config>` into `out\package-x64` and
+`out\SwgClient_recon_x64_<config>.zip`. `<config>` in the name of the zip file is `release` or `debug`.
+With `-Arch x86` the script stops with a message: an x86 tree of this branch holds no client to pack.
+
+The package contains `SwgClient_r.exe`, `SwgClient_r.pdb`, `recon_s207_r.dll`, `recon_s207_r.pdb`,
+`SwgClientSetup_r.exe`, `hlslHelper.exe`, `PACKAGE-x64.txt` (a short text that says how to run the
+package) and the folder `dxvk` with DXVK's `d3d9.dll` and `LICENSE.txt`. The script checks that this
+`d3d9.dll` is the file in `third_party/dxvk`. A build with `SWG_VULKAN=OFF` has no `bin\dxvk`, and its
+package has no `dxvk` folder.
+
+The script takes the helper from the first of these places that has it: `-HelperExe <path>`, the
+environment variable `SWG_HLSL_HELPER_EXE`, `build\x64-<config>\bin`, `build\x86-<config>\bin`,
+`build\x86-release\bin`. When none has it, the script runs `Build-HlslHelper.ps1`, unless `-NoBuildHelper`
+says to stop with an error instead.
+
+`-OutDir <dir>` packs into another directory. `-NoZip` skips the zip file.
+
+Before it packs, the script checks that the client, the plugin and the setup program are 64-bit files, and
+that the helper is a 32-bit file. Before it zips, it checks the directory against a fixed list of the
+files a package may contain (`scripts\build\PackageContents.ps1`). A package contains only binaries of this
+build, plus DXVK's `d3d9.dll` and its licence in the folder `dxvk`, and nothing else: no game file, no
+`s207_r.dll`, no Vulkan loader, no other DXVK library, and no `d3d9.dll` outside `dxvk`.
+
+The same check can be run on any directory:
+
+    scripts\build\Test-PackageContents.ps1 -Dir out\package-x64 -Arch x64
+    scripts\build\Test-PackageContents.ps1 -SelfTest
+
+The first form exits with 1 when the directory holds a file that does not belong in a package or lacks one
+that does. `-SelfTest` checks the list itself.
 
 ## The compiler cache
 
-sccache is optional. When it is installed and `SWG_USE_SCCACHE` is `ON`, compiled object files are kept in
-a cache directory and reused by later builds of the same checkout path.
+sccache is optional. It stores the output of compiler runs and reuses it when the same file is compiled
+again with the same options, so a later full rebuild has less to compile.
 
-| Setting | Default | Meaning |
-|---------|---------|---------|
-| environment variable `SWG_SCCACHE_DIR` | `%LOCALAPPDATA%\SwgClient\sccache` | The cache directory. The log of the cache server is written next to it, as `<directory>-server.log`. |
-| environment variable `SWG_SCCACHE_SIZE` | `40G` | The size limit of the cache. sccache removes the least recently used entries above it. |
+- `scripts\setup\Install-Toolchain.ps1 -Sccache` installs it into `tools\bin\sccache`.
+- CMake uses it when it finds one: in `tools\bin\sccache`, in the `tools\bin` directory of the developer
+  environment, or on `PATH`. `-DSWG_USE_SCCACHE=OFF` builds without it.
+- `Build.ps1` starts the sccache server before it builds. `scripts\setup\Start-SccacheServer.ps1` does the
+  same by hand; with `-Stop` it stops the server.
+- One server serves every checkout of this repository on the machine. It listens on port 4411 of the local
+  machine and exits after three hours without requests.
 
-Set these variables before you start a build. The scripts start one cache server per machine, on port
-4411, and all checkouts of this project share it. The server reads its settings once, when it starts, and
-exits by itself after three hours without requests. After changing a setting, stop the server so that the
-next build starts it again with the new values:
+Two environment variables change its settings. Set them for the user account, not for one shell, so that
+every build sees the same values:
 
-```powershell
-scripts\setup\Start-SccacheServer.ps1 -Stop
-```
+| Variable | Default | Meaning |
+|----------|---------|---------|
+| `SWG_SCCACHE_DIR` | `%LOCALAPPDATA%\SwgClientBuild\sccache` | The cache directory. |
+| `SWG_SCCACHE_SIZE` | `40G` | The size limit of the cache. |
 
-Stop it only when no build is running; a build that is using the server fails when it goes away.
+The server writes errors to a log file beside the cache directory; its name is the name of the cache
+directory followed by `-server.log`.
 
-To build without the cache, pass `-NoSccache` to `Build.ps1` (or `-DSWG_USE_SCCACHE=OFF` to `cmake`). To
-keep it from being installed at all, pass `-NoSccache` to `Install-Toolchain.ps1`. Because `Build.ps1` sets
-`SWG_USE_SCCACHE` on every configure, a value that you set by hand with `cmake -D` is overwritten by the next
-`Build.ps1`.
+## Plain CMake
 
-## Git worktrees
+The scripts are a convenience. After entering the developer environment you can use CMake and CTest
+directly:
 
-`tools\bin` is ignored by git, so a worktree created with `git worktree add` has none. `Enter-DevEnv.ps1`
-handles this: when the checkout has no `tools\bin\cmake\bin`, it uses the `tools\bin` of the main checkout,
-which it finds through git. Install the toolchain once, in the main checkout.
+    . .\scripts\setup\Enter-DevEnv.ps1 -Arch x64
+    cmake --preset x64-release
+    cmake --build --preset x64-release
+    ctest --preset x64-release
+
+Options go on the configure line:
+
+    cmake --preset x64-release -DSWG_BUILD_TESTS=OFF -DSWG_CLIENT_DIR="C:/path/to/installation"
+
+To build only the programs of the client:
+
+    cmake --build --preset x64-release --target SwgClient recon_s207_r SwgClientSetup
+
+The target `SwgClient` builds the plugin too, because the client depends on it. To build the helper, enter
+the x86 environment and use the x86 preset:
+
+    . .\scripts\setup\Enter-DevEnv.ps1 -Arch x86
+    cmake --preset x86-release -DSWG_BUILD_TESTS=OFF
+    cmake --build --preset x86-release --target hlslHelper
 
 ## Troubleshooting
 
-These are the problems the scripts and the build detect, with the message you will see.
+These are the problems that the scripts and the CMake files detect, with the messages they print.
 
-| Message | Cause and remedy |
-|---------|------------------|
-| `SHA-256 mismatch for <file>` (Install-Toolchain) | A download is incomplete or is not the expected file. The script has deleted it. Run the script again. |
-| `Python 3 is not on PATH; the download of the portable MSVC needs it.` (Install-Toolchain) | Install Python 3 and run the script again, or install Visual Studio with the x86 C++ tools. |
-| `No x86 MSVC found. Run scripts\setup\Install-Toolchain.ps1` (warning, Enter-DevEnv) | Neither the portable MSVC nor a suitable Visual Studio was found. |
-| `cmake / ctest not found under <dir> or on PATH.` (warning, Enter-DevEnv) | The toolchain is not installed. In a git worktree, install it in the main checkout. |
-| `FAIL  cl(x86) ... cl is not x86` (Test-Environment) | The compiler on `PATH` is not the 32-bit compiler. Start a new PowerShell session and let the scripts set up the environment. |
-| `SwgPreCU requires MSVC (x86).` (CMake) | CMake found another compiler. Dot-source `Enter-DevEnv.ps1` first, or use the scripts. |
-| `SwgPreCU must be built for x86 (32-bit), but the active compiler has 8-byte pointers.` (CMake) | CMake was run in a 64-bit compiler environment. Dot-source `Enter-DevEnv.ps1` in a new session and configure into a clean build directory (`Configure.ps1 -Clean`). |
-| `-ClientDir: <dir> is not a directory` (Configure) | The directory given with `-ClientDir` does not exist. |
-| `SWG_CLIENT_DIR is set to "<dir>", which is not a directory.` (CMake warning) | The cache variable or the environment variable `SWG_CLIENT_DIR` names a directory that does not exist. Correct it, or set it to an empty value. |
-| `configure failed (<code>)` or `build failed (<code>)` (Configure, Build) | CMake or the compiler reported an error; it is printed above this line. |
-| `<dir> missing; run scripts\build\Build.ps1 -Config <config>` (Test) | The build directory of that configuration does not exist yet. |
-| `ctest is not on PATH` (Test) | As for `cmake / ctest not found` above. |
-| `<exe> not found; run scripts\build\Build.ps1 -Config <config>` (Run-Client) | The client of that configuration is not built yet. |
-| `No game installation given.` or `<dir> is not a game installation: it holds no swgemu.cfg.` (Run-Client) | See [configuration.md](configuration.md#the-game-installation). |
-| `missing <file>; run Build.ps1 -Config <config>` (Package) | The build of that configuration is missing or incomplete. |
-| `sccache: port 4411 is open but does not answer --show-stats` or `sccache: --start-server failed` | The cache server could not be used or started. `Build.ps1` prints this as a warning and goes on. If the build then fails in the compile steps, build with `-NoSccache`. |
+**`SwgPreCU requires MSVC (x86 or x64).`** CMake found another compiler. Enter the developer environment
+first, or use the scripts, which do it themselves.
 
-If the client builds but does not start, see "When the client does not start" in
-[configuration.md](configuration.md#when-the-client-does-not-start).
+**`SWG_ARCH=x64 was requested (preset x64-...), but the active C++ compiler targets x86.`** (or the
+reverse). The preset and the developer environment do not match. Enter the environment of the preset's
+architecture, for example `. .\scripts\setup\Enter-DevEnv.ps1 -Arch x64`. A build directory that was
+configured with the wrong compiler has to be configured again from scratch; use `-Clean`.
+
+**`No x64 MSVC found.`** (a warning of `Enter-DevEnv.ps1`). Neither `tools\bin\msvc` nor a Visual Studio
+installation with the C++ tools exists. Run `scripts\setup\Install-Toolchain.ps1 -AcceptMsvcLicense`, or
+install Visual Studio with the C++ tools.
+
+**`cmake / ctest not found under ... or on PATH.`** Run `scripts\setup\Install-Toolchain.ps1`, or install
+CMake and Ninja.
+
+**`SHA-256 mismatch for <file>`** (from `Install-Toolchain.ps1`). The downloaded file is not the one the
+script expects. The script deletes it. Run the script again. If the message returns, the file on the server
+has changed; this can happen for the script that downloads MSVC, which is fetched from an address without a
+version. In that case use a Visual Studio installation.
+
+**`The MSVC download needs a Python 3 on PATH (python.exe).`** Install Python 3, or use a Visual Studio
+installation.
+
+**`-ClientDir '<dir>' is not a game installation: there is no swgemu.cfg in it`** (from `Configure.ps1`
+and `Build.ps1`), and the similar message of `Run-Client.ps1`. Name the directory that holds `swgemu.cfg`.
+
+**`SWG_CLIENT_DIR is '<dir>', but that directory holds no swgemu.cfg.`** (a CMake warning). The value in
+the build directory or in the environment variable is wrong. Pass the right directory with `-ClientDir`,
+or correct or remove the environment variable and configure again with `-Clean`. The build continues
+either way.
+
+**`No game installation named`** (from `Run-Client.ps1`). Pass `-Client <dir>` or set the environment
+variable `SWG_CLIENT_DIR`.
+
+**`<file> not found; run scripts\build\Build.ps1 ...`** or **`<directory> missing; run ...`**. The build
+directory of that `-Config` and `-Arch` does not exist yet. Build with the same two parameters first.
+
+**`no hlslHelper.exe ...`** (a warning of `Run-Client.ps1`, an error of `Package.ps1 -NoBuildHelper`).
+Run `scripts\build\Build-HlslHelper.ps1`. The client itself needs the helper only when it does not
+compile in its own process (see [The HLSL helper program](#the-hlsl-helper-program)).
+
+**`<file> is a I386 file, expected AMD64`** (from `Package.ps1`), or the reverse. The build directory holds
+binaries of the other architecture. Build again with `-Clean`.
+
+**`the package contains / lacks files it must not`**. The package directory does not match the list in
+`scripts\build\PackageContents.ps1`. The message names every file.
+
+**`sccache: port 4411 is open but does not answer --show-stats`**. Another program uses the port, or the
+sccache server hangs. `Build.ps1` prints this as a warning and builds anyway. To build without sccache,
+configure with `-DSWG_USE_SCCACHE=OFF`.
+
+**The client stops at start.** The exit code of `SwgClient_r.exe` says at which step; the table is in the
+section "Start-up" of [architecture.md](architecture.md). The log names the reason.

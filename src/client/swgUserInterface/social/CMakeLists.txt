@@ -1,6 +1,6 @@
 # swg_client_cui_social -- the mail, group and group loot screens: SwgCuiPersistentMessageBrowser (the mail window), SwgCuiPersistentMessageComposer
 # (the mail composition window), SwgCuiGroup (the group window), SwgCuiGroupLootLottery (+ ContainerFilter, IconCallback), the mail attachment list, the pure mail text rules and the
-# seams to the neighbouring code (SocialHost).
+# seams to the neighbours (SocialHost).
 #
 # Integration (top level): add_subdirectory(src/client/swgUserInterface/social) in CMakeLists.txt after src/client/swgUserInterface/radar (and thereby after cuiGame/managers,
 # cuiGame/overlays, swgUserInterface/chat, swgUserInterface/hud, swgUserInterface/containers/providers, game/objectSocial, game/core); add_subdirectory(social) to tests/CMakeLists.txt.

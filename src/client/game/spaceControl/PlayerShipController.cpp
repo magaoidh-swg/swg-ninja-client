@@ -37,7 +37,7 @@ namespace
 
     double r(double v) { X87::Rounder rounder; return rounder(v); }
 
-    const uint32_t C_docking = 0x10000;   // the condition bit tested at ship +0x38e (bit 0 of the third condition byte): the ship is docking
+    const uint32_t C_docking = 0x10000;   // condition bit 16 (bit 0 of the third condition byte): the ship is docking
 }
 
 // shared with PlayerShipControllerAlter.cpp / Autopilot.cpp
@@ -45,7 +45,7 @@ namespace PlayerShipControllerInternal
 {
     bool g_invertRoll = true;
     bool g_virtualJoystickEnabled = true;
-    float g_deadZone = 4.0f;                 // [ClientGame/PlayerShipController] deadZone, initially 4.0
+    float g_deadZone = 4.0f;                 // [ClientGame/PlayerShipController] deadZone
     float g_autopilotSlowFactor = 0.0f;      // written by the static initialiser
     bool &invertPitch() { return s_invertPitch; }
     bool dockingCondition(const ShipObject &ship) { return ship.hasCondition(C_docking); }
@@ -111,6 +111,10 @@ PlayerShipController::PlayerShipController(ShipObject *newOwner)
       m_sentAutoPilotEngagedMessage(false),
       m_boosterWasActive(false)
 {
+    // New code, no counterpart in the original: the throttle repeat's pacing counts the frames of the original's pacing from here, so the first alter steps as
+    // the original's code path does (OriginalSchedulerFrames' first step only takes the scheduler's count)
+    bool ended = false;
+    static_cast<void>(m_throttleFrames.step(0.0f, ended));
 }
 
 PlayerShipController::~PlayerShipController()
@@ -198,7 +202,7 @@ void PlayerShipController::handleNetUpdateTransform(const MessageQueueDataTransf
     if (owner && owner->isInitialized() && sequence >= 0)
     {
         if (owner->getAttachedTo())
-            owner->setParentCell(CellProperty::getWorldCellProperty());   // vtable +0x34
+            owner->setParentCell(CellProperty::getWorldCellProperty());
         CellProperty::setPortalTransitionsEnabled(false);
         owner->setTransform_o2p(message.getTransform());
         CellProperty::setPortalTransitionsEnabled(true);
@@ -221,16 +225,16 @@ void PlayerShipController::handleMessage(int message, float value, const Message
         // the damage message is relayed when there is a player and the attacker id is valid
         if (Game::getPlayer() && data)
         {
-            // the original's queue data is always the MessageQueueGenericValueType<ShipDamageMessage> of its unpack (the default value, then
-            // the attacker and the four raw values are read; the local hit byte +0x18 stays 0) and it reads the value at +8 without a test.  Here
-            // the network delivers the unpacked wire value instead (ControllerWireBridge::makeQueueData wraps ShipDamageMessageData in a
+            // the original's queue data is always the MessageQueueGenericValueType<ShipDamageMessage> of its unpack (the default value, then the unpack
+            // reads the attacker and the four raw values; the local hit byte +0x18 stays 0) and it reads the value at +8 without a test.  In this
+            // client the network delivers the unpacked wire value instead (ControllerWireBridge::makeQueueData wraps ShipDamageMessageData in a
             // MessageQueueWirePayload), so the same value is built from it; a message queued in process keeps the original's class
             ShipDamageMessage fromWire;
             const ShipDamageMessage *damage = 0;
             if (const ShipDamageMessageData *const wire = MessageQueueWirePayload::payloadOf<ShipDamageMessageData>(data))
             {
                 fromWire.attacker = NetworkId(static_cast<NetworkId::NetworkIdType>(wire->ship));
-                fromWire.values[0] = wire->value0;                                                 // 8 .. +0x14, four raw 32 bit reads
+                fromWire.values[0] = wire->value0;                                                 // four raw 32 bit reads
                 fromWire.values[1] = wire->value1;
                 fromWire.values[2] = wire->value2;
                 fromWire.values[3] = wire->value3;
@@ -246,8 +250,9 @@ void PlayerShipController::handleMessage(int message, float value, const Message
     if (message == CM_addIgnoreIntersect || message == CM_removeIgnoreIntersect)
     {
         // the original static_casts the queue data to MessageQueueGenericValueType<NetworkId> (the class of its unpack, pack) and reads the id at +8
-        // after a NULL test.  Here the network delivers the unpacked wire value (ControllerWireBridge::makeQueueData wraps NetworkIdData in a
-        // MessageQueueWirePayload), so the id is read from it first; a message queued in process keeps the original's class and cast
+        // after a NULL test.  The network of this client delivers the unpacked wire value (ControllerWireBridge::makeQueueData wraps NetworkIdData in a
+        // MessageQueueWirePayload), so the id is read from it first (a static_cast would read the wrapper as the id); a message queued in process keeps the
+        // original's class and cast
         NetworkId other;
         bool haveId = false;
         if (const NetworkIdData *const wire = MessageQueueWirePayload::payloadOf<NetworkIdData>(data))
@@ -314,6 +319,7 @@ void PlayerShipController::setThrottlePositionFromJoystick(float joystickThrottl
 // the ShipUpdateTransformMessage of the client model
 void PlayerShipController::sendTransform(bool reliable)
 {
+    HighFrameRate::noteEvent(HighFrameRate::E_transformSent);   // the frame probe (SWG_FRAME_PROBE: a count; nothing else)
     ShipObject *const ship = getShipOwner();
     if (PlayerShipControllerInternal::dockingCondition(*ship))
         return;

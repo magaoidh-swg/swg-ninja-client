@@ -9,7 +9,7 @@
 
 namespace
 {
-    const int s_bitCount = 0x80;
+    const int s_bitCount = 128;
 }
 
 MatchMakingId::MatchMakingId()

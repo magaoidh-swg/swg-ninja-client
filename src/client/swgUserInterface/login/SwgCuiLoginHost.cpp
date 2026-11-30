@@ -94,11 +94,11 @@ void *SwgCuiLoginHost::createPlainBox(const Unicode::String &text)
     return nullptr;
 }
 
-void *SwgCuiLoginHost::createOkCancelBox(const Unicode::String &text)
+void *SwgCuiLoginHost::createWaitingBox(const Unicode::String &text)
 {
-    if (s_services.createOkCancelBox)
-        return s_services.createOkCancelBox(text);
-    reportUnimplemented("CuiMessageBox::createOkCancelBox (hook not installed)");
+    if (s_services.createWaitingBox)
+        return s_services.createWaitingBox(text);
+    reportUnimplemented("CuiMessageBox::createWaitingBox (hook not installed)");
     return nullptr;
 }
 
@@ -122,14 +122,14 @@ void SwgCuiLoginHost::setBoxText(void *box, const Unicode::String &text)
         reportUnimplemented("CuiMessageBox::setText (hook not installed)");
 }
 
-void SwgCuiLoginHost::setBoxButtonsEnabled(void *box, bool enabled)
+void SwgCuiLoginHost::setBoxRunner(void *box, bool on)
 {
     if (!box)
         return;
-    if (s_services.setBoxButtonsEnabled)
-        s_services.setBoxButtonsEnabled(box, enabled);
+    if (s_services.setBoxRunner)
+        s_services.setBoxRunner(box, on);
     else
-        reportUnimplemented("CuiMessageBox::setButtonsEnabled (hook not installed)");
+        reportUnimplemented("CuiMessageBox::setRunner (hook not installed)");
 }
 
 void SwgCuiLoginHost::connectBoxMessages(void *box, MessageDispatch::Receiver &receiver)

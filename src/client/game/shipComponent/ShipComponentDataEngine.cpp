@@ -11,14 +11,14 @@ namespace
 {
     const float cs_pi = 3.14159274f;                    // 0x40490fdb, static float
 
-    // printDebugString: fld 1.0; fdiv PI; ... fmul rate; fmul 180.0
+    // printDebugString evaluates ((1.0 / PI) * rate) * 180.0
     double radiansToDegreesForPrint(float radians)
     {
         const double oneOverPi = 1.0 / static_cast<double>(cs_pi);
         return (oneOverPi * static_cast<double>(radians)) * 180.0;
     }
 
-    // getAttributes: fld 180.0; fdiv PI; fmul rate
+    // getAttributes evaluates (180.0 / PI) * rate
     double radiansToDegreesForAttribute(float radians)
     {
         const double degreesPerRadian = 180.0 / static_cast<double>(cs_pi);

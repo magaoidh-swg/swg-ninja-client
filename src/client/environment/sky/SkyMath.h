@@ -8,9 +8,8 @@
 #include "Vector.h"
 #include "X87Precision.h"
 
-#if !defined(_M_IX86)
-#include <cmath>
-#endif
+#include "ClientX87.h"   // the sin / cos products as ml64 routines
+#include "X87Instructions.h"
 
 namespace SkyMath
 {
@@ -36,48 +35,11 @@ namespace SkyMath
 
     // ---- the x87 transcendental instructions (executed by the FPU itself: the result of fsin / fcos / fpatan has the full 64 bit mantissa and is not affected by
     // the precision control; the multiply that follows it is) -----------------------------------------------------------------------------------------------
-#if defined(_M_IX86)
-    // (float)fcos(a)
-    inline float cosF(float a)
-    {
-        float r;
-        __asm { fld dword ptr [a]
-                fcos
-                fstp dword ptr [r] }
-        return r;
-    }
-    // (float)(fsin(a) * fsin(b))
-    inline float sinTimesSin(float a, float b)
-    {
-        float r;
-        __asm { fld dword ptr [a]
-                fsin
-                fld dword ptr [b]
-                fsin
-                fmulp st(1), st
-                fstp dword ptr [r] }
-        return r;
-    }
-    // (float)(fsin(a) * fcos(b))
-    inline float sinTimesCos(float a, float b)
-    {
-        float r;
-        __asm { fld dword ptr [a]
-                fsin
-                fld dword ptr [b]
-                fcos
-                fmulp st(1), st
-                fstp dword ptr [r] }
-        return r;
-    }
-    // (float)fpatan(y, x) = atan2(y, x) (ST1 = y, ST0 = x).  One body: X87::fpatanToFloat (src/shared/foundation/X87Precision.h).
+    // x64: the same instructions under the thread's software x87 word (a float operand widens exactly)
+    inline float cosF(float a) { return X87::Instr::fcosToFloat(static_cast<double>(a)); }
+    inline float sinTimesSin(float a, float b) { return ClientX87::skySinTimesSin(a, b); }
+    inline float sinTimesCos(float a, float b) { return ClientX87::skySinTimesCos(a, b); }
     inline float fpatan(float y, float x) { return X87::fpatanToFloat(y, x); }
-#else
-    inline float cosF(float a) { return static_cast<float>(std::cos(static_cast<double>(a))); }
-    inline float sinTimesSin(float a, float b) { return static_cast<float>(std::sin(static_cast<double>(a)) * std::sin(static_cast<double>(b))); }
-    inline float sinTimesCos(float a, float b) { return static_cast<float>(std::sin(static_cast<double>(a)) * std::cos(static_cast<double>(b))); }
-    inline float fpatan(float y, float x) { return X87::fpatanToFloat(y, x); }
-#endif
 }
 
 #endif

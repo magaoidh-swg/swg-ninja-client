@@ -37,7 +37,7 @@ namespace
         return false;
     }
 
-    // FreeChaseCamera environment: every neighbour class that is not reconstructed answers "nothing there" (never a made-up success)
+    // FreeChaseCamera environment: every default answers "nothing there" (never a made-up success)
     Object *defaultGetCreature(Object *)
     {
         CameraExternals::unimplemented("FreeChaseCamera: ClientObject::asCreatureObject: the target is not treated as a creature");
@@ -122,19 +122,19 @@ namespace
         CameraExternals::unimplemented("FreeChaseCamera: appearance first person flag (appearance vtable +0x74, byte +0x64) is not set");
         return false;
     }
-    bool defaultMouseLook()
+    bool defaultIsTurnStrafe()
     {
-        CameraExternals::unimplemented("FreeChaseCamera: Game mouse look state: off is assumed");
+        CameraExternals::unimplemented("FreeChaseCamera: CuiPreferences::isTurnStrafe: off is assumed");
         return false;
     }
-    bool defaultAutoTurn()
+    bool defaultUseModelessInterface()
     {
-        CameraExternals::unimplemented("FreeChaseCamera: Game ground scene auto turn test: false is assumed");
+        CameraExternals::unimplemented("FreeChaseCamera: CuiPreferences::getUseModelessInterface: false is assumed");
         return false;
     }
-    bool defaultNoRollCorrection()
+    bool defaultIsSpace()
     {
-        CameraExternals::unimplemented("FreeChaseCamera: Game flag: false is assumed (the roll correction runs)");
+        CameraExternals::unimplemented("FreeChaseCamera: Game::isSpace: false is assumed (the roll correction runs)");
         return false;
     }
     int defaultCursorMode()
@@ -197,9 +197,9 @@ void CameraExternals::resetHooks()
     h.objectSetAttachmentFlag = &defaultSetAttachmentFlag;
     h.clientObjectHasAttachment = &defaultClientObjectHasAttachment;
     h.appearanceSetFirstPersonFlag = &defaultAppearanceSetFirstPersonFlag;
-    h.gameIsMouseLookActive = &defaultMouseLook;
-    h.gameIsGroundSceneWithAutoTurn = &defaultAutoTurn;
-    h.gameFlagNoRollCorrection = &defaultNoRollCorrection;
+    h.preferencesIsTurnStrafe = &defaultIsTurnStrafe;
+    h.preferencesGetUseModelessInterface = &defaultUseModelessInterface;
+    h.gameIsSpace = &defaultIsSpace;
     h.gameGetCursorMode = &defaultCursorMode;
     h.collideSegment = &defaultCollide;
     h.announceCameraMode = &defaultAnnounceCameraMode;

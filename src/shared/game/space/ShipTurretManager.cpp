@@ -25,7 +25,7 @@ namespace
 
     ChassisTurretMap s_shipTurretData;
 
-    // (float)(PI * (1/180)), the static initialiser (fld; fmul; fstp)
+    // (float)(PI * (1/180)): the product of the two float constants, stored as a float by the static initialiser
     const float PI_OVER_180 = static_cast<float>(static_cast<double>(3.1415927f) * static_cast<double>(0.0055555557f));
 
     const ShipTurretData *find(uint32_t chassisCrc, int weaponIndex)

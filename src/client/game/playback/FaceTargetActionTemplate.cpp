@@ -51,7 +51,7 @@ FaceTargetActionTemplate::~FaceTargetActionTemplate() {}
 
 PlaybackAction *FaceTargetActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_faceTarget, *this, "FaceTargetAction", 0x6fb3e0);   // original: new FaceTargetAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_faceTarget, *this, "FaceTargetAction", 0x6fb3e0);   // original: new FaceTargetAction; here the factory creates the runtime class
 }
 
 void FaceTargetActionTemplate::load_0000(Iff &iff)

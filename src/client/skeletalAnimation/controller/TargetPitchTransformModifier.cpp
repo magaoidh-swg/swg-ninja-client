@@ -6,6 +6,7 @@
 #include "ConfigClientSkeletalAnimation.h"
 #include "DebugFlags.h"
 #include "ExitChain.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "Quaternion.h"
 #include "StateHierarchyAnimationController.h"
@@ -16,8 +17,7 @@
 
 namespace
 {
-    const float kPi = 3.1415927410125732f;
-    const float kPiOver180 = static_cast<float>(static_cast<double>(kPi) * static_cast<double>(0.0055555556900799274f));
+    // pi * (1/180), the float the client keeps (built from its pi), is SharedMath::PI_OVER_180
 
     bool s_installed = false;
     bool s_disableModifier = false;
@@ -30,8 +30,8 @@ namespace
 void TargetPitchTransformModifier::install()
 {
     const double clampDegrees = static_cast<double>(ConfigClientSkeletalAnimation::getTargetPitchClampDegrees());
-    s_pitchClampMax = static_cast<float>(clampDegrees * static_cast<double>(kPiOver180));
-    s_pitchClampMin = static_cast<float>(-(clampDegrees * static_cast<double>(kPiOver180)));
+    s_pitchClampMax = static_cast<float>(clampDegrees * static_cast<double>(SharedMath::PI_OVER_180));
+    s_pitchClampMin = static_cast<float>(-(clampDegrees * static_cast<double>(SharedMath::PI_OVER_180)));
     if (s_pitchClampMax < s_pitchClampMin)
         std::swap(s_pitchClampMax, s_pitchClampMin);
     s_combatStateId = AnimationStateNameIdManager::createId(CrcLowerString("combat"));       // "combat"

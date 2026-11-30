@@ -1,4 +1,4 @@
-// w9_07_chat_room_unit_test -- CuiChatRoomManager / CuiChatRoomDataNode / CuiChatAvatarId with expectations derived by hand.
+// w9_07_chat_room_unit_test -- CuiChatRoomManager / CuiChatRoomDataNode / CuiChatAvatarId with hand-derived expectations.
 // The host is recording, the text of every string id is "<name>" and the prose
 // processor yields "name|source|target", so each branch of every result switch is observable.
 #include "ChatRoomTestSupport.h"

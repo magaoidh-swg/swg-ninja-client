@@ -5,15 +5,34 @@
 #define SWG_CLIENT_GRAPHICS_DIRECT3D9_INTERNAL_H
 
 #include "GraphicsApi.h"
+#include "DllExportNames.h"            // the exe's export names per architecture
+#include "Direct3d9Engine.h"           // the engine objects' and the plugin's own fields read by offset, per architecture
+#include "AnisotropicFiltering.h"      // improvement (no original counterpart)
+#include "Direct3d9Hdr.h"               // improvement (no original counterpart): the HDR output
 
 #include <d3d9.h>
 #include <cstdarg>
 #include <cstdint>
+#include <string>
+#include <utility>
 #include <vector>
 
+struct ShaderBuildStatistics;                    // ShaderBuildStatistics.h
+namespace ShaderCache { struct Digest; class Store; }
+
 // --------------------------------------------------------------------------------------------------------- exe services
-// The plugin calls the exe's exported services (the original binds them through the delay-loaded "DllExport.dll" = the exe, hook at
-// of the delay load). They are resolved once with GetProcAddress on the exe module under their original mangled names.
+// The plugin calls the exe's exported services (the original binds them through the delay-loaded "DllExport.dll" = the exe).
+// They are resolved once with GetProcAddress on the exe module under their original mangled names.
+//
+// The thiscall members (14 of them) are called through function pointers.  x86: a __fastcall pointer with a dummy second parameter -- `this` in ecx,
+// the dummy in edx, the rest on the stack, callee pops: exactly the thiscall layout.  x64 has one calling convention, in which
+// `this` is simply the first argument (rcx) and the parameters follow (rdx, r8, r9, the stack) -- the dummy would shift every argument by one register --
+// so there the pointer is an ordinary function taking `this` first.  (None of the 14 returns a class by value, the one case where a member's hidden
+// result pointer would follow `this` instead of preceding it.)  SWG_THIS_PARAM(type, name) declares the `this` parameter (plus the dummy on x86),
+// SWG_THIS_ARG(pointer) passes it (plus nullptr for the dummy on x86).
+#define SWG_THISCALL_POINTER
+#define SWG_THIS_PARAM(type, name) type name
+#define SWG_THIS_ARG(self) self
 namespace Direct3d9
 {
     struct Services
@@ -30,28 +49,80 @@ namespace Direct3d9
         void (__cdecl *setTextureFormatSupported)(int format, bool);      // ?setSupported@TextureFormatInfo@@SAXW4TextureFormat@@_N@Z
         void *(__cdecl *memoryAllocate)(unsigned size, unsigned long owner, bool array, bool leakTest);   // ?allocate@MemoryManager@@SAPAXIK_N0@Z
         void (__cdecl *memoryFree)(void *, bool);                         // ?free@MemoryManager@@SAXPAX_N@Z
-        void (__fastcall *constructStaticIndexBuffer)(void *self, void *edx, int numberOfIndices);   // ??0StaticIndexBuffer@@QAE@H@Z (thiscall)
-        const float *(__fastcall *getTransformObjectToWorld)(const void *object, void *edx);         // ?getTransform_o2w@Object@@QBEABVTransform@@XZ (thiscall)
-        void (__fastcall *textureFetch)(const void *texture, void *edx);                             // ?fetch@Texture@@QBEXXZ (thiscall)
-        void (__fastcall *textureRelease)(const void *texture, void *edx);                           // ?release@Texture@@QBEXXZ (thiscall)
+        void (SWG_THISCALL_POINTER *constructStaticIndexBuffer)(SWG_THIS_PARAM(void *, self), int numberOfIndices);   // ??0StaticIndexBuffer@@QAE@H@Z (thiscall)
+        const float *(SWG_THISCALL_POINTER *getTransformObjectToWorld)(SWG_THIS_PARAM(const void *, object));         // ?getTransform_o2w@Object@@QBEABVTransform@@XZ (thiscall)
+        void (SWG_THISCALL_POINTER *textureFetch)(SWG_THIS_PARAM(const void *, texture));                             // ?fetch@Texture@@QBEXXZ (thiscall)
+        void (SWG_THISCALL_POINTER *textureRelease)(SWG_THIS_PARAM(const void *, texture));                           // ?release@Texture@@QBEXXZ (thiscall)
         const unsigned char *(__cdecl *textureFormatInfo)(int format);                               // ?getInfo@TextureFormatInfo@@SAABU1@W4TextureFormat@@@Z (first byte = supported)
         bool (__cdecl *isFataling)();                                                                // ?isFataling@ExitChain@@SA_NXZ
         // StaticShader (engine class, thiscall exports): queries answered by the engine
-        bool (__fastcall *shaderContainsPrecalculatedVertexLighting)(const void *shader, void *edx);
-        bool (__fastcall *shaderGetAlphaTestReferenceValue)(const void *shader, void *edx, unsigned long tag, unsigned char *out);
-        bool (__fastcall *shaderGetMaterial)(const void *shader, void *edx, unsigned long tag, void *material);
-        bool (__fastcall *shaderGetStencilReferenceValue)(const void *shader, void *edx, unsigned long tag, unsigned long *out);
-        bool (__fastcall *shaderGetTextureCoordinateSet)(const void *shader, void *edx, unsigned long tag, unsigned char *out);
-        bool (__fastcall *shaderGetTextureData)(const void *shader, void *edx, unsigned long tag, void *textureData);
-        bool (__fastcall *shaderGetTextureFactor)(const void *shader, void *edx, unsigned long tag, unsigned long *out);
-        bool (__fastcall *shaderGetTextureScroll)(const void *shader, void *edx, unsigned long tag, void *textureScroll);
-        void (__fastcall *materialConstruct)(void *material, void *edx);
-        void (__fastcall *materialDestruct)(void *material, void *edx);
+        bool (SWG_THISCALL_POINTER *shaderContainsPrecalculatedVertexLighting)(SWG_THIS_PARAM(const void *, shader));
+        bool (SWG_THISCALL_POINTER *shaderGetAlphaTestReferenceValue)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, unsigned char *out);
+        bool (SWG_THISCALL_POINTER *shaderGetMaterial)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, void *material);
+        bool (SWG_THISCALL_POINTER *shaderGetStencilReferenceValue)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, unsigned long *out);
+        bool (SWG_THISCALL_POINTER *shaderGetTextureCoordinateSet)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, unsigned char *out);
+        bool (SWG_THISCALL_POINTER *shaderGetTextureData)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, void *textureData);
+        bool (SWG_THISCALL_POINTER *shaderGetTextureFactor)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, unsigned long *out);
+        bool (SWG_THISCALL_POINTER *shaderGetTextureScroll)(SWG_THIS_PARAM(const void *, shader), unsigned long tag, void *textureScroll);
+        void (SWG_THISCALL_POINTER *materialConstruct)(SWG_THIS_PARAM(void *, material));
+        void (SWG_THISCALL_POINTER *materialDestruct)(SWG_THIS_PARAM(void *, material));
         void *(__cdecl *treeFileOpen)(const char *name, int priority, bool allowCache);              // ?open@TreeFile@@SAPAVAbstractFile@@PBDW4PriorityType@2@_N@Z
+        // the exe's software x87 control word of the calling thread (Recon_GetX87ControlWord, DllExportNames.h); NULL when the host does not
+        // export it (the plugin then reads its own module's word)
+        unsigned short (__cdecl *x87ControlWord)();
+        void (__cdecl *setX87ControlWord)(unsigned short word);              // Recon_SetX87ControlWord (NULL: not exported)
         bool ok;
     };
     extern Services svc;
-    bool resolveServices();                                                  // replaces the delay-load hook of the original
+    bool resolveServices();                                                  // replaces the original's delay-load hook
+    // The x87 control word the x86 plugin reads from the hardware -- the thread's word, which on x86 the exe sets
+    // (FloatingPointUnit) -- is per module on x64 (X87Precision.h); this is the EXE's word of the calling thread (svc.x87ControlWord), or the plugin's
+    // own when the host does not export it.  Direct3d9Support.cpp.
+    unsigned short hostX87ControlWord();
+    // x86 Direct3D 9 loads the thread's x87 control word when it creates a device (CreateDevice, CreateDeviceEx) and when a plain
+    // device is Reset (not ResetEx), because the plugin creates its devices without D3DCREATE_FPU_PRESERVE: exception masks all set, 24-bit precision,
+    // round to nearest, the infinity control kept -- w64c_02_plugin_device_test checks it on x86 (0x027f, 0x037f, 0x0b7f, 0x0f7f, 0x0e72, 0x0340 ->
+    // 0x007f; 0x1b7f -> 0x107f; presents and frames leave the word alone).  x64 Direct3D has no x87 state of ours to set, so the x64 plugin applies the
+    // same change to the exe's word (Recon_SetX87ControlWord): the x64 client then computes with the word the x86 client has after the same calls.
+    // Direct3d9Support.cpp; called after a successful device creation / Reset (Direct3d9Device.cpp).
+    void applyDirect3dFpuSetup(DWORD behaviorFlags);
+    extern DWORD deviceBehaviorFlags;                                        // the flags the current device was created with
+#define SWG_X64_DIRECT3D_FPU_SETUP(hr) do { if (SUCCEEDED(hr)) Direct3d9::applyDirect3dFpuSetup(Direct3d9::deviceBehaviorFlags); } while (false)
+
+    // Improvement (no original counterpart; Direct3d9Support.cpp): the plugin's one reader and one log line of [ClientImprovements].  The DLL
+    // cannot link src/shared/clientImprovements, so it reads the keys through the exe's ConfigFile::getKeyBool export with ClientImprovements::isOn's rule:
+    // improvementOn(key) = enabled && key, both default 1, `key` not read when enabled=0, false without the export (fastRendering, shaderCache,
+    // dpiAware).  improvementReport writes "Direct3d9 [ClientImprovements] <key>: <text>" (key NULL: "... <text>") into the client log with
+    // Report::setFlags(RF_log) + Report::printf; nothing at all without the printf export.  Tests that classify these lines match "<key>:".
+    bool improvementOn(const char *key);
+    void improvementReport(const char *key, const char *format, ...);
+    void improvementReportV(const char *key, const char *format, va_list ap);
+    // The word of [ClientImprovements] <key> (the exports read a word as 0): read again from the configuration the exe read -- swgemu.cfg of the working
+    // directory with its .include files (the same ConfigFile class, src/shared/config), then the command line's  -s <Section> <key=value>  overrides in
+    // their order (the exe appends each after swgemu.cfg, so the last one wins).  Empty: not set.  `source` names where it came from, for the log line.
+    // Used for renderer (Direct3d9Renderer.cpp), renderScaleFilter and aa (Direct3d9SceneSettings.h).
+    std::string improvementWord(const char *key, std::string &source);
+    // The configuration improvementWord reads is loaded once and kept: installDevice and removeDevice call this to read it again at the next word.
+    void improvementWordsReload();
+
+    // The renderer line (x64 only, new code).  Direct3d9Renderer.cpp installs the hook; the device code calls noteRendererInUse once the adapter is
+    // identified.  The hook writes the "renderer:" log line (Direct3D 9 or Vulkan, device, driver, and after a fallback the reason) and a "Renderer:" line
+    // of the crash report.  Without a hook (x86, x64 built without SWG_VULKAN) nothing is logged or added.
+    typedef void (*RendererNoteHook)(const char *d3dDescription, unsigned driverA, unsigned driverB, unsigned driverC, unsigned driverD);
+    void setRendererNoteHook(RendererNoteHook hook);
+    void noteRendererInUse(const char *d3dDescription, unsigned driverA, unsigned driverB, unsigned driverC, unsigned driverD);
+    // The device search found no device on `object`.  True when `object` came from the renderer hook (a DXVK object): that renderer is then given up for the
+    // rest of the process (the factory hands out the system's Direct3D 9 object from then on) and the device code searches again on a new object.
+    // Without a hook: false.
+    typedef bool (*RendererSearchFailedHook)(IDirect3D9 *object);
+    void setRendererSearchFailedHook(RendererSearchFailedHook hook);
+    bool rendererSearchFailed(IDirect3D9 *object);
+    // HDR output (x64 only, new code; Direct3d9Hdr.h): true when `object` is the Direct3D 9 object the renderer hook handed out (DXVK's) -- the plugin knows
+    // it without a call on the object.  *fallbackReason (when not NULL): why renderer=vulkan fell back to Direct3D 9, or "" when it did not (or was not
+    // asked for).  Without a hook (x64 built without SWG_VULKAN): false, "".
+    typedef bool (*RendererObjectIsDxvkHook)(IDirect3D9 *object, const char **fallbackReason);
+    void setRendererObjectIsDxvkHook(RendererObjectIsDxvkHook hook);
+    bool rendererObjectIsDxvk(IDirect3D9 *object, const char **fallbackReason);
 
     // Fatal("... %d", hr & 0xffff): every original error path. (The original Fatal never returns; test hosts raise from it.)
     void fatalHr(const char *format, HRESULT hr);
@@ -78,13 +149,20 @@ namespace Direct3d9
                                   DWORD flags, void **shader, void **errors, void **constantTable);
     };
     const ShaderCompiler *shaderCompiler();            // NULL when the provider dll is not available
+    HMODULE shaderCompilerModule();                    // the provider dll (NULL before shaderCompiler() found it)
+    // On x64 the provider is the 32-bit helper process (src/tools/hlslHelper); this is the path of the original s207_r.dll it loads
+    // (NULL when the helper is not in use) -- the shader cache keys on that file, as on x86
+    const wchar_t *shaderCompilerFile();
+    // [ClientImprovements] hlslInProcess (default 1; no original counterpart): the compiler is a 64-bit dll of the system called in this process
+    // (src/tools/hlslHelper/HlslInProcess.h) and not the helper.  shaderCompilerFile() is then that dll's file.  Valid after shaderCompiler().
+    bool shaderCompilerInProcess();
     void releaseShaderCompiler();
 }
 
 // ------------------------------------------------------------------------------------------------------ configuration
 namespace Direct3d9
 {
-    // [Direct3d9] ConfigFile values, read at install time.
+    // [Direct3d9] ConfigFile values, read by readConfig at install time.
     struct ConfigData
     {
         int  adapter;                       // "adapter" default -1
@@ -156,12 +234,17 @@ namespace Direct3d9
     void positionWindow();
     void fillPresentParametersForMode();
     void resizeDevice(int width, int height);
-    void setWindowedModeImpl(bool windowed, bool force);
+    void setWindowedModeImpl(bool wantWindowed, bool force);
     void applyGamma(float brightness, float contrast, float gamma);
     bool presentImpl(bool windowedPresent, HWND hwnd, int w, int h);
     void deviceLostHandlers();
     void deviceRestoredHandlers();
     void resetAndRestoreAfterLoss();
+    // improvement (Direct3d9Hdr.h): the Reset of the device as it stands (ResetEx retried on 9Ex, Reset on the plain device), through the plugin's
+    // wrappers -- a refused A16B16G16R16F back buffer is retried with the game's format, a success tells the HDR output (afterReset)
+    HRESULT resetForHdr();
+    // improvement: a route change of the HDR output at api_beginScene -- the lost handlers, the route's back buffer format, the Reset, the restored handlers
+    void routeChangeReset();
 
     void addDeviceLostCallback(GlCallbackFunction f);
     void removeDeviceLostCallback(GlCallbackFunction f);
@@ -172,12 +255,12 @@ namespace Direct3d9
 // ------------------------------------------------------------------------------------------------- render state caches
 namespace Direct3d9
 {
-    extern unsigned renderStateCache[256];       // index = D3DRENDERSTATETYPE
-    extern unsigned textureStageCache[8][33];    // [stage][D3DTEXTURESTAGESTATETYPE]
-    extern unsigned samplerCache[16][14];        // [sampler][D3DSAMPLERSTATETYPE]
-    class TextureDataBase;                       // Direct3d9_TextureData (Direct3d9Texture.cpp, not yet reconstructed -- only its D3D texture pointer at +8 is used)
+    extern unsigned renderStateCache[256];
+    extern unsigned textureStageCache[8][33];
+    extern unsigned samplerCache[16][14];
+    class TextureDataBase;                       // Direct3d9_TextureData (Direct3d9Texture.cpp; only its D3D texture pointer at +8 is used here)
     extern const void *boundTexture[16];         // last Direct3d9_TextureData bound per stage
-    extern int streamCount;                      // = getMaximumVertexBufferStreamCount at init
+    extern int streamCount;
     struct StreamSource { void *vertexBuffer; int offset; int stride; };
     extern StreamSource *streamCache;
     extern IDirect3DIndexBuffer9 *currentIndexBuffer;
@@ -250,7 +333,7 @@ namespace Direct3d9
     extern int drawIndexCount;
     extern int quadIndexCapacity;            // quads the shared quad index buffer holds
     void createQuadIndexBuffer(int quadCount);
-    void destroyQuadIndexBuffer();
+    void destroyQuadIndexBuffer();                                           // part of removeDevice
     void setIndexBufferImpl(const void *hardwareIndexBuffer);
     void setVertexBufferImpl(const void *hardwareVertexBuffer);
     void setVertexBufferVectorImpl(const void *vertexBufferVector);
@@ -302,20 +385,87 @@ namespace Direct3d9
     // Direct3d9Texture.cpp
     void installTextureManager();  void removeTextureManager();
     ::TextureGraphicsData *createTextureData(const void *engineTexture, const int *runtimeFormats, int numberOfRuntimeFormats);   // slot 69
-    void setGlobalTextureImpl(uint32_t tag, const void *texture);                                        // slot 52
-    void releaseAllGlobalTextures();                                                                     // slot 53
+    void setGlobalTextureImpl(uint32_t tag, const void *texture);
+    void releaseAllGlobalTextures();
     void **findGlobalTextureSlot(uint32_t tag);
     bool isGlobalTextureTag(uint32_t tag);
+    unsigned textureFormatToD3d(int engineFormat);                                                       // the table (read by Direct3d9Ex.cpp)
 
     // Direct3d9Shader.cpp
     ::ShaderImplementationPassPixelShaderProgramGraphicsData *createPixelShaderProgramData(const void *engineProgram);   // slot 71
     ::ShaderImplementationGraphicsData *createShaderImplementationData(const void *engineShaderImplementation);          // slot 40
     ::StaticShaderGraphicsData *createStaticShaderData(const void *engineStaticShader);                                   // slot 41
     ::ShaderImplementationPassVertexShaderGraphicsData *createVertexShaderData(const void *engineVertexShader);          // slot 70
-    void setStaticShaderImpl(const void *engineStaticShader, int pass);                                                   // slot 43
+    void setStaticShaderImpl(const void *engineStaticShader, int pass);
     void removeShaderIncludeCache();
     void installShaderIncludeCache();
     extern bool shaderCompileTracesTokens;
+
+    // Improvement (no original counterpart): GPU skinning (Direct3d9Skinning.cpp, Recon_GetSkinningApi; GpuSkinningApi.h)
+    extern bool skinningActive;                       // a skinned draw is active: applyPass sets the skinned variants of the vertex programs
+    extern unsigned skinningLayoutKey;                // its SkinningShaderRewriter layout key
+    const int skinningPaletteBase = 96;               // c96 ..: above every constant the engine sets (c0 .. c59, c95) and every vertex program reads
+    const int skinningPaletteBones = 53;              // (256 - 96) / 3
+    void endSkinning();                               // every setVertexBuffer / setVertexBufferVector (Direct3d9Draw.cpp)
+    void noteSkinnedVariant(bool built);
+    void noteSkinningMiss(const char *program);       // a skinned draw selected a pass without a skinned variant (isStaticShaderSkinnable said yes before)
+    bool staticShaderSupportsSkinning(const void *engineStaticShader, unsigned layoutKey);   // Direct3d9Shader.cpp
+    void refreshVertexShaderForSkinning();                                                   // Direct3d9Shader.cpp
+    bool currentPassHasSkinnedVertexShader();                                                // Direct3d9Shader.cpp (true when no pass is selected)
+
+    // Improvement (no original counterpart): the shader cache and the shader build measurement (Direct3d9ShaderBuild.cpp, ShaderCache.h)
+    namespace ShaderBuild
+    {
+        const unsigned kAssemblerVersion = 1;         // part of the "//asm" programs' keys (with the plugin file's SHA-256): raise it when ShaderAssembler's output changes
+        const unsigned kRewriterVersion = 1;          // the same for SkinningShaderRewriter's output
+        void readConfig();                            // installDevice: [ClientImprovements] enabled / shaderCache, SWG_SHADER_STATS
+        void install();                               // installDevice: the statistics start, the cache opens (once per process)
+        void remove();                                // removeDevice: the summary line
+        void report(const char *format, ...);         // "Direct3d9 [ClientImprovements] <text>" into the client log
+        bool cacheActive();
+        bool timing();                                // the cache is in use or SWG_SHADER_STATS=1: the steps are measured
+        bool verbose();                               // SWG_SHADER_STATS=1: every build is logged
+        ShaderBuildStatistics &statistics();
+        void updateStoreCounters();
+        uint64_t includeGeneration();                 // changes whenever the include cache may hold other files (install, removeShaderIncludeCache)
+        void includeCacheChanged();
+        class Timer                                   // run = false: no clock read at all, ms() = 0 (the v1.0 path)
+        {
+        public:
+            explicit Timer(bool run = true);
+            double ms() const;
+        private:
+            bool m_run;
+            LARGE_INTEGER m_start;
+        };
+        void addBuildTime(double ms);                 // a build step of the current frame
+        void frameBoundary();                         // every present
+        enum Source { kAssembled = 0, kCompiled = 1, kFromMemory = 2, kFromDisk = 3 };
+        void noteVertexProgram(const char *name, unsigned mask, Source source, double buildMs, double lookupMs, double storeMs, double createMs, bool duplicate);
+        void noteSkinnedVariant(const char *name, unsigned layoutKey, bool rewritten, double rewriteMs, double lookupMs, double storeMs, double createMs);
+        void notePixelShader(double createMs);
+        bool noteBuilt(const ShaderCache::Digest &key);   // SWG_SHADER_STATS: true when this process built the key before
+        ShaderCache::Store *store();                  // NULL unless the cache is in use
+        const ShaderCache::Digest *pluginIdentity();  // NULL when the plugin's own file can not be read
+        const ShaderCache::Digest *compilerIdentity(HMODULE provider);
+        const ShaderCache::Digest *compilerIdentityForFile(const wchar_t *path);   // the identity of the original s207_r.dll file (the HLSL helper's dll)
+        const ShaderCache::Digest *compilerIdentityInProcess(const wchar_t *path);  // the identity of the 64-bit compiler dll called in process (hlslInProcess)
+        ShaderCache::Digest programKey(const ShaderCache::Digest *identity, unsigned kind, const char *source, unsigned length,
+                                       const std::vector<std::pair<const char *, const char *>> &macros, const char *profile, const char *entryPoint);
+        ShaderCache::Digest skinnedKey(const ShaderCache::Digest *identity, const uint32_t *tokens, size_t count, unsigned layoutKey, int paletteBase, int paletteBones);
+    }
+
+    // Improvement (no original counterpart): anisotropic minification for the textures of 3D world surfaces
+    // ([ClientImprovements] anisotropicFiltering; Direct3d9Anisotropic.cpp, the rule in AnisotropicFiltering.h)
+    namespace Anisotropic
+    {
+        extern unsigned level;                        // the MAXANISOTROPY of the stages that qualify; 0 = off: the stage builder runs the v1.0 code only
+        void readConfig();                            // installDevice, next to Ex::readConfig
+        void deviceCreated();                         // installDevice, after GetDeviceCaps: the level the device allows, the log line
+        void adjustStage(std::vector<std::pair<unsigned, unsigned>> &samplerStates, const AnisotropicFiltering::Stage &facts);   // the stage builder
+        void removeDevice();                          // removeDevice: the summary line
+        unsigned statistics(unsigned *counts, int count);   // Recon_GetAnisotropicFiltering
+    }
 
     // Direct3d9RenderState.cpp
     extern const void *currentShaderImplementation;

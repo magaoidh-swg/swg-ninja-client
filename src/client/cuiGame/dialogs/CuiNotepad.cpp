@@ -45,8 +45,8 @@ bool CuiNotepad::loadNotes(const std::string &path, Unicode::String &text)
     std::fseek(file, 0, SEEK_SET);
     if (length < 0)
         length = 0;
-    if (length > 0x200001)
-        length = 0x200001;
+    if (length > 2097153)
+        length = 2097153;
     std::vector<unsigned char> buffer(static_cast<size_t>(length) + 1, 0);           // zero filled
     if (length > 0)
         std::fread(&buffer[0], 1, static_cast<size_t>(length), file);
@@ -86,13 +86,13 @@ bool CuiNotepad::saveNotes(const std::string &path, const Unicode::String &text)
         std::string narrow;
         for (size_t i = 0; i < text.size(); ++i)
             narrow.push_back(static_cast<char>(text[i]));
-        const size_t length = std::min<size_t>(narrow.size(), 0x100000);
+        const size_t length = std::min<size_t>(narrow.size(), 1048576);
         if (length)
             std::fwrite(narrow.data(), 1, length, file);
     }
     else
     {
-        const size_t length = std::min<size_t>(text.size() * 2, 0x200000);
+        const size_t length = std::min<size_t>(text.size() * 2, 2097152);
         const unsigned char marker = 0xff;
         std::fwrite(&marker, 1, 1, file);
         for (size_t i = 0; i * 2 < length; ++i)

@@ -1,6 +1,7 @@
 // w23_05_hyperspace_test -- the hyperspace map screen (SwgCuiHyperspaceMap, "/space.hyperspace") on a synthetic page built from text (the real
 // UIButton / UIText / UIPage widgets): the constructor (the CodeData lookups, the widgets' initial state, the mediator states), the system button table, formatSystemLocation
-// with in-memory string tables, the cancel flow and the presses that need a player creature (no popup without one).
+// with in-memory string tables, the cancel flow and the presses that need a player creature (no popup without one).  The flows with the real popup menu, the real hyperspace tables and
+// the command that reaches the server need the game installation and are not covered here.
 #include "TestHarness.h"
 
 #include "W2305Support.h"
@@ -130,7 +131,7 @@ namespace
         screen->activate();
         CHECK(screen->isActive());
 
-        // a press of a system button needs the player creature (the handler returns without one): no popup menu appears
+        // a press of a system button needs the player creature (returns without one): no popup menu appears
         CHECK(Game::getPlayerCreature() == nullptr);
         for (int i = 0; i < 10; ++i)
             screen->OnButtonPressed(screen->getSystemButton(i));
@@ -232,7 +233,7 @@ namespace
         CHECK(names == (std::vector<std::string>{ "point_free", "point_free_too" }));
         UIMenuContext::PopContextWidgets(nullptr);
 
-        // Naboo has one free point; a system without points (Dantooine) opens no popup at all (the lookup answers false)
+        // Naboo has one free point; a system without points (Dantooine) opens no popup at all (answers false)
         screen->OnButtonPressed(screen->getSystemButton(5));
         names = popupItemNames();
         CHECK(names == (std::vector<std::string>{ "naboo_point" }));

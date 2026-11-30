@@ -1,7 +1,7 @@
 # bazaar browse tests; every test name starts with "swgcuiauction_"
-#   swgcuiauction_unit_test     CuiAuctionManager / SwgCuiAuctionPaneTableModel / SwgCuiAuctionListBase + SwgCuiAuctionList / SwgCuiAuctionFilter / the factory registration,
-#                               hand derived expectations, driven by the real AuctionManagerClient; the list panes and the type tree are recording stand-ins
-#   swgcuiauction_binding_test  AuctionManagerClientBinding: the AuctionManagerClient::Host bound to the game, the network and CuiAuctionManager
+#   swgcuiauction_unit_test    CuiAuctionManager / SwgCuiAuctionPaneTableModel / SwgCuiAuctionListBase + SwgCuiAuctionList / SwgCuiAuctionFilter / the factory registration,
+#                              hand derived expectations, driven by the real AuctionManagerClient; the list panes and the type tree are recording stand-ins
+#   swgcuiauction_binding_test the production binding of the commerce managers to the auction windows
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/auction) and add_subdirectory(tests/swgCuiAuction).
 get_filename_component(SWG_AUCTION_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

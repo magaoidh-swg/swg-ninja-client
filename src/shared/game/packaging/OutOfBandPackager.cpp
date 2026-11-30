@@ -204,7 +204,7 @@ OutOfBandPackager::OutOfBandBaseVector OutOfBandPackager::unpack(const Unicode::
                 ri.advance(skipRemainder);
         }
     }
-    catch (const Archive::ReadException &readException)                       // Catch@01236CCB
+    catch (const Archive::ReadException &readException)
     {
         UtilityDiag::warning("Archive read error (%s) unpacking OOB type [%d] at position [%d]", readException.what(), static_cast<int>(typeId), position);   // string
     }

@@ -5,7 +5,7 @@
 //     ClientTextManager's colour tables (game text, words, sentences) -- each row the colour code followed by the text;
 //   * update: a swatch the player picks colours the selected row (the colour code of the palette entry in front of the printable text) and the table;
 //   * OnButtonPressed: a new word gets a row, a known one is recoloured in place, the text box is emptied and the two buttons disabled; a known
-//     SENTENCE is recoloured in the table while the row is looked up in the WORDS list (the 2005 quirk: the sentence row keeps its old colour); Remove drops the selected
+//     SENTENCE is recoloured in the table while the row lookup looks in the WORDS list (the 2005 quirk: the sentence row keeps its old colour); Remove drops the selected
 //     word / sentence from the list and the table;
 //   * OnGenericSelectionChanged / OnTextboxChanged: the enabled states of the buttons.
 #include "TestHarness.h"

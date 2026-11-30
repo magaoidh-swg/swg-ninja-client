@@ -9,7 +9,7 @@
 #include <cstdio>
 #include <vector>
 
-// identities since (Unicode::String is std::u16string); kept so the call sites read the same
+// identities (Unicode::String is std::u16string); kept so the call sites read the same
 Unicode::String toUnicodeString(const std::u16string &s) { return s; }
 std::u16string toU16String(const Unicode::String &s) { return s; }
 
@@ -26,7 +26,7 @@ namespace
 // a made-up header for the single player simulation (the random draws are the original's, in the original's order)
 AuctionManagerClientData::Header AuctionManagerClientData::constructSimulationHeader()
 {
-    Header h;
+    Header simulatedHeader;
     char buf[128];
 
     if (s_simulationNameType)
@@ -35,37 +35,37 @@ AuctionManagerClientData::Header AuctionManagerClientData::constructSimulationHe
         std::snprintf(buf, sizeof(buf), "%s", "@obj_n:unknown_object");   // the original also passes the (unused) id
     s_simulationNameType = !s_simulationNameType;
 
-    h.itemName = toU16String(Unicode::narrowToWide(std::string(buf)));
-    h.minBid = 0;
-    h.highBid = static_cast<int16_t>(Random::random() % 0x26ad + 0x64);
-    h.timer = Random::random() % 0x1f5;
-    h.byte20 = (Random::random() % 2) != 0;
+    simulatedHeader.itemName = toU16String(Unicode::narrowToWide(std::string(buf)));
+    simulatedHeader.minBid = 0;
+    simulatedHeader.highBid = static_cast<int16_t>(Random::random() % 9901 + 100);
+    simulatedHeader.timer = Random::random() % 501;
+    simulatedHeader.byte20 = (Random::random() % 2) != 0;
 
     std::string highBidderName;
-    if (!h.byte20)
+    if (!simulatedHeader.byte20)
     {
         std::snprintf(buf, sizeof(buf), "highBidder_%d", Random::random() % 6);
         highBidderName = buf;
     }
-    h.location = "tatooine.in.time.55";
+    simulatedHeader.location = "tatooine.in.time.55";
     std::snprintf(buf, sizeof(buf), "theOwner_%d", Random::random() % 6);
-    h.ownerName = buf;
-    h.highBidderName = highBidderName;
+    simulatedHeader.ownerName = buf;
+    simulatedHeader.highBidderName = highBidderName;
 
-    h.maxProxyBid = 0x29a;
-    h.myBid = 0x22b;
+    simulatedHeader.maxProxyBid = 666;
+    simulatedHeader.myBid = 555;
 
-    h.itemId = s_simulationFakeId++;
-    return h;
+    simulatedHeader.itemId = s_simulationFakeId++;
+    return simulatedHeader;
 }
 
 void AuctionManagerClientData::simulateDetails(const NetworkId &id)
 {
-    Details d;
-    d.itemId = id.getValue();
-    d.userDescription = toU16String(Unicode::narrowToWide(std::string("this is the user description")));
-    d.templateName = "object/creature/player/shared_wookiee_female.iff";
-    setDetails(d);
+    Details simulatedDetails;
+    simulatedDetails.itemId = id.getValue();
+    simulatedDetails.userDescription = toU16String(Unicode::narrowToWide(std::string("this is the user description")));
+    simulatedDetails.templateName = "object/creature/player/shared_wookiee_female.iff";
+    setDetails(simulatedDetails);
 }
 
 void AuctionManagerClientData::constructLocalizedName(Unicode::String &str) const
@@ -78,17 +78,17 @@ void AuctionManagerClientData::constructLocalizedName(Unicode::String &str) cons
     str = StringId::decodeString(toUnicodeString(header.itemName));
 }
 
-void AuctionManagerClientData::setDetails(const Details &d)
+void AuctionManagerClientData::setDetails(const Details &newDetails)
 {
     hasDetails = true;
     receiptTime = 0;
-    details = d;
+    details = newDetails;
 }
 
 // the location is "<planet>.<region>.<name>.<id>"; the id part names the market the auction is in
-void AuctionManagerClientData::setHeader(const Header &h)
+void AuctionManagerClientData::setHeader(const Header &newHeader)
 {
-    header = h;
+    header = newHeader;
 
     std::vector<std::string> tokens;
     size_t endpos = 0;

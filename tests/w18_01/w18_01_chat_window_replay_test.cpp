@@ -1,9 +1,9 @@
 // w18_01_chat_window_replay_test -- the chat traffic of a Core3 server through the REAL receivers into the chat window's tabs.
 //
 // The bytes are written by W1801::Core3 (the insertXxx sequences of the Core3 packets, independent of the client's message classes) and enter the client where
-// the network dispatch hands them over: the instant message manager's listener (CuiInstantMessageManager), the chat room manager (CuiChatRoomManager, the
-// dispatch) and the persistent message manager's listener.  The window's callbacks are the production binding (SwgCuiChatWindowBindings).
-// Checked per receiver (the expected text is built from the string tables of the test and the colour functions of ClientTextManager):
+// the network dispatch hands them over: the instant message manager's listener (CuiInstantMessageManager), the chat room manager (CuiChatRoomManager, its
+// dispatch) and the persistent message manager's listener.  The window's callbacks are the production binding (SwgCuiChatWindowBindings, the
+// callback list at +0xc8).  Checked per receiver (the expected text is built from the string tables of the test and the colour functions of ClientTextManager):
 //   tells -> the instant message tabs (prose form "%TU tells you, '%TO'" with the tell colour), an ignored sender reaches no tab, a torn-off window's tell tab
 //   the planet / group room ids (the group tab appears in the root window), room messages ("[path] name\>032: <coloured>\>000") into
 //   the planet / group / chat room channels, self join (a tab for the room, "[path] self_join" everywhere), other entered / left of a

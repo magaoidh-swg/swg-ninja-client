@@ -17,11 +17,9 @@
 
 namespace
 {
-    typedef CommunityManager CM;
+    CommunityManager::Host *s_host = nullptr;
 
-    CM::Host *s_host = nullptr;
-
-    CM::Host &host()
+    CommunityManager::Host &host()
     {
         if (!s_host)
         {
@@ -33,12 +31,12 @@ namespace
 
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CM::Messages::FriendListChanged::Status &, CM::Messages::FriendListChanged> friendListChanged;
-        MessageDispatch::Transceiver<const CM::Messages::ShowFriendListMessage::Status &, CM::Messages::ShowFriendListMessage> showFriendListMessage;
-        MessageDispatch::Transceiver<const CM::Messages::FriendOnlineStatusChanged::Name &, CM::Messages::FriendOnlineStatusChanged> friendOnlineStatusChanged;
-        MessageDispatch::Transceiver<const CM::Messages::IgnoreListChanged::Status &, CM::Messages::IgnoreListChanged> ignoreListChanged;
-        MessageDispatch::Transceiver<const CM::Messages::ShowIgnoreListMessage::Status &, CM::Messages::ShowIgnoreListMessage> showIgnoreListMessage;
-        MessageDispatch::Transceiver<const CM::Messages::RequestVerifyPlayerNameResponse::Response &, CM::Messages::RequestVerifyPlayerNameResponse> requestVerifyPlayerNameResponse;
+        MessageDispatch::Transceiver<const CommunityManager::Messages::FriendListChanged::Status &, CommunityManager::Messages::FriendListChanged> friendListChanged;
+        MessageDispatch::Transceiver<const CommunityManager::Messages::ShowFriendListMessage::Status &, CommunityManager::Messages::ShowFriendListMessage> showFriendListMessage;
+        MessageDispatch::Transceiver<const CommunityManager::Messages::FriendOnlineStatusChanged::Name &, CommunityManager::Messages::FriendOnlineStatusChanged> friendOnlineStatusChanged;
+        MessageDispatch::Transceiver<const CommunityManager::Messages::IgnoreListChanged::Status &, CommunityManager::Messages::IgnoreListChanged> ignoreListChanged;
+        MessageDispatch::Transceiver<const CommunityManager::Messages::ShowIgnoreListMessage::Status &, CommunityManager::Messages::ShowIgnoreListMessage> showIgnoreListMessage;
+        MessageDispatch::Transceiver<const CommunityManager::Messages::RequestVerifyPlayerNameResponse::Response &, CommunityManager::Messages::RequestVerifyPlayerNameResponse> requestVerifyPlayerNameResponse;
     }
 
     // the file statics of the original
@@ -50,10 +48,10 @@ namespace
     bool s_hideOfflineFriends = false;
     const Tag s_tag = TAG(F, R, N, D);
 
-    CM::FriendList s_friendList;
-    CM::FriendList s_pendingFriendList;
-    CM::IgnoreList s_ignoreList;
-    CM::FriendList s_queuedFriendOnlineStatus;
+    CommunityManager::FriendList s_friendList;
+    CommunityManager::FriendList s_pendingFriendList;
+    CommunityManager::IgnoreList s_ignoreList;
+    CommunityManager::FriendList s_queuedFriendOnlineStatus;
 
     const Unicode::String &emptyString()
     {
@@ -138,7 +136,7 @@ namespace
                         const bool notifyOnlineStatus = iff.read_int8() != 0;
 
                         // Possibly add the new name to the list; the data is updated in place, which prevents clobbering the online / offline status
-                        CM::FriendData &friendData = s_friendList[Unicode::toLower(name)];
+                        CommunityManager::FriendData &friendData = s_friendList[Unicode::toLower(name)];
                         friendData.setName(name);
                         friendData.setGroup(group);
                         friendData.setComment(comment);
@@ -161,9 +159,9 @@ namespace
         iff.insertChunk(TAG(0, 0, 0, 0));
         iff.insertChunkData(static_cast<int32_t>(s_friendList.size()));
 
-        for (CM::FriendList::const_iterator it = s_friendList.begin(); it != s_friendList.end(); ++it)
+        for (CommunityManager::FriendList::const_iterator it = s_friendList.begin(); it != s_friendList.end(); ++it)
         {
-            const CM::FriendData &friendData = it->second;
+            const CommunityManager::FriendData &friendData = it->second;
             iff.insertChunkString(friendData.getName());
             iff.insertChunkString(friendData.getGroup());
             iff.insertChunkString(friendData.getComment());
@@ -182,13 +180,13 @@ namespace
         if (s_queuedFriendOnlineStatus.empty())
             return;
 
-        for (CM::FriendList::const_iterator it = s_queuedFriendOnlineStatus.begin(); it != s_queuedFriendOnlineStatus.end(); ++it)
+        for (CommunityManager::FriendList::const_iterator it = s_queuedFriendOnlineStatus.begin(); it != s_queuedFriendOnlineStatus.end(); ++it)
         {
             const Unicode::String &lowerName = it->first;
             const Unicode::String &name = it->second.getName();
             const bool online = it->second.isOnline();
 
-            CM::FriendList::iterator iterFriendList = s_friendList.find(lowerName);
+            CommunityManager::FriendList::iterator iterFriendList = s_friendList.find(lowerName);
             if (iterFriendList != s_friendList.end())
             {
                 // Friend already exists, change the status
@@ -196,7 +194,7 @@ namespace
             }
             else
             {
-                CM::FriendList::iterator iterPendingFriendList = s_pendingFriendList.find(lowerName);
+                CommunityManager::FriendList::iterator iterPendingFriendList = s_pendingFriendList.find(lowerName);
                 if (iterPendingFriendList != s_pendingFriendList.end())
                 {
                     // If the name is in the pending list, change the online status
@@ -205,14 +203,14 @@ namespace
                 else
                 {
                     // This person must already be a friend but is not in the friend list yet (the server takes time to sync it): put them into the list
-                    CM::FriendData &friendData = s_friendList[lowerName];
+                    CommunityManager::FriendData &friendData = s_friendList[lowerName];
                     friendData.setName(name);
                     friendData.setOnline(online);
                 }
             }
 
             // Possibly notify the player of the person's online status
-            if (!CM::isIgnored(name) && CM::isNotifyOnlineStatus(name))
+            if (!CommunityManager::isIgnored(name) && CommunityManager::isNotifyOnlineStatus(name))
                 Transceivers::friendOnlineStatusChanged.emitMessage(name);
         }
 

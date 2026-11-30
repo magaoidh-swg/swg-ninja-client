@@ -1,9 +1,8 @@
-# Live ground HUD tests.  Every test name starts with "w10i_" (ctest -R w10i_).
-#   w10i_02_actionmanager_test  CuiActionManager: scene types, add / perform / remove, owned actions
-#   w10i_02_hud_unit_test       SwgCuiHudWindowManager::update(float) / toggleInventory / update, GroundHudBindings (manager steps, core hooks, action registry,
-#                               the documented unbound hooks), SwgCuiHudGround over the bound hooks (window manager + action handler, the router)
-#   w10i_final_bindings_test    the bindings between the ground HUD libraries and the older screen libraries
-# CrashTrace.h is shared with other test directories.
+# Ground HUD tests.  Every test name starts with "w10i_" (ctest -R ^w10i_).
+#   w10i_02_actionmanager_test   CuiActionManager: scene types, add / perform / remove, owned actions (hand-derived expectations)
+#   w10i_02_hud_unit_test        SwgCuiHudWindowManager::update(float) / toggleInventory / update, GroundHudBindings (manager steps, core hooks, action registry,
+#                                the documented unbound hooks), SwgCuiHudGround over the bound hooks (window manager + action handler, the router)
+#   w10i_final_bindings_test     the bindings between the HUD packages and the older screen libraries over a NetworkScene with a player creature
 # As part of the top-level build: add_subdirectory(tests/groundHud) (after tests/hud).
 get_filename_component(SWG_W10I02_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
@@ -29,7 +28,7 @@ if(TARGET swg_client_ground_hud_bindings)
     endif()
 endif()
 
-# the bindings between the ground HUD libraries and the older screen libraries (the profanity flag of Game, ConfigClientGame's shared keys, the
+# the bindings between the HUD packages and the older screen libraries (the profanity flag of Game, ConfigClientGame's shared keys, the
 # CombatHud::Services queries, the default command parser's hooks) over a NetworkScene with a player creature; hand-derived expectations, no client install
 if(TARGET swg_client_ground_hud_bindings AND TARGET swg_client_cui_commerce_binding)
     add_executable(w10i_final_bindings_test w10i_final_bindings_test.cpp)

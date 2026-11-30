@@ -48,8 +48,8 @@ void NebulaVisualQuadShaderGroup::addDataFromShaderGroup(const NebulaVisualQuadS
     m_nebulaVisualQuadVector.insert(m_nebulaVisualQuadVector.end(), rhs.m_nebulaVisualQuadVector.begin(), rhs.m_nebulaVisualQuadVector.end());
 }
 
-// the box of the quad spheres' bounding cubes; the radius is |half extent| summed in the order y, z, x (fld y, fmul y, fld z, fmul z,
-// faddp, fld x, fmul x, faddp)
+// the box of the quad spheres' bounding cubes; the radius is |half extent| summed in the order y, z, x
+// (y * y + z * z) + x * x
 void NebulaVisualQuadShaderGroup::computeSphere() const
 {
     AxialBox box;
@@ -91,7 +91,7 @@ void NebulaVisualQuadShaderGroup::sortQuads(const Vector &cameraPosition_w)
         const float dx = cameraPosition_w.x - center.x;
         const float dy = cameraPosition_w.y - center.y;
         const float dz = cameraPosition_w.z - center.z;
-        // summed (dz^2 + dy^2) + dx^2 (fld st(0) fmul st(1) = dz^2, fld st(2) fmul st(3) = dy^2, faddp, fld st(3) fmul st(4) = dx^2, faddp)
+        // summed (dz^2 + dy^2) + dx^2
         quad->setSort(-((dz * dz + dy * dy) + dx * dx));
     }
     const NebulaVisualQuad **const first = &m_nebulaVisualQuadVector[0];

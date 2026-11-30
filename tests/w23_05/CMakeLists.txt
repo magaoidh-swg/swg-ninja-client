@@ -1,4 +1,4 @@
-# tests: navigation and the cockpit -- the hyperspace stages (CockpitStage / CockpitLeaveStage / ThirdPersonStage and the stage data of scene/hyperspace.iff), the ten
+# Tests of navigation and the cockpit -- the hyperspace stages (CockpitStage / CockpitLeaveStage / ThirdPersonStage and the stage data of scene/hyperspace.iff), the ten
 # space command functions of CommandCppFuncs, the nebula command parser and the hyperspace map (/space.hyperspace).
 # Every test name starts with "w23_05_" (ctest -R ^w23_05_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
 #   w23_05_stage_test         HyperspaceStages: the layouts, the iff loader (synthetic scene/hyperspace.iff), the sound cache and the exit chain, the helpers (findTopMostRootObject,
@@ -11,7 +11,7 @@ get_filename_component(SWG_W2305_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLU
 
 foreach(dep swg_client_cui_space_navigation swg_client_game_spaceControl swg_client_screen_hosts)
     if(NOT TARGET ${dep})
-        message(FATAL_ERROR "tests/w23_05 needs ${dep}: add the package's source directories first")
+        message(FATAL_ERROR "tests/w23_05 needs ${dep}: add its source directory first")
     endif()
 endforeach()
 

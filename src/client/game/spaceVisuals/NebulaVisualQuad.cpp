@@ -10,7 +10,7 @@ namespace
     MemoryBlockManager *s_memoryBlockManager = nullptr;
 }
 
-// the original's table (4 styles x 8 floats)
+// the table (4 styles x 8 floats), the values of the original's executable image
 const float NebulaVisualQuad::ms_cornerUvsForStyle[NebulaVisualQuad::cms_numberOfStyles][8] =
 {
     {/*NW*/ 0.0f, 0.0f, /*SW*/ 0.0f, 0.5f, /*SE*/ 0.5f, 0.5f, /*NE*/ 0.5f, 0.0f},

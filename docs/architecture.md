@@ -1,19 +1,19 @@
 # Architecture
 
-This document describes how the client is put together: where the code lives, what the main libraries do,
-how the program starts, runs a frame and shuts down, and how the libraries call each other. It is written
-for a developer who is about to read or change the code.
+This document describes how the client is put together: where the code is, what the libraries do, how the
+program starts, runs and stops, and which rules a change has to respect. It describes the code as it is in
+this repository. To build and run the client see [building.md](building.md). The configuration files are
+described in [configuration.md](configuration.md).
 
-The project is a reconstruction of the Star Wars Galaxies Pre-CU Windows client (April 2005) in C++17. It is
-a 32-bit Windows program built with MSVC. It contains no game content: at run time it reads the archives,
-the configuration and a few third-party DLLs of a game installation that the user supplies. See
-[../README.md](../README.md) for the overview, [building.md](building.md) for the build and
-[configuration.md](configuration.md) for the configuration keys.
+The client is a reconstruction of the Star Wars Galaxies Pre-CU Windows client of April 2005, written in
+C++17 for MSVC. It contains no game content. It reads the data files of a game installation that the user
+provides, and it connects to a server that is compatible with SWGEmu Core3.
 
-Contents:
+## Contents
 
 - [Source layout](#source-layout)
-- [Libraries](#libraries)
+- [Programs](#programs)
+- [The main libraries](#the-main-libraries)
 - [Start-up](#start-up)
 - [The main loop](#the-main-loop)
 - [Shutdown](#shutdown)
@@ -23,552 +23,464 @@ Contents:
 - [The user interface](#the-user-interface)
 - [The network layer](#the-network-layer)
 - [Host, Externals and Services interfaces](#host-externals-and-services-interfaces)
-- [Numeric precision](#numeric-precision)
+- [The precision code](#the-precision-code)
 - [Original addresses in the code](#original-addresses-in-the-code)
+- [The log and missing code](#the-log-and-missing-code)
 
 ## Source layout
 
-- `src/shared/` holds the libraries that do not depend on graphics, sound or input: foundation, files, math,
-  objects, network and game data.
-- `src/client/` holds the client libraries: graphics, appearances, animation, particles, terrain, audio,
-  input, game objects and the user interface.
-- `src/game/client/application/SwgClient/` is the executable `SwgClient_r.exe`: `WinMain`, the command line,
-  and the code that binds the libraries together.
-- `src/game/client/application/SwgClientSetup/` is the executable `SwgClientSetup_r.exe`, a separate
-  options editor and launcher.
-- `third_party/libjpeg-6b/` is the IJG JPEG library. The graphics plugin uses it to write JPEG screenshots.
-- `tests/` holds the tests, one directory per area or per group of related tests. Every test is registered
-  with CTest. Some directories and test names carry a short id such as `w17_01`; treat it as part of the
-  name.
-- `scripts/setup/` and `scripts/build/` are PowerShell scripts that prepare the tool chain, configure,
-  build, run and test.
-- `CMakeLists.txt` and `CMakePresets.json` are the top-level build.
+| Path | Contents |
+|------|----------|
+| `src/shared/` | Engine libraries that do not depend on the client, one directory per library. |
+| `src/client/` | Client libraries: graphics, audio, input, animation, user interface, game logic. |
+| `src/game/client/application/` | The programs `SwgClient` and `SwgClientSetup`. |
+| `src/tools/hlslHelper/` | How the plugin compiles HLSL: through a system compiler DLL, or the 32-bit helper program. |
+| `src/third_party/dpvs/` | The visibility-culling library of the client (see [x64.md](x64.md)). |
+| `src/third_party/minimp3/` | A vendored MP3 decoder (CC0), used by the audio back end. |
+| `third_party/libjpeg-6b/` | The IJG JPEG library, release 6b, used for JPEG screenshots. |
+| `cmake/` | CMake modules: the architecture check, the assembly routines, the test set-up. |
+| `scripts/setup/`, `scripts/build/` | PowerShell scripts: toolchain, configure, build, run, test, package. |
+| `tests/` | Test programs, registered with CTest. |
 
-The directory names under `src/shared` and `src/client` follow the library names of the original engine:
-`src/shared/foundation` is "sharedFoundation", `src/client/graphics` is "clientGraphics", and so on. Comments
-use those names.
+Each library is a CMake target with its own `CMakeLists.txt`. The top-level `CMakeLists.txt` adds the
+directories one by one, in dependency order, and the comment beside each `add_subdirectory` line names the
+classes that the directory holds. That file is the quickest index of the code.
 
-Three conventions of the build are worth knowing before reading code:
+Includes are flat. A library publishes its own directory with `target_include_directories(... PUBLIC ...)`,
+and code that links the library writes `#include "Vector.h"` without a path. To find a header, search for
+the file name:
 
-- Almost every library is a static CMake library whose target name starts with `swg_shared_` or
-  `swg_client_`. A directory often holds several of them (`src/client/game` alone has more than forty).
-  The only DLL of the product is the graphics plugin.
-- A library publishes its own directory as a public include directory, and headers are included by file
-  name alone (`#include "ConfigFile.h"`). A header name therefore has to be unique among the libraries
-  that a target sees. The few exceptions use a one-directory prefix, for example
-  `#include "clientGraphics/Graphics.h"`.
-- The order of the `add_subdirectory` lines in the top-level `CMakeLists.txt` is the dependency order: a
-  library is added after everything it links.
+    git ls-files "*/Plane.h"
 
-## Libraries
+A few header names exist more than once. `Iff.h` and `TreeFile.h` exist in `src/shared/file` and in
+`src/shared/sharedFile`, and `CommandLine.h` exists in three places. The `CMakeLists.txt` of a target decides
+which one the target sees.
 
-The lists below name the main libraries and some of their classes. They are not complete; the
-`CMakeLists.txt` of each directory lists its source files.
+## Programs
 
-### `src/shared`
+| Target | Output | What it is |
+|--------|--------|------------|
+| `SwgClient` | `SwgClient_r.exe` | The game client. |
+| `recon_s207_r` | `recon_s207_r.dll` | The graphics plugin (Direct3D 9). The client loads it at start-up. |
+| `SwgClientSetup` | `SwgClientSetup_r.exe` | The options editor and launcher. It writes `options.cfg`. |
+| `hlslHelper` | `hlslHelper.exe` | A 32-bit helper process that compiles HLSL programs, when needed (see [x64.md](x64.md)). |
 
-- `foundation`: `Crc`, `CrcString`, `MemoryBlockManager`, `Clock`, `Os` (the window and the message pump),
-  `ExitChain`, `Fatal`, `FloatingPointUnit`, `Watcher`, `NetworkId`, `MessageQueue`,
-  `SetupSharedFoundation`.
-- `memory`: `MemoryManager` with its byte counters and memory limit, and the counting `operator new`.
-- `debug`: `Log`, the log file of the client.
-- `diagnostics`, `log`, `crashReport`: `Report`, `DebugFlags`, the profiler, `LogManager` and its observers,
-  and `CrashCapture`, the crash handler that writes crash reports.
-- `config`: `ConfigFile`, the `.cfg` parser the client uses.
-- `file`, `sharedFile`: TRE archives, the search-path file system (`TreeFile`), the IFF reader (`Iff`) and
-  the asynchronous loader. See [The file system](#the-file-system).
-- `math`, `random`: `Vector`, `Transform`, `Quaternion`, `Plane`, `Sphere`, splines, palettes, the random
-  number generator.
-- `collision`, `pathfinding`: extents, collision meshes, floors, the collision world, path graphs.
-- `object`, `objectTemplate`, `container`, `objectDynamics`: `Object`, `Appearance` and its template list,
-  `Controller`, cells and portals, the alter scheduler, object templates, slots, dynamics.
-- `customization`, `customizationData`: the customization variables of objects (palette colours, ranged
-  integers).
-- `utility`: data tables (`DataTable`, `DataTableManager`), the option managers, the world snapshot reader.
-- `terrain`: the procedural terrain generator and the shared terrain appearance.
-- `unicode`, `localization`: wide strings (`Unicode::String`), `StringId`, the `.stf` string tables.
-- `network`, `messageDispatch`, `autoDelta`: the UDP session protocol, connections, message classes,
-  message dispatch, and the delta-synchronised variables of game objects.
-- `ioWin`, `inputMap`: the window stack that receives input events and draws (`IoWinManager`), and the
-  mapping from keys to commands.
-- `game`, `skillSystem`, `lotManager`, `commandParser`: shared game data (object template classes,
-  resources, ships, space, skills, building lots) and the text command parser.
-- `image`, `regex`, `thread`, `commandLine`: smaller services.
-- `xml`: the XML tree classes. No XML parser is included; a request for an XML document is reported in
-  the log as `UNIMPLEMENTED`.
-- `runtimeProbe`: a periodic performance line in the log (frame time, memory, handle and object counts).
+`WinMain` of the client is in `src/game/client/application/SwgClient/ClientMain.cpp`. The plugin is in
+`src/client/graphics/Direct3d9`, and the setup program in `src/game/client/application/SwgClientSetup`.
 
-### `src/client`
+The client, the plugin and the setup program are 64-bit programs. `hlslHelper.exe` is the only 32-bit
+program; it is built from the x86 presets (see [building.md](building.md)).
 
-- `graphics`: `Graphics` (the exe side of the renderer), textures, vertex and index buffers, shaders, the
-  render world, and the Direct3D 9 plugin.
-- `object`, `objectSpecial`: mesh, detail-level and component appearances, special appearances (beams,
-  ribbons, markers, sprites) and shadows.
-- `appearance`: a second, independent set of loaders for the static appearance files, in the namespace
-  `swg_empirical`. It is built as a library of its own and is not linked into the executable.
-- `skeletalAnimation`, `animation`: skeletons, skinned meshes, animation state graphs and controllers,
-  playback scripts.
-- `particle`: particle effect templates and their run time.
-- `terrain`, `flora`, `water`, `environment`: the client terrain appearance, flora, water, the sky and the
-  lighting of the environment.
-- `textureRenderer`, `blueprintTextureRenderer`: textures that are composed at run time.
-- `audio`: sounds and music on the Miles Sound System (`Mss32.dll` of the game installation).
-- `directInput`: keyboard, mouse and joystick input through DirectInput.
-- `game`: the game itself. `Game`, the scenes, `GameNetwork`, the client object classes, cameras, combat,
-  crafting, ships, the player controller, and many managers.
-- `ui`, `uiData`, `uiMenu`: the widget library (`UI*` classes) and its loader.
-- `userInterface`: the bridge between the widget library and the engine (`CuiManager`, `CuiMediator`,
-  `CuiIoWin`, `CuiLayer`).
-- `cuiGame`, `cuiWidgets`, `cuiWidgets3d`: UI managers that are tied to the game (chat, combat, settings,
-  system messages), and widgets that draw 3D objects or the radar.
-- `swgUserInterface`: the screens (`SwgCui*` classes): login, character creation, HUD, inventory, chat,
-  crafting, map, options and the rest.
+All outputs go to `build/<preset>/bin`. The executables and the plugin link the C runtime statically, so
+they need no Visual C++ redistributable.
+
+## The main libraries
+
+### Shared libraries (`src/shared`)
+
+| Directory | What it does |
+|-----------|--------------|
+| `foundation` | The base: clock and frame limiter, window and message pump, exit chain, x87 control. |
+| `config` | `ConfigFile`, the reader of the `.cfg` files. |
+| `file`, `sharedFile` | The virtual file system (`TreeFile`), the IFF reader, the asynchronous loader. |
+| `memory`, `thread` | The memory limit and allocation counters; the thread classes. |
+| `math`, `random` | Vectors, transforms, quaternions, planes, palettes; random number generators. |
+| `object`, `container` | `Object`, appearances, properties, the alter scheduler; containers and slots. |
+| `objectTemplate`, `objectDynamics` | Object templates; dynamics and movement tables. |
+| `collision`, `pathfinding` | Collision primitives, floors, the collision world; path graphs. |
+| `terrain` | The procedural terrain generator and the shared part of the terrain appearance. |
+| `network` | The UDP session library, connections, archives and the network messages. |
+| `messageDispatch`, `autoDelta` | Message emitters and receivers; delta-encoded variable containers. |
+| `unicode`, `localization` | Unicode strings; string tables and string ids. |
+| `utility`, `game`, `skillSystem` | Data tables, option managers; data of resources, ships, skills. |
+| `customization`, `customizationData` | Customization variables of objects (colours, shapes). |
+| `ioWin`, `inputMap` | The stack of input/output windows; the mapping from keys to game messages. |
+| `debug`, `diagnostics`, `log` | The client log (`Log`), debug flags and tools, the `LogManager`. |
+| `crashReport` | The crash capture: text reports and minidumps. |
+| `runtimeProbe`, `frameStutter` | Optional run time measurements that go to the log. |
+| `clientImprovements` | The reader of the keys in [improvements.md](improvements.md). |
+| `fastAlters`, `groundLoadWork`, `boundedCaches` | Switches of improvements for the shared libraries. |
+
+`foundation` holds `Clock`, `Os`, `ExitChain`, `FloatingPointUnit`, CRC strings, memory block managers and
+`SetupSharedFoundation`, which installs them.
+
+`file` is the virtual file system the client runs on. `sharedFile` is a second implementation of the same
+classes that follows the class structure of the original more closely (file streams, the asynchronous
+loader); `image` and `xml` link it. Both define `TreeFile` and `Iff`, so a target links one or the other,
+never both.
+
+### Client libraries (`src/client`)
+
+| Directory | What it does |
+|-----------|--------------|
+| `graphics/core`, `graphics/shader` | The engine side of rendering: `Graphics`, textures, buffers, shaders. |
+| `graphics/shaderPrimitiveSet` | The drawable part of meshes. |
+| `graphics/renderWorld`, `graphics/dpvs` | The scene render (cells, portals, lights); the culling bridge. |
+| `graphics/ClientGraphics` | The interface between the executable and the graphics plugin. |
+| `graphics/Direct3d9` | The graphics plugin. |
+| `object`, `objectSpecial`, `appearance` | Mesh and detail-level appearances; sprites, beams, shadows. |
+| `skeletalAnimation`, `animation` | Skeletons, skinned meshes, animation controllers, playback scripts. |
+| `particle`, `environment`, `water`, `flora` | Particle effects, sky and weather, water, plants. |
+| `terrain` | The client's terrain rendering. |
+| `textureRenderer`, `blueprintTextureRenderer` | Textures that are drawn at run time from templates. |
+| `audio` | Sound and music. `audio/backend` is the project's own audio back end. |
+| `directInput` | Keyboard, mouse and joystick input through DirectInput. |
+| `ui`, `uiData`, `uiMenu` | The widget library and the loader of the `.ui` files. |
+| `userInterface`, `cuiGame` | The layer between the widget library and the engine (`Cui*` classes). |
+| `cuiWidgets`, `cuiWidgets3d` | Widgets that draw game content: the radar, 3D object viewers. |
+| `swgUserInterface` | The screens of the game (`SwgCui*` classes), one subdirectory per group. |
+| `game` | The game logic of the client, one subdirectory per area. |
+| `x87` | Floating point routines of the client libraries (see "The precision code"). |
+
+In `src/client/game`, `core` holds `Game` and the scenes, `object` the creature, tangible and player
+classes, `gameNetwork` the connections to the servers. Other subdirectories are named after their area:
+`command`, `combat`, `ship`, `world`, `crafting`, `commerce` and so on.
 
 ## Start-up
 
-`WinMain` is in `src/game/client/application/SwgClient/ClientMain.cpp`. The sequence is long but linear, and
-the file is the reference for it. In outline:
+`WinMain` first sets the limit of the memory manager, from the environment variable
+`SWGCLIENT_MEMORY_SIZE_MB` or else from the physical memory of the machine, and then runs `clientMain`. The
+steps of `clientMain`, in order:
 
-1. `ClientMemoryLimit::install` sets the limit of the `MemoryManager` from the environment variable
-   `SWGCLIENT_MEMORY_SIZE_MB` or from the physical memory of the machine.
-2. The command line is parsed (`CommandLine.h` lists every option). The automated modes (`--smoke`,
-   `--world-replay`, `--space-flight`, `--crash-test`) switch off modal dialogs and real input devices.
-3. The log is opened: `SwgClient_recon.log` next to the executable, or the file given with `--log-file`. The
-   log of the previous run is kept as `<log>.previous`. `stderr` is redirected into the log. `CrashCapture`
-   installs the unhandled-exception filter; crash reports are written next to the log.
-4. The working directory becomes the directory given with `--client`, or stays the current directory. This
-   is the game installation: relative paths from here on (`swgemu.cfg`, the archives, `profiles/`,
-   `dpvs.dll`) are resolved against it.
-5. `swgemu.cfg` is loaded, then every `-s <Section> <key=value>` override of the command line. The program
-   stops with exit code 3 when the file cannot be opened.
-6. `SetupSharedFoundation::install` creates the application window through `Os`, starts the clock (with a
-   limit of 30 frames a second for an interactive run), and installs the exit chain and the floating-point
-   control (see [Numeric precision](#numeric-precision)). `Report` and `SetupSharedDebug` follow.
-7. The file system is mounted from the `[SharedFile] searchTree_*` keys. The program stops with exit code 4
-   when no archive could be mounted or a known small file cannot be read through it.
-8. The shared libraries are installed in this order: math, utility (option managers, data tables), random,
-   log, object, game, terrain, XML, pathfinding.
-9. Audio: `Mss32.dll` is bound unless `[ClientAudio] disableMiles` is set. When the DLL or one of its
-   exports is missing, the client runs without sound.
-10. Graphics: `ClientGraphicsSetup` binds the host services and `Graphics::install` loads the plugin. The
-    program stops with exit code 6 when this fails.
-11. Input and the client libraries: `IoWinManager`, DirectInput, `SetupClientObject`, animation, skeletal
-    animation, texture renderers, particles, `ConfigClientGame`.
-12. `SetupClientGame::install` installs the object and world systems, and `CuiRuntime::install` installs the
-    user interface and shows the first screen.
-13. `CuiRuntime::run` calls `Game::install` and enters the main loop.
+1. **Command line.** `CommandLine::parse` reads the options. `--client <dir>` names the game installation.
+   `-s <Section> <key=value>` overrides one configuration key. The header `CommandLine.h` in the `SwgClient`
+   directory lists every option.
+2. **Log and crash capture.** The log `SwgClient_recon.log` is opened next to the executable (`--log-file`
+   names another file). The log of the previous run is kept as `SwgClient_recon.log.previous`. Everything
+   that is written to `stderr` goes into the log too. Handlers for unhandled exceptions and abnormal exits
+   are installed; a crash writes a text report and a minidump next to the log.
+3. **Working directory.** The client changes to the directory given with `--client`, or stays in the current
+   directory. Relative paths (configuration, archives, profiles) are relative to the working directory.
+4. **Configuration.** `swgemu.cfg` is read from the working directory, then the command line overrides are
+   appended (see [Configuration files](#configuration-files)). Without this file the client stops.
+5. **Foundation.** `SetupSharedFoundation::install` installs the clock, the frame rate limit, the exit chain
+   and `Os`, which creates the application window. The floating point precision is selected here (see
+   [The precision code](#the-precision-code)).
+6. **File system.** A `TreeFile` is created, every `[SharedFile] searchTree_<sku>_<priority>` entry of the
+   configuration is mounted, and one small file is read as a check. Without a mounted archive the client
+   stops.
+7. **Shared libraries.** Each one is installed by its `SetupShared...::install` function, in this order:
+   math, the asynchronous loader, utility (data tables, option managers), random, log, object, game,
+   terrain, XML, pathfinding.
+8. **Audio.** An audio back end is bound and `SetupClientAudio::install` starts it. When no back end can be
+   bound the client runs without sound.
+9. **Graphics.** `ClientGraphicsSetup::install` loads the graphics plugin and creates the device (see
+   [The graphics plugin](#the-graphics-plugin)).
+10. **Input and client libraries.** `IoWinManager`, DirectInput, then the client object, animation, skeletal
+    animation, texture renderer and particle libraries, and the game configuration (`ConfigClientGame`).
+11. **Game and user interface.** `SetupClientGame::install` installs the object and world systems of the
+    game, and `CuiRuntime::install` builds the user interface (see
+    [The user interface](#the-user-interface)).
+12. **Run.** `CuiRuntime::run` calls `Game::install` and enters the main loop. The first screens are the
+    splash screen and the login page.
 
-Many libraries have a `SetupXxx::install` function, and several take a `Data` structure that the caller
-fills first (`SetupSharedFoundation::Data`, `SetupSharedObjectCore::Data`, `SetupClientGame::Data`). The
-values that `WinMain` puts into these structures are part of the behaviour of the client; they are set in
-`ClientMain.cpp` and `ClientFoundationData.h`.
+The exit code of the process tells where a start failed:
 
-The exit codes of the process are: 0 success, 2 command line, 3 configuration, 4 file system, 5 window,
-6 graphics, 7 failure at run time.
+| Code | Meaning |
+|------|---------|
+| 0 | Success. |
+| 2 | Bad command line, or the working directory could not be set. |
+| 3 | `swgemu.cfg` could not be opened. |
+| 4 | No archive could be mounted, or the check file could not be read. |
+| 5 | The application window was not created. |
+| 6 | The graphics plugin or the device could not be installed. |
+| 7 | A failure at run time. |
 
-Besides the normal start there are test modes that share this start-up: `--debug-scene` (a free camera and
-no UI; its small frame loop is in `ClientMain.cpp` itself), `--smoke <frames>` (run a number of frames and
-exit), `--world-replay <capture>` and `--space-flight <zone>` (offline scenes without a server). They exist
-for the tests and are described in `CommandLine.h`.
-
-A run can have a private working directory, the profile root (`ProfileRoot.h`). With `--profile-root <dir>`
-the client copies the small top-level files and the sub-directories of the installation (not the archives,
-not `profiles/`) into that directory and uses it as the working directory and as the place of the log; the
-archives are still read from the installation. An automated run that is given `--client` creates such a
-directory by itself under the temporary directory and removes it after a successful run, so a test never
-writes into the installation.
+The command line also has modes that exist for the tests and for debugging: a fixed number of frames
+(`--smoke`), a debug scene with a free camera (`--debug-scene`), and offline scenes that need no server
+(`--world-replay`, `--space-flight`). In the automated modes the client opens no message boxes, acquires no
+real input devices, runs in a window, and works in a private copy of the profile and option files
+(`ProfileRoot.h`).
 
 ## The main loop
 
-The loop is `Game::runGameLoopOnce` in `src/client/game/core/Game.cpp`. `CuiRuntime::run` calls it until
-`Game::isDone()` is true. One call is one frame:
+One frame is `Game::runGameLoopOnce` in `src/client/game/core/Game.cpp`. `CuiRuntime::run` calls it until the
+window is closed or the game asks to quit. The steps of a frame:
 
-1. `Os::update`: re-applies the floating-point control word, pumps the Windows messages and updates the
-   clock. When it returns false the window was closed, and the loop ends after step 2.
-2. Housekeeping: the memory-limit garbage collection of the template caches, the scene clean-up timer, and
-   the callbacks of the asynchronous loader.
-3. `GameScheduler::alter`, then the `inputUpdate` hook (`DirectInput::update`), which turns device state
-   into events on the `IoWinManager` queue.
-4. `GameNetwork::update`, every 0.05 seconds of frame time: sockets are read and incoming messages are
+1. `Os::update` applies the floating point control word, pumps the window messages and updates the clock.
+   The frame time comes from `Clock::frameTime`.
+2. Memory bookkeeping, and the callbacks of the files that the asynchronous loader has finished.
+3. `GameScheduler::alter` runs callbacks that were scheduled for a later time.
+4. Input: `DirectInput::update` reads the devices and queues events for the `IoWinManager`.
+5. Network: every 0.05 seconds `GameNetwork::update` sends and receives, and the received messages are
    dispatched.
-5. Small per-frame managers: the command queue, object attributes, waypoints, draft schematics. Then the
-   `beforeScene` hook.
-6. `IoWinManager::processEvents`: every queued event is offered to the windows on the stack, from the top
-   down, until one of them blocks it. The scene updates the world here.
-7. The `uiUpdate` hook (`CuiManager::update`), then effects, audio and texture baking.
-8. Drawing: `Graphics::update`, `Graphics::beginScene`, `IoWinManager::draw`, `Graphics::endScene`, the
-   `afterDraw` hook, `Graphics::present`. Objects may not be deleted while the frame is drawn.
-9. `AppearanceTemplateList::update`, the network statistics, and `Clock::limitFrameRate`.
+6. Managers that work once per frame: the command queue, object attributes, waypoints, draft schematics.
+7. `IoWinManager::processEvents` gives the windows on its stack the queued events and the time step. The
+   scene (for example `GroundScene`) is one of these windows, and its update alters the objects of the
+   world. The user interface (`CuiIoWin`) is kept on top of the stack, so it sees input first.
+8. `CuiManager::update` updates the user interface.
+9. Sound is updated, and the texture renderers do the work they have queued.
+10. Drawing: `Graphics::beginScene`, `IoWinManager::draw` (the scene draws the world, the user interface
+    draws on top), `Graphics::endScene`, `Graphics::present`.
+11. `Clock::limitFrameRate` waits until the frame has lasted as long as the frame rate limit asks.
 
-Two structures carry the frame:
-
-- The `IoWinManager` stack. An `IoWin` is an object that receives events and can draw. The scene is an
-  `IoWin`: `Scene` derives from `IoWin`, `NetworkScene` from `Scene`, and `GroundScene` from `NetworkScene`.
-  `GroundScene` is used for the ground and for space. The user interface is another `IoWin` (`CuiIoWin`) on
-  top of the scene, so it sees input first.
-- `Game::Hooks`. `Game` lives in a library that does not link DirectInput or the user interface. The steps
-  that belong to them (`inputUpdate`, `beforeScene`, `uiUpdate`, `afterDraw`, `disconnectFromCluster`) are
-  function pointers that the application sets. A null hook is skipped.
-
-`Game::setScene` changes the scene. A scene is created when the server sends the scene start message (see
-[The network layer](#the-network-layer)), and `Game` announces the change to listeners.
+The original client runs at 30 frames a second, and some of its rules depend on that rate. When the client
+runs at another rate (see `frameRateLimit` in [improvements.md](improvements.md)), the class `HighFrameRate`
+feeds those rules the frames of a 30 frames a second clock: the network pump, the schedulers, the clock of
+the user interface and others. This is why some of the steps above do not simply use the frame time.
 
 ## Shutdown
 
-Shutdown is driven by the exit chain (`src/shared/foundation/ExitChain.h`). A system that installs itself
-registers its `remove` function with `ExitChain::add`. `ExitChain::run` calls the registered functions in
-order of priority, highest first; entries of equal priority run in the reverse order of their registration.
-Systems therefore go away in the reverse order of the start-up without any central list.
+When the loop ends, the teardown runs in a fixed order:
 
-At the end of `clientMain` the sequence is:
+1. `CuiRuntime::shutdown`: the scene is told to quit and is deleted, both network connections are
+   disconnected, the user interface is removed (`CuiManager::remove`), and the host bindings are reset.
+2. `SetupSharedFoundation::remove` runs the exit chain. An `install` function registers its `remove`
+   function with `ExitChain::add` when it runs. The chain calls the functions in the reverse order of their
+   registration; an entry with a higher priority runs earlier. The graphics device and the plugin go away
+   here.
+3. The file system and the configuration are released, the log is closed, and `WinMain` returns the exit
+   code.
 
-1. `CuiRuntime::shutdown` quits the scene, closes the network connections and removes the user interface.
-2. `SetupSharedFoundation::remove` runs the exit chain. This removes the game, the client libraries,
-   graphics (the plugin is released here) and the shared libraries.
-3. The file system and the configuration are released, and the log is closed.
-
-`Fatal` (in `src/shared/foundation/Fatal.h`) reports an unrecoverable error and ends the program. During a
-fatal exit the chain runs only the entries that were registered with the `always` flag.
-
-A new system should follow the same pattern: an `install` function that registers `remove` with the exit
-chain, and no reliance on the order of static destructors.
+A new subsystem that needs cleanup should register a function with `ExitChain::add` in its `install`
+function, as the existing ones do, so that it is removed while the systems it uses still exist.
 
 ## Configuration files
 
-The client reads its configuration from `swgemu.cfg` in the game installation. The parser is `ConfigFile`
-in `src/shared/config`. The format is line based:
+`ConfigFile` (`src/shared/config`) reads text files of this form:
 
-```
-# a comment (';' also starts a comment line)
-.include "other.cfg"
+    # a comment (a line can also start with ;)
+    [ClientGraphics]
+        screenWidth=1920
+        windowed=1
+    .include "options.cfg"
 
-[ClientGraphics]
-    screenWidth=1024
-    windowed=1
-```
+- A line `[Section]` starts a section, and `key=value` defines a key in it. Quotes around a value are
+  removed.
+- `.include "file"` reads another file at that point. The path is relative to the including file. A file
+  that does not exist is skipped, and the client notes it in the log.
+- A key may be defined more than once. A lookup returns the last definition, so a later file or line
+  overrides an earlier one. Lookups ignore the case of section and key names.
+- A reader asks with a default (`getKeyBool`, `getKeyInt`, `getKeyFloat`, `getKeyString`), so an absent
+  key is never an error. `getKeyBool` accepts `true`, `yes`, `on`, `false`, `no`, `off` and numbers.
 
-- `[Section]` selects a section and `key=value` adds a value to it. A value may be quoted.
-- `.include "file"` reads another file. The path is relative to the directory of the including file. A
-  missing include is not an error; it is recorded and written to the log.
-- A key may occur more than once, and all values are kept. `getKeyInt(section, key, index, default)` and its
-  `Bool`, `Float` and `String` siblings return the value with the given index, where index 0 is the value
-  that was defined last. `getValues` returns all of them in the order of definition.
-- Section and key names are matched without regard to case.
-- Booleans accept `true`, `yes`, `on`, `false`, `no`, `off` and numbers.
-- `-s <Section> <key=value>` on the command line is parsed as one more piece of configuration after the
-  file, so it wins.
+The client loads, in this order: `swgemu.cfg` from the working directory with all its includes; then the
+overrides of two environment variables that exist for test runs (`SWG_CLIENT_IMPROVEMENTS` and
+`SWG_CLIENT_FRAME_RATE_LIMIT`); then every `-s <Section> <key=value>` of the command line. Because the last
+definition wins, the command line decides.
 
-Most code does not read the `ConfigFile` wherever it likes. A library has a `ConfigXxx` class
-(`ConfigClientGraphics`, `ConfigClientGame`, `ConfigSharedTerrain`, and others) that reads its keys once,
-during its `install`, with the defaults written next to the read. To find out what a key does and what its
-default is, search for the key name; the read is in one of these classes, in a `Setup` function or in
-`ClientMain.cpp`. [configuration.md](configuration.md) lists the keys a user normally sets.
+Most libraries read their keys once, in their `install` function, into a `Config...` class
+(`ConfigClientGame`, `ConfigClientGraphics`, `ConfigSharedFoundation`). The graphics plugin cannot link the
+`ConfigFile` object of the executable, so it asks through functions that the executable exports (see
+[The graphics plugin](#the-graphics-plugin)).
 
-Options that the user changes in the options window are a second mechanism. A library registers a variable
-with an option manager (`LocalMachineOptionManager::registerOption(variable, section, name)`); the manager
-assigns the saved value at registration and writes all registered values back when the options are saved.
-The machine options are stored in `swgemu_machineoptions.iff` in the working directory. Files that belong
-to one character (the input scheme, the user interface settings, notes) are stored under `profiles/`.
-
-There is a second class, `BoundConfigFile` in `src/shared/residual`, which follows the original parser
-closely (for example, it resolves includes against the current directory and matches section names with
-regard to case). The client application uses `ConfigFile`.
+Options that the player changes inside the game are not stored in `.cfg` files. They are saved in files of
+their own in the working directory: `swgemu_machineoptions.iff` for the machine, and files under
+`profiles/<account>/<galaxy>/` for an account and its characters.
 
 ## The file system
 
-Game content is stored in TRE archives. `TreeFile` (`src/shared/file/TreeFile.h`) opens them and presents
-one tree of files:
+All game data is read through `TreeFile`. A lookup by path first looks for a loose file under the working
+directory and then searches the mounted TRE archives by priority. The archives are the `.tre` files of the
+game installation, named by the `[SharedFile] searchTree_<sku>_<priority>` keys of the configuration. Most
+data files are IFF files, which are read with `Iff`: nested forms and chunks that are identified by
+four-character tags.
 
-- Every `[SharedFile] searchTree_<sku>_<priority>=<archive>` key of the configuration mounts one archive.
-  When two archives contain the same path, the archive with the higher priority wins.
-- Loose files under the working directory are looked up before the archives.
-- A file is addressed by a relative path with forward slashes, for example
-  `appearance/defaultappearance.msh`.
-
-Most content files are IFF files: nested, tagged blocks read with `Iff`. Libraries do not hold a `TreeFile`
-of their own. The application creates one in `clientMain` and hands it to the libraries through small
-reader functions and service interfaces (`IffSource::setTreeFile`, `AsynchronousLoaderTreeFile::install`,
-`AudioServices::setFileSystem`, `InputMap::setFileReader`, and others).
-
-There are two file libraries, and both define classes named `TreeFile` and `Iff`: `src/shared/file` (target
-`swg_shared_file`) and `src/shared/sharedFile` (target `swg_shared_file_bound`). The `TreeFile` that the
-application creates and hands out is the one of `src/shared/file`. The second library follows the classes of
-the original more closely. The two must never be linked into the same target, so check which one a library
-links before you include `TreeFile.h` or `Iff.h`.
+The asynchronous loader reads the files of a loading scene ahead on a thread of its own. With the
+`parallelLoading` improvement the archives are also indexed and memory mapped, and worker threads
+decompress files. The bytes that a read returns are the same either way.
 
 ## The graphics plugin
 
-As in the original client, the executable contains no Direct3D code. Rendering is split in two:
+The client does not call Direct3D itself. As in the original design, rendering is a plugin DLL behind a
+table of functions.
 
-- The exe side is the `Graphics` class in `src/client/graphics/core/clientGraphics`. It is a static class
-  that forwards the device calls to a table of function pointers.
-- The plugin is `recon_s207_r.dll`, built from `src/client/graphics/Direct3d9`. It implements the table on
-  Direct3D 9 with vertex and pixel shaders.
+- **Loading.** The executable formats the plugin name from `[ClientGraphics] rasterMajor`
+  (`recon_s2%02d_r.dll`) and loads it by name, so Windows finds it beside the executable. This repository
+  builds one plugin, `recon_s207_r.dll`, so `rasterMajor` has to be 7. The built-in default is 5, so the
+  configuration must set the key.
+- **The table.** The plugin exports `GetApi`, which returns the table `Gl_api`: 104 function pointers,
+  declared in `GraphicsApi.h` and `GlApiSlots.inc` in `src/client/graphics/ClientGraphics`.
+  `Graphics::install` calls `verify()` and then `install()` with a `Gl_install` structure (window, size,
+  bit depths, windowed or full screen). After that every `Graphics::` function forwards to a slot of the
+  table. The order of the slots is the interface and must not be changed.
+- **Services of the executable.** The plugin calls back into the executable for reports and fatal errors,
+  configuration keys (`ConfigFile::getKeyBool`, `getKeyInt`), memory, file access and a few engine classes.
+  The executable exports these functions under the decorated C++ names listed in `DllExportNames.h`, and
+  the plugin looks them up with `GetProcAddress`. `DllExportServices` connects them to the objects of the
+  client at start-up.
+- **Extensions.** The plugin also exports a few functions that the original interface does not have. Their
+  names start with `Recon_` (for example `Recon_GetSkinningApi`, the GPU skinning interface). The engine
+  looks them up with `GetProcAddress` and works without them when they are absent.
 
-The interface between them is in `src/client/graphics/ClientGraphics`:
+Each of the two modules has its own copy of the C runtime, so the interface passes no object that one
+runtime would have to free for the other.
 
-- `GraphicsApi.h` declares `Gl_api`, a structure of 104 `__cdecl` function pointers, and `Gl_install`, the
-  structure the exe passes to the plugin at installation (window, size, bit depths, windowed mode).
-  `GlApiSlots.inc` is the list of slots; the order of that list is the binary interface, and static
-  assertions check every offset. Do not reorder it.
-- `Graphics::install` formats the plugin file name from `[ClientGraphics] rasterMajor`, loads the DLL, calls
-  its export `GetApi`, and then calls `verify` and `install` through the table. Only the plugin for
-  `rasterMajor=7` is built, so that value has to be configured; the default of the code is 5.
-- The plugin calls back into the executable for logging, configuration reads, memory and files. These
-  services are exported from the executable under fixed decorated names (`DllExportAbi.cpp`,
-  `DllExport.cpp`), and the plugin resolves them with `GetProcAddress` on the host module.
-- A slot that is not implemented points to a stub that logs `UNIMPLEMENTED` with its name once. The log
-  line `Graphics: device created` at start-up reports how many slots are implemented.
-
-Both modules link the C runtime statically, each with its own copy. The interface passes no object that
-is owned by a C runtime across the boundary; keep it that way when you change it.
-
-Three more facts about rendering:
-
-- Visibility culling uses the third-party library `dpvs.dll` of the game installation
-  (`src/client/graphics/dpvs`). `RenderWorld::install` fails without it.
-- Vertex programs written in shader assembly are assembled by the plugin's own assembler
-  (`ShaderAssembler.cpp`). Vertex programs written in HLSL are compiled with the shader compiler inside the
-  installation's own `s207_r.dll`, which the plugin loads on first use and accepts only when it is the
-  expected build of that file. When it is not available, such a program cannot be created and the plugin
-  reports a fatal error.
-- Tests do not need a display adapter to run code that draws: `Graphics::installApi` accepts any `Gl_api`
-  table, and `tests/common/StubGraphicsApi.h` provides one that records the calls.
+Which Direct3D 9 implementation the plugin runs on, the one of Windows or DXVK, is described in
+[renderer.md](renderer.md).
 
 ## The user interface
 
-The user interface has four layers.
+The user interface has three layers:
 
-1. **The widget library** (`src/client/ui`, `uiData`, `uiMenu`). `UIBaseObject` is the base of every object;
-   `UIWidget`, `UIPage`, `UIButton`, `UIText` and the others derive from it. Objects have named properties
-   that are set from text. The library knows nothing about the game or about Direct3D; it draws through an
-   abstract `UICanvas`.
-2. **The page files.** The layout of every screen is data in the game installation: `ui/ui_root.ui` and the
-   files it includes. `UILoader` reads this text and creates one object for each tag, with a factory that is
-   registered for the tag name. Libraries add their own tags through `UILoaderSetup::registerExtension`
-   (the 3D object viewers and the radar are added this way).
-3. **The bridge** (`src/client/userInterface`). `CuiManager::install` creates the `UIManager`, loads the root
-   page, and installs `CuiLayer`, which implements the canvases on `Graphics`. `CuiIoWin` feeds input events
-   to the widget library and draws it. `CuiManager::update` and `CuiManager::render` run once a frame.
-4. **Mediators and screens.** A `CuiMediator` is the controller of one page: it finds the widgets of its
-   page by name, listens to their events and holds the logic of the screen. Every screen class
-   (`SwgCui...`, in `src/client/swgUserInterface`) derives from it. `CuiMediatorFactory` maps a screen name
-   to a constructor and a page path; `CuiMediatorFactory::activate(name)` creates the mediator on first use
-   and shows its page. `SwgCuiMediatorFactorySetup` makes the registrations; the list is in
-   `SwgCuiMediatorRegistrations.cpp`.
+1. **The widget library** (`src/client/ui`, `uiData`, `uiMenu`). `UILoader` reads the `.ui` files of the
+   game data, starting with `ui/ui_root.ui`, and creates one object per tag: pages, buttons, text, lists,
+   styles. The result is a tree under a root page that `UIManager` owns. The layout and the look of every
+   screen come from these data files, not from code.
+2. **The engine bridge** (`src/client/userInterface`). `CuiManager::install` creates the `UIManager`, the
+   canvases that draw widgets through `Graphics`, the fonts and the root page. It opens `CuiIoWin`, the
+   window on the `IoWinManager` stack that turns input events into messages for the widgets.
+3. **Mediators** (`src/client/swgUserInterface`, `src/client/cuiGame`). A mediator (`CuiMediator`) is the
+   code behind one page: it finds its widgets by name, fills them, and reacts to their events.
+   `CuiMediatorFactory` maps a name to the path of a page and to the mediator class. The registrations are
+   made by the `...Setup` functions of the screen libraries with `CuiMediatorFactory::addConstructor`. A
+   screen is opened with `CuiMediatorFactory::activate` and its name.
 
-Managers that are not screens (chat, system messages, settings and others, about forty in all) are
-installed, updated and removed by `CuiManagerManager` in a fixed order, because they depend on each other.
-The order is three tables of steps in `CuiManagerManager.cpp`. Each step is identified by a fixed numeric
-key; the key is the address the step's function has in the original client and is used only as an
-identifier. A library plugs its manager in with `CuiManagerManager::setHandler(phase, key, function)`. Use
-the keys that are in the tables. A step that is reached without a handler is logged once as
-`UNIMPLEMENTED`.
+Managers in `src/client/cuiGame` hold the state that outlives a screen: chat, combat text, settings, icons,
+system messages. The widgets that show 3D objects and the radar are loader extensions. Their libraries
+(`cuiWidgets3d`, `cuiWidgets`) register them before the root page is read.
 
-A screen does not call the game directly. It calls a host interface (see
-[Host, Externals and Services interfaces](#host-externals-and-services-interfaces)), and the application
-connects the hosts to the game in `CuiRuntime::install`.
+The widget library uses a naming style of its own (`GetProperty`, `mText`); see
+[contributing.md](contributing.md).
 
 ## The network layer
 
-The client talks to a login server and then to a connection server of a cluster. Both use the same UDP
-session protocol. The layers, from the bottom:
+From the bottom up:
 
-- **Session protocol** (`src/shared/network/UdpLibrary`). `UdpManager` owns the socket. `UdpConnection` is
-  one session: the connect handshake, CRC, encryption, compression, the unreliable and reliable channels,
-  keep-alive and time-outs.
-- **Connection** (`src/shared/network/connection`). `Connection`, `Service` and `NetworkHandler` add deferred
-  sends and statistics, and read the `[SharedNetwork]` configuration.
-- **Serialisation** (`src/shared/network/archive`, `src/shared/autoDelta`). `Archive::ByteStream` and the
-  `get` and `put` functions for each type. `AutoDeltaByteStream` and the `AutoDelta*` containers carry the
-  baselines and deltas of game objects.
-- **Messages** (`src/shared/network/networkMessages`, `src/shared/network/messages`). One class per message,
-  derived from `GameNetworkMessage`. A packed message is a member count, a type and the members; the type is
-  the CRC of the message name.
-- **Dispatch** (`src/shared/messageDispatch`). `Emitter` and `Receiver` deliver a message to the objects
-  that connected to its type. `Transceiver` is the typed variant used for events inside the client.
-- **Hub** (`src/client/game/gameNetwork`). `GameNetwork` owns the `LoginConnection` and the
-  `ConnectionServerConnection`, keeps the login token and the cluster state, and is the one place other code
-  sends through (`GameNetwork::send`).
+- **`src/shared/network/UdpLibrary`** is the UDP session protocol that the game servers speak.
+  `UdpManager` owns the socket and `UdpConnection` is one session: the handshake, reliable and unreliable
+  channels, fragmentation, acknowledgements, and the checksum, encryption and compression of a session.
+- **`src/shared/network/connection`**: `Connection` wraps a session, and `NetworkHandler` runs all
+  connections. Outgoing messages are packed and sent when the handler updates. Incoming packets are split
+  into messages and dispatched.
+- **`src/shared/network/archive`, `networkMessages`, `messages`**: `Archive::ByteStream` and the message
+  classes. A `GameNetworkMessage` is identified by the CRC of its name and packs its members into a byte
+  stream. Object state arrives as baseline and delta messages (`BaselineMessages`, `autoDelta`), actions
+  on objects as object controller messages (`ObjControllerMessages`).
+- **`src/client/game/gameNetwork`**: `GameNetwork` is the one place the client sends from. It owns the
+  connection to the login server (`LoginConnection`) and the connection to the connection server of a
+  galaxy (`ConnectionServerConnection`), and it holds the login token and the selected galaxy.
+- **Dispatch.** Received messages are emitted through the classes of `src/shared/messageDispatch`
+  (`Emitter`, `Receiver`, `Transceiver`). A class that wants a message type connects a receiver for it.
+  The scene, the object classes and the managers of the user interface all listen this way.
 
-The flow of a session:
-
-1. The login screen connects to the login server through `GameNetwork::connectLoginServer`. The address
-   comes from the `[ClientGame]` keys `loginServerAddress0` and `loginServerPort0` (more servers can be
-   listed with the next numbers), or from `loginServerAddress` and `loginServerPort`. The client sends the
-   credentials (`LoginClientId`) and receives a token (`LoginClientToken`), the cluster list
-   (`LoginEnumCluster`) and the character list (`EnumerateCharacterId`).
-2. When the player picks a character, `GameNetwork::connectConnectionServer` opens the second connection and
-   the client selects the character (`SelectCharacter`).
-3. The server sends the scene start message (`CmdStartScene`). `GameNetwork` asks its hooks to create a
-   `GroundScene` for the named terrain, and `Game::setScene` makes it current.
-4. From then on the server sends object messages: create, baselines (the full state of one part of an
-   object), deltas (changes), containment, transforms, destroy, and object controller messages (commands
-   and events addressed to one object). `GameMessageRouter` routes the object stream through
-   `MessageDispatch` to its consumer in the scene, and managers connect to the message types they handle.
-   The client object classes in `src/client/game/object` unpack baselines and deltas into their `AutoDelta`
-   members.
-5. The other direction uses the same hub: the command queue (`ClientCommandQueue`), the player controller
-   and the screens build messages and send them with `GameNetwork::send`.
-
-The password is typed into the login page and handed to `GameNetwork`, which keeps the only copy; the copy
-is overwritten when the user interface shuts down. A configuration override on the command line whose key
-contains `password` or `loginClientID` is not written to the log.
+The address of the login server comes from the configuration: `[ClientGame] loginServerAddress` and
+`loginServerPort` (the defaults are `localhost` and 44453), or a numbered list `loginServerAddress0`,
+`loginServerPort0`, `loginServerAddress1` and so on. See [configuration.md](configuration.md). The user
+types the account name and the password into the login page.
 
 ## Host, Externals and Services interfaces
 
-The original program is one executable in which every class can call every other class. This code base is
-split into many static libraries, and a library may not include or link a library that is built after it.
-Where a class needs something from a later library (a screen needs the player object, the object library
-needs the terrain, the audio library needs a file), it calls an interface that it defines itself, and
-somebody installs an implementation at start-up. Comments in the code call such an interface a "seam".
+A library often needs a function of a class that lives in another library, sometimes one that is higher in
+the dependency order. Such a call does not go to the other class directly. It goes through a small
+interface that the calling library declares itself and that code outside the library fills in. About a
+hundred headers under `src/` declare such interfaces. Their names end in `Host.h`, `Externals.h`,
+`Services.h`, `Hooks.h` or `Seams.h`. The names are not strict, but there are three shapes:
 
-The interfaces come in three shapes, and the name usually says which one to expect.
+**A table of functions in a namespace.** Examples: `ObjectExternals`, `CameraExternals`,
+`GameNetworkExternals`.
 
-**Externals: a table of function pointers.** Used by the engine and game libraries.
-
-```cpp
-namespace ObjectExternals
-{
-    struct Hooks
+    namespace CameraExternals
     {
-        bool (*terrainIsInstalled)();
-        void (*terrainPlaceObject)(Object *object, bool alignToTerrain, bool snap);
-        // ...
-    };
-    Hooks &hooks();        // the live table; defaults are installed on first use
-    void resetHooks();     // restore every default
-}
-```
+        struct Hooks { ... };
+        Hooks &hooks();
+        void resetHooks();
+    }
 
-The library calls `ObjectExternals::hooks().terrainPlaceObject(...)`. Examples: `ObjectExternals`,
-`ClientObjectExternals`, `ClientWorldExternals`, `GameNetworkExternals`, `CameraExternals`.
+**A table of functions in a class or a struct.** A nested `struct Services` with
+`static Services &services()` (for example `GroundSceneReceiver::services()`), or a plain struct with
+`get()`, `set()` and `reset()` functions beside it (for example `GraphicsHost` with `GraphicsHostServices`).
 
-**Host: a class with virtual functions.** Used mostly by the screens.
+**A host class.** A class with virtual functions, `static void setHost(Host *)` and `static Host &get()`.
+Examples: `CuiManagersHost`, `SwgCuiTravelHost`.
 
-```cpp
-namespace ExamineHost
-{
-    class Host
-    {
-    public:
-        virtual ~Host() {}
-        virtual bool isProfanityFiltered();
-        virtual void sendGuildRequest(const NetworkId &id);
-        // ...
-    };
-    Host &host();              // the installed host
-    void setHost(Host *host);  // null restores the default host
-}
-```
+The entries of a table are function pointers or `std::function` objects. The comment on an entry says which
+function of which class it stands for:
 
-The functions are not pure: the base class is the default implementation. Examples: `ExamineHost`,
-`InventoryHost`, `CuiManagersHost`. Some of these classes carry the `setHost` and `get` functions as static
-members instead of namespace functions.
+    // RenderWorld::drawScene(camera) -- the whole portal / DPVS render of one camera
+    void (*renderWorldDrawScene)(Object *camera);
 
-**Services: an object or table that is handed in.** Used where the caller supplies a resource rather than
-behaviour: `AudioServices::setFileSystem(AudioFileSystem *)` gives the audio library its files,
-`ShaderHost::services()` gives the shader library its loader and the `Graphics` factories,
-`CuiIoWin::services()` gives the input window its collaborators. `GraphicsHostServices` and
-`ClientObjectHost` are tables of this kind with `get` and `set` functions, and `SwgCuiLoginHost::Services`
-is a table of `std::function` members.
+**Defaults.** An entry that nobody filled in has a default. A query answers with a neutral value ("no
+player", "not in space", false). An entry that should do something logs `UNIMPLEMENTED: <what>` once and
+does nothing. A default never reports success for work that it did not do.
 
-The names are a guide, not a guarantee: the header of an interface is short, and it shows which of the
-shapes it uses and how an implementation is installed.
+**Where the production bindings are installed.** In the code that can see both sides:
 
-The same rules hold for all three:
+- `src/game/client/application/SwgClient`: `ClientMain.cpp` (file system, audio and object hooks of the
+  start-up), `ClientGraphicsSetup.cpp` (the hosts of the graphics library), `ClientGameHosts.cpp`
+  (`CuiManagersHost` and the host of the trade manager), `CuiRuntime.cpp` (the login screens and the
+  network hooks).
+- `src/client/game/core`: `SetupClientGame.cpp` and the `*Bindings.cpp` files beside it bind the object,
+  world, terrain and network libraries to each other.
+- `src/client/cuiGame/hosts`: `ClientScreenHosts::installAll` installs the hosts of the game screens.
+  `ClientScreenHosts::getDefaultHostNames` lists the screen hosts that are still defaults.
+- Files named `*Bindings.cpp` inside a library bind that library to its neighbours, for example
+  `src/client/game/audio/AudioBindings.cpp`.
 
-- **The default is safe and visible.** A default returns a neutral answer (null, false, an empty string) and
-  writes one `UNIMPLEMENTED: ...` line to the log the first time it is called. The client keeps running. A
-  line of this kind in the log means either that a binding is missing or that the function behind it does
-  not exist in this code base.
-- **The interface belongs to the caller.** It is declared in the library that needs the service, and it is
-  shaped by what that library calls, not by the class that will answer.
-- **Production bindings are installed at start-up, by code that may link both sides.** The places are:
-  - `src/game/client/application/SwgClient`: `ClientMain.cpp`, `ClientGraphicsSetup.cpp`, `CuiRuntime.cpp`,
-    `ClientGameHosts.cpp`, `CreationFlowBindings.cpp`;
-  - `src/client/cuiGame/hosts`: `ClientScreenHosts::installAll` installs the hosts of the game screens, one
-    file per screen family;
-  - `src/client/game/core`: the `*Bindings.cpp` and `*Seams.cpp` files, called from
-    `SetupClientGame::install`, from `Game::install` and from the application;
-  - the `bindings` and `wiring` directories next to some libraries (`src/client/cuiWidgets3d/bindings`,
-    `src/client/game/player/bindings`, `src/client/game/crafting/bindings`, `src/client/terrain/wiring`),
-    and other files named `*Bindings.cpp` inside the libraries;
-  - helper functions inside an Externals namespace that bind it to a library the owner may link, for example
-    `ObjectExternals::installContainerHooks`.
-- **Order matters.** A binding has to be installed before the first call. The header of a binding file
-  usually states when to call it. `ClientScreenHosts::getDefaultHostNames` returns the screen hosts that are
-  still defaults, which is useful when a screen does nothing.
+To find what a hook really calls, search for the code that assigns it, and read the assigned function:
 
-Tests use the same interfaces to isolate a library. A test of a screen derives a class from `Host`,
-overrides the functions it cares about, records the calls, and installs it (`RecordingHost` stands for the
-test's own class):
+    git grep -n "CameraExternals::hooks()" src
+    git grep -n "CuiManagersHost::setHost" src
 
-```cpp
-RecordingHost host;
-ExamineHost::setHost(&host);
-// ... drive the screen, check what the host recorded ...
-ExamineHost::setHost(nullptr);
-```
+**How tests replace them.** A unit test links only the library under test. It leaves the defaults in place,
+or assigns its own functions and restores the defaults afterwards:
 
-A test of an engine library assigns its own functions to the hook table and calls `resetHooks()` when it is
-done. This is why a library can be tested without graphics, a server or a game installation, and it is the
-main reason to keep new code behind these interfaces rather than adding a direct call across libraries.
+    ObjectExternals::hooks().worldIsInstalled = &fakeWorldIsInstalled;
+    ...
+    ObjectExternals::resetHooks();
 
-When you add a function to an interface, add the default (neutral answer and one `UNIMPLEMENTED` line), add
-the production binding in the same change, and say in a comment which function of the game answers it.
+    CuiManagersHost::setHost(&fakeHost);
+    ...
+    CuiManagersHost::setHost(nullptr);
 
-## Numeric precision
+When you add a call from one library into another, follow the pattern that the library already uses: add an
+entry with a default and a comment, and bind it in the place that binds its neighbours.
 
-Some arithmetic in this code base looks needlessly complicated. It is deliberate.
+## The precision code
 
-The original client was compiled to x87 floating-point code, and it runs with the x87 precision control set
-to 24 bits. In that mode every intermediate result of an expression is rounded to single precision as it is
-computed, and the result of an expression depends on the order in which the compiler chose to evaluate it. A
-current compiler does not reproduce this by itself: for the same C++ expression it may use other
-instructions, another order of evaluation or another precision for the intermediate results. The difference
-is usually in the last bit, but the last bit is enough to change a comparison or the order of a sort. Many
-functions here are written with the aim of returning the same bits as the original.
+Some arithmetic in this code base looks needlessly complicated. That is deliberate, and it must not be
+"simplified".
 
-What you will see:
+The original client is x87 floating point code. It runs with the x87 precision control set to 24 bits, and
+its intermediate results stay in registers: every add, subtract, multiply and divide is rounded to the
+selected precision, and a value becomes a `float` only where it is stored to memory. The result of an
+expression therefore depends on the order of its operations and on where the stores are. Code that a
+modern compiler generates for the same expression can differ from it in the last bit.
 
-- `X87::Rounder` (`src/shared/foundation/X87Precision.h`). A function computes in `double`, and wraps each
-  operation in a rounder: `r(a * b)` rounds the product to 24 bits when the precision control of the thread
-  says so, and leaves it alone otherwise. The expression is written in the association order of the original
-  code, one operation at a time. `add24`, `mul24`, `div24`, `sqrt24` and `X87::Ext` handle operands that are
-  wider than 24 bits, where rounding twice would give another result.
-- Fixed evaluation order. A comment such as "x87 evaluation order" next to a line with unusual parentheses,
-  for example `(a * x + b * y) + c * z`, means that the grouping is the point. Floating-point addition is
-  not associative.
-- Helpers that reproduce a particular instruction or library routine: `src/shared/math/Ftol.h` (the
-  float-to-integer conversion of the original runtime), `src/shared/terrain/X87.h` (transcendental functions
-  executed by the x87 instruction itself, in inline assembly), and the per-library `*Math.h` headers.
-- `src/shared/foundation/StlportSort.h`. The original was built with another standard library. Where the
-  order of elements with equal keys is visible, the sort algorithm of that library is reproduced instead of
-  calling `std::sort` or `std::stable_sort`.
+This code aims to compute the same values as the original: the same positions, collision results, terrain
+heights and animation values. So it reproduces the arithmetic of the original instead of leaving the order
+and the rounding to the compiler:
 
-How the process is set up:
+- `X87::Rounder` (`src/shared/foundation/X87Precision.h`) reads the precision from the control word once.
+  The code computes in `double`, and `r(x)` rounds a result to 24 bits when the control word says so.
+  `r.full(x)` does the same with the exponent range of the x87. `X87::Ext` is a register value whose
+  operators round by themselves.
+- `X87::Instr::fsin`, `fcos`, `fptan`, `fpatan` and others (`X87Instructions.h`) execute the x87
+  instruction itself, because the functions of the C library differ from the instructions in the last
+  bits. Longer sequences are in `X87ClientSequences.h` and in `src/client/x87/ClientX87.h`. They are
+  assembly routines for `ml64`; the 32-bit client on the branch `original` has them as inline assembly
+  (see [x64.md](x64.md)).
+- `FloatingPointUnit` selects 24 bits at start-up and applies the control word again every frame. Library
+  code only reads the control word and never sets the precision. The same functions therefore also work at
+  53 bits, which is what a test program gets when it does not install `FloatingPointUnit`.
 
-- `FloatingPointUnit::install` selects 24-bit precision, and `Os::update` re-applies the control word at the
-  start of every frame.
-- Library code never sets the precision. `Rounder` only reads the control word, so a function is meant to
-  give the result of the original at 24 bits and the plain double-precision result at 53 bits. Unit tests
-  that do not install `FloatingPointUnit` run at 53 bits.
-- Setting the environment variable `SWG_X87_PC53=1` keeps the client process at 53 bits. This exists for
-  investigation; it is not a supported way to play.
+An example from `src/shared/math/Plane.cpp`. The signed distance of a point to a plane is written three
+times, with three operand orders, because the original evaluates it in three orders in different
+functions. This is one of them:
 
-Rules for changing such code:
+    // ((p.x*nx + nz*p.z) + ny*p.y) + d
+    const X87::Rounder r;
+    return r.full(r.full(r.full(r.full(d(p.x) * n.x) + r.full(d(n.z) * p.z)) + r.full(d(n.y) * p.y)) + pd);
 
-- Do not simplify it. Do not merge operations, reorder terms, replace a `double` intermediate by `float` or
-  the other way round, replace a helper by the standard library function, or add a fast-math compiler
-  option.
-- Do not "fix" a comparison or a sort that looks unstable without reading its comment. Some of them
-  reproduce a quirk on purpose.
-- If you must change the arithmetic, run the tests of that library; see
-  [contributing.md](contributing.md) for how the tests are run.
+What this means for a change:
 
-Not all code is written this way. Code that has no numeric fidelity requirement (the log, the command line,
-the test modes, most of the application layer) is ordinary C++.
+- Do not reorder or re-associate operands, do not fold constants, and do not merge helpers that differ
+  only in operand order.
+- Do not remove a rounding call or a conversion to `float`, and do not change a `double` temporary into a
+  `float` or the reverse.
+- Do not replace `X87::Instr::fsin` by `std::sin`. Do not change the instruction sequence of a routine in
+  an `_x64.asm` file.
+- Do not respell a floating point literal.
+
+A rewrite that is mathematically the same can still change the last bit of a result. If you are not sure
+whether a piece of arithmetic is of this kind, look for `X87::Rounder`, `X87::Ext` or `X87::Instr` in the
+function. If one of them is there, leave the expression as it is.
+
+Memory layout is treated in a similar way. Many classes keep the member order and the order of the virtual
+functions of the original, and static asserts state sizes and offsets (`LayoutAssert.h`).
+`SWG_ORIGINAL_LAYOUT` states a layout of the 32-bit original; it is compiled out in the 64-bit client.
+`SWG_PORTABLE_LAYOUT` states a layout that every build must have, such as data in files, on the network or
+on the graphics card. When one of them fails, fix the code and not the assert.
 
 ## Original addresses in the code
 
@@ -584,3 +496,13 @@ to. They appear in three ways:
 
 Most of them are only identifiers. Keep them when you change the code, and use the keys that are already in
 a table when you add a handler.
+
+## The log and missing code
+
+`Log::write` writes to the client log. The log is the first place to look when something goes wrong. It
+records the configuration that was loaded, the archives that were mounted, the device that was created,
+the state of every optional improvement, and each step of the shutdown.
+
+Not every code path of the original is present. A path that is missing logs a line that contains
+`UNIMPLEMENTED` and continues as described under "Defaults" above. Search the log for that word when a
+feature does nothing.

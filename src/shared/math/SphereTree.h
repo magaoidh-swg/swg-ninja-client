@@ -174,7 +174,7 @@ public:
     typedef void (*NodeFunctor)(SphereTreeNode *node);
     typedef SpatialSubdivisionFilter<ObjectType> Filter;
 
-    SphereTreeNode() : parent(nullptr), maxSphere(Vector::zero, SphereTreeDetail::kEpsilon), realSphere(Sphere::zero) {}   // used for a new node and by the constructor of the tree
+    SphereTreeNode() : parent(nullptr), maxSphere(Vector::zero, SphereTreeDetail::kEpsilon), realSphere(Sphere::zero) {}
     // every child is deleted (the recursion, then operator delete), the child vector is emptied, parent (+0x28)
     // := NULL, the content vector is emptied, then both vectors are freed
     ~SphereTreeNode()
@@ -248,7 +248,6 @@ public:
         return fp.distSq(a.getCenter(), b.getCenter()) < fp.mul(sum, sum);
     }
 
-    // with or without a filter (a null filter accepts every object)
     void findInRange(const Sphere &range, const Filter *filter, std::vector<ObjectType> &results) const
     {
         const SphereTreeDetail::Fp fp;
@@ -553,7 +552,7 @@ public:
     // clamp(lo, v, hi) as a float
     static float clampF(float lo, float v, float hi) { return (v < lo) ? lo : ((v > hi) ? hi : v); }
 
-    // The helper based sphere / capsule overlap of the contents loops of findInRange(Capsule) (and of its child test without a filter): the vector from A to the
+    // The helper based sphere / capsule overlap of the contents loops (and of the child test): the vector from A to the
     // sphere centre, its dot product with the normal, the radius sum and the clamped projection are all stored as floats.
     static bool capsuleOverlapStored(const SphereTreeDetail::Fp &fp, const Capsule &c, const Sphere &s)
     {
@@ -583,7 +582,7 @@ public:
         return fp.mul(diff, diff) > fp.distSq(D, nt);
     }
 
-    // with a filter the original tests the children with Capsule::intersectsSphere, without one with the helper form
+    // the original has two forms: with a filter (children tested with Capsule::intersectsSphere) and without one (children tested with the helper form)
     void findInRange(const Capsule &range, const Filter *filter, std::vector<ObjectType> &results) const
     {
         const SphereTreeDetail::Fp fp;

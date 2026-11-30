@@ -1,4 +1,4 @@
-// inputmap_unit_test.cpp -- InputMap behaviour on synthetic IFF data. Every expectation is derived from the behaviour of the original client.
+// inputmap_unit_test.cpp -- InputMap behaviour on synthetic IFF data. Every expectation follows the behaviour of the original client.
 #include "TestSupport.h"
 
 #include "Fatal.h"
@@ -444,7 +444,7 @@ static void testInputReset()
     drain(mq);
     CHECK_EQ(im.getShiftState(), 1u);
     feed(im, IOET_InputReset, 0, 0);
-    // the retail client: only the RESET events are sent (key 42 has no command; CMD_b reset 203; axis 1 reset 304; hat reset 403), NO release events
+    // the original client: only the RESET events are sent (key 42 has no command; CMD_b reset 203; axis 1 reset 304; hat reset 403), NO release events
     std::vector<Msg> got = drain(mq);
     CHECK(is(got, {{203, 1.0f, ""}, {304, 1.0f, ""}, {403, 1.0f, ""}}));
     CHECK_EQ(im.getShiftState(), 0u);
@@ -633,7 +633,7 @@ static void testVersions()
         for (size_t i = 0; i < g_warnings.size(); ++i) CHECK(g_warnings[i].find("cut.inp") == std::string::npos);
     }
     {
-        // the constructor opens the base map with allowFail = false (through Iff::open(name, false) and TreeFile::open): missing is FATAL,
+        // the constructor opens the base map with allowFail = false (Iff::open(name, false) -> TreeFile::open): missing is FATAL,
         // while reload opens it with allowFail = true and only warns
         install(standardCommands(), standardShifts(), standardMaps());
         g_fatals.clear();

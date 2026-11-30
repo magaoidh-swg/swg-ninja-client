@@ -18,14 +18,12 @@
 
 namespace
 {
-    typedef CustomerServiceManager CSM;
-
-    // initially 1 in the image
+    // initially true in the original
     bool s_harassmentCategoryRequested = true;
 
     const float cs_secondsBetweenTickets = 60.0f;       // 0x42700000
 
-    // "%d" of (_snprintf into a 256 byte buffer)
+    // the value as "%d" (_snprintf into a 256 byte buffer)
     std::string numberString(int value)
     {
         char buffer[256];
@@ -215,15 +213,15 @@ SwgCuiTicketSubmission::NewTicket::NewTicket(UIPage &page, SwgCuiTicketSubmissio
   m_secondsToNextTicket(0.0f),
   m_categoriesEnabled(false)
 {
-    // the receivers and: the tickets and the categories answers both rebuild the page
-    m_callback->connect(*this, &NewTicket::onTicketsResponse, static_cast<CSM::Messages::RequestTicketsResponse *>(nullptr));
-    m_callback->connect(*this, &NewTicket::onCategoriesResponse, static_cast<CSM::Messages::RequestTicketCategoriesResponse *>(nullptr));
+    // the two receivers: the tickets and the categories answers both rebuild the page
+    m_callback->connect(*this, &NewTicket::onTicketsResponse, static_cast<CustomerServiceManager::Messages::RequestTicketsResponse *>(nullptr));
+    m_callback->connect(*this, &NewTicket::onCategoriesResponse, static_cast<CustomerServiceManager::Messages::RequestTicketCategoriesResponse *>(nullptr));
 
     getCodeDataObject(TUIButton, m_buttonSubmit, "buttonSubmit", false);
     registerMediatorObject(*m_buttonSubmit, true);
     getCodeDataObject(TUIComboBox, m_comboTopic, "comboTopic", false);
     registerMediatorObject(*m_comboTopic, true);
-    m_comboTopic->Clear();                                               // vtable +0xf0
+    m_comboTopic->Clear();
     m_comboTopic->SetSelectedIndex(-1, true);
     getCodeDataObject(TUIComboBox, m_comboSubtopic, "comboSubtopic", false);
     registerMediatorObject(*m_comboSubtopic, true);
@@ -259,13 +257,13 @@ void SwgCuiTicketSubmission::NewTicket::performActivate()
 {
     m_categoriesEnabled = false;
     m_textComments->SetLocalText(UIString());
-    if (CSM::getServiceCategoryList().empty())                           // no categories yet
+    if (CustomerServiceManager::getServiceCategoryList().empty())                           // no categories yet
     {
         m_comboTopic->Clear();
         m_comboTopic->AddItem(CuiStringIdsCustomerService::querying_server().localize(), std::string());
         m_comboTopic->SetSelectedIndex(0, true);
     }
-    else if (CSM::getTicketList().size() < static_cast<unsigned int>(CSM::getMaximumNumberOfCustomerServiceTicketsAllowed()))
+    else if (CustomerServiceManager::getTicketList().size() < static_cast<unsigned int>(CustomerServiceManager::getMaximumNumberOfCustomerServiceTicketsAllowed()))
     {
         if (m_comboTopic->GetItemCount() < 2)
             fillCategories();
@@ -301,12 +299,12 @@ void SwgCuiTicketSubmission::NewTicket::addCategoryItems(UIComboBox &combo, cons
 
 void SwgCuiTicketSubmission::NewTicket::fillCategories()
 {
-    const std::vector<CustomerServiceCategory> &categories = CSM::getServiceCategoryList();
+    const std::vector<CustomerServiceCategory> &categories = CustomerServiceManager::getServiceCategoryList();
     if (!categories.empty())
     {
         addCategoryItems(*m_comboTopic, categories);
         m_textComments->SetLocalText(UIString());
-        OnGenericSelectionChanged(m_comboTopic);                         // vtable +0x6c of the UIEventCallback
+        OnGenericSelectionChanged(m_comboTopic);
         return;
     }
     m_comboTopic->Clear();
@@ -321,10 +319,10 @@ void SwgCuiTicketSubmission::NewTicket::updateSubCategories()
 {
     if (m_comboTopic->GetItemCount() <= 0)
         return;
-    const std::vector<CustomerServiceCategory> &categories = CSM::getServiceCategoryList();
+    const std::vector<CustomerServiceCategory> &categories = CustomerServiceManager::getServiceCategoryList();
     if (m_comboTopic->GetItemCount() != static_cast<int>(categories.size()))
         return;
-    const long selected = m_comboTopic->GetSelectedIndex();              // +0x15c
+    const long selected = m_comboTopic->GetSelectedIndex();
     if (selected < 0 || selected >= static_cast<long>(categories.size()))
         return;
     addCategoryItems(*m_comboSubtopic, categories[static_cast<size_t>(selected)].getSubCategories());
@@ -332,7 +330,7 @@ void SwgCuiTicketSubmission::NewTicket::updateSubCategories()
 
 bool SwgCuiTicketSubmission::NewTicket::isCommunityStandardCategory(int categoryId)
 {
-    const std::vector<CustomerServiceCategory> &categories = CSM::getServiceCategoryList();
+    const std::vector<CustomerServiceCategory> &categories = CustomerServiceManager::getServiceCategoryList();
     for (std::vector<CustomerServiceCategory>::const_iterator it = categories.begin(); it != categories.end(); ++it)
         if (it->getCategoryName() == CuiStringIdsCustomerService::category_community_standard().localize() && categoryId == static_cast<int>(it->getCategoryId()))
             return true;
@@ -357,9 +355,9 @@ void SwgCuiTicketSubmission::NewTicket::OnButtonPressed(UIWidget *context)
 {
     if (context != m_buttonSubmit)
         return;
-    if (CSM::getTicketList().size() >= static_cast<unsigned int>(CSM::getMaximumNumberOfCustomerServiceTicketsAllowed()))
+    if (CustomerServiceManager::getTicketList().size() >= static_cast<unsigned int>(CustomerServiceManager::getMaximumNumberOfCustomerServiceTicketsAllowed()))
         return;
-    const Unicode::String comments = Unicode::getTrim(m_textComments->GetLocalText());
+    const Unicode::String comments = Unicode::getTrim(m_textComments->GetLocalText());         // trims L" \n\r\t"
     if (comments.empty())
         return;
     Unicode::String playerName;
@@ -367,7 +365,7 @@ void SwgCuiTicketSubmission::NewTicket::OnButtonPressed(UIWidget *context)
         return;
     const int topic = selectedId(*m_comboTopic);
     const int subtopic = selectedId(*m_comboSubtopic);
-    CSM::requestTicketCreation(Unicode::wideToNarrow(playerName), static_cast<unsigned int>(topic), static_cast<unsigned int>(subtopic), comments, Unicode::String());
+    CustomerServiceManager::requestTicketCreation(Unicode::wideToNarrow(playerName), static_cast<unsigned int>(topic), static_cast<unsigned int>(subtopic), comments, Unicode::String());
     m_secondsToNextTicket = cs_secondsBetweenTickets;
     SwgCuiServiceHost::get().sendPrelocalizedChat(CuiStringIdsCustomerService::create_ticket_submitted().localize());
     ServiceUiUtil::clearText(*m_textComments);
@@ -382,7 +380,7 @@ void SwgCuiTicketSubmission::NewTicket::update(float deltaTimeSecs)
 
 void SwgCuiTicketSubmission::NewTicket::updateSubmitButton()
 {
-    const bool room = CSM::getTicketList().size() < static_cast<unsigned int>(CSM::getMaximumNumberOfCustomerServiceTicketsAllowed());
+    const bool room = CustomerServiceManager::getTicketList().size() < static_cast<unsigned int>(CustomerServiceManager::getMaximumNumberOfCustomerServiceTicketsAllowed());
     const bool enabled = getHarassmentCategoryRequested() && room && m_categoriesEnabled && m_secondsToNextTicket <= 0.0f;
     m_buttonSubmit->SetEnabled(enabled);
 }

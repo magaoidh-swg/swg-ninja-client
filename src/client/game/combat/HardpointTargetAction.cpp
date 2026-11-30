@@ -65,8 +65,8 @@ void HardpointTargetAction::killTarget()
     Object *const target = m_target.getPointer();
     if (!target)
         return;
-    target->kill();                  // vtable slot 6
-    target->scheduleForAlter();      // vtable slot 15
+    target->kill();
+    target->scheduleForAlter();
     m_target = nullptr;
 }
 

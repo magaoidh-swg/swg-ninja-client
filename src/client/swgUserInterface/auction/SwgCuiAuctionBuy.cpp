@@ -140,7 +140,7 @@ void SwgCuiAuctionBuy::onAuctionToBidOnChanged(const AuctionManagerClient::Messa
     {
         Warning("bad bid id");
     }
-    else if (data->header.byte20 != 0)                                      // data + 0x28: only an instant sale is bought here
+    else if (data->header.byte20 != 0)                                      // only an instant sale is bought here
     {
         UIString str;
         data->constructLocalizedName(str);
@@ -148,14 +148,14 @@ void SwgCuiAuctionBuy::onAuctionToBidOnChanged(const AuctionManagerClient::Messa
 
         UIBaseObject *const parent = getPage().GetParent();
         if (parent)
-            parent->MoveChild(&getPage(), UIBaseObject::Top);               // vtable +0x64 (page, 2)
+            parent->MoveChild(&getPage(), UIBaseObject::Top);
 
-        m_price = data->header.highBid;                                     // data + 0x20
+        m_price = data->header.highBid;
 
         UIString priceText;
         UIUtils::FormatInteger(priceText, m_price);
         m_textInstant->SetLocalText(priceText);
-        m_textInstant->SetVisible(true);                                    // vtable +0xb4
+        m_textInstant->SetVisible(true);
         return;
     }
 
@@ -167,7 +167,7 @@ void SwgCuiAuctionBuy::onMessageBoxClosed(const CuiMessageBox &box)
     if (&box == m_messageBox)
         m_messageBox = nullptr;
 
-    getPage().SetFocus();                                                   // on [this + 0x10]
+    getPage().SetFocus();
 }
 
 void SwgCuiAuctionBuy::onAuctionBuyResponse(const AuctionManagerClient::Messages::BidResponse::Payload &result)

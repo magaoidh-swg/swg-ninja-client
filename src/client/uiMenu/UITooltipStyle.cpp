@@ -30,9 +30,7 @@ const UILowerString UITooltipStyle::PropertyName::TextPadding("TextPadding");
 const UILowerString UITooltipStyle::PropertyName::TextStyle("TextStyle");
 const UILowerString UITooltipStyle::PropertyName::BackgroundOpacity("BackgroundOpacity");
 
-typedef UITooltipStyle::PropertyName PN;
-
-// the text colour starts as the global at = opaque white
+// the text colour starts as opaque white
 UITooltipStyle::UITooltipStyle()
     : UIWidgetStyle(), mGridStyle(nullptr), mDataSource(nullptr), mItemInDataSource(0), mTemplate(nullptr), mCache(), mMaxWidth(-1), mTextPadding(0, 0, 0, 0),
       mTextColor(255, 255, 255, 255), mTextStyle(nullptr), mBackgroundOpacity(0.5f)
@@ -67,10 +65,10 @@ void UITooltipStyle::SetItemInDataSource(long item)
 
 void UITooltipStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::GridStyle);
-    out.push_back(PN::Template);
-    out.push_back(PN::TextStyle);
+    out.push_back(UITooltipStyle::PropertyName::DataSource);
+    out.push_back(UITooltipStyle::PropertyName::GridStyle);
+    out.push_back(UITooltipStyle::PropertyName::Template);
+    out.push_back(UITooltipStyle::PropertyName::TextStyle);
     UIWidgetStyle::GetLinkPropertyNames(out);
 }
 
@@ -78,20 +76,20 @@ void UITooltipStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const
 void UITooltipStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
     UIPalette::AppendPropertyNames(TUITooltipStyle, out);
-    out.push_back(PN::DataSource);
-    out.push_back(PN::GridStyle);
-    out.push_back(PN::MaxWidth);
-    out.push_back(PN::Template);
-    out.push_back(PN::TextColor);
-    out.push_back(PN::TextPadding);
-    out.push_back(PN::TextStyle);
-    out.push_back(PN::BackgroundOpacity);
+    out.push_back(UITooltipStyle::PropertyName::DataSource);
+    out.push_back(UITooltipStyle::PropertyName::GridStyle);
+    out.push_back(UITooltipStyle::PropertyName::MaxWidth);
+    out.push_back(UITooltipStyle::PropertyName::Template);
+    out.push_back(UITooltipStyle::PropertyName::TextColor);
+    out.push_back(UITooltipStyle::PropertyName::TextPadding);
+    out.push_back(UITooltipStyle::PropertyName::TextStyle);
+    out.push_back(UITooltipStyle::PropertyName::BackgroundOpacity);
     UIWidgetStyle::GetPropertyNames(out, forCopy);
 }
 
 bool UITooltipStyle::SetProperty(const UILowerString &name, const UIString &value)
 {
-    if (name == PN::DataSource)
+    if (name == UITooltipStyle::PropertyName::DataSource)
     {
         UIDataSource *const source = static_cast<UIDataSource *>(GetObjectFromPath(value, TUIDataSource));
         if (source || value.empty())
@@ -100,7 +98,7 @@ bool UITooltipStyle::SetProperty(const UILowerString &name, const UIString &valu
             return true;
         }
     }
-    else if (name == PN::GridStyle)
+    else if (name == UITooltipStyle::PropertyName::GridStyle)
     {
         UIBaseObject *const grid = GetObjectFromPath(value, TUIGridStyle);
         if (grid || value.empty())
@@ -109,9 +107,9 @@ bool UITooltipStyle::SetProperty(const UILowerString &name, const UIString &valu
             return true;
         }
     }
-    else if (name == PN::MaxWidth)
+    else if (name == UITooltipStyle::PropertyName::MaxWidth)
         return UIUtils::ParseLong(value, mMaxWidth);
-    else if (name == PN::Template)
+    else if (name == UITooltipStyle::PropertyName::Template)
     {
         UIBaseObject *const tmpl = GetObjectFromPath(value, TUITemplate);
         if (tmpl || value.empty())
@@ -120,13 +118,13 @@ bool UITooltipStyle::SetProperty(const UILowerString &name, const UIString &valu
             return true;
         }
     }
-    else if (name == PN::TextColor)
+    else if (name == UITooltipStyle::PropertyName::TextColor)
         return UIUtils::ParseColor(value, mTextColor);
-    else if (name == PN::TextPadding)
+    else if (name == UITooltipStyle::PropertyName::TextPadding)
         return UIUtils::ParseRect(value, mTextPadding);
-    else if (name == PN::BackgroundOpacity)
+    else if (name == UITooltipStyle::PropertyName::BackgroundOpacity)
         return UIUtils::ParseFloat(value, mBackgroundOpacity);
-    else if (name == PN::TextStyle)
+    else if (name == UITooltipStyle::PropertyName::TextStyle)
     {
         UITextStyle *const style = UITextStyleManager::GetInstance().GetTextStyle(value);
         if (style || value.empty())
@@ -142,7 +140,7 @@ bool UITooltipStyle::SetProperty(const UILowerString &name, const UIString &valu
 
 bool UITooltipStyle::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::DataSource)
+    if (name == UITooltipStyle::PropertyName::DataSource)
     {
         if (mDataSource)
         {
@@ -150,7 +148,7 @@ bool UITooltipStyle::GetProperty(const UILowerString &name, UIString &value) con
             return true;
         }
     }
-    else if (name == PN::GridStyle)
+    else if (name == UITooltipStyle::PropertyName::GridStyle)
     {
         if (mGridStyle)
         {
@@ -158,9 +156,9 @@ bool UITooltipStyle::GetProperty(const UILowerString &name, UIString &value) con
             return true;
         }
     }
-    else if (name == PN::MaxWidth)
+    else if (name == UITooltipStyle::PropertyName::MaxWidth)
         return UIUtils::FormatLong(value, mMaxWidth);
-    else if (name == PN::Template)
+    else if (name == UITooltipStyle::PropertyName::Template)
     {
         if (mTemplate)
         {
@@ -168,13 +166,13 @@ bool UITooltipStyle::GetProperty(const UILowerString &name, UIString &value) con
             return true;
         }
     }
-    else if (name == PN::TextColor)
+    else if (name == UITooltipStyle::PropertyName::TextColor)
         return UIUtils::FormatColor(value, mTextColor);
-    else if (name == PN::TextPadding)
+    else if (name == UITooltipStyle::PropertyName::TextPadding)
         return UIUtils::FormatRect(value, mTextPadding);
-    else if (name == PN::BackgroundOpacity)
+    else if (name == UITooltipStyle::PropertyName::BackgroundOpacity)
         return UIUtils::FormatFloat(value, mBackgroundOpacity);
-    else if (name == PN::TextStyle)
+    else if (name == UITooltipStyle::PropertyName::TextStyle)
     {
         if (mTextStyle)
         {
@@ -189,7 +187,7 @@ bool UITooltipStyle::GetProperty(const UILowerString &name, UIString &value) con
 UISize UITooltipStyle::Measure() const
 {
     if (mTemplate)
-        return static_cast<const UITemplate *>(mTemplate)->GetSize();   // +0x30 / +0x34 of the template
+        return static_cast<const UITemplate *>(mTemplate)->GetSize();
     return UISize(0, 0);
 }
 
@@ -260,15 +258,15 @@ void UITooltipStyle::Render(UICanvas &canvas, const UIString &tooltipText, UITim
     canvas.PushState();
     if (const UIWidgetRectangleStyles *const styles = GetRectangleStyles())
     {
-        if (const UIRectangleStyle *const background = styles->GetStyleAt(UIWidgetRectangleStyles::S_Default))   // +4
+        if (const UIRectangleStyle *const background = styles->GetStyleAt(UIWidgetRectangleStyles::S_Default))
         {
-            canvas.ModifyOpacity(mBackgroundOpacity);                                  // opacity * +0x80, the colour alpha follows
+            canvas.ModifyOpacity(mBackgroundOpacity);                                  // the canvas opacity times the background opacity; the colour alpha follows
             background->Render(animationState, canvas, size);
             canvas.RestoreState();
         }
     }
     canvas.Translate(mTextPadding.left, mTextPadding.top);
-    canvas.SetColor(mTextColor);                                                       // +0x78 rgb
+    canvas.SetColor(mTextColor);
     const int maxWidth = static_cast<int>(mMaxWidth);
     mTextStyle->RenderText(0, tooltipText, canvas, UIPoint(0, 0), maxWidth > 0 ? &maxWidth : nullptr, -1, false, false);
     canvas.PopState();

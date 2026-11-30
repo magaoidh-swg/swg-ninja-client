@@ -2,6 +2,7 @@
 #include "SlottedContainer.h"
 
 #include "ContainedByProperty.h"
+#include "FastAlters.h"
 #include "Fatal.h"
 #include "Object.h"
 #include "SlotIdManager.h"
@@ -30,6 +31,7 @@ SlottedContainer::SlottedContainer(Object &owner, const std::vector<SlotId> &val
 {
     for (std::vector<SlotId>::const_iterator i = validSlots.begin(); i != validSlots.end(); ++i)
         m_slotMap->insert(SlotMap::value_type(*i, -1));
+    forgetSlotLookups();   // the cache starts empty
 }
 
 SlottedContainer::~SlottedContainer()
@@ -76,6 +78,20 @@ bool SlottedContainer::isContentItemObservedWith(const Object &item) const
 
 bool SlottedContainer::isContentItemExposedWith(const Object &item) const
 {
+    // [ClientImprovements] fastAlters (new code): Container::alter asks this for every content item of every creature every frame (the flag
+    // table is built on the main thread only)
+    if (FastAlters::isOnHere())
+    {
+        const bool fast = isContentItemExposedWithFast(item);
+        if (FastAlters::isVerifying())
+            FastAlters::noteVerify(fast == isContentItemExposedWithOriginal(item), "SlottedContainer::isContentItemExposedWith");
+        return fast;
+    }
+    return isContentItemExposedWithOriginal(item);
+}
+
+bool SlottedContainer::isContentItemExposedWithOriginal(const Object &item) const
+{
     if (Container::isContentItemExposedWith(item))
         return true;
 
@@ -104,6 +120,42 @@ bool SlottedContainer::isContentItemExposedWith(const Object &item) const
     const SlottedContainmentProperty::SlotArrangement &slots = slotted->getSlotArrangement(firstArrangement);
     for (SlottedContainmentProperty::SlotArrangement::const_iterator it = slots.begin(); it != slots.end(); ++it)
         if (SlotIdManager::getSlotExposeWithParent(*it))
+            return true;
+    return false;
+}
+
+// fastAlters (new code): with the slots' expose flags read from SlotIdManager's flat table (getSlotExposeWithParentFast: the same flags without a pointer
+// chase per slot); the same calls otherwise, in the same order
+bool SlottedContainer::isContentItemExposedWithFast(const Object &item) const
+{
+    if (Container::isContentItemExposedWith(item))
+        return true;
+
+    const ContainedByProperty *const containedBy = item.getContainedByProperty();
+    if (!containedBy)
+        return false;
+    const SlottedContainmentProperty *const slotted = slottedPropertyOf(item);
+    if (!slotted)
+        return false;
+
+    const int arrangementIndex = slotted->getCurrentArrangement();
+    if (containedBy->getContainedBy() == &getOwner() && arrangementIndex >= 0)
+    {
+        const SlottedContainmentProperty::SlotArrangement &slots = slotted->getSlotArrangement(arrangementIndex);
+        for (SlottedContainmentProperty::SlotArrangement::const_iterator it = slots.begin(); it != slots.end(); ++it)
+            if (SlotIdManager::getSlotExposeWithParentFast(*it))
+                return true;
+        return false;
+    }
+
+    ContainerErrorCode errorCode = CEC_Success;
+    int firstArrangement = -1;
+    const bool result = getFirstUnoccupiedArrangement(item, firstArrangement, errorCode);
+    if (!result || errorCode != CEC_Success)
+        return false;
+    const SlottedContainmentProperty::SlotArrangement &slots = slotted->getSlotArrangement(firstArrangement);
+    for (SlottedContainmentProperty::SlotArrangement::const_iterator it = slots.begin(); it != slots.end(); ++it)
+        if (SlotIdManager::getSlotExposeWithParentFast(*it))
             return true;
     return false;
 }
@@ -201,6 +253,7 @@ bool SlottedContainer::internalDoSlottedAdd(Object &item, int position, int arra
         else
             j->second = position;
     }
+    forgetSlotLookups();   // the map changed
     return true;
 }
 
@@ -216,6 +269,69 @@ Container::ContainedItem SlottedContainer::getObjectInSlot(const SlotId &slot, C
 }
 
 const Container::ContainedItem SlottedContainer::getObjectInSlot(const SlotId &slot, ContainerErrorCode &error) const
+{
+    // [ClientImprovements] fastAlters (new code): one lookup of the slot map instead of hasSlot's and find's, through the container's cache of its last
+    // two lookups (CreatureObject::alter asks every creature for its "ghost" slot every frame); the same answer and error code
+    if (FastAlters::isOn())
+    {
+        error = CEC_Success;
+        const int position = lookUpSlot(slot);
+        if (FastAlters::isVerifying())
+        {
+            ContainerErrorCode originalError = CEC_Success;
+            const ContainedItem originalItem = getObjectInSlotOriginal(slot, originalError);
+            const ContainedItem fastItem = position >= 0 ? getContents(position) : CachedNetworkId();
+            const ContainerErrorCode fastError = position == -2 ? CEC_NoSlot : (position < 0 ? CEC_NotFound : CEC_Success);
+            FastAlters::noteVerify(originalError == fastError && originalItem.getNetworkId() == fastItem.getNetworkId(), "SlottedContainer::getObjectInSlot");
+        }
+        if (position == -2)
+        {
+            error = CEC_NoSlot;
+            return CachedNetworkId();
+        }
+        if (position < 0)
+        {
+            error = CEC_NotFound;
+            return CachedNetworkId();
+        }
+        return getContents(position);
+    }
+    return getObjectInSlotOriginal(slot, error);
+}
+
+// fastAlters (new code): the slot map's position of `slot`, -2 when the map has no such slot.  On the main thread through the cache of the last two lookups, which
+// every write of the map forgets (forgetSlotLookups: internalDoSlottedAdd, internalRemove); the positions it holds are the map's own values, so getContents reads
+// the same element as the original code
+int SlottedContainer::lookUpSlot(const SlotId &slot) const
+{
+    const int id = slot.getSlotId();
+    const bool cached = FastAlters::isOnMainThread();
+    if (cached)
+    {
+        if (m_slotLookups.slot[0] == id)
+            return m_slotLookups.position[0];
+        if (m_slotLookups.slot[1] == id)
+            return m_slotLookups.position[1];
+    }
+    const SlotMap::const_iterator i = m_slotMap->find(slot);
+    const int position = i == m_slotMap->end() ? -2 : i->second;
+    if (cached)
+    {
+        const unsigned entry = m_slotLookups.next;
+        m_slotLookups.slot[entry] = id;
+        m_slotLookups.position[entry] = position;
+        m_slotLookups.next = entry ^ 1u;
+    }
+    return position;
+}
+
+void SlottedContainer::forgetSlotLookups() const
+{
+    m_slotLookups.slot[0] = m_slotLookups.slot[1] = SlotLookups::cms_none;
+    m_slotLookups.next = 0;
+}
+
+const Container::ContainedItem SlottedContainer::getObjectInSlotOriginal(const SlotId &slot, ContainerErrorCode &error) const
 {
     error = CEC_Success;
     if (!hasSlot(slot))
@@ -410,6 +526,7 @@ bool SlottedContainer::internalRemove(const Object &item)
     for (SlotMap::iterator i = m_slotMap->begin(); i != m_slotMap->end(); ++i)
         if (i->second == position)
             i->second = -1;
+    forgetSlotLookups();   // the map changed
     return true;
 }
 

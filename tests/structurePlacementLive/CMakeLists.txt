@@ -1,8 +1,8 @@
-# Tests of placing structures live: the EnterStructurePlacementModeMessage, SwgCuiStructurePlacement with the StructurePlacementCamera as camera 6 of the GroundScene, the
-# footprint outline on the terrain, the lot checks, rotation and the placeStructure command.  Every test name starts with "w13_03_" (ctest -R w13_03_).
+# Tests of placing structures live: the EnterStructurePlacementModeMessage, SwgCuiStructurePlacement with the StructurePlacementCamera as camera 6 of
+# the GroundScene, the footprint outline on the terrain, the lot checks, rotation and the placeStructure command.  Every test name starts with "w13_03_" (ctest -R w13_03_).
 #   w13_03_placement_unit_test  the bytes of the Core3 server, the placeStructure command text, camera 6 and its input map, the factory footprint seam, the StructureSeams
 #                                 and SwgCuiStructureBindings services (asset free)
-# As part of the top-level build: add_subdirectory(tests/structurePlacementLive).
+# As part of the top-level build: add_subdirectory(tests/structurePlacementLive) (after tests/swgCuiAuctionTransactions).
 get_filename_component(SWG_W1303_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 if(TARGET swg_client_swgcui_structure_bindings AND TARGET swg_client_game_core AND TARGET swg_client_game_structure)

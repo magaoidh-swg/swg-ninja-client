@@ -105,7 +105,7 @@ namespace
         sync->applyBaselines(source);
         CHECK_EQ(source.getSize(), static_cast<size_t>(0));
         CHECK(o->getCraftingPrototypeId().getValue() == 111222333LL);
-        CHECK(o->getCraftingManfSchematicObject() == nullptr);   // not a station (type 0x2006): answers null whatever the ui holds
+        CHECK(o->getCraftingManfSchematicObject() == nullptr);   // not a station (type 0x2006): the answer is null whatever the ui holds
         delete o;                                            // ~ClientObject deletes the ui
     }
 

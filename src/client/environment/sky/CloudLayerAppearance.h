@@ -3,7 +3,7 @@
 // cloud shader template; the texture scroll of the shader follows the wind (WeatherManager).
 //
 //
-// Functions:
+// Function map (original -> here):
 //   getVertexBufferFormat (position | normal | color0 | 1 texture set of 2d; with the DOT3 option a second 4d set: 0x110d / 0xd20d) getSubdivisions (10)
 //   LocalShaderPrimitive(shaderName, size, velocity) deleting dtor / dtor alter (slot 2) getPosition_w depth key
 //   vertex buffer sort key prepareToView prepareToDraw draw setAlpha
@@ -15,6 +15,7 @@
 #define SWG_CLIENT_ENVIRONMENT_SKY_CLOUDLAYERAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ShaderPrimitive;
 namespace DPVS { class Object; }
@@ -49,8 +50,6 @@ private:
     DPVS::Object         *m_dpvsObject;             // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(CloudLayerAppearance) == 0x5c, "CloudLayerAppearance is 0x5c bytes (operator new 0x5c in the constructor's caller)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CloudLayerAppearance) == 0x5c, "CloudLayerAppearance is 0x5c bytes (the size its creator passes to operator new)");
 
 #endif

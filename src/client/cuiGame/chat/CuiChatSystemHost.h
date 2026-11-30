@@ -1,7 +1,7 @@
 // CuiChatSystemHost.h -- what the instant message manager (tells) and the chat room manager listener need from the rest of the client.
 //
-// Every method names the original function it stands for.  The defaults forward to the libraries that exist (CuiManagersHost for Game / GameNetwork, CuiChatManager for
-// the avatar ids and the prose, CuiSoundManager, CommandCppFuncs::services().printToChat for the chat window line) so that the installed hosts of those packages serve this one
+// Every method names the original function it stands for.  The defaults forward to the reconstructed classes (CuiManagersHost for Game / GameNetwork, CuiChatManager for
+// the avatar ids and the prose, CuiSoundManager, CommandCppFuncs::services().printToChat for the chat window line) so that the installed hosts of those classes serve this one
 // too; a test installs its own CuiChatSystemHost to replace the leaves on both sides of a differential test.
 //
 #ifndef SWG_CLIENT_CUIGAME_CHAT_CUICHATSYSTEMHOST_H

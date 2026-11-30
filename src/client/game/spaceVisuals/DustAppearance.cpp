@@ -1,4 +1,4 @@
-// DustAppearance.cpp -- see DustAppearance.h.  The floating point expressions keep the operation order of the original; every operation rounds to a float (the
+// DustAppearance.cpp -- the floating point expressions keep the operand order of the original client; every operation rounds to a float (the
 // retail x87 precision control is 24 bits), which plain float arithmetic does.
 #include "DustAppearance.h"
 
@@ -54,7 +54,7 @@ DustAppearance::LocalShaderPrimitive::LocalShaderPrimitive(const Object *referen
         m_pointList.reserve(static_cast<size_t>(numberOfDust));
     for (int i = 0; i < numberOfDust; ++i)
     {
-        // radius * sqrt(random01): fild, fmul 2^-31 (rounded), fsqrt (rounded), fmul radius; the unit vector draws after the magnitude draw
+        // radius * sqrt(random01): the draw times 2^-31 (rounded), its square root (rounded), times the radius; the unit vector draws after the magnitude draw
         const float unitDraw = static_cast<float>(static_cast<double>(Random::random()) * static_cast<double>(cs_oneOverTwoToThe31));
         const float magnitude = std::sqrt(unitDraw) * m_dustRadius;
         const Vector unit = Vector::randomUnit();
@@ -132,7 +132,7 @@ void DustAppearance::LocalShaderPrimitive::prepareToDraw() const
             fade = 0.0f;
         else if (fade > 128.0f)
             fade = 128.0f;
-        const uint8_t alpha = static_cast<uint8_t>(0x80 - static_cast<int>(fade));
+        const uint8_t alpha = static_cast<uint8_t>(128 - static_cast<int>(fade));
         const uint32_t color = (static_cast<uint32_t>(alpha) << 24) | 0xffffffu;
 
         v.setPosition(position);

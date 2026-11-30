@@ -8,7 +8,7 @@
 namespace swg { namespace terrain {
 
 // Numerical Recipes ran1 variant: the sharedRandom RandomGenerator (src/shared/random; same
-// algorithm, layout and NDIV divide).  Formerly a private copy here; unified at integration of wp/shared-math.
+// algorithm, layout and NDIV divide).
 using ::RandomGenerator;
 
 class MultiFractal
@@ -18,15 +18,40 @@ public:
 
     MultiFractal();
     void setSeed(uint32_t seed);
-    void setScale(float x, float y) { scaleX_ = x; scaleY_ = y; }
-    void setOffset(float x, float y) { offsetX_ = x; offsetY_ = y; }
-    void setNumberOfOctaves(int n) { octaves_ = n; initTotalAmplitude(); }
+    void setScale(float x, float y)
+    {
+        scaleX_ = x;
+        scaleY_ = y;
+    }
+    void setOffset(float x, float y)
+    {
+        offsetX_ = x;
+        offsetY_ = y;
+    }
+    void setNumberOfOctaves(int n)
+    {
+        octaves_ = n;
+        initTotalAmplitude();
+    }
     void setFrequency(float f) { frequency_ = f; }
     // recomputes the stored 1/sum(amplitude^i); setNumberOfOctaves does NOT, so the octave count the sum was
     // last computed with is remembered separately (ooOctaves_) for the *Original evaluators
-    void setAmplitude(float a) { amplitude_ = a; ooOctaves_ = octaves_; initTotalAmplitude(); }
-    void setBias(bool use, float bias) { useBias_ = use; bias_ = bias; }
-    void setGain(bool use, float gain) { useGain_ = use; gain_ = gain; }
+    void setAmplitude(float a)
+    {
+        amplitude_ = a;
+        ooOctaves_ = octaves_;
+        initTotalAmplitude();
+    }
+    void setBias(bool use, float bias)
+    {
+        useBias_ = use;
+        bias_ = bias;
+    }
+    void setGain(bool use, float gain)
+    {
+        useGain_ = use;
+        gain_ = gain;
+    }
     void setCombinationRule(CombinationRule r) { rule_ = r; }
 
     uint32_t seed() const { return seed_; }
@@ -49,8 +74,8 @@ public:
     CombinationRule rule() const { return rule_; }
 
     // the equality FractalGroup uses to share identical fractals: the seed, the octave count, the combination rule and the
-    // flags compare exactly, every float parameter within 1e-5 of this object's value, in the original's order (it was labelled
-    // MultiShape::operator==).  The frequency and amplitude only count with more than one octave, the bias / gain only when enabled.
+    // flags compare exactly, every float parameter within 1e-5 of this object's value, in the original's order.
+    // The frequency and amplitude only count with more than one octave, the bias / gain only when enabled.
     bool operator==(const MultiFractal &other) const;
 
     float getValue(float x) const;                  // 1D (river width modulation)
@@ -82,8 +107,10 @@ private:
     int octaves_ = 2;
     int ooOctaves_ = 2;
     float frequency_ = 4.0f, amplitude_ = 0.5f, ooTotalAmplitude_ = 1.0f;
-    bool useBias_ = false; float bias_ = 0.5f;
-    bool useGain_ = false; float gain_ = 0.7f;
+    bool useBias_ = false;
+    float bias_ = 0.5f;
+    bool useGain_ = false;
+    float gain_ = 0.7f;
     bool useSin_ = false;
     CombinationRule rule_ = CR_add;
     int   p_[B + B + 2];

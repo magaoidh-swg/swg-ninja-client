@@ -1,6 +1,6 @@
 # secure trade / resource splitter tests; every test name starts with "swgcuitrade_"
 #   swgcuitrade_unit_test    SwgCuiContainerProviderTrade / SwgCuiTrade / SwgCuiTrade::Panel / SwgCuiResourceSplitter / the factory registrations, hand-derived expectations,
-#                            driven by the real ClientSecureTradeManager (no client install needed)
+#                            driven by the real ClientSecureTradeManager
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/trade) and add_subdirectory(tests/swgCuiTrade).
 get_filename_component(SWG_TRADE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

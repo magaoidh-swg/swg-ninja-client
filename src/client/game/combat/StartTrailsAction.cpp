@@ -42,7 +42,7 @@ namespace
         return end ? s_tr2e : s_tr2s;
     }
 
-    // the swoosh template of a trail: the default one (AppearanceTemplateList::fetch(SwooshAppearanceTemplate::getDefaultTemplate) -- that
+    // the swoosh template of a trail: the default one (AppearanceTemplateList::fetch(SwooshAppearanceTemplate::getDefaultTemplate()) -- that
     // reference is not given back, as in the original) or the named one (released once the appearance holds it)
     SwooshAppearance *createSwoosh(const std::string &swooshName, Appearance *appearance, const CrcString &startHardpoint, const CrcString *endHardpoint)
     {
@@ -110,10 +110,10 @@ void StartTrailsAction::stopTrails()
         if (Appearance *const appearance = trailObject->getAppearance())
             static_cast<SwooshAppearance *>(appearance)->kill();   // the swoosh runs out and goes away with its object
         else
-            trailObject->kill();                                   // vtable slot 6
-        trailObject->scheduleForAlter();                           // vtable slot 15
+            trailObject->kill();
+        trailObject->scheduleForAlter();
     }
-    m_trails.clear();                                              // the watchers (vtable slot 0 (1)), the vector
+    m_trails.clear();                                              // destroys the watchers and the vector
     m_hasTrails = false;
 }
 
@@ -142,7 +142,7 @@ void StartTrailsAction::createTrails(unsigned trailBits, std::vector<std::unique
     {
         Transform scratch;
         const ConstCharCrcString &start = weaponHardpoint(pair, false);
-        if (!appearance->findHardpoint(start, scratch))           // vtable slot 14
+        if (!appearance->findHardpoint(start, scratch))
             continue;
         const ConstCharCrcString &end = weaponHardpoint(pair, true);
         const bool hasEnd = appearance->findHardpoint(end, scratch);

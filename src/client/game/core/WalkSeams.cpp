@@ -1,4 +1,4 @@
-// WalkSeams.cpp -- see WalkSeams.h
+// see WalkSeams.h
 #include "WalkSeams.h"
 
 #include "BoxTree.h"
@@ -112,9 +112,9 @@ namespace
     }
 
     // ---- PlayerControlExternals ---------------------------------------------------------------------------------------------------
-    bool groundSceneCameraSteersPlayer()                                                           // GroundScene::cameraSteersPlayer on the scene
+    bool groundSceneCameraSteersPlayer()                                                           // on the scene
     {
-        return Game::isViewFirstPerson();                                                          // the same body
+        return Game::isViewFirstPerson();                                                          // the same body (no inlined copy)
     }
 
     Object *getGameCamera() { return Game::getCamera(); }
@@ -140,11 +140,11 @@ namespace
 
     void serverTransformApplied(Object *object) { CollisionWorld::objectWarped(object); }
 
-    // ---- CreatureBuildingExternals: the creature messages of CreatureController::handleMessage ----
-    // the chair closest to the position.  Without a cell id the objects in 2 m around the position are searched (ClientWorld::findObjectsInRange);
-    // with one, the contents of the cell object (the cell property, then the container property at +0x88, which is the same property) and the object itself;
-    // an id whose object has no cell property finds nothing (the original returns 0 before the scans).  Every candidate
-    // goes through TangibleObject::findClosestChairRecursive with the squared range 2.0f * 2.0f.
+    // CreatureBuildingExternals: the creature messages of CreatureController::handleMessage -
+    // the chair closest to the position.  Without a cell id the objects in 2 m around the position are searched (ClientWorld::findObjectsInRange)
+    // with one, the contents of the cell object (the cell property, then the container property at +0x88, which is the same property) and the object itself
+    // an id whose object has no cell property finds nothing (returns 0 before the scans).  Every candidate
+    // goes through TangibleObject::findClosestChairRecursive with the squared range = 2.0f * 2.0f.
     void scanContainer(Container *container, const Vector &position, TangibleObject **closest, float *closestDistanceSquared, float maxDistanceSquared)
     {
         if (!container)
@@ -199,7 +199,7 @@ namespace
     void startPerformance(CreatureObject &musician) { PlayerMusicManager::startPerformance(musician); }
     void stopPerformance(CreatureObject &musician) { PlayerMusicManager::stopPerformance(musician); }
 
-    // PlayerCreatureController::periodicCheck: once per second the player's CreatureObject (dynamic_cast) goes to
+    // PlayerCreatureController::periodicCheck: once per second the player's CreatureObject (dynamic_cast RTTI) goes to
     // PlayerMusicManager::checkStatus (who plays for the listener)
     void periodicPlayerUpdate(Object *player)
     {
@@ -237,7 +237,7 @@ namespace
 
     Object *castToShip(Object *target) { return dynamic_cast<ShipObject *>(target); }
 
-    bool gameFlagNoRollCorrection() { return Game::isSpace(); }
+    bool gameIsSpace() { return Game::isSpace(); }
 }
 
 void WalkSeams::installCollision(const ConfigFile &config)
@@ -267,7 +267,7 @@ void WalkSeams::installCollision(const ConfigFile &config)
 
 void WalkSeams::bind()
 {
-    // ClientCollisionProperty: StaticObject / TangibleObject constructors add it (the world must be installed)
+    // ClientCollisionProperty (pool, constructor): StaticObject / TangibleObject constructors add it (the world must be installed)
     ClientObjectExternals::hooks().createClientCollisionProperty = &ClientCollisionProperty::create;
     CreatureBuildingExternals::hooks().createCellLight = &ClientLights::createCellLight;
     CreatureBuildingExternals::hooks().findClosestChair = &findClosestChair;
@@ -300,7 +300,7 @@ void WalkSeams::bind()
     CameraExternals::Hooks &camera = CameraExternals::hooks();
     camera.collideSegment = &collideSegment;
     camera.castToShip = &castToShip;
-    camera.gameFlagNoRollCorrection = &gameFlagNoRollCorrection;
+    camera.gameIsSpace = &gameIsSpace;
 }
 
 void WalkSeams::bindNetwork(ControllerWireBridge::Sink sink, uint32_t (*syncStamp)())

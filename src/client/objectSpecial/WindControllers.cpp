@@ -7,6 +7,7 @@
 #include "SpecialSupport.h"
 #include "UtilityDiag.h"
 #include "X87Precision.h"
+#include "X87Instructions.h"   // fpatan as an ml64 routine
 
 #include <cmath>
 
@@ -35,11 +36,11 @@ namespace
         Appearance *const appearance = owner.getAppearance();
         if (!appearance)
             return;
-        SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2());      // Appearance slot 30
+        SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2());
         if (!skeletal)
             return;
         const X87::Rounder rd;
-        const float v = (limit < speed) ? limit : speed;                    // fld limit; fcomp speed; test ah,5; jnp: the limit only when limit < speed (ordered); an unordered speed passes through
+        const float v = (limit < speed) ? limit : speed;                    // the limit only when limit < speed (ordered); an unordered speed passes through
         const Vector velocity(f(rd(d(Vector::unitZ.x) * v)), f(rd(d(Vector::unitZ.y) * v)), f(rd(d(Vector::unitZ.z) * v)));
         if (s_skeletalVelocityFunction)
             s_skeletalVelocityFunction(skeletal, velocity);
@@ -90,7 +91,7 @@ float BannerController::swingAngle(const Vector &wind) const
     return (negativeLimit < *smaller) ? *smaller : negativeLimit;
 }
 
-// the square root of (y*y + z*z) + x*x, times the wind scale
+// the wind strength: (y*y + z*z) + x*x, square root, times the wind scale
 float BannerController::windStrength(const Vector &wind) const
 {
     using SpecialSupport::d;
@@ -131,13 +132,7 @@ float FlagController::turnAngle(const Vector &wind) const
 {
     float result;
     const float x = wind.x, z = wind.z;
-    __asm
-    {
-        fld dword ptr [x]
-        fld dword ptr [z]
-        fpatan
-        fstp dword ptr [result]
-    }
+    result = X87::Instr::fpatanToFloat(x, z);   // x64: fld x; fld z; fpatan; fstp float
     return result;
 }
 

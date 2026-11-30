@@ -1,8 +1,8 @@
-// SocialHost.h -- what the mail, group and group loot screens of this library need from the rest of the client.
+// SocialHost.h -- what the mail, group and group loot screens need from the rest of the client.
 //
-// The mail browser / composer, the group window and the group loot lottery window talk to classes that are reconstructed by other packages (the inventory
-// container viewer SwgCuiInventoryContainer, the attachment icon widgets, the datapad, the member status screens of the space HUD) or not at all yet.  Those
-// neighbours are reached through this single interface, like the earlier packages do with their Host classes (CuiManagersHost, SwgCuiCharacterHost,
+// The mail browser / composer, the group window and the group loot lottery window talk to classes that live in other libraries (the inventory
+// container viewer SwgCuiInventoryContainer, the attachment icon widgets, the datapad, the member status screens of the space HUD).  Those
+// neighbours are reached through this single interface, like the other screens do with their Host classes (CuiManagersHost, SwgCuiCharacterHost,
 // CombatHudHost).  Every method has a default that logs "UNIMPLEMENTED: <what>" once (CuiMediatorHost::reportUnimplemented) and answers neutrally, or -- where the
 // neighbour IS reconstructed (Game::isSpace, the ground status screen, NetworkIdManager, CreatureObject::setLookAtTarget, CuiRadialMenuManager::createMenu) --
 // calls it; nothing ever succeeds silently.  The original function behind every method is named.
@@ -74,7 +74,7 @@ public:
     virtual bool makeAttachmentFromObject(Object &object, AttachmentData &out);
 
     // ---- group loot lottery ----------------------------------------------------------------------------------------------------------------------------------------
-    // the container viewer the lottery window embeds in its "ContainerPage" (SwgCuiInventoryContainer, reconstructed).  The window gives it the provider
+    // the container viewer the lottery window embeds in its "ContainerPage" (SwgCuiInventoryContainer).  The window gives it the provider
     // and the filter it builds itself and asks it for the icons the player selected.
     struct LotteryViewer
     {
@@ -82,7 +82,7 @@ public:
         virtual CuiMediator &getMediator() = 0;                                              // activate / deactivate / fetch / release
         virtual void setProvider(SwgCuiContainerProvider *provider) = 0;
         virtual void setFilter(SwgCuiInventoryContainerFilter *filter) = 0;
-        virtual void getSelectedObjects(std::vector<Object *> &out) const = 0;              // the objects of the selected icons (viewer +0xb0)
+        virtual void getSelectedObjects(std::vector<Object *> &out) const = 0;              // the objects of the selected icons
     };
     virtual LotteryViewer *createLotteryViewer(UIPage &containerPage);
     // the GroupLotteryWindowCloseResults controller message (NetworkIdAndListData: the container's id and the ids

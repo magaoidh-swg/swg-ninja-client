@@ -31,7 +31,10 @@ void ShaderPrimitiveSet::LocalShaderPrimitive::install()
     if (!s_memoryBlockManager)
     {
         s_removed = false;
-        s_memoryBlockManager = new MemoryBlockManager("ShaderPrimitiveSet::LocalShaderPrimitive::mbm", true, 0x18, 0, 0, 0);
+        s_memoryBlockManager = new MemoryBlockManager("ShaderPrimitiveSet::LocalShaderPrimitive::mbm", true, memoryBlockElementSize<ShaderPrimitiveSet::LocalShaderPrimitive>(0x18), 0, 0, 0);
+#if !defined(_DEBUG)
+        SWG_ORIGINAL_LAYOUT(sizeof(ShaderPrimitiveSet::LocalShaderPrimitive) <= 0x18, "pool element 0x18 holds a LocalShaderPrimitive");
+#endif
         ExitChain::add(&ShaderPrimitiveSet::LocalShaderPrimitive::remove, "ShaderPrimitiveSet::LocalShaderPrimitive::remove");
     }
 }

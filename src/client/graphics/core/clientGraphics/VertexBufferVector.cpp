@@ -41,7 +41,7 @@ VertexBufferVector::~VertexBufferVector()
         delete[] m_vertexBuffers->m_begin;
         delete m_vertexBuffers;
     }
-    delete m_graphicsData;                                                  // vtable slot 0 (deleting destructor)
+    delete m_graphicsData;
 }
 
 int VertexBufferVector::getNumberOfVertexBuffers() const { return static_cast<int>(m_vertexBuffers->m_end - m_vertexBuffers->m_begin); }

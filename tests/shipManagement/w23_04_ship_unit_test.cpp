@@ -8,7 +8,7 @@
 //   * SwgCuiShipManagementSetup: the five registrations of the mediator factory, the chained window actions, the "manageShipComponents" route and the "Ship" parser
 //     added to the default command parser.
 // The screens that need a ship (ShipView, ComponentDetail, ComponentManagement and the ship pages of ShipChoose) need game data and are not covered here.
-// The expected values are written by hand.
+// The expected values are derived by hand.
 #include "TestHarness.h"
 
 #include "ShipTestSupport.h"

@@ -2,6 +2,7 @@
 //
 #ifndef SWG_CLIENT_CUIGAME_ICONS_CUIICONMANAGEROBJECTPROPERTIES_H
 #define SWG_CLIENT_CUIGAME_ICONS_CUIICONMANAGEROBJECTPROPERTIES_H
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ClientObject;
 
@@ -32,6 +33,6 @@ private:
     int m_contentMax;
 };
 
-static_assert(sizeof(int) * 6 == 0x18, "CuiIconManagerObjectProperties is six ints (0x18 bytes in the original)");
+SWG_PORTABLE_LAYOUT(sizeof(int) * 6 == 0x18, "CuiIconManagerObjectProperties is six ints (0x18 bytes in the original)");
 
 #endif

@@ -1,4 +1,4 @@
-// SharedWeaponObjectTemplate.cpp -- generated from the object template specification; see SharedWeaponObjectTemplate.h.
+// SharedWeaponObjectTemplate.cpp -- generated code (see SharedWeaponObjectTemplate.h).
 #include "SharedWeaponObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

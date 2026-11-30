@@ -1,14 +1,8 @@
 // CuiCombatManager.h -- the user interface side of combat: the combat spam lines, the consider (con) colour, the intended target and the peace / duel commands.
 //
-// Contents:
-//   TargetFinder constructor, TargetFinder::consider(candidate), setLookAtTargetOfPlayer, getIntendedTargetAndCombat,
-//   isCombatCommand(Command), isCombatCommand(name) (the CommandTable lookup half), addToCombatQueue,
-//   enqueuePeaceCommand, enqueueDuelCommand(target), enqueuePeaceCommand(target),
-//   receiveCombatSpam, getConText, getConColor.
-//   The emit of the CombatSpam transceiver and the make_pair<Unicode::String, int> it receives are bound to
-//   MessageDispatch::Transceiver / std::pair.
-// CuiCombatActions.h adds the target selection (selectTargets and the two choosers are here, the
-// predicates and the acquisition over the real classes there), install / remove, the dispatcher, the callbacks, the look-at history and the damage over head options.
+//
+// CuiCombatActions.h holds the rest of the class: the target predicates and the acquisition over the real
+// classes (the selection core is here), install / remove, the dispatcher, the callbacks and the look-at history.
 //
 // The world (the player, the creature facts, the object table, the command queue) is reached through Services; with no service installed each query answers neutrally
 // and logs "UNIMPLEMENTED: <what>" once.
@@ -98,7 +92,7 @@ public:
     static const std::vector<ConEntry> &getConTable();                                       // the six rows con_1 .. con_6 (built on first use)
     static const StringId &getConSelfStringId();                                             // "client":"con_self"
     static UIColor getSelfColor();                                                           // opaque white
-    // getConColor returns false without a player creature.  The colour is that of the first row (from the top) whose threshold is below
+    // getConColor answers false without a player creature.  The colour is that of the first row (from the top) whose threshold is below
     // level(creature) / level(player), row 0 otherwise; for the player's own creature it is white.  When `text` is not null it receives the colour code plus the
     // capitalised localized string of the row (with the creature's name), e.g. "\#00FF00You are ..." ("#%02X%02X%02X" of the bytes r, g, b) plus the closing "\#.", plus " (%.1f) %d/%d" in the difficulty debug mode.
     static bool getConColor(ObjectHandle creature, UIColor *color, Unicode::String *text);
@@ -106,9 +100,9 @@ public:
     static void setDifficultyDebug(bool on);                                                 // the debug flag ClientUserInterface/difficulty
     static bool &difficultyDebugVariable();                                                  // DebugFlags::registerFlag(.., "ClientUserInterface", "difficulty")
 
-    // damage over head preferences
+    // ---- damage over head preferences ----------------------------------------------------------------------------------------------------------------
     // Statics of the original (zero until install copies the ConfigClientUserInterface values and registers them as local machine
-    // options "CuiCombatManager" / showDamageOverHeadOthers, showDamageOverHeadSelf, damageOverHeadSizeModifer).  CuiDamageManager
+    // options "CuiCombatManager" / showDamageOverHeadOthers, showDamageOverHeadSelf, damageOverHeadSizeModifer).  The setters are below; CuiDamageManager
     // and the fly text code read them.
     static bool getShowDamageOverHeadOthers();
     static bool getShowDamageOverHeadSelf();
@@ -119,7 +113,7 @@ public:
     static bool &showDamageOverHeadOthersVariable();
     static bool &showDamageOverHeadSelfVariable();
     static float &damageOverHeadSizeModifierVariable();
-    // CuiCombatManager::reset, the Game::SCENE_CHANGED handler (the body is a single `ret`)
+    // CuiCombatManager::reset, the Game::SCENE_CHANGED handler (the body is empty)
     static void reset();
 
     // ---- combat spam -------------------------------------------------------------------------------------------------------------------------------
@@ -130,7 +124,7 @@ public:
     static int getCombatSpamTextType(uint8_t flags, bool attackerIsPlayer, bool defenderIsPlayer);
     static const MessageDispatch::Transceiver<const Messages::CombatSpam::Payload &, Messages::CombatSpam> &getCombatSpamTransceiver();
 
-    // target selection -
+    // target selection
     // The accumulator of the nearest / farthest candidates (0x28 bytes): `player` (+0) is the viewer, `reference` (+4) the optional second centre (the look-at target).
     // Positions are world positions of the objects.
     struct TargetFinder
@@ -151,14 +145,14 @@ public:
         ObjectHandle nearestAhead;         // +24
     };
 
-    // target selection -
+    // ---- target selection over a list of candidates ----------------------------------------------------------------------------------------------------
     // What reads of the world: Object::getRootParent of the player and the world position of an object (Object::getTransform_o2w +0xc / +0x1c / +0x2c)
     struct SelectionAccess
     {
         std::function<ObjectHandle(ObjectHandle object)> getRootParent;
         std::function<void(ObjectHandle object, float out[3])> getWorldPosition;
     };
-    // the predicate of (cdecl (player, candidate) -> char)
+    // the predicate (cdecl (player, candidate) -> char)
     typedef std::function<bool(ObjectHandle actor, ObjectHandle target)> TargetPredicate;
     // nothing without a player or a predicate; every non null object that is not the player's root parent and passes the
     // predicate is considered (which takes the positions of the candidate, finder.player and finder.reference itself)

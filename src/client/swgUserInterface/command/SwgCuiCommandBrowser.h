@@ -25,8 +25,8 @@ class UIWidget;
 struct UIColor;
 namespace MessageDispatch { class Callback; }
 
-// the PlayerObject::Messages of the original (CommandAdded / CommandRemoved / CommandsChanged; their emitters are the change callbacks of PlayerObject's command list,
-// which this reconstruction of PlayerObject does not install -- see PlayerObject.h UNIMPLEMENTED).  The tags exist here so that the browser can already connect.
+// the PlayerObject::Messages of the original (CommandAdded / CommandRemoved / CommandsChanged; their emitters are the change callbacks of PlayerObject's command list).
+// PlayerObject sits below the user interface, so the tags live here and PlayerObject::hooks() emits them (bound by GroundHudBindings::bindPlayerObjectCallbacks).
 namespace SwgCuiCommandBrowserMessages
 {
     struct CommandAdded    { typedef std::pair<const PlayerObject *, std::string> Payload; };

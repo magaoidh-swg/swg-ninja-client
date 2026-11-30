@@ -37,7 +37,7 @@ namespace
     int s_weatherIndex = 0;
     Object *s_referenceObject = nullptr;
     Object *s_referenceCamera = nullptr;
-    float (*s_cameraFarPlane)(const Object &) = nullptr;                    // Camera+0xfc
+    float (*s_cameraFarPlane)(const Object &) = nullptr;                    // reads the far plane of the reference camera
     bool s_fogDebug = true;
 
     float lerp(float current, float previous, float t)
@@ -73,7 +73,7 @@ namespace
             return;
         Appearance *appearance = object->getAppearance();
         if (appearance)
-            appearance->setAlpha(true, alpha, true, alpha);                 // vtable +0x24
+            appearance->setAlpha(true, alpha, true, alpha);
     }
 
     void destroyObject(Object *&object)
@@ -90,7 +90,7 @@ namespace
         if (!light)
             return;
         GroundEnvironmentExternals::hooks().renderWorldRemoveLight(*light);
-        light->removeFromWorld();                                                   // vtable +0xc
+        light->removeFromWorld();
         delete light;
         light = nullptr;
     }
@@ -106,7 +106,7 @@ namespace
     {
         EnvironmentLight *light = new EnvironmentLight(type, VectorArgb::solidBlack);
         light->setDebugName(name);
-        light->addToWorld();                                                        // vtable +8
+        light->addToWorld();
         GroundEnvironmentExternals::hooks().renderWorldAddLight(*light);
         return light;
     }
@@ -783,9 +783,9 @@ void GroundEnvironment::alter(float elapsedTime)
         Object *previousCamera = m_previousEnvironmentBlock->getCameraAttachedObject();
         if (previousCamera && previousCamera->getAttachedTo())
         {
-            previousCamera->detachFromObjectKeepCell();                                            // vtable +0x38
+            previousCamera->detachFromObjectKeepCell();
             if (previousCamera->isInWorld())
-                previousCamera->removeFromWorld();                                                 // vtable +0xc
+                previousCamera->removeFromWorld();
         }
 
         m_blendDuration = ms_blendDuration;

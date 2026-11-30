@@ -1,4 +1,5 @@
 // CuiObjectTextManager.h -- the names (and flags, guild, title ...) drawn over the heads of objects.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUIOBJECTTEXTMANAGER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUIOBJECTTEXTMANAGER_H
 

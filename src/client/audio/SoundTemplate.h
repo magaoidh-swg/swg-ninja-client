@@ -2,8 +2,8 @@
 //
 // Behaviour of addSample:
 //   * the "memory limit" gate: with MemoryManager::getLimit >= 375 every sample is added; below 375 only the first
-//     2 (limit < 260) / 3 (limit < 375) samples of a template are kept, unless Audio::isToolApplication.  This
-//     code base has no MemoryManager limit (treated as "unlimited" == the >= 375 branch) and exposes setMemoryLimit() so a
+//     2 (limit < 260) / 3 (limit < 375) samples of a template are kept, unless Audio::isToolApplication.  The
+//     reconstruction has no MemoryManager limit (treated as "unlimited" == the >= 375 branch) and exposes setMemoryLimit() so a
 //     low-memory configuration stays testable.
 //   * `cacheSample = forceCacheSample || Audio::getSampleSize(path) <= Audio::getMaxCached2dSampleSize`
 //   * Audio::increaseReferenceCount(path, cacheSample) returns the cache key or null (audio disabled / file missing)

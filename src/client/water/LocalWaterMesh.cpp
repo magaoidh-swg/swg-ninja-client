@@ -12,7 +12,7 @@ namespace
     typedef X87::Rounder Rounder;
     const float kEpsilon = 0.0000000001f;     // 1e-10f (Snip)
 
-    // (a + b) * 0.5 per component, stored as float
+    // the midpoint: (a + b) * 0.5 per component, stored as float
     Vector midpoint(const Rounder &r, const Vector &a, const Vector &b)
     {
         return Vector(static_cast<float>(r(r(static_cast<double>(a.x) + b.x) * 0.5)), static_cast<float>(r(r(static_cast<double>(a.y) + b.y) * 0.5)),
@@ -78,9 +78,11 @@ namespace Triangulate
             return false;
         std::vector<int> V(static_cast<size_t>(n));
         if (Area(contour) <= 0.0f)
-            for (int v = 0; v < n; ++v) V[v] = (n - 1) - v;
+            for (int v = 0; v < n; ++v)
+                V[v] = (n - 1) - v;
         else
-            for (int v = 0; v < n; ++v) V[v] = v;
+            for (int v = 0; v < n; ++v)
+                V[v] = v;
 
         int nv = n;
         int count = 2 * nv;
@@ -88,9 +90,15 @@ namespace Triangulate
         {
             if (0 >= (count--))
                 return false;                   // non-simple polygon: the original gives up without a diagnostic
-            int u = v;  if (nv <= u) u = 0;
-            v = u + 1;  if (nv <= v) v = 0;
-            int w = v + 1; if (nv <= w) w = 0;
+            int u = v;
+            if (nv <= u)
+                u = 0;
+            v = u + 1;
+            if (nv <= v)
+                v = 0;
+            int w = v + 1;
+            if (nv <= w)
+                w = 0;
             if (Snip(contour, u, v, w, nv, V.data()))
             {
                 result.push_back(V[u]);
@@ -131,9 +139,17 @@ namespace LocalWaterMesh
             const float e01 = static_cast<float>(distanceSquared(r, v0, v1));
             float best = maximumLengthSquared;
             int split = 0;
-            if (maximumLengthSquared < e01) { best = e01; split = 1; }
+            if (maximumLengthSquared < e01)
+            {
+                best = e01;
+                split = 1;
+            }
             const float e12 = static_cast<float>(distanceSquared(r, v1, v2));
-            if (best < e12) { best = e12; split = 2; }
+            if (best < e12)
+            {
+                best = e12;
+                split = 2;
+            }
             const double e20 = distanceSquared(r, v2, v0);
             if (!(e20 <= static_cast<double>(best)))
                 split = 3;

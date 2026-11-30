@@ -27,7 +27,7 @@ namespace GroundRadarTest
     inline UIString W(const char *s) { return UIUnicode::narrowToWide(s); }
     inline std::string N(const UIString &s) { return UIUnicode::wideToNarrow(s); }
 
-    // ColorEffector (TUIColorEffector): the effector classes are not implemented
+    // ColorEffector (TUIColorEffector): a stand-in for the effector class
     class TestColorEffector : public UIUnknown
     {
     public:

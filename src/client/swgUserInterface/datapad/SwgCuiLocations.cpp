@@ -27,7 +27,7 @@ namespace
     const char *const cs_terrainFormat = "terrain/%s.trn";
     const char *const cs_invalidLocation = "You must select a valid location.";
 
-    void clearPage(UIWidget &widget)                                       // vtable +0xf0 (UIPage::Clear)
+    void clearPage(UIWidget &widget)                                       // UIPage::Clear
     {
         if (UIPage *const page = dynamic_cast<UIPage *>(&widget))
             page->Clear();
@@ -51,7 +51,7 @@ SwgCuiLocations::SwgCuiLocations(UIPage &page)
     getCodeDataObject(TUIVolumePage, m_planetsPage, "planetsVolumePage", false);       // type 0x27
     getCodeDataObject(TUIVolumePage, m_locationsPage, "locationsVolumePage", false);
     getCodeDataObject(TUIText, m_sample, "sample", false);                 // Fatal
-    m_sample->SetVisible(false);                                           // vtable +0xb4
+    m_sample->SetVisible(false);
 }
 
 SwgCuiLocations::~SwgCuiLocations()
@@ -89,7 +89,7 @@ void SwgCuiLocations::performDeactivate()
     if (m_locationsLoaded)
         SwgCuiDatapadHost::get().unloadLocations();                        // operator delete
     m_locationsLoaded = false;
-    clearPage(*m_planetsPage);                                             // vtable +0xf0
+    clearPage(*m_planetsPage);
     clearPage(*m_locationsPage);
 }
 
@@ -99,20 +99,20 @@ void SwgCuiLocations::addRows(UIWidget &volumePage, int count, int planet)
     std::vector<UIText *> rows;
     for (int i = 0; i < count; ++i)
     {
-        UIText *const row = static_cast<UIText *>(m_sample->DuplicateObject());        // vtable +0x6c
-        row->SetVisible(true);                                                          // vtable +0xb4
+        UIText *const row = static_cast<UIText *>(m_sample->DuplicateObject());
+        row->SetVisible(true);
         row->SetText(SwgCuiDatapadUtil::widen(planet < 0 ? host.getPlanetName(i) : host.getLocationName(planet, i)));
         rows.push_back(row);
     }
     for (std::vector<UIText *>::iterator i = rows.begin(); i != rows.end(); ++i)
-        volumePage.AddChild(*i);                                                        // vtable +0x40
-    volumePage.Link();                                                                  // vtable +0x68
+        volumePage.AddChild(*i);
+    volumePage.Link();
 }
 
 void SwgCuiLocations::fillPlanets()
 {
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
-    clearPage(*m_planetsPage);                                             // vtable +0xf0
+    clearPage(*m_planetsPage);
     clearPage(*m_locationsPage);
     if (m_locationsLoaded)
         host.unloadLocations();                                            // operator delete
@@ -128,7 +128,7 @@ void SwgCuiLocations::OnVolumePageSelectionChanged(UIWidget *context)
         return;
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
     const int planet = host.volumeGetSelectedIndex(*m_planetsPage);
-    clearPage(*m_locationsPage);                                           // vtable +0xf0
+    clearPage(*m_locationsPage);
     if (planet < 0)
         return;
     addRows(*m_locationsPage, host.getLocationCount(planet), planet);
@@ -165,7 +165,7 @@ void SwgCuiLocations::OnButtonPressed(UIWidget *context)
     if (!CuiManagersHost::get().isOfflineMode())
     {
         // "planetwarp <planet> x y z" through the command queue
-        char buffer[0x400];
+        char buffer[1024];
         std::snprintf(buffer, sizeof(buffer), cs_warpFormat, host.getPlanetTerrain(planet).c_str(), static_cast<double>(x), static_cast<double>(y), static_cast<double>(z));
         CuiManagersHost::get().enqueueCommand(std::string(cs_planetwarp), NetworkId(), SwgCuiDatapadUtil::widen(buffer));
         deactivate();
@@ -173,7 +173,7 @@ void SwgCuiLocations::OnButtonPressed(UIWidget *context)
     }
 
     // offline: the terrain file of the planet, the zone of the location remembered, the player placed there
-    char path[0x400];
+    char path[1024];
     std::snprintf(path, sizeof(path), cs_terrainFormat, host.getPlanetTerrain(planet).c_str());
     const std::string zone = host.getLocationTerrain(planet, location);
     const bool zoneChanged = zone != m_lastZone;

@@ -10,6 +10,8 @@
 #include <cstdlib>
 #include <float.h>
 
+#include "ClientX87.h"   // the x87 block of directionFromSpread as an ml64 routine
+
 namespace ParticleMath
 {
     const float kTwoPi = 3.1415927410125732f + 3.1415927410125732f;
@@ -44,36 +46,11 @@ namespace ParticleMath
     // rounded by the precision control, the product is, so the sequence is replayed on the x87 stack with the precision control forced to 24 bits.
     inline void directionFromSpread(float spread, float angle, float &x, float &y, float &z)
     {
-        unsigned int oldControl = 0;
-        unsigned int ignored = 0;
-        _controlfp_s(&oldControl, 0, 0);
-        _controlfp_s(&ignored, _PC_24, _MCW_PC);
-        float rx = 0.0f, ry = 0.0f, rz = 0.0f;
-        __asm
-        {
-            fld dword ptr [angle]
-            fcos
-            fld dword ptr [spread]
-            fsin
-            fchs
-            fmulp st(1), st
-            fstp dword ptr [rx]
-            fld dword ptr [spread]
-            fcos
-            fstp dword ptr [ry]
-            fld dword ptr [angle]
-            fsin
-            fld dword ptr [spread]
-            fsin
-            fchs
-            fmulp st(1), st
-            fchs
-            fstp dword ptr [rz]
-        }
-        _controlfp_s(&ignored, oldControl, _MCW_PC);
-        x = rx;
-        y = ry;
-        z = rz;
+        float out[3];
+        ClientX87::particleDirection(spread, angle, out);   // the precision control forced to 24 bits around the block (ClientX87.h)
+        x = out[0];
+        y = out[1];
+        z = out[2];
     }
 }
 

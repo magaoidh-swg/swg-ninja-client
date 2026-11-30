@@ -112,36 +112,56 @@ std::u16string OptionManager::findUnicodeString(const char *section, const char 
 // registration: append the record, then initialise the variable from find*()
 void OptionManager::registerOption(bool &variable, const char *section, const char *name)
 {
-    Option o; o.name = name ? name : ""; o.section = section ? section : ""; o.variable = &variable; o.type = T_bool;
-    m_registered.push_back(o);
+    Option option;
+    option.name = name ? name : "";
+    option.section = section ? section : "";
+    option.variable = &variable;
+    option.type = T_bool;
+    m_registered.push_back(option);
     variable = findBool(section, name, variable);
 }
 
 void OptionManager::registerOption(float &variable, const char *section, const char *name)
 {
-    Option o; o.name = name ? name : ""; o.section = section ? section : ""; o.variable = &variable; o.type = T_float;
-    m_registered.push_back(o);
+    Option option;
+    option.name = name ? name : "";
+    option.section = section ? section : "";
+    option.variable = &variable;
+    option.type = T_float;
+    m_registered.push_back(option);
     variable = findFloat(section, name, variable);
 }
 
 void OptionManager::registerOption(int &variable, const char *section, const char *name)
 {
-    Option o; o.name = name ? name : ""; o.section = section ? section : ""; o.variable = &variable; o.type = T_int;
-    m_registered.push_back(o);
+    Option option;
+    option.name = name ? name : "";
+    option.section = section ? section : "";
+    option.variable = &variable;
+    option.type = T_int;
+    m_registered.push_back(option);
     variable = findInt(section, name, variable);
 }
 
 void OptionManager::registerOption(std::string &variable, const char *section, const char *name)
 {
-    Option o; o.name = name ? name : ""; o.section = section ? section : ""; o.variable = &variable; o.type = T_stdString;
-    m_registered.push_back(o);
+    Option option;
+    option.name = name ? name : "";
+    option.section = section ? section : "";
+    option.variable = &variable;
+    option.type = T_stdString;
+    m_registered.push_back(option);
     variable = findStdString(section, name, variable);
 }
 
 void OptionManager::registerOption(std::u16string &variable, const char *section, const char *name)
 {
-    Option o; o.name = name ? name : ""; o.section = section ? section : ""; o.variable = &variable; o.type = T_unicodeString;
-    m_registered.push_back(o);
+    Option option;
+    option.name = name ? name : "";
+    option.section = section ? section : "";
+    option.variable = &variable;
+    option.type = T_unicodeString;
+    m_registered.push_back(option);
     variable = findUnicodeString(section, name, variable);
 }
 
@@ -220,7 +240,10 @@ void OptionManager::loadVersion0002(Iff &iff)
 
         const Tag tag = iff.getCurrentName();
         SavedOption o;
-        o.boolValue = false; o.floatValue = 0.0f; o.intValue = 0; o.type = T_bool;
+        o.boolValue = false;
+        o.floatValue = 0.0f;
+        o.intValue = 0;
+        o.type = T_bool;
 
         if (tag == TAG_BOOL || tag == TAG_FLT || tag == TAG_INT || tag == TAG_STDS || tag == TAG_UNIS)
         {

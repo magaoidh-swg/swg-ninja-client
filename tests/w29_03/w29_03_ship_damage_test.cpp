@@ -2,14 +2,14 @@
 //
 // Original: PlayerShipController::handleMessage, case 0x3f5: with a player and a payload whose attacker id is valid, CuiDamageManager::handleShipDamage
 // (the emit of the ShipDamage transceiver, received by SwgCuiHudSpace::onShipDamage) and then GameMusicManager::startCombatMusic on the attacker.
-// The hook that stands for that pair (SpaceControlExternals::shipDamageMessage) logged UNIMPLEMENTED by default; SpaceHudBindings::install binds it now.
+// The hook that stands for that pair (SpaceControlExternals::shipDamageMessage) logs UNIMPLEMENTED by default; SpaceHudBindings::install binds it.
 //
 // Part 1 calls the bound hook directly.  Part 2 is the live path: the bytes of an ObjControllerMessage 0x3f5 in the layout Core3's ObjectControllerMessage writes
 // (u16 5, the crc 0x80CE5E46, flags, the message id, the object id, the value, then the payload of the original's unpack: the attacker id and four raw
 // 32 bit values), unpacked by ObjControllerMessage, turned into the controller's queue data by ControllerWireBridge::makeQueueData (what GameNetwork's Listener
 // hands to the object's controller, GameNetworkBindings::makeControllerData) and given to a real PlayerShipController::handleMessage.
 // Part 3 sends cases 0x412 / 0x413 (add / remove ignore intersect, one NetworkId) the same way and reads CollisionCallbackManager's list.
-#include "W2305Support.h"   // first: ShipObject.h before windows.h (the engine environment and a real ShipObject of the w23_05 tests)
+#include "W2305Support.h"   // first: ShipObject.h before windows.h (the engine environment and a real ShipObject of the tests)
 
 #include "CollisionCallbackManager.h"
 #include "ControllerPayloads.h"
@@ -166,7 +166,7 @@ int main()
     CHECK_EQ(listener.count, 3);
     CHECK_EQ(GameMusicManager::getState().numberOfAttackers, attackers0 + 2);
 
-    // ---- part 2: the live path, a Core3-format 0x3f5 through ObjControllerMessage, ControllerWireBridge::makeQueueData and PlayerShipController -----------------------
+    // part 2: the live path, a Core3-format 0x3f5 through ObjControllerMessage, ControllerWireBridge::makeQueueData and PlayerShipController
     W2305::setUpObjectEnvironment();
     W2305::installPlayerEnvironment();
     ClientShipObjectTemplate *shipTemplate = nullptr;
@@ -222,7 +222,7 @@ int main()
             CHECK_EQ(listener.count, 2);
         }
 
-        // ---- part 3: 0x412 / 0x413 from the wire reach CollisionCallbackManager with the server's id ------------------------------------------------------------------
+        // part 3 (final integration): 0x412 / 0x413 from the wire reach CollisionCallbackManager with the server's id
         {
             const NetworkId self(static_cast<int64_t>(4242));
             const NetworkId ignored(static_cast<int64_t>(0x0000000700000009LL));

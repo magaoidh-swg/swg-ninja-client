@@ -60,13 +60,13 @@ namespace
         return name.empty() ? nullptr : handle(ObjectTemplateList::createObject(name));
     }
 
-    void endBaselinesOf(void *o)                                                         // vtable +0x7c
+    void endBaselinesOf(void *o)
     {
         if (ClientObject *const c = clientObject(o))
             c->endBaselines();
     }
 
-    void destroyObject(void *o)                                                          // the deleting destructor (vtable +0)
+    void destroyObject(void *o)                                                          // the deleting destructor
     {
         delete obj(o);
     }
@@ -81,13 +81,13 @@ namespace
         }
     }
 
-    SkeletalAppearance2 *skeletalOf(Object *object)                                      // object +0x28 appearance, vtable +0x74 / +0x78 asSkeletalAppearance2
+    SkeletalAppearance2 *skeletalOf(Object *object)
     {
         Appearance *const appearance = object ? object->getAppearance() : nullptr;
         return appearance ? static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()) : nullptr;
     }
 
-    // appearance vtable +0x78 asSkeletalAppearance2, then (the count) and (isDetailLevelAvailable) for every level: this builds the meshes of all detail
+    // asSkeletalAppearance2, then (the count) and (isDetailLevelAvailable) for every level: this builds the meshes of all detail
     // levels now, so the viewer does not draw an empty skeleton while they stream in
     void preloadDetailLevelsOf(void *o)
     {
@@ -137,7 +137,7 @@ namespace
         return available;
     }
 
-    // customization
+    // customization -
     bool readCustomization(const void *o, std::string &out)
     {
         const Object *const object = cobj(o);
@@ -155,8 +155,8 @@ namespace
             t->setAppearanceData(customization);
     }
 
-    // The object's CustomizationDataProperty data (one reference) + loadLocalDataFromString + release: the string goes straight into the
-    // customization data (the object's appearance data field is not touched, unlike setAppearanceData); `onlyNonEmpty` is the `begin != end` test of the wearable loop
+    // the object's CustomizationDataProperty data (one reference) + loadLocalDataFromString + release: the string goes straight into the
+    // customization data (the object's appearance data field is not touched); `onlyNonEmpty` is the `begin != end` test of the wearable loop
     void loadCustomization(void *o, const std::string &customization, bool onlyNonEmpty)
     {
         const Object *const object = cobj(o);
@@ -210,7 +210,7 @@ namespace
     }
 
     // after the customization copy: the wearable data of `src` is turned into new objects of `dst` (SceneCreateObjectByCrc without the network: a client side network
-    // id, endBaselines vtable +0x7c, the appearance data of the entry loaded into the customization data when not empty,
+    // id, endBaselines, the appearance data of the entry loaded into the customization data when not empty,
     // SlottedContainer::add with the arrangement of the entry; an unknown template crc is a Warning and ends the whole copy), then the customization of the hair in
     // the "hair" slot is loaded into the copy's hair
     void copyClothes(void *src, void *dst)
@@ -271,7 +271,7 @@ namespace
         writeCustomization(created, item.customization);
         if (!transferToSlot(*owner, *obj(created), item.arrangement))
         {
-            destroyObject(created);                                                      // vtable +0 (1); the caller (CuiCachedAvatarManager) logs the Warning
+            destroyObject(created);                                                      // the deleting destructor; the caller (CuiCachedAvatarManager) logs the Warning
             return false;
         }
         return true;
@@ -300,7 +300,7 @@ namespace
         return result;
     }
 
-    // the default loadout (CuiCharacterLoadoutManager reads creation/default_pc_equipment.iff, looks the species up, equips it)
+    // the default loadout (CuiCharacterLoadoutManager reads creation/default_pc_equipment.iff, looks the species up, equips it) -
     typedef std::vector<std::pair<int, std::string> > LoadoutItems;                       // ITEM chunk: int32 (kept, not used), string template
     std::map<std::string, LoadoutItems> s_loadouts;
     bool s_loadoutsLoaded = false;
@@ -412,7 +412,7 @@ namespace CuiAvatarViewerBindings
                 Warning("Invalid equipment template: '%s'", itemTemplate.c_str());
                 continue;
             }
-            endBaselinesOf(created);                                                      // vtable +0x7c
+            endBaselinesOf(created);
             if (slottedContainerOf(owner))
             {
                 int arrangement = -1;
@@ -436,7 +436,7 @@ namespace CuiAvatarViewerBindings
         // CuiLoginManager::createCreature
         h.createObject = &createObjectByName;
         h.asCreatureObject = [](void *o) -> void * { return o ? handle(dynamic_cast<CreatureObject *>(obj(o))) : nullptr; };
-        h.createDefaultController = [](void *c) { if (ClientObject *const co = clientObject(c)) co->createDefaultController(); };   // vtable +0x80
+        h.createDefaultController = [](void *c) { if (ClientObject *const co = clientObject(c)) co->createDefaultController(); };
         h.endBaselines = &endBaselinesOf;
         h.setCreatureName = [](void *c, const Unicode::String &name) { if (CreatureObject *const cr = creature(c)) cr->setObjectName(name); };
         h.preloadDetailLevels = &preloadDetailLevelsOf;
@@ -444,7 +444,7 @@ namespace CuiAvatarViewerBindings
         h.destroyAvatarCreature = &removeAndDestroyObject;
         h.destroyObject = &removeAndDestroyObject;                                        // the deleting destructor (not a creature)
 
-        // the CuiCachedAvatarManager hooks
+        // the CuiCachedAvatarManager hooks -
         h.getObjectTemplateName = [](void *c) -> std::string { return c ? obj(c)->getObjectTemplateName() : std::string(); };
         h.getCreatureName = [](void *c) -> Unicode::String {                              // SwgCuiAvatarSelection finds the avatar by this name
             const ClientObject *const co = c ? dynamic_cast<const ClientObject *>(obj(c)) : nullptr;
@@ -456,12 +456,12 @@ namespace CuiAvatarViewerBindings
         h.equipWornItem = &equipWornItem;
 
         // the avatar page's viewer (SwgCuiAvatarSelection): CuiWidget3dObjectListViewer
-        h.viewerSetObject = [](UIWidget &w, void *c) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) if (c) v->addObject(obj(c)); };
-        // the original calls setCameraForceTarget(viewer, true), recomputeZoom(viewer), setCameraForceTarget(viewer, false)
-        h.viewerSetPaused = [](UIWidget &w, bool b) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->setCameraForceTarget(b); };
-        h.viewerUpdateOnce = [](UIWidget &w) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->recomputeZoom(); };
+        h.viewerAddObject = [](UIWidget &w, void *c) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) if (c) v->addObject(obj(c)); };
+        // the original calls setCameraForceTarget true, recomputeZoom, setCameraForceTarget false
+        h.viewerSetCameraForceTarget = [](UIWidget &w, bool b) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->setCameraForceTarget(b); };
+        h.viewerRecomputeZoom = [](UIWidget &w) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->recomputeZoom(); };
         h.viewerClear = [](UIWidget &w) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->clearObjects(); };
-        h.viewerSetDisabled = [](UIWidget &w, bool b) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->setPaused(b); };
+        h.viewerSetPaused = [](UIWidget &w, bool b) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->setPaused(b); };
         h.viewerGetCameraPitch = [](UIWidget &w) -> float { CuiWidget3dObjectListViewer *const v = viewer(w); return v ? v->getCameraPitch() : 0.0f; };   // +0x128
         h.viewerGetCameraYaw = [](UIWidget &w) -> float { CuiWidget3dObjectListViewer *const v = viewer(w); return v ? v->getCameraYaw() : 0.0f; };       // +0x124
         h.viewerSetCameraPitch = [](UIWidget &w, float pitch) { if (CuiWidget3dObjectListViewer *const v = viewer(w)) v->setCameraPitch(pitch); };
@@ -484,9 +484,9 @@ namespace CuiAvatarViewerBindings
         c.setScaleFactor = [](void *o, float scale) { if (CreatureObject *const cr = creature(o)) cr->setScaleFactor(scale); };
         c.getCustomization = [](const void *o, std::string &s) { return readCustomization(o, s); };
         c.setCustomization = [](void *o, const std::string &s) { writeCustomization(o, s); };
-        c.alterCreature = [](void *o, float seconds) -> bool { Object *const object = obj(o); return object && object->alter(seconds) != 0.0f; };       // vtable +0x10
-        c.concludeCreature = [](void *o) { if (Object *const object = obj(o)) object->conclude(); };                                                      // vtable +0x14
-        c.destroyCreature = &destroyObject;                                                                                                              // vtable +0
+        c.alterCreature = [](void *o, float seconds) -> bool { Object *const object = obj(o); return object && object->alter(seconds) != 0.0f; };
+        c.concludeCreature = [](void *o) { if (Object *const object = obj(o)) object->conclude(); };
+        c.destroyCreature = &destroyObject;
         c.destroyObject = &destroyObject;
         c.copyObjectScale = [](void *dst, const void *src) { if (dst && src) obj(dst)->setScale(cobj(src)->getScale()); };
         c.resetRotateTranslate = [](void *o) { if (Object *const object = obj(o)) object->resetRotateTranslate_o2p(); };
@@ -495,7 +495,11 @@ namespace CuiAvatarViewerBindings
         // themselves or not at all (followed by dynamic_cast<CreatureObject *>).  The original leaks an object that is not a creature; it is deleted here.
         c.createCreature = [](const std::string &name) -> void * {
             void *const created = createObjectByName(name);
-            if (created && !creature(created)) { destroyObject(created); return nullptr; }
+            if (created && !creature(created))
+            {
+                destroyObject(created);
+                return nullptr;
+            }
             return created;
         };
         c.areAllDetailLevelsAvailable = &areAllDetailLevelsAvailableOf;
@@ -565,7 +569,7 @@ namespace CuiAvatarViewerBindings
         u.getSlottedContainer = [](void *o) -> void * { return slottedContainerOf(obj(o)); };
         u.getObjectInSlot = [](void *o, const std::string &slot) -> void * { return objectInSlot(o, slot.c_str()); };
         u.assignClientNetworkId = [](void *o) { if (Object *const object = obj(o)) object->setNetworkId(ClientImageDesignerManager::getNextClientNetworkId()); };
-        u.slottedRemove = [](void *container, void *item) -> bool {                                                                                       // vtable +0x2c
+        u.slottedRemove = [](void *container, void *item) -> bool {
             SlottedContainer *const slotted = static_cast<SlottedContainer *>(container);
             Container::ContainerErrorCode error = Container::CEC_Success;
             return slotted && item && slotted->remove(*obj(item), error);

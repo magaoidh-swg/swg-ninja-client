@@ -62,7 +62,8 @@ static inline void setupAxis(double t, int &b0, int &b1, double &r0, double &r1)
 
 float MultiFractal::noise1(float x) const
 {
-    int bx0, bx1; double rx0, rx1;
+    int bx0, bx1;
+    double rx0, rx1;
     setupAxis(x, bx0, bx1, rx0, rx1);
     const double sx = (3.0 - (rx0 + rx0)) * rx0 * rx0;
     const double u = rx0 * g1_[p_[bx0]];
@@ -72,7 +73,8 @@ float MultiFractal::noise1(float x) const
 
 float MultiFractal::noise2(float x, float y) const
 {
-    int bx0, bx1, by0, by1; double rx0, rx1, ry0, ry1;
+    int bx0, bx1, by0, by1;
+    double rx0, rx1, ry0, ry1;
     setupAxis(x, bx0, bx1, rx0, rx1);
     setupAxis(y, by0, by1, ry0, ry1);
     const int i = p_[bx0], j = p_[bx1];
@@ -163,13 +165,13 @@ float MultiFractal::getValue(float x) const
 }
 
 // ---- original evaluation order -------------------------------------------------------------------------------------------------------
-// NoiseGenerator::getValue(x, y).  The original's x87 stack discipline (st = x87 register, X precision):
-//   v0 = x + 4096 (register); floor via __ftol with the negative fix-up; rx0 = float(v0 - floor) is STORED ([ebp+8]); rx1 = rx0 - 1
+// NoiseGenerator::getValue(x, y). The x87 evaluation order of the original (st = x87 register, X precision):
+//   v0 = x + 4096 (register); floor via __ftol with the negative fix-up; rx0 = float(v0 - floor) is STORED to memory; rx1 = rx0 - 1
 //   v1 = y + 4096; ry0 = v1 - floor (register, unrounded); ry1 = ry0 - 1
 //   sx = ((3 - 2*rx0) * rx0) * rx0; sy likewise with ry0
 //   t1 = ry0*g00.y + rx0*g00.x ; t2 = ry0*g10.y + rx1*g10.x ; A = t1 + sx*(t2 - t1)
 //   t3 = ry1*g01.y + rx0*g01.x ; t4 = ry1*g11.y + rx1*g11.x ; B = t3 + sx*(t4 - t3) ; result = A + sy*(B - A)
-// where gXY = g2[p[p[bx_X] + by_Y]] (bx1 = (bx0+1)&255 ...). The result is returned unrounded (st0).
+// where gXY = g2[p[p[bx_X] + by_Y]] (bx1 = (bx0+1)&255 ...). The result is returned unrounded, in the x87 register.
 template <class X> X MultiFractal::noise2Original(float x, float y) const
 {
     const X v0 = static_cast<X>(x) + static_cast<X>(4096.0f);
@@ -256,7 +258,11 @@ template <class X> X MultiFractal::value1Original(float xin) const
     float oo;
     {
         X total = static_cast<X>(0.0f), pw = one;
-        for (int i = 0; i < ooOctaves_; ++i) { total = total + pw; pw = pw * static_cast<X>(amplitude_); }
+        for (int i = 0; i < ooOctaves_; ++i)
+        {
+            total = total + pw;
+            pw = pw * static_cast<X>(amplitude_);
+        }
         oo = static_cast<float>(one / static_cast<X>(static_cast<float>(total)));
     }
     float freq = 1.0f, amp = 1.0f, sum = 0.0f;
@@ -291,7 +297,7 @@ template <class X> X MultiFractal::value1Original(float xin) const
 
 // MultiFractal::getValueCache without the cache lookup (the caller keeps the per-pole cache). Field offsets: +4 scaleX, +8 scaleY
 // +0xc offsetX, +0x10 offsetY, +0x14 octaves, +0x18 frequency, +0x1c amplitude, +0x20 1/sum, +0x24 useBias, +0x28 bias, +0x2c useGain, +0x30 gain,
-// 0x34 useSin, +0x38 rule. Constants: 4096, ln(0.5) as float (static, set by the initialiser).
+// +0x34 useSin, +0x38 rule. Constants: 4096, ln(0.5) as float (static, set by the initialiser).
 template <class X> X MultiFractal::valueOriginal(float xin, float zin, float *stored) const
 {
     const X one = static_cast<X>(1.0f);
@@ -301,11 +307,15 @@ template <class X> X MultiFractal::valueOriginal(float xin, float zin, float *st
     const float xo = static_cast<float>(static_cast<X>(x1) + static_cast<X>(offsetX_));
     float freq = 1.0f, amp = 1.0f, sum = 0.0f;
     X v = static_cast<X>(0.0f);
-    // 0x20: total = sum of amplitude^i with total and the running power kept in registers; stored as float; then 1.0 / total stored as float
+    // +0x20: total = sum of amplitude^i with total and the running power kept in registers; stored as float; then 1.0 / total stored as float
     float oo;
     {
         X total = static_cast<X>(0.0f), pw = static_cast<X>(1.0f);
-        for (int i = 0; i < ooOctaves_; ++i) { total = total + pw; pw = pw * static_cast<X>(amplitude_); }
+        for (int i = 0; i < ooOctaves_; ++i)
+        {
+            total = total + pw;
+            pw = pw * static_cast<X>(amplitude_);
+        }
         oo = static_cast<float>(static_cast<X>(1.0f) / static_cast<X>(static_cast<float>(total)));
     }
     if (rule_ >= CR_COUNT)
@@ -326,13 +336,17 @@ template <class X> X MultiFractal::valueOriginal(float xin, float zin, float *st
         case CR_turbulence: term = (n < static_cast<X>(0.0f) ? -n : n) * static_cast<X>(amp); break;
         case CR_crestClamp:
         {
-            X c = n; if (c < static_cast<X>(0.0f)) c = static_cast<X>(0.0f); else if (c > one) c = one;
+            X c = n;
+            if (c < static_cast<X>(0.0f)) c = static_cast<X>(0.0f);
+            else if (c > one) c = one;
             term = (one - c) * static_cast<X>(amp);
             break;
         }
         default:
         {
-            X c = n; if (c < static_cast<X>(0.0f)) c = static_cast<X>(0.0f); else if (c > one) c = one;
+            X c = n;
+            if (c < static_cast<X>(0.0f)) c = static_cast<X>(0.0f);
+            else if (c > one) c = one;
             term = c * static_cast<X>(amp);
             break;
         }
@@ -348,7 +362,7 @@ template <class X> X MultiFractal::valueOriginal(float xin, float zin, float *st
     else
         v = static_cast<X>(sum) * static_cast<X>(oo);
 
-    float vf = static_cast<float>(v);                       // fst [ebp-4]
+    float vf = static_cast<float>(v);                       // the original stores the value as a float here
     if (useBias_)
     {
         const X e = static_cast<X>(x87::lnRatio(static_cast<double>(bias_), 0.5));
@@ -356,8 +370,16 @@ template <class X> X MultiFractal::valueOriginal(float xin, float zin, float *st
     }
     if (useGain_)
     {
-        if (v < static_cast<X>(0.001)) { *stored = 0.0f; return static_cast<X>(0.0f); }
-        if (v > static_cast<X>(0.999)) { *stored = 1.0f; return one; }
+        if (v < static_cast<X>(0.001))
+        {
+            *stored = 0.0f;
+            return static_cast<X>(0.0f);
+        }
+        if (v > static_cast<X>(0.999))
+        {
+            *stored = 1.0f;
+            return one;
+        }
         const float lnHalfF = static_cast<float>(x87::ln(0.5));
         const float pw = x87::lnOverFloat(static_cast<double>(one - static_cast<X>(gain_)), lnHalfF);
         float rf = 0.0f;
@@ -393,7 +415,7 @@ namespace swg { namespace terrain {
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // the original object's fields: +0 seed, +4 scaleX, +8 scaleY, +0xc offsetX, +0x10 offsetY, +0x14 octaves, +0x18 frequency
-// +0x1c amplitude, +0x24 useBias, +0x28 bias, +0x2c useGain, +0x30 gain, +0x34 useSin, +0x38 combination rule.  `this` is the left operand (ecx), `other`
+// +0x1c amplitude, +0x24 useBias, +0x28 bias, +0x2c useGain, +0x30 gain, +0x34 useSin, +0x38 combination rule.  `this` is the left operand, `other`
 // the argument: each float test loads A = this value and B = other value, then (A - 1e-5) <= B (fcompp; a NaN fails) and B <= (A + 1e-5), both bounds
 // formed in the x87 register precision.
 namespace

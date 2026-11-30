@@ -147,7 +147,7 @@ bool UIPie::SetProperty(const UILowerString &name, const UIString &value)
     }
     if (name == PropertyName::InnerRadiusPackInfo)
     {
-        if (!UIUtils::ParsePoint(value, mPackInfo))                               // into +0x11c
+        if (!UIUtils::ParsePoint(value, mPackInfo))
             return false;
         updateRadiusFromPackInfo();
         return true;
@@ -174,20 +174,30 @@ bool UIPie::SetProperty(const UILowerString &name, const UIString &value)
         if (object || value.empty())
         {
             SetStyle(static_cast<UIPieStyle *>(object));
-            return UIWidget::SetProperty(name, value) || true;                    // vtable +0x24 (keeps the link text)
+            return UIWidget::SetProperty(name, value) || true;                    // keeps the link text
         }
+        return UIWidget::SetProperty(name, value);
     }
     else if (name == PropertyName::Color)
-        return UIUtils::ParseColor(value, mColor);                                 // into +0x141
+        return UIUtils::ParseColor(value, mColor);
     else if (name == PropertyName::Opacity)
-        return UIUtils::ParseFloat(value, mOpacity);                               // +0x148
+        return UIUtils::ParseFloat(value, mOpacity);
+    UIPalette::TrySetProperty(*this, name, value);                                 // PalPie sets PieColor (the result is ignored)
     return UIWidget::SetProperty(name, value);
 }
 
 bool UIPie::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PropertyName::InnerRadiusType) { value = UIUnicode::narrowToWide(kInnerRadiusTypes[mInnerRadiusType]); return true; }
-    if (name == PropertyName::SegmentStretchType) { value = UIUnicode::narrowToWide(kStretchTypes[mSegmentStretchType]); return true; }
+    if (name == PropertyName::InnerRadiusType)
+    {
+        value = UIUnicode::narrowToWide(kInnerRadiusTypes[mInnerRadiusType]);
+        return true;
+    }
+    if (name == PropertyName::SegmentStretchType)
+    {
+        value = UIUnicode::narrowToWide(kStretchTypes[mSegmentStretchType]);
+        return true;
+    }
     if (name == PropertyName::Winding) { value = UIUnicode::narrowToWide(kWindings[mWinding]); return false; }   // the original writes the text but answers false
     if (name == PropertyName::InnerRadius) return UIUtils::FormatLong(value, mInnerRadius);
     if (name == PropertyName::InnerRadiusPackInfo) return UIUtils::FormatPoint(value, mPackInfo);
@@ -208,7 +218,7 @@ void UIPie::Link()
     UIWidget::Link();
     if (mStyle)
     {
-        mStyle->Link();                                                            // vtable +0x68
+        mStyle->Link();
         mDirty = true;
     }
 }
@@ -225,8 +235,23 @@ void UIPie::SetStyle(UIPieStyle *style)
     mDirty = true;
 }
 
-void UIPie::SetAngleStart(float angle) { if (mAngleStart != angle) { mAngleStart = angle; mDirty = true; } }
-void UIPie::SetValue(float value) { if (mValue != value) { mValue = value; mDirty = true; } }
+void UIPie::SetAngleStart(float angle)
+{
+    if (mAngleStart != angle)
+    {
+        mAngleStart = angle;
+        mDirty = true;
+    }
+}
+
+void UIPie::SetValue(float value)
+{
+    if (mValue != value)
+    {
+        mValue = value;
+        mDirty = true;
+    }
+}
 
 void UIPie::SetInnerRadius(long radius, bool updatePackInfo)
 {
@@ -238,9 +263,33 @@ void UIPie::SetInnerRadius(long radius, bool updatePackInfo)
     mDirty = true;
 }
 
-void UIPie::SetInnerRadiusType(int type) { if (mInnerRadiusType != type) { mInnerRadiusType = type; mPackInfoDirty = true; mDirty = true; } }
-void UIPie::SetSegmentStretchType(int type) { if (mSegmentStretchType != type) { mSegmentStretchType = type; mDirty = true; } }
-void UIPie::SetWinding(int winding) { if (mWinding != winding) { mWinding = winding; mDirty = true; } }
+void UIPie::SetInnerRadiusType(int type)
+{
+    if (mInnerRadiusType != type)
+    {
+        mInnerRadiusType = type;
+        mPackInfoDirty = true;
+        mDirty = true;
+    }
+}
+
+void UIPie::SetSegmentStretchType(int type)
+{
+    if (mSegmentStretchType != type)
+    {
+        mSegmentStretchType = type;
+        mDirty = true;
+    }
+}
+
+void UIPie::SetWinding(int winding)
+{
+    if (mWinding != winding)
+    {
+        mWinding = winding;
+        mDirty = true;
+    }
+}
 
 // the end angle, the segment count and the angle of one segment
 void UIPie::updateAngles()
@@ -252,7 +301,7 @@ void UIPie::updateAngles()
     if (!mStyle)
         return;
     mStyle->UpdateIfDirty();                                                       // when the style is dirty
-    const float segment = mStyle->GetSegmentAngle();                              // style +0x48
+    const float segment = mStyle->GetSegmentAngle();
     if (!(0.0f < segment))
         return;
     const float range = mAngleEnd - mAngleStart;
@@ -280,7 +329,7 @@ void UIPie::updateAngles()
 void UIPie::updatePackInfoFromRadius()
 {
     UISize size(0, 0);
-    GetScrollExtent(size);                                                         // vtable +0x8c
+    GetScrollExtent(size);
     switch (mInnerRadiusType)
     {
     case IRT_Center: mPackInfo = UIPoint(1, 1); break;
@@ -327,7 +376,7 @@ void UIPie::Render(UICanvas &canvas) const
         self->mLastSize = size;
         self->updateRadiusFromPackInfo();
     }
-    // the pie's opacity and colour on top of the canvas state (canvas +0x78 opacity, +0x74 colour; restored by the caller's state stack)
+    // the pie's opacity and colour on top of the canvas state (restored by the caller's state stack)
     canvas.PushState();
     canvas.ModifyOpacity(mOpacity);
     canvas.ModifyColor(mColor);
@@ -366,7 +415,7 @@ void UIPie::renderFan(UICanvas &canvas) const
     float ccx = cx, ccy = cy;
     canvas.Transform(ccx, ccy);
     const UIFloatPoint center(ccx, ccy);
-    const UIFloatPoint centerUv((mStyle->GetOuterLeft().x + mStyle->GetOuterRight().x) * 0.5f, mStyle->GetInnerLeft().y);   // ((+0x58 + +0x60) / 2, +0x54)
+    const UIFloatPoint centerUv((mStyle->GetOuterLeft().x + mStyle->GetOuterRight().x) * 0.5f, mStyle->GetInnerLeft().y);
 
     std::vector<UITriangle> triangles;
     std::vector<UITriangle> uvs;
@@ -396,7 +445,7 @@ void UIPie::renderFan(UICanvas &canvas) const
         triangles.push_back(t);
         uvs.push_back(uv);
     }
-    canvas.RenderTriangles(mStyle->GetImageStyle()->GetSourceCanvas(), static_cast<int>(triangles.size()), &triangles[0], &uvs[0]);   // vtable +0xa8
+    canvas.RenderTriangles(mStyle->GetImageStyle()->GetSourceCanvas(), static_cast<int>(triangles.size()), &triangles[0], &uvs[0]);
 }
 
 // two triangles per segment between the inner radius and the outer edge

@@ -1,10 +1,10 @@
-// w25_04_vehicle_unit_test -- the vehicle path of the creature code with hand derived expectations (no assets):
+// w25_04_vehicle_unit_test -- the vehicle path of the creature code with hand derived expectations (no assets, no executable image):
 //   * CreatureObject::getRunSpeed / getWalkSpeed / getTurnRate / getAcceleration of a ridden hover vehicle come from the VehicleHoverDynamics of
 //     its saddle object (SaddleManager::getSaddleObjectFromMount -> the dynamics at Object +0x30 -> the checked cast to VehicleHoverDynamics): run = scale * percent * the
 //     dynamics' maximum speed, walk = half of that, turn rate = degrees(interpolation of the turn rates by speed / maximum speed, limited to 1) * turn scale, acceleration =
 //     interpolation of the accelerations * acceleration percent (no acceleration scale); without a saddle, without hover dynamics, unmounted, with the override bypass or for a
 //     creature that is no vehicle the template values apply.
-//   * TangibleObject::filterLocalizedName decorates the name of a vehicle without hit points ("(destroyed) %TU") or disabled ("(disabled) %TU"), CreatureObject
+//   * TangibleObject::filterLocalizedName decorates the name of a vehicle without hit points ("(destroyed) %TU") or disabled ("(disabled) %TU"), CreatureObject::
 //     filterLocalizedName the name of a corpse ("corpse of %TU"); VehicleHoverBinding::install binds the hook (prose formatter) and the real strings are formatted.
 #include "TestHarness.h"
 

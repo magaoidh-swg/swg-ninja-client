@@ -37,9 +37,9 @@ namespace
     UIDataSourceContainer *addNode(UIDataSourceContainer &parent, const std::string &name, const Unicode::String &text, int got)
     {
         UIDataSourceContainer *const node = new UIDataSourceContainer;
-        parent.AddChild(node);                                                 // vtable +0x40
+        parent.AddChild(node);
         node->SetName(name);
-        node->SetProperty(propertyText(), text);                               // vtable +0x2c
+        node->SetProperty(propertyText(), text);
         node->SetPropertyInteger(propertyItemGot(), got);
         return node;
     }

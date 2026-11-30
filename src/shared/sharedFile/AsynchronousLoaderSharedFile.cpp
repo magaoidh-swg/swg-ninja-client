@@ -1,4 +1,4 @@
-// AsynchronousLoaderSharedFile.cpp -- see AsynchronousLoaderSharedFile.h.  The calls the loader makes directly.
+// AsynchronousLoaderSharedFile.cpp -- see AsynchronousLoaderSharedFile.h.  The file calls the original loader makes directly.
 #include "AsynchronousLoaderSharedFile.h"
 #include "FileClasses.h"
 #include "Iff.h"

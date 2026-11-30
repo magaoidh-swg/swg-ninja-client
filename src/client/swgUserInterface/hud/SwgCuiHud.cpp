@@ -18,14 +18,14 @@
 
 namespace
 {
-    SwgCuiHudServices::Services &svc() { return SwgCuiHudServices::services(); }
+    SwgCuiHudServices::Services &hudServices() { return SwgCuiHudServices::services(); }
 
     Object *objectOf(const NetworkId &id)
     {
         return id != NetworkId::cms_invalid ? NetworkIdManager::getObjectById(id) : nullptr;
     }
 
-    float now() { return svc().getElapsedTime ? svc().getElapsedTime() : 0.0f; }
+    float now() { return hudServices().getElapsedTime ? hudServices().getElapsedTime() : 0.0f; }
 
     const float kPendingRadialSeconds = 0.25f;                    // stamps now + 0.25
     const float kRadialRepeatSeconds = 0.3f;
@@ -63,12 +63,12 @@ SwgCuiHud::SwgCuiHud(UIPage &page)
     if (m_reticle)
     {
         m_reticle->SetColor(UIColor::white, false);
-        m_reticle->SetOpacity(1.0f);                                                // +0x1c = 1.0
+        m_reticle->SetOpacity(1.0f);
     }
-    if (svc().findCursor)
-        m_reticleCursor = svc().findCursor("/styles.cursors.reticle_default");      // UIManager::FindCursor, kept at +0x1b0
-    else if (svc().setReticleCursor)
-        svc().setReticleCursor("/styles.cursors.reticle_default");                  // before the lookup without the result
+    if (hudServices().findCursor)
+        m_reticleCursor = hudServices().findCursor("/styles.cursors.reticle_default");   // UIManager::FindCursor
+    else if (hudServices().setReticleCursor)
+        hudServices().setReticleCursor("/styles.cursors.reticle_default");          // for a host without findCursor: the lookup without the result
     else
         SwgCuiHudServices::unimplemented("SwgCuiHud: the reticle cursor lookup (UIManager)");
 
@@ -79,7 +79,7 @@ SwgCuiHud::SwgCuiHud(UIPage &page)
     {
         m_selectionBoxTemplate = boxTemplate;
         UIPage *const parent = dynamic_cast<UIPage *>(boxTemplate->GetParent());
-        // every widget child of the template starts fully opaque (+0x1c = 1.0)
+        // every widget child of the template starts fully opaque
         UIPage::UIWidgetList widgets;
         boxTemplate->GetWidgetList(widgets);
         for (UIPage::UIWidgetList::iterator it = widgets.begin(); it != widgets.end(); ++it)
@@ -87,16 +87,16 @@ SwgCuiHud::SwgCuiHud(UIPage &page)
 
         for (int i = 0; i < kNumSelectionBoxes; ++i)
         {
-            UIWidget *const box = dynamic_cast<UIWidget *>(boxTemplate->Clone());   // vtable +0x6c
+            UIWidget *const box = dynamic_cast<UIWidget *>(boxTemplate->Clone());
             if (!box)
                 continue;
             m_boxes[i] = box;
             if (parent)
-                parent->InsertChildBefore(box, boxTemplate);                        // vtable +0xe4
-            box->Link();                                                            // vtable +0x68
+                parent->InsertChildBefore(box, boxTemplate);
+            box->Link();
             box->SetGetsInput(false);                                               // the boxes are pure overlays: they must not take the pick away from the page (UIPage::Clone keeps only the properties of the clone list)
             box->SetEnabled(false);
-            box->SetVisible(true);                                                  // vtable +0xb4(1)
+            box->SetVisible(true);
             if (i == kHoverBox)
             {
                 box->SetName("hover");
@@ -105,12 +105,12 @@ SwgCuiHud::SwgCuiHud(UIPage &page)
             else if (i == kTargetBox)
             {
                 box->SetName("target");
-                box->SetColor(svc().getGameColor ? svc().getGameColor(11) : UIColor::white, false);       // CuiGameColorManager(0xb)
+                box->SetColor(hudServices().getGameColor ? hudServices().getGameColor(11) : UIColor::white, false);   // CuiGameColorManager(0xb)
             }
             else
             {
                 box->SetName("mission_group");
-                box->SetColor(svc().getGameColor ? svc().getGameColor(12) : UIColor::white, false);
+                box->SetColor(hudServices().getGameColor ? hudServices().getGameColor(12) : UIColor::white, false);
             }
         }
         boxTemplate->SetEnabled(false);
@@ -119,17 +119,17 @@ SwgCuiHud::SwgCuiHud(UIPage &page)
 
     // the page accepts GameObject and Command drops (UIWidget::DragAccepts)
     UIString accepts;
-    page.GetProperty(UIWidget::PropertyName::DragAccepts, accepts);                 // vtable +0x34
+    page.GetProperty(UIWidget::PropertyName::DragAccepts, accepts);
     if (!accepts.empty())
         accepts.push_back(static_cast<UIChar>(','));
     accepts += UIUnicode::narrowToWide("GameObject");
     accepts.push_back(static_cast<UIChar>(','));
     accepts += UIUnicode::narrowToWide("Command");
-    page.SetProperty(UIWidget::PropertyName::DragAccepts, accepts);                 // vtable +0x2c
+    page.SetProperty(UIWidget::PropertyName::DragAccepts, accepts);
     // UIWidget::SetCursor(nullptr) -- the page has no cursor of its own here (the UIWidget cursor object is only resolved by the UI manager)
 
-    if (svc().getSettingsPath)
-        m_settingsPath = svc().getSettingsPath();
+    if (hudServices().getSettingsPath)
+        m_settingsPath = hudServices().getSettingsPath();
     else
         SwgCuiHudServices::unimplemented("SwgCuiHud: the settings path of the player (Game::getPlayerPath)");
 }
@@ -142,7 +142,7 @@ SwgCuiHud::~SwgCuiHud()
         if (m_boxes[i])
         {
             if (UIBaseObject *const parent = m_boxes[i]->GetParent())
-                parent->RemoveChild(m_boxes[i]);                                    // vtable +0x44
+                parent->RemoveChild(m_boxes[i]);
             m_boxes[i] = nullptr;
         }
     }
@@ -170,10 +170,10 @@ void SwgCuiHud::performActivate()
     CuiWorkspace::setGameWorkspace(m_workspace);
     CuiIoWin *const ioWin = CuiManager::getIoWin();
     if (ioWin)
-        ioWin->setRadialMenuActiveHack(false);                                      // +0x34 = 0
-    // The HUD uses CuiMediator::setInputToggleActive (it allows the pointer toggle: Alt / CMD_uiPointerToggle), not setPointerInputActive.  With
-    // setPointerInputActive(true) the pointer (the UI cursor) is up all the time in the world, so the mouse never turns the camera and the chat page stays enabled
-    // (a key up gives the chat input the focus back after every Enter).
+        ioWin->setRadialMenuActiveHack(false);
+    // This is CuiMediator::setInputToggleActive (the HUD allows the pointer toggle: Alt / CMD_uiPointerToggle), NOT setPointerInputActive.  With
+    // setPointerInputActive(true) the pointer (the UI cursor) would be up all the time in the world: the mouse would never turn the camera and the chat page would stay enabled
+    // (a key up would give the chat input the focus back after every Enter).
     setInputToggleActive(true);
     getPage().AddCallback(static_cast<UIEventCallback *>(this));
     setIsUpdating(true);
@@ -186,15 +186,15 @@ void SwgCuiHud::performActivate()
 void SwgCuiHud::performDeactivate()
 {
     if (CuiIoWin *const ioWin = CuiManager::getIoWin())
-        ioWin->setRadialMenuActiveHack(false);                                      // +0x34 = 0
+        ioWin->setRadialMenuActiveHack(false);
     setIsUpdating(false);
     getPage().RemoveCallback(static_cast<UIEventCallback *>(this));
     if (m_windowManager)
         m_windowManager->deactivate();
     CuiRadialMenuManager::clear();
     // CuiSettings::save, CurrentUserOptionManager::save, LocalMachineOptionManager::save
-    if (svc().saveUserSettings)
-        svc().saveUserSettings();
+    if (hudServices().saveUserSettings)
+        hudServices().saveUserSettings();
     else
         SwgCuiHudServices::unimplemented("SwgCuiHud::performDeactivate: CuiSettings::save and the two option manager saves: saveUserSettings is not installed");
 }
@@ -213,7 +213,7 @@ void SwgCuiHud::setInteractive(bool b)
     {
         CuiRadialMenuManager::clear();
         if (m_reticle)
-            m_reticle->SetVisible(false);                                           // vtable +0xb4(0)
+            m_reticle->SetVisible(false);
     }
 }
 
@@ -249,7 +249,7 @@ bool SwgCuiHud::clampRect(int *rect, const int *clip, const int *minimum)
 bool SwgCuiHud::getObjectScreenPosition(const NetworkId &id, UIPoint &position) const
 {
     SwgCuiHudServices::ScreenRect rect;
-    if (!svc().projectObjectBounds || !svc().projectObjectBounds(id, rect))
+    if (!hudServices().projectObjectBounds || !hudServices().projectObjectBounds(id, rect))
         return false;
     position.y = (rect.bottom - rect.top) / 2 + rect.top;
     position.x = (rect.right - rect.left) / 2 + rect.left;
@@ -258,15 +258,15 @@ bool SwgCuiHud::getObjectScreenPosition(const NetworkId &id, UIPoint &position) 
 
 NetworkId SwgCuiHud::pickObject(const NetworkId &player)
 {
-    if (!svc().pickObject)
+    if (!hudServices().pickObject)
     {
         SwgCuiHudServices::unimplemented("SwgCuiHud::pickObject: the world pick (ClientWorld::collide): pickObject is not installed");
         return NetworkId::cms_invalid;
     }
-    const UIPoint mouse = svc().getMouseLocation ? svc().getMouseLocation() : UIPoint(0, 0);
+    const UIPoint mouse = hudServices().getMouseLocation ? hudServices().getMouseLocation() : UIPoint(0, 0);
     m_pickX = static_cast<int>(mouse.x);
     m_pickY = static_cast<int>(mouse.y);
-    return svc().pickObject(mouse, player);
+    return hudServices().pickObject(mouse, player);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -275,23 +275,23 @@ bool SwgCuiHud::showBox(int index, const NetworkId &id, int *top)
     UIWidget *const box = m_boxes[index];
     if (!box)
         return false;
-    if (!svc().projectObjectBounds)
+    if (!hudServices().projectObjectBounds)
     {
         SwgCuiHudServices::unimplemented("SwgCuiHud::updateObjectTags: the projection of the object's box to the screen: projectObjectBounds is not installed");
         return false;
     }
     SwgCuiHudServices::ScreenRect rect;
-    if (!svc().projectObjectBounds(id, rect))                                       // camera, terrain, object, &rect
+    if (!hudServices().projectObjectBounds(id, rect))                               // camera, terrain, object, &rect
         return false;
     const int clip[4] = { 16, 16, static_cast<int>(getPage().GetSize().x) - 16, static_cast<int>(getPage().GetSize().y) - 16 };
-    int r[4] = { rect.left, rect.top, rect.right, rect.bottom };
-    const int minimum[2] = { static_cast<int>(box->GetMinimumSize().x), static_cast<int>(box->GetMinimumSize().y) };         // +0x9c
-    if (!clampRect(r, clip, minimum))
+    int clamped[4] = { rect.left, rect.top, rect.right, rect.bottom };
+    const int minimum[2] = { static_cast<int>(box->GetMinimumSize().x), static_cast<int>(box->GetMinimumSize().y) };
+    if (!clampRect(clamped, clip, minimum))
         return false;
     box->SetEnabled(true);
-    box->SetRect(UIRect(r[0], r[1], r[2], r[3]));                                   // vtable +0x74
+    box->SetRect(UIRect(clamped[0], clamped[1], clamped[2], clamped[3]));
     if (top)
-        *top = r[1];
+        *top = clamped[1];
     return true;
 }
 
@@ -302,26 +302,26 @@ void SwgCuiHud::updateObjectTags(const NetworkId &hovered, const NetworkId &play
     if (!(player != NetworkId::cms_invalid))                                        // Game::getPlayer
         return;
 
-    bool used[0x3d] = {};                                                           // 0x3d bytes
+    bool used[61] = {};
     for (int i = 0; i < kNumSelectionBoxes; ++i)
         if (m_boxes[i])
             m_boxes[i]->SetEnabled(false);
 
-    if (!svc().isShipMode)
+    if (!hudServices().isShipMode)
         SwgCuiHudServices::unimplemented("SwgCuiHud::updateObjectTags: the space mode test: isShipMode is not installed");
-    const bool shipMode = svc().isShipMode && svc().isShipMode();
+    const bool shipMode = hudServices().isShipMode && hudServices().isShipMode();
 
     if (shipMode)
     {
-        const NetworkId playerShip = svc().getPlayerShip ? svc().getPlayerShip(player) : NetworkId::cms_invalid;
-        if (!svc().getPlayerShip)
+        const NetworkId playerShip = hudServices().getPlayerShip ? hudServices().getPlayerShip(player) : NetworkId::cms_invalid;
+        if (!hudServices().getPlayerShip)
             SwgCuiHudServices::unimplemented("SwgCuiHud::updateObjectTags: the player's ship: getPlayerShip is not installed");
         if (playerShip != NetworkId::cms_invalid)
         {
-            // the mission critical objects (CreatureObject +0x700): at most 0x20 boxes from box 3, each in the colour of its creature
+            // the mission critical objects of the player creature: at most 32 boxes from box 3, each in the colour of its creature
             std::vector<SwgCuiHudServices::TaggedObject> critical;
-            if (svc().getMissionCriticalObjects)
-                svc().getMissionCriticalObjects(player, critical);
+            if (hudServices().getMissionCriticalObjects)
+                hudServices().getMissionCriticalObjects(player, critical);
             else
                 SwgCuiHudServices::unimplemented("SwgCuiHud::updateObjectTags: CreatureObject::m_missionCriticalObjects (+0x6f4): getMissionCriticalObjects is not installed");
             int count = 0;
@@ -331,25 +331,25 @@ void SwgCuiHud::updateObjectTags(const NetworkId &hovered, const NetworkId &play
                     continue;
                 if (count < kNumMissionBoxes)
                 {
-                    if (showBox(kFirstMissionBox + count, critical[i].id) && static_cast<bool>(svc().getGameColor))
-                        m_boxes[kFirstMissionBox + count]->SetColor(svc().getGameColor(critical[i].gameColorIndex), true);
+                    if (showBox(kFirstMissionBox + count, critical[i].id) && static_cast<bool>(hudServices().getGameColor))
+                        m_boxes[kFirstMissionBox + count]->SetColor(hudServices().getGameColor(critical[i].gameColorIndex), true);
                     used[kFirstMissionBox + count] = true;
                     ++count;
                 }
-                if (svc().showTargetObjectName)
-                    svc().showTargetObjectName(critical[i].id);                     // for every resolved object, boxed or not; the original passes (object, 1, 0.0, 1.0, 0)
+                if (hudServices().showTargetObjectName)
+                    hudServices().showTargetObjectName(critical[i].id);             // for every resolved object, boxed or not
             }
 
-            // the ships of the group members (at most 0x14 boxes from box 36): each ship once, not the player's own ship in the cockpit view, not a mission
+            // the ships of the group members (at most 20 boxes from box 36): each ship once, not the player's own ship in the cockpit view, not a mission
             // critical object; the leader's ship in colour 3, the others in colour 2
             std::vector<NetworkId> ships;
             NetworkId leaderShip;
-            if (!svc().getGroupMemberShips)
+            if (!hudServices().getGroupMemberShips)
                 SwgCuiHudServices::unimplemented("SwgCuiHud::updateObjectTags: the group members' ships (GroupObject): getGroupMemberShips is not installed");
-            else if (svc().getGroupMemberShips(player, ships, leaderShip))
+            else if (hudServices().getGroupMemberShips(player, ships, leaderShip))
             {
-                std::set<NetworkId> seen;                                           // cleared every frame
-                if (svc().isCockpitView && svc().isCockpitView())
+                std::set<NetworkId> seen;                                           // a static set in the original, cleared every frame
+                if (hudServices().isCockpitView && hudServices().isCockpitView())
                     seen.insert(playerShip);
                 int shipCount = 0;
                 for (size_t i = 0; i < ships.size(); ++i)
@@ -365,55 +365,55 @@ void SwgCuiHud::updateObjectTags(const NetworkId &hovered, const NetworkId &play
                     seen.insert(ship);
                     if (shipCount < kNumShipGroupBoxes)
                     {
-                        if (showBox(kFirstShipGroupBox + shipCount, ship) && static_cast<bool>(svc().getGameColor))
-                            m_boxes[kFirstShipGroupBox + shipCount]->SetColor(svc().getGameColor(ship == leaderShip ? 3 : 2), true);
-                        // the original marks flag n of the box flags (the boxes 0, 1, ...) and not the flag of the ship's own box: the first ship
+                        if (showBox(kFirstShipGroupBox + shipCount, ship) && static_cast<bool>(hudServices().getGameColor))
+                            m_boxes[kFirstShipGroupBox + shipCount]->SetColor(hudServices().getGameColor(ship == leaderShip ? 3 : 2), true);
+                        // the original marks used[n], the flags of the boxes 0, 1, ... and not the ship's own box: the first ship
                         // keeps the hover box and the second one the look-at target box below from being drawn
                         used[shipCount] = true;
                         ++shipCount;
                     }
-                    if (svc().showTargetObjectName)
-                        svc().showTargetObjectName(ship);                           // boxed or not; the original passes (ship, 1, 0.0, 1.0, 0)
+                    if (hudServices().showTargetObjectName)
+                        hudServices().showTargetObjectName(ship);                   // boxed or not
                 }
             }
         }
     }
 
     // the first defender (box 2) and the look-at target (box 1).  Outside the space mode each gets its box, and the name tag is limited to the box's top; the name tag
-    // itself (CuiObjectTextManager::setNameRender) is switched on in either mode (it was left out, a targeted creature showed no name above its head)
-    const NetworkId defender = svc().getFirstDefender ? svc().getFirstDefender(player) : NetworkId::cms_invalid;
-    const NetworkId lookAt = svc().getLookAtTarget ? svc().getLookAtTarget(player) : NetworkId::cms_invalid;
+    // itself (CuiObjectTextManager::setNameRender) is switched on in either mode (without it a targeted creature shows no name above its head)
+    const NetworkId defender = hudServices().getFirstDefender ? hudServices().getFirstDefender(player) : NetworkId::cms_invalid;
+    const NetworkId lookAt = hudServices().getLookAtTarget ? hudServices().getLookAtTarget(player) : NetworkId::cms_invalid;
     int top = 0;
     if (defender != NetworkId::cms_invalid)
     {
         if (!shipMode)
         {
-            if (showBox(kDefenderBox, defender, &top) && svc().setObjectHeadPointMaxY)
-                svc().setObjectHeadPointMaxY(defender, top);
-            if (defender == lookAt)                                                 // CachedNetworkId (+0x598) == the defender's id
+            if (showBox(kDefenderBox, defender, &top) && hudServices().setObjectHeadPointMaxY)
+                hudServices().setObjectHeadPointMaxY(defender, top);
+            if (defender == lookAt)                                                 // the id comparison
                 used[kTargetBox] = true;
             if (hovered != NetworkId::cms_invalid && hovered == defender)
                 used[kHoverBox] = true;
         }
-        if (svc().showTargetObjectName)
-            svc().showTargetObjectName(defender);
+        if (hudServices().showTargetObjectName)
+            hudServices().showTargetObjectName(defender);
     }
     if (!used[kTargetBox] && lookAt != NetworkId::cms_invalid)
     {
         if (!shipMode)
         {
-            if (showBox(kTargetBox, lookAt, &top) && svc().setObjectHeadPointMaxY)
-                svc().setObjectHeadPointMaxY(lookAt, top);
+            if (showBox(kTargetBox, lookAt, &top) && hudServices().setObjectHeadPointMaxY)
+                hudServices().setObjectHeadPointMaxY(lookAt, top);
             if (hovered != NetworkId::cms_invalid && hovered == lookAt)
                 used[kHoverBox] = true;
         }
-        if (svc().showTargetObjectName)
-            svc().showTargetObjectName(lookAt);
+        if (hudServices().showTargetObjectName)
+            hudServices().showTargetObjectName(lookAt);
     }
-    if (hovered != NetworkId::cms_invalid && !used[kHoverBox] && showBox(kHoverBox, hovered, &top) && svc().setObjectHeadPointMaxY)
-        svc().setObjectHeadPointMaxY(hovered, top);
+    if (hovered != NetworkId::cms_invalid && !used[kHoverBox] && showBox(kHoverBox, hovered, &top) && hudServices().setObjectHeadPointMaxY)
+        hudServices().setObjectHeadPointMaxY(hovered, top);
 
-    // a box that was not enabled again is invisible (+0x1c = 0)
+    // a box that was not enabled again is invisible
     for (int i = 0; i < kNumSelectionBoxes; ++i)
         if (m_boxes[i] && !m_boxes[i]->IsEnabled())
             m_boxes[i]->SetOpacity(0.0f);
@@ -427,9 +427,9 @@ void SwgCuiHud::update(float deltaTimeSecs)
         return;
 
     if (m_windowManager)
-        m_windowManager->update();                                                  // vtable +8 of the object at +0x1a4
+        m_windowManager->update();
 
-    const NetworkId player = svc().getPlayerId ? svc().getPlayerId() : NetworkId::cms_invalid;
+    const NetworkId player = hudServices().getPlayerId ? hudServices().getPlayerId() : NetworkId::cms_invalid;
     if (!(player != NetworkId::cms_invalid))
         return;
 
@@ -448,7 +448,7 @@ void SwgCuiHud::update(float deltaTimeSecs)
         }
         if (!CuiRadialMenuManager::isActive())
         {
-            const UIPoint mouse = svc().getMouseLocation ? svc().getMouseLocation() : UIPoint(0, 0);
+            const UIPoint mouse = hudServices().getMouseLocation ? hudServices().getMouseLocation() : UIPoint(0, 0);
             if (getPage().GetWidgetFromPoint(mouse, true) == &getPage())
                 hovered = pickObject(player);
             m_hovered = hovered;
@@ -468,8 +468,8 @@ void SwgCuiHud::update(float deltaTimeSecs)
 
     if (m_reticle)
     {
-        const bool show = !(svc().isReticleSuppressed && svc().isReticleSuppressed());
-        m_reticle->SetVisible(show);                                                // vtable +0xb4
+        const bool show = !(hudServices().isReticleSuppressed && hudServices().isReticleSuppressed());
+        m_reticle->SetVisible(show);
     }
 
     // the cursor over the hovered object: its name tag (CuiObjectTextManager, 2.0 s for the game object type 0x200b) and the cursor of its default action
@@ -477,32 +477,32 @@ void SwgCuiHud::update(float deltaTimeSecs)
     UIBaseObject *cursor = nullptr;
     if (hovered != NetworkId::cms_invalid)
     {
-        if (svc().showHoveredObjectName)
-            svc().showHoveredObjectName(hovered);
+        if (hudServices().showHoveredObjectName)
+            hudServices().showHoveredObjectName(hovered);
         else
             SwgCuiHudServices::unimplemented("SwgCuiHud::update: the hovered object's name tag (CuiObjectTextManager::setNameRender): showHoveredObjectName is not installed");
-        if (svc().getObjectCursor)
-            cursor = svc().getObjectCursor(hovered);
+        if (hudServices().getObjectCursor)
+            cursor = hudServices().getObjectCursor(hovered);
         else
             SwgCuiHudServices::unimplemented("SwgCuiHud::update: the cursor of the hovered object: getObjectCursor is not installed");
     }
-    const bool reticleShown = m_reticle && m_reticle->IsVisible();                  // *(byte *)(reticle + 0x7c) & 1
+    const bool reticleShown = m_reticle && m_reticle->IsVisible();
     if (!reticleShown)
         getPage().SetCursor(cursor);
     else if (!cursor)
         cursor = m_reticleCursor;
 
-    if (!svc().hasTerrain)
+    if (!hudServices().hasTerrain)
         SwgCuiHudServices::unimplemented("SwgCuiHud::update: TerrainObject::getInstance: hasTerrain is not installed, no selection boxes");
-    else if (svc().hasTerrain())
+    else if (hudServices().hasTerrain())
         updateObjectTags(hovered, player);                                          // only while TerrainObject::getInstance is set
     if (reticleShown && cursor)
     {
         if (UICursor *const reticleCursor = dynamic_cast<UICursor *>(cursor))
         {
-            const UIPoint mouse = svc().getMouseLocation ? svc().getMouseLocation() : UIPoint(0, 0);
+            const UIPoint mouse = hudServices().getMouseLocation ? hudServices().getMouseLocation() : UIPoint(0, 0);
             m_reticle->SetStyle(reticleCursor->GetImageStyle());
-            m_reticle->SetSize(reticleCursor->GetSize());                           // vtable +0x78
+            m_reticle->SetSize(reticleCursor->GetSize());
             m_reticle->SetLocation(UIPoint(mouse.x - reticleCursor->GetHotSpot().x, mouse.y - reticleCursor->GetHotSpot().y), false);
         }
     }
@@ -521,7 +521,7 @@ bool SwgCuiHud::OnMessage(UIWidget *context, const UIMessage &msg)
     {
         if (m_radialPending && !CuiRadialMenuManager::isActive())
         {
-            const float threshold = svc().getMouseDragThreshold ? svc().getMouseDragThreshold() : 4.0f;       // UIManager +0x48
+            const float threshold = hudServices().getMouseDragThreshold ? hudServices().getMouseDragThreshold() : 4.0f;
             const float dx = static_cast<float>(msg.MouseCoords.x - m_radialPoint.x);
             const float dy = static_cast<float>(msg.MouseCoords.y - m_radialPoint.y);
             const float distance = static_cast<float>(std::sqrt(static_cast<double>(dx) * dx + static_cast<double>(dy) * dy));
@@ -535,7 +535,7 @@ bool SwgCuiHud::OnMessage(UIWidget *context, const UIMessage &msg)
     }
     if (msg.Type == UIMessage::LeftMouseDoubleClick)                                // 0xb
     {
-        UIWidget *const widget = getPage().GetWidgetFromPoint(msg.MouseCoords, true);       // vtable +0xa0(coords, 1)
+        UIWidget *const widget = getPage().GetWidgetFromPoint(msg.MouseCoords, true);
         if (widget && widget->IsA(TUI3DObjectListViewer) && msg.Modifiers.isControlDown() && !msg.Modifiers.LeftShift && !msg.Modifiers.RightShift)
         {
             // control + double click on a 3D object viewer: the default double click action of the viewer's object (dynamic_cast CuiWidget3dObjectListViewer
@@ -545,7 +545,7 @@ bool SwgCuiHud::OnMessage(UIWidget *context, const UIMessage &msg)
         }
         if (widget != &getPage())
             return true;
-        const NetworkId player = svc().getPlayerId ? svc().getPlayerId() : NetworkId::cms_invalid;
+        const NetworkId player = hudServices().getPlayerId ? hudServices().getPlayerId() : NetworkId::cms_invalid;
         if (Object *const target = objectOf(m_hovered))
             if (m_hovered != player && !CuiRadialMenuManager::performDefaultDoubleClickAction(*target))
                 CuiRadialMenuManager::performDefaultAction(*target);
@@ -562,11 +562,11 @@ bool SwgCuiHud::OnMessage(UIWidget *context, const UIMessage &msg)
         if (msg.Keystroke != UIMessage::Escape && msg.Keystroke != UIMessage::Enter && msg.Keystroke != UIMessage::Tab)
         {
             const bool imeMessage = msg.Type == UIMessage::IMEComposition || msg.Type == UIMessage::IMEChangeCandidate;
-            if (svc().getModalChat && svc().getModalChat() && imeMessage)               // the IME manager answers whether it is on; there is none
+            if (hudServices().getModalChat && hudServices().getModalChat() && imeMessage)   // the IME manager answers whether it is on; there is none
                 SwgCuiHudServices::unimplemented("SwgCuiHud::OnMessage: the IME manager state test of the modal chat branch");
             if (CuiManager::getPointerInputActive())                                    // the pointer is up -- a text widget the user is in keeps its keys
             {
-                UIWidget *const focused = UIManager::gUIManager().GetFocusedLeafWidget();      // UIManager root page vtable +0xbc
+                UIWidget *const focused = UIManager::gUIManager().GetFocusedLeafWidget();
                 if (focused && (focused->IsA(TUITextbox) || focused->IsA(TUIText) || focused->IsA(TUIComboBox) || focused->IsA(TUIList) || focused->IsA(TUITable)))
                     return true;
             }
@@ -584,31 +584,31 @@ bool SwgCuiHud::OnMessage(UIWidget *context, const UIMessage &msg)
         return true;
     case UIMessage::DragOver:                                                       // 0x1c: the page's DropFlagOk off, CuiDragInfo
         // the UI library sends the HUD page DragOver while an object is dragged over the world (UIManager: the page accepts the drag types in
-        // its DragAccepts); the drop is allowed when the world drop test sets the flag again
+        // its DragAccepts); the drop is allowed when sets the flag again
         getPage().SetDropFlagOk(false);
-        if (msg.DragObject)                                                         // +0x20
+        if (msg.DragObject)
         {
-            if (svc().isWorldDropOk)
+            if (hudServices().isWorldDropOk)
             {
-                if (svc().isWorldDropOk(*msg.DragObject, m_hovered))
+                if (hudServices().isWorldDropOk(*msg.DragObject, m_hovered))
                     getPage().SetDropFlagOk(true);
             }
             else
                 SwgCuiHudServices::unimplemented("SwgCuiHud::OnMessage: dropping onto the world, the test of (CuiDragInfo / CuiDragManager::isDropOk hook not installed)");
         }
-        return false;                                                               // the original returns false here in every case
+        return false;
     case UIMessage::DragEnd:                                                        // 0x1a: CuiDragInfo, the drop
-        if (msg.DragObject)                                                         // +0x20
+        if (msg.DragObject)
         {
             const UIPoint &echoOffset = UIManager::gUIManager().getDragEchoOffset();
-            const UIPoint dropPoint(m_pickX + echoOffset.x, m_pickY + echoOffset.y);  // +0x19c / +0x1a0
-            // the chat tab branch of the drop (a command / macro drag info with a command value and "/ui action chatTab " in front, with a window manager):
-            // SwgCuiChatWindow(point, __ftol(value))
+            const UIPoint dropPoint(m_pickX + echoOffset.x, m_pickY + echoOffset.y);
+            // the chat tab branch (a command / macro drag info with a command value and "/ui action chatTab " in front, with a window manager):
+            // the tab goes to SwgCuiChatWindow (the point, the value truncated to int)
             int chatTabId = 0;
-            if (m_windowManager && svc().readChatTabDrag && svc().dropChatTabIntoWorld && svc().readChatTabDrag(*msg.DragObject, chatTabId))
-                svc().dropChatTabIntoWorld(dropPoint, chatTabId);
-            else if (svc().dropOnWorld)
-                svc().dropOnWorld(*msg.DragObject, m_hovered, dropPoint, m_windowManager != nullptr);
+            if (m_windowManager && hudServices().readChatTabDrag && hudServices().dropChatTabIntoWorld && hudServices().readChatTabDrag(*msg.DragObject, chatTabId))
+                hudServices().dropChatTabIntoWorld(dropPoint, chatTabId);
+            else if (hudServices().dropOnWorld)
+                hudServices().dropOnWorld(*msg.DragObject, m_hovered, dropPoint, m_windowManager != nullptr);
             else
                 SwgCuiHudServices::unimplemented("SwgCuiHud::OnMessage: dropping onto the world (CuiDragInfo / CuiDragManager::handleDrop hook not installed)");
         }
@@ -621,7 +621,7 @@ bool SwgCuiHud::OnMessage(UIWidget *context, const UIMessage &msg)
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 void SwgCuiHud::selectTargetKey(bool pressed)
 {
-    if (svc().getShowPlayerNames && svc().getShowPlayerNames())                     // the tab targeting preference
+    if (hudServices().getShowPlayerNames && hudServices().getShowPlayerNames())     // the tab targeting preference
         selectTargetTabbed(pressed);
     else
         selectTargetRadial(pressed);
@@ -637,23 +637,23 @@ void SwgCuiHud::selectTargetTabbed(bool pressed)
     }
     if (now() - s_pressTime >= kTabTargetClickSeconds)
         return;
-    const NetworkId player = svc().getPlayerId ? svc().getPlayerId() : NetworkId::cms_invalid;
-    const UIPoint mouse = svc().getMouseLocation ? svc().getMouseLocation() : UIPoint(0, 0);
+    const NetworkId player = hudServices().getPlayerId ? hudServices().getPlayerId() : NetworkId::cms_invalid;
+    const UIPoint mouse = hudServices().getMouseLocation ? hudServices().getMouseLocation() : UIPoint(0, 0);
     if (!(player != NetworkId::cms_invalid) || getPage().GetWidgetFromPoint(mouse, true) != &getPage())
         return;
     if (m_hovered != NetworkId::cms_invalid && m_hovered != player)
     {
-        if (svc().setIntendedTarget)
-            svc().setIntendedTarget(player, m_hovered);
+        if (hudServices().setIntendedTarget)
+            hudServices().setIntendedTarget(player, m_hovered);
         // the menu opens only in the "avatar" mouse mode (CuiIoWin last mouse-look state == 2) and while no radial / popup menu is up
         if (CuiIoWin::getLastMouseLookState() == CuiIoWin::MouseLookState_Avatar && !CuiRadialMenuManager::isActive())
             if (Object *const target = objectOf(m_hovered))
                 CuiRadialMenuManager::createMenu(*target, mouse, false);
     }
-    else if (m_hovered == NetworkId::cms_invalid && svc().getTargetNothingUntargets && svc().getTargetNothingUntargets())
+    else if (m_hovered == NetworkId::cms_invalid && hudServices().getTargetNothingUntargets && hudServices().getTargetNothingUntargets())
     {
-        if (svc().setIntendedTarget)
-            svc().setIntendedTarget(player, NetworkId::cms_invalid);
+        if (hudServices().setIntendedTarget)
+            hudServices().setIntendedTarget(player, NetworkId::cms_invalid);
     }
 }
 
@@ -664,11 +664,11 @@ void SwgCuiHud::selectTargetRadial(bool pressed)
     if (!pressed)
     {
         CuiRadialMenuManager::clear();
-        m_radialPending = false;                                                    // the common tail: +0x1c0 = 0
+        m_radialPending = false;
         return;
     }
-    const NetworkId player = svc().getPlayerId ? svc().getPlayerId() : NetworkId::cms_invalid;
-    const UIPoint mouse = svc().getMouseLocation ? svc().getMouseLocation() : UIPoint(0, 0);
+    const NetworkId player = hudServices().getPlayerId ? hudServices().getPlayerId() : NetworkId::cms_invalid;
+    const UIPoint mouse = hudServices().getMouseLocation ? hudServices().getMouseLocation() : UIPoint(0, 0);
     const float time = now();
     if (getPage().GetWidgetFromPoint(mouse, true) == &getPage() && player != NetworkId::cms_invalid && m_hovered != player)
     {
@@ -689,14 +689,14 @@ void SwgCuiHud::selectTargetRadial(bool pressed)
             m_radialStamp = time;
             m_radialRefreshTime = time + kPendingRadialSeconds;
             m_radialPoint = mouse;
-            if (svc().setIntendedTarget)
-                svc().setIntendedTarget(player, m_hovered);
+            if (hudServices().setIntendedTarget)
+                hudServices().setIntendedTarget(player, m_hovered);
             return;
         }
-        if (svc().getTargetNothingUntargets && svc().getTargetNothingUntargets())
+        if (hudServices().getTargetNothingUntargets && hudServices().getTargetNothingUntargets())
         {
-            if (svc().setIntendedTarget)
-                svc().setIntendedTarget(player, NetworkId::cms_invalid);
+            if (hudServices().setIntendedTarget)
+                hudServices().setIntendedTarget(player, NetworkId::cms_invalid);
             m_radialPending = false;
             return;
         }

@@ -29,8 +29,8 @@ namespace
         return host;
     }
 
-    // the accepted members of the space group launch window and the launch UI counter: the library keeps the values the screens write while the group launch package
-    // is not there; reading them back is all the ship view does with them
+    // the accepted members of the space group launch window and the launch UI counter: the default host keeps the values the screens write (the production host forwards
+    // to the group launch code in space/radarGroup instead); reading them back is all the ship view does with them
     std::set<NetworkId> &acceptedMembers()
     {
         static std::set<NetworkId> s_members;

@@ -1,15 +1,16 @@
 // w26_07_attribute_batch_test.cpp -- the attribute requests of a datapad with more than 1000 objects.
 //
 // Core3 logs "GetAttributesBatchCommand -- Objects attribute limit exceeded with more than 1000 total objects" when a
-// datapad's draft schematic list shows more than 1000 schematics (here 1606).  The original's rules:
+// datapad's draft schematic list shows 1606 schematics ([invdiag] icons: 1606 objects).  The original's rules:
 //   * every icon the inventory / datapad registers asks for the attributes of its object (CuiIconManager::registerObjectIcon -> requestUpdate), the draft
-//     schematic objects with their fake network ids included (DraftSchematicInfo gives each one ClientObject::getNextFakeNetworkId)
+//     schematic objects with their fake network ids included (DraftSchematicInfo gives each one ClientObject::getNextFakeNetworkId);
 //   * requestUpdate collects the ids in a std::set and Game::runGameLoopOnce calls ObjectAttributeManager::update every frame, which sends
 //     the WHOLE set as ONE command "getAttributesBatch" (crc of the name, target NetworkId::cms_invalid) with the parameters "<id> <id> ... " (every id followed by
-//     one space) and empties the set -- there is no size limit and no throttle
+//     one space) and empties the set -- there is no size limit and no throttle;
 //   * an id already answered is not asked for again by requestUpdate(id, true); nothing is sent in a frame without requests.
 // So the original sends all 1606 ids at once too; Core3's 999 limit (GetAttributesBatchCommand MAXIMUM_BATCH) answers the first 1000 and logs the error.
-// This test pins the original's rules at that size: one batch per frame, exactly the requested ids, in the set's order, none repeated, nothing in quiet frames.
+// The original client causes the same error.  This test pins the original's rules at
+// that size: one batch per frame, exactly the requested ids, in the set's order, none repeated, nothing in quiet frames.
 #include "ClientObject.h"
 #include "ClientObjectExternals.h"
 #include "Crc.h"

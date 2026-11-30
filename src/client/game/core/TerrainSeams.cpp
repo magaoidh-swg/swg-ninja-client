@@ -36,7 +36,7 @@ namespace
         if (TerrainObject *const t = mutableTerrain())
             t->placeObject(*object, alignToTerrain, useTemplateSnap);
     }
-    bool objectTemplateSnapsToTerrain(const ObjectTemplate *objectTemplate)                        // ObjectTemplate vtable +0x24
+    bool objectTemplateSnapsToTerrain(const ObjectTemplate *objectTemplate)
     {
         const SharedObjectTemplate *const shared = dynamic_cast<const SharedObjectTemplate *>(objectTemplate);
         return shared && shared->getSnapToTerrain();
@@ -101,8 +101,10 @@ namespace
     {
         return !terrain() || terrain()->isWithinTerrainBoundaries(position);
     }
-    // CreatureController::getGroundInfo, the terrain branch (a creature on a building / bridge floor needs the collision property)
-    bool creatureGroundInfo(const CreatureObject &creature, CreatureBuildingExternals::CreatureGroundInfo &out)
+    // CreatureController::getGroundInfo, the terrain branch (a creature on a building / bridge floor needs the collision property).
+    // Improvement ([ClientImprovements] fastObjectWork): with a record of the chunk's last answer (`reuse`, creatureGroundInfoReusing) the terrain height
+    // goes through TerrainObject::getHeightReusing (the same answer, the same single entry cache); without one (the v1.0 hook) through getHeight
+    bool groundInfo(const CreatureObject &creature, CreatureBuildingExternals::CreatureGroundInfo &out, FastAlters::TerrainHeightReuse *reuse)
     {
         out.onTerrain = false;
         out.swimming = false;
@@ -110,7 +112,7 @@ namespace
         if (!creature.isInWorldCell() || !terrain())
             return false;
         const Vector position = creature.getTransform_o2w().getPosition_p();
-        if (terrain()->getHeight(position, out.height, out.normal))
+        if (reuse ? terrain()->getHeightReusing(position, out.height, out.normal, *reuse) : terrain()->getHeight(position, out.height, out.normal))
         {
             out.onTerrain = true;
             float waterHeight = 0.0f;
@@ -121,6 +123,11 @@ namespace
             }
         }
         return true;
+    }
+    bool creatureGroundInfo(const CreatureObject &creature, CreatureBuildingExternals::CreatureGroundInfo &out) { return groundInfo(creature, out, nullptr); }
+    bool creatureGroundInfoReusing(const CreatureObject &creature, CreatureBuildingExternals::CreatureGroundInfo &out, FastAlters::TerrainHeightReuse &reuse)
+    {
+        return groundInfo(creature, out, &reuse);
     }
 
     // ---- LotManager ------------------------------------------------------------------------------------------------------------------
@@ -168,6 +175,7 @@ void TerrainSeams::bind()
     CreatureBuildingExternals::Hooks &creature = CreatureBuildingExternals::hooks();
     creature.terrainIsPositionValid = &isPositionValid;
     creature.getCreatureGroundInfo = &creatureGroundInfo;
+    creature.getCreatureGroundInfoReusing = &creatureGroundInfoReusing;   // called only with [ClientImprovements] fastObjectWork on
 
     LotManager::setTerrainQueries(&s_lotQueries);
 

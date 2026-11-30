@@ -1,4 +1,4 @@
-// w11_04_targeting_unit_test.cpp -- behaviour tests of targeting and the radial menu with hand-derived expectations (no assets):
+// w11_04_targeting_unit_test.cpp -- behaviour tests of targeting and the radial menu with hand-derived expectations (no game data):
 //   * Cui::MenuInfoTypes label / cursor table: 94 entries, the three step lookup
 //   * HudTargeting::projectBox (after the best-fit box) with a real Camera: hand-computed screen rectangles, the off screen branches, the terrain clamp;
 //     the rectangle centre
@@ -397,7 +397,7 @@ namespace
                 std::vector<RadialMenuEntry> entries(2);
                 entries[0].id = 1; entries[0].parent = 0; entries[0].radialType = 7; entries[0].flags = 1; entries[0].label = u"Examine";
                 entries[1].id = 2; entries[1].parent = 0; entries[1].radialType = 20; entries[1].flags = 2; entries[1].label = u"Use";
-                // the request packer: same payload bytes
+                // the request packer builds the same payload bytes
                 const std::unique_ptr<ObjControllerMessage> expected = makeObjectMenuRequestMessage(9500, 7001, entries, 5);
                 const Archive::ByteStream a = request->wire->pack();
                 const Archive::ByteStream b = expected->pack();
@@ -420,7 +420,7 @@ namespace
         ClientCommandQueue::setHost(&queue);
         ClientCommandQueue::install();
         registerCommand("examine");
-        // the object is the player's look-at target; the "defaultAction" route without parameters finds it (with useLookAtTarget) and performs its default action:
+        // the object is the player's look-at target; the "defaultAction" route without parameters finds it (with useLookAtTarget) and performs its default action
         // Examine, which radial_menu.iff row 7 maps to the client command "examine" with the target
         player->setLookAtTarget(CachedNetworkId(NetworkId(7001)));
         CHECK(HudTargeting::findObjectForAction(Unicode::String(), true) == NetworkId(7001));

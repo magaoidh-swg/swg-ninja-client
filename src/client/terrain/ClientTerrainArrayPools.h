@@ -24,7 +24,7 @@ public:
         PK_COUNT
     };
 
-    // install (warmCache: each list reserves room for 0x800 pooled arrays) / remove (garbageCollect, then not installed)
+    // install: with warmCache every list reserves room for 2048 pooled arrays; remove: garbageCollect, then not installed
     static void install(bool warmCache);
     static void remove();
     static bool isInstalled();

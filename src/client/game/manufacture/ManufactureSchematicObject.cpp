@@ -20,7 +20,7 @@
 
 namespace
 {
-    // The four notifications (static objects in the original: ChangeSignal, Ingredients, Customization and Ready).
+    // The four notifications (static objects: ChangeSignal, Ingredients, Customization and Ready).
     namespace Transceivers
     {
         MessageDispatch::Transceiver<const ManufactureSchematicObject &, ManufactureSchematicObject::Messages::ChangeSignal> changeSignal;
@@ -86,21 +86,21 @@ ManufactureSchematicObject::ManufactureSchematicObject(const SharedManufactureSc
       m_schematicChangedSignal(0),
       m_customAppearanceSelection(-1)
 {
-    addSharedVariable(m_attributes);                  // +0x2d8
-    addSharedVariable(m_creatorName);                 // +0x2a0
-    addSharedVariable(m_itemsPerContainer);           // +0x2c4
-    addSharedVariable(m_manufactureTime);             // +0x30c
+    addSharedVariable(m_attributes);
+    addSharedVariable(m_creatorName);
+    addSharedVariable(m_itemsPerContainer);
+    addSharedVariable(m_manufactureTime);
 
-    addSharedVariable_np(m_appearanceData);           // +0x368
-    addSharedVariable_np(m_customAppearance);         // +0x33c
-    addSharedVariable_np(m_draftSchematicSharedTemplate);   // +0x320
-    addSharedVariable_np(m_isCrafting);               // +0x394
-    addSharedVariable_np(m_schematicChangedSignal);   // +0x3a4
+    addSharedVariable_np(m_appearanceData);
+    addSharedVariable_np(m_customAppearance);
+    addSharedVariable_np(m_draftSchematicSharedTemplate);
+    addSharedVariable_np(m_isCrafting);
+    addSharedVariable_np(m_schematicChangedSignal);
 
-    m_schematicChangedSignal.setSourceObject(this);   // +0x3b8
-    m_customAppearance.setSourceObject(this);         // +0x364
-    m_appearanceData.setSourceObject(this);           // +0x390
-    m_draftSchematicSharedTemplate.setSourceObject(this);   // +0x338
+    m_schematicChangedSignal.setSourceObject(this);
+    m_customAppearance.setSourceObject(this);
+    m_appearanceData.setSourceObject(this);
+    m_draftSchematicSharedTemplate.setSourceObject(this);
 }
 
 // the members are destroyed, then IntangibleObject.
@@ -108,7 +108,7 @@ ManufactureSchematicObject::~ManufactureSchematicObject() {}
 
 Object *ManufactureSchematicObject::createObject(const SharedObjectTemplate *objectTemplate)
 {
-    return new ManufactureSchematicObject(dynamic_cast<const SharedManufactureSchematicObjectTemplate *>(objectTemplate));   // 0x3c0 bytes in the original
+    return new ManufactureSchematicObject(dynamic_cast<const SharedManufactureSchematicObjectTemplate *>(objectTemplate));   // operator new(0x3c0)
 }
 
 void ManufactureSchematicObject::registerWithObjectFactory()
@@ -121,7 +121,7 @@ void ManufactureSchematicObject::registerWithObjectFactory()
 
 const ClientManufactureSchematicSynchronizedUi *ManufactureSchematicObject::getSynchronizedUi() const
 {
-    return static_cast<const ClientManufactureSchematicSynchronizedUi *>(getClientSynchronizedUi());   // +0x164
+    return static_cast<const ClientManufactureSchematicSynchronizedUi *>(getClientSynchronizedUi());
 }
 
 ClientManufactureSchematicSynchronizedUi *ManufactureSchematicObject::getSynchronizedUi()
@@ -144,7 +144,7 @@ void ManufactureSchematicObject::endBaselines()
     }
 }
 
-// a new ClientManufactureSchematicSynchronizedUi (0x43c bytes in the original)
+// operator new(0x43c) + constructor
 ClientSynchronizedUi *ManufactureSchematicObject::createSynchronizedUi()
 {
     return new ClientManufactureSchematicSynchronizedUi(*this);
@@ -161,7 +161,7 @@ void ManufactureSchematicObject::transferToSlot(const NetworkId &id, int slot, i
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
-// forwarders to the synchronized ui (each tests the pointer at +0x164 first)
+// forwarders to the synchronized ui (each tests the synchronized ui pointer first)
 
 int ManufactureSchematicObject::getIngredientCount() const
 {
@@ -187,7 +187,7 @@ float ManufactureSchematicObject::getExperimentMod() const
     return sync ? sync->getExperimentMod() : 0.0f;
 }
 
-int ManufactureSchematicObject::getExperimentAttribCount() const   // the attribute name vector's size (virtual +0x1c of the object at +0x1c8)
+int ManufactureSchematicObject::getExperimentAttribCount() const   // the attribute name vector's size
 {
     const ClientManufactureSchematicSynchronizedUi *const sync = getSynchronizedUi();
     return sync ? sync->getExperimentAttribCount() : 0;
@@ -225,7 +225,7 @@ bool ManufactureSchematicObject::getCustomizationValue(int n, int &index) const
     return sync->getCustomizationInfo(n, name, minIndex, index, maxIndex);
 }
 
-// the size of the synchronized ui's appearance vector (the byte distance of +0x3f8 / +0x3fc divided by the 12 byte string)
+// the size of the synchronized ui's appearance vector
 int ManufactureSchematicObject::getCustomAppearanceCount() const
 {
     const ClientManufactureSchematicSynchronizedUi *const sync = getSynchronizedUi();
@@ -272,7 +272,7 @@ bool ManufactureSchematicObject::setCustomizationAppearance(int n)
 {
     if (n >= getCustomAppearanceCount())
         return false;
-    m_customAppearanceSelection = n;   // +0x3bc
+    m_customAppearanceSelection = n;
     return true;
 }
 
@@ -346,14 +346,14 @@ void ManufactureSchematicObject::Callbacks::ChangeAppearance::modified(Manufactu
         return;
 
     const ObjectTemplate *const fetched = ObjectTemplateList::fetch(current.c_str());
-    const SharedTangibleObjectTemplate *const customTemplate = dynamic_cast<const SharedTangibleObjectTemplate *>(fetched);
+    const SharedTangibleObjectTemplate *const customTemplate = dynamic_cast<const SharedTangibleObjectTemplate *>(fetched);   // __RTDynamicCast
     if (customTemplate)
     {
         const std::string appearanceName = customTemplate->getAppearanceFilename();
 
         // see if the schematic needs a customization data property
         if (!target.getProperty(CustomizationDataProperty::getClassPropertyId()))
-            ManufactureExternals::hooks().createCustomizationDataPropertyAsNeeded(target, *customTemplate);   // template vtable +0x44
+            ManufactureExternals::hooks().createCustomizationDataPropertyAsNeeded(target, *customTemplate);
         customTemplate->releaseReference();
 
         Appearance *const appearance = AppearanceTemplateList::createAppearance(appearanceName.c_str());

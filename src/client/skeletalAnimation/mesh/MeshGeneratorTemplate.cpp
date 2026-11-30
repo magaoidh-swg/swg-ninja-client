@@ -70,7 +70,7 @@ MeshGeneratorTemplate::~MeshGeneratorTemplate() {}
 
 bool MeshGeneratorTemplate::hasOnlyNonCollidableShaderTemplates() const { return false; }
 
-// count; if (count < 1) { MeshGeneratorTemplateList::stopTracking(this); delete this (vtable slot 5) }.  FIX: the decrement and the
+// count; if (count < 1) { MeshGeneratorTemplateList::stopTracking(this); delete this (vtable slot 5) }.  Deliberate deviation: the decrement and the
 // stopTracking happen under the list's critical section (MeshGeneratorTemplateList::releaseReference), so the asynchronous loader's worker -- which looks the template
 // up and counts its reference under the same section -- can neither lose an update against the decrement nor pin a template whose last reference is being released
 // (see MeshGeneratorTemplate.h).  The deletion stays outside the section, after stopTracking, as in the original.
@@ -181,9 +181,12 @@ void MeshGeneratorTemplateList::remove()
     if (s_bindDataMap)
         for (TagBindDataMap::iterator it = s_bindDataMap->begin(); it != s_bindDataMap->end(); ++it)
             delete it->second;
-    delete s_bindDataMap;        s_bindDataMap = nullptr;
-    delete s_fileExtensionMap;   s_fileExtensionMap = nullptr;
-    delete s_templates;          s_templates = nullptr;
+    delete s_bindDataMap;
+    s_bindDataMap = nullptr;
+    delete s_fileExtensionMap;
+    s_fileExtensionMap = nullptr;
+    delete s_templates;
+    s_templates = nullptr;
 }
 
 bool MeshGeneratorTemplateList::isInstalled() { return s_installed; }
@@ -252,7 +255,7 @@ void MeshGeneratorTemplateList::assignAsynchronousLoaderFunctions()
                                                           &MeshGeneratorTemplateList::asynchronousLoaderRelease);
 }
 
-// the first half, under the section: the decrement, and stopTracking when it was the last reference
+// The first half, under the section: the decrement, and stopTracking when it was the last reference
 bool MeshGeneratorTemplateList::releaseReference(const MeshGeneratorTemplate &meshGeneratorTemplate)
 {
     std::lock_guard<std::recursive_mutex> lock(criticalSection());

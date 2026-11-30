@@ -1,4 +1,4 @@
-// SharedUniverseObjectTemplate.cpp -- generated from the object template specification; see SharedUniverseObjectTemplate.h.
+// SharedUniverseObjectTemplate.cpp -- generated code (see SharedUniverseObjectTemplate.h).
 #include "SharedUniverseObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

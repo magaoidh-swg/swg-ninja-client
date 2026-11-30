@@ -1,9 +1,10 @@
-// Skeleton.cpp -- the object layouts are described in Skeleton.h.
-// A Fatal of the original throws SkeletalAnimationError here with the original's message text.
+// Skeleton.cpp -- the object layouts and what is not implemented are listed in Skeleton.h.
+// A Fatal of the original throws SkeletalAnimationError here with the program's message text.
 #include "Skeleton.h"
 
 #include "AnimationControllerHooks.h"
 #include "BoxExtent.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // the breakdown (measurement only)
 #include "ExitChain.h"
 #include "MemoryBlockManager.h"
 #include "Os.h"
@@ -375,8 +376,8 @@ void Skeleton::endSkeletonModification()
     relinkSegments();
 }
 
-// With an attachment name the first segment that knows it becomes the parent (otherwise the new segment is unattached); returns the
-// new segment's number.
+// appends a segment: with an attachment name the first segment that knows it becomes the parent (otherwise the new segment is unattached); returns the
+// new segment's number
 int Skeleton::attachSkeletonSegment(const BasicSkeletonTemplate &segmentTemplate, CrcString const &attachTo)
 {
     int      parentLocal = -1;
@@ -597,6 +598,7 @@ void Skeleton::calculateJointToRootTransforms() const
     const int frame = Os::getNumberOfUpdates();
     if (m_poseFrame == frame)
         return;
+    const RenderCpuStatistics::PartScope part("skeleton.pose");
 
     const float elapsed = m_resolver.getMostRecentAlterElapsedTime();
     Quaternion  animatedRotation;
@@ -667,6 +669,7 @@ void Skeleton::calculateBindPoseModelToRootTransforms() const
     const int frame = Os::getNumberOfUpdates();
     if (m_skinFrame == frame)
         return;
+    const RenderCpuStatistics::PartScope part("skeleton.skin");
 
     calculateJointToRootTransforms();
 
@@ -692,6 +695,7 @@ void Skeleton::calculateExtent() const
     const int frame = Os::getNumberOfUpdates();
     if (m_extentFrame == frame)
         return;
+    const RenderCpuStatistics::PartScope part("skeleton.extent");
 
     calculateJointToRootTransforms();
 

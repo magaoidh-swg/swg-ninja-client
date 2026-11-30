@@ -18,8 +18,8 @@ public:
     // the Projectile seam (the projectile is an Object in the original too: Projectile derives from Object)
     struct Externals
     {
-        // ClientWeaponObjectTemplate::createProjectile (template, miss, flag)
-        Object *(*createProjectile)(const ClientWeaponObjectTemplate &weaponTemplate, bool miss, bool flag);
+        // ClientWeaponObjectTemplate::createProjectile (template, nonTracking, useRicochet); the turret fires a non-tracking projectile when it misses
+        Object *(*createProjectile)(const ClientWeaponObjectTemplate &weaponTemplate, bool nonTracking, bool useRicochet);
         void (*projectileSetExpirationTime)(Object &projectile, float expirationTime);
         void (*projectileSetFacing)(Object &projectile, CellProperty *cell, const Vector &from_w, const Vector &to_w);
         void (*projectileSetSpeed)(Object &projectile, float speed);

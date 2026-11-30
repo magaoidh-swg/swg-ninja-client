@@ -1,5 +1,8 @@
-// Footprint.cpp -- see Footprint.h.  The structure follows the original pre-CU client.
-// x87 note: the original runs under PC_53 (here); expressions between two float stores are formed in extended precision (double).
+// Footprint.cpp -- see Footprint.h.  The structure follows the pre-CU client.
+// x87 note: expressions between two float stores stay in x87 registers, where every fadd / fsub / fmul rounds to the precision control.
+// In the retail client that is 24 bits: the footprints are updated inside CollisionWorld::update, which sets
+// FloatingPointUnit::setPrecision to 24 bits around the colliders.  Those sequences go through X87::Rounder / X87::Ext
+// (X87Precision.h; identity at 53 bits), in the original's order; single operations followed by a float store need no model.
 #include "Footprint.h"
 
 #include "CellProperty.h"
@@ -13,6 +16,7 @@
 #include "Object.h"
 #include "SimpleExtent.h"
 #include "Transform.h"
+#include "X87Precision.h"
 
 #include <cfloat>
 #include <cmath>
@@ -366,18 +370,25 @@ void Footprint::shoveAway(float)
         float dist = 0.0f;
         if (mesh->getClosestCollidableEdge(loc, closeTriId, closeEdgeId, dist))
         {
-            const double scootExact = d(getRadius()) - d(dist);
-            if (0.0 < scootExact)
+            // radius - dist is stored with `fst`; the register value is compared with 0
+            const X87::Rounder q;
+            const X87::Ext scootRegister = q.e(getRadius()) - dist;
+            if (scootRegister > 0.0)
             {
-                const float scootDist = f(scootExact);
+                const float scootDist = scootRegister.toFloat();
                 const Vector edge = FloorGeometry::triEdgeDir(mesh->getTriangle(closeTriId), closeEdgeId);
-                Vector normal_l(f(d(negY.z) * edge.y - d(negY.y) * edge.z), f(d(negY.x) * edge.z - d(negY.z) * edge.x), f(d(negY.y) * edge.x - d(negY.x) * edge.y));
+                // (-Y) x edge, each component's products and difference in registers
+                Vector normal_l((q.e(negY.z) * edge.y - q.e(negY.y) * edge.z).toFloat(), (q.e(negY.x) * edge.z - q.e(negY.z) * edge.x).toFloat(),
+                                (q.e(negY.y) * edge.x - q.e(negY.x) * edge.y).toFloat());
                 if (normal_l.normalize())
                 {
+                    // the x and y products stay in registers, the z product is stored as a float first
                     const Vector normal_p = floor->rotate_l2p(normal_l);
-                    const float scootZ = f(d(normal_p.z) * scootDist);
-                    scootAccum.x = f(d(normal_p.x) * scootDist + scootAccum.x);
-                    scootAccum.y = f(d(scootAccum.y) + d(normal_p.y) * scootDist);
+                    const X87::Ext scootX = q.e(normal_p.x) * scootDist;
+                    const X87::Ext scootY = q.e(normal_p.y) * scootDist;
+                    const float scootZ = (q.e(normal_p.z) * scootDist).toFloat();
+                    scootAccum.x = (scootX + scootAccum.x).toFloat();
+                    scootAccum.y = (q.e(scootAccum.y) + scootY).toFloat();
                     scootAccum.z = f(d(scootAccum.z) + scootZ);
                 }
             }
@@ -387,10 +398,14 @@ void Footprint::shoveAway(float)
     if (scootAccum.x != Vector::zero.x || scootAccum.y != Vector::zero.y || scootAccum.z != Vector::zero.z)
     {
         Vector objectPos_p = getObjectPosition_p();
-        const double k = d(1.05f);   // asm: a float constant
+        // the float constant 1.05f; the x and y products stay in registers, the z product is stored
+        const X87::Rounder q;
+        const double k = d(1.05f);
+        const X87::Ext scaledX = q.e(scootAccum.x) * k;
+        const X87::Ext scaledY = q.e(scootAccum.y) * k;
         scootAccum.z = f(d(scootAccum.z) * k);
-        objectPos_p.x = f(d(objectPos_p.x) + d(scootAccum.x) * k);
-        objectPos_p.y = f(d(objectPos_p.y) + d(scootAccum.y) * k);
+        objectPos_p.x = (q.e(objectPos_p.x) + scaledX).toFloat();
+        objectPos_p.y = (q.e(objectPos_p.y) + scaledY).toFloat();
         objectPos_p.z = f(d(objectPos_p.z) + d(scootAccum.z));
         setObjectPosition_p(objectPos_p);
     }
@@ -479,7 +494,7 @@ bool Footprint::updateHeights()
     }
     else
     {
-        // called with the world position, the swim height, the logical height, this + 0x48 (the real height) and the normal
+        // getLogicalHeight with the world position, the swim height, the logical height, this + 0x48 (the real height) and the normal
         m_hasTerrainHeight = hooks.getLogicalHeight ? hooks.getLogicalHeight(getPosition_w(), m_swimHeight, logicalTerrainHeight, m_terrainHeight, terrainNormal) : false;
     }
 

@@ -1,8 +1,8 @@
-# help screen tests; every test name starts with "w9_19_" (ctest regex w9_19_)
+# Tests of the help and customer service screens; every test name starts with "w9_19_" (ctest regex w9_19_)
 #   w9_19_service_unit_test    SwgCuiHolocron, SwgCuiHarassmentReport / Message, SwgCuiService with its pages (TicketList, AddComment, KnownIssues, KnowledgeBase, HowToSearch) and
-#                              SwgCuiTicketSubmission with NewTicket / Instructions against expectations written by hand; the real
-#                              widgets, knowledge base manager, customer service manager and message transceivers, recording stand-ins for the network, the action manager, the
-#                              message boxes and the tree widget (no client install needed)
+#                              SwgCuiTicketSubmission with NewTicket / Instructions against expectations derived by hand; the real widgets, knowledge base manager,
+#                              customer service manager and message transceivers, recording stand-ins for the network, the action manager, the message boxes and the
+#                              tree widget (no client install needed)
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/service) and add_subdirectory(tests/serviceScreens).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W919_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

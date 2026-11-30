@@ -43,13 +43,15 @@ struct WorldReplayOptions
     bool hasCamera;                    // the free camera stands at (cameraX, terrain height + eyeHeight, cameraZ) heading cameraYawDegrees instead of at the player
     float cameraX, cameraZ, cameraYawDegrees;
     bool shadowAb = false;             // after the first shot, three consecutive frames from the same camera: shadows as set ("_ab_on"), again ("_ab_on2", the noise reference), with ShadowManager disabled ("_ab_off")
+    bool bloomAb = false;              // --bloom-ab (test only): the same three frames with the bloom switched off in the last one (Bloom::setEnabled(false): the next Bloom::preSceneRender
+                                       // disables it); the bloom as the machine options set it in the first two, restored after the triplet
     bool particleAb = false;           // the same three frames with the emitter draw calls suppressed in the last one (ParticleManager::setSkipDrawForTesting); shadows stay as set
     bool walk;                         // after the shots the player walks (WalkReplay.h): terrain, an obstacle, the lit cells of the buildings
     bool introSpin = false;            // keep GroundScene's intro camera spin (camera 5 circles the player while the scene loads); the replay looks through its free camera, so it ends the spin at once unless this is set (or the environment variable SWG_REPLAY_INTRO_SPIN is 1)
     bool overheadMap = false;          // show the ground scene overhead map (OverheadMap::toggle, the CMD_radarMap key) when the scene is ready, or set SWG_REPLAY_OVERHEAD_MAP=1
-    float forcedTimeOfDay;             // 0 pins the environment to that fraction of the day cycle (0 = 06:00 dawn) before the shots; < 0 keeps the server's time
-    float holdSeconds = 0.0f;          // 0 keeps the scene running for that much game time after the shots (the original client simply keeps running; the HUD keeps updating)
-    // cui with --world-replay: called right after Game::install (the managers the CUI needs from the game) and installed as Game::Hooks::uiUpdate (CuiManager::update)
+    float forcedTimeOfDay;             // >= 0 pins the environment to that fraction of the day cycle (0 = 06:00 dawn) before the shots; < 0 keeps the server's time
+    float holdSeconds = 0.0f;          // > 0 keeps the scene running for that much game time after the shots (the original client simply keeps running; the HUD keeps updating)
+    // --cui with --world-replay: called right after Game::install (the managers the CUI needs from the game) and installed as Game::Hooks::uiUpdate (CuiManager::update)
     void (*afterGameInstall)() = nullptr;
     void (*uiUpdate)(float elapsedTime) = nullptr;
     // scripted input after the shots (and the walk): called before every frame with the frame number of the phase; false ends the phase.  The application's
@@ -198,14 +200,14 @@ struct WorldReplayReport
     int blobPrimitivesSubmitted, blobVerticesSubmitted, blobPrimitivesDrawn, blobObjects;
     int shadowVolumesSubmitted, shadowVolumesAnimating, shadowScreenAlphaDrawn;
     int particleEffectsRendered, particleEmitterPrimitivesSubmitted, particleEmitterPrimitivesDrawn, particlesDrawn, particleEffectAppearances;
-    // shadow-ab: pixels (summed channel difference > 12) between the consecutive frames: on -> on2 is the noise, on -> off the shadows
+    // --shadow-ab: pixels (summed channel difference > 12) between the consecutive frames: on -> on2 is the noise, on -> off the shadows
     bool abTaken;
     int abNoiseDarker, abNoiseLighter, abDarker, abLighter;
     std::string abOn, abOn2, abOff;
     std::vector<std::string> particleEffects;   // the effects submitted in the first shot frame: "<template> x y z particles"
     int skinnedPrimitiveDraws;                  // SoftwareBlendSkeletalShaderPrimitive::draw calls up to the first shot (the CPU skinned creature primitives)
     std::vector<std::string> appearanceClassesInCone;   // first shot: "<appearance class> inCone=<n> rendered=<m>" (rendered: DPVS reported the instance visible)
-    // the datapad managers installed by Game::install, fed by the SCENE_CHANGED message and LocalizationManager
+    // first shot: the datapad managers installed by Game::install, fed by the SCENE_CHANGED message and LocalizationManager
     bool localizationInstalled;                 // SetupSharedGame ran LocalizationManager::install
     std::string clientRegionPlanet;             // ClientRegionManager's current planet (loaded on Game::SCENE_CHANGED)
     int clientRegionCount;                      // regions of that planet in the sphere tree
@@ -214,11 +216,11 @@ struct WorldReplayReport
     int moodCount;                              // MoodManagerClient: moods read from the moods string table
     int planetMapLocations;                     // PlanetMapManagerClient: stored static + dynamic + persist locations (GetMapLocationsResponseMessage)
     int attributeListsCached;                   // ObjectAttributeManager: objects with a cached attribute list (AttributeListMessage)
-    // the managers GroundScene::alter drives each frame (the connection audit): PlaybackScriptManager::update calls so far and whether the community, match making
+    // the managers GroundScene::alter drives each frame: PlaybackScriptManager::update calls so far and whether the community, match making
     // and away from keyboard managers are installed (the application installs them after Game::install)
     unsigned long playbackScriptUpdates;
     bool communityManagerInstalled, matchMakingManagerInstalled, awayFromKeyBoardManagerInstalled;
-    // the clientGame WorldSnapshot (snapshot/<scene>.ws) and the baked texture renderers
+    // first shot: the clientGame WorldSnapshot (snapshot/<scene>.ws) and the baked texture renderers
     int snapshotNodes;                          // nodes of the loaded snapshot (cells and their contents included)
     int snapshotLoadedNodes;                    // root nodes the update made objects of (the loaded list)
     int snapshotObjectsCreated, snapshotObjectsRefused;   // WorldSnapshot::getCounters (creates by update / loadIfClientCached, refusals)

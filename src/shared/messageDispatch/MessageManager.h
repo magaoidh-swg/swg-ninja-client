@@ -40,7 +40,7 @@ namespace MessageDispatch
             size_t staticCallbacks;
         };
         Consumers getConsumers(const unsigned long int messageType) const;
-        // diagnostics: the receiver connections to message types, summed over the types (a receiver connected to three types counts three times)
+        // not in the original (diagnostics): the receiver connections to message types, summed over the types (a receiver connected to three types counts three times)
         size_t getNumberOfConnections() const;
 
         static MessageManager &getInstance();

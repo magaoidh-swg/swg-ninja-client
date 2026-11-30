@@ -34,8 +34,6 @@ const UILowerString UIDropdownbox::PropertyName::Template("RowTemplate");
 const UILowerString UIDropdownbox::PropertyName::OpenSound("OpenSound");
 const UILowerString UIDropdownbox::PropertyName::CloseSound("CloseSound");
 
-typedef UIDropdownbox::PropertyName PN;
-
 UIDropdownbox::UIDropdownbox()
     : UIWidget(), UINotification(), mStyle(nullptr), mScrollbar(nullptr), mListbox(nullptr), mDataSource(nullptr), mTemplate(nullptr), mTemplateCache(), mSelection(0)
 {
@@ -116,7 +114,7 @@ void UIDropdownbox::SetSelected(const bool selected)
         if (mSelection < 0)
             mSelection = 0;
         if (mSelection != old)
-            SendCallback(&UIEventCallback::OnDropdownboxSelectionChanged, PN::OnSelect);
+            SendCallback(&UIEventCallback::OnDropdownboxSelectionChanged, UIDropdownbox::PropertyName::OnSelect);
         DestroyPopup();
     }
 }
@@ -159,7 +157,7 @@ bool UIDropdownbox::ProcessMessage(const UIMessage &msg)
         break;
     }
     if (mSelection != old)
-        SendCallback(&UIEventCallback::OnDropdownboxSelectionChanged, PN::OnSelect);
+        SendCallback(&UIEventCallback::OnDropdownboxSelectionChanged, UIDropdownbox::PropertyName::OnSelect);
     return true;
 }
 
@@ -243,7 +241,7 @@ void UIDropdownbox::CreatePopup()
     if (mListbox)
         return;
     std::string sound;
-    if (!GetPropertyNarrow(PN::OpenSound, sound) && mStyle)
+    if (!GetPropertyNarrow(UIDropdownbox::PropertyName::OpenSound, sound) && mStyle)
         mStyle->GetPropertyNarrow(UIDropdownboxStyle::PropertyName::OpenSound, sound);
     if (!sound.empty())
         UIMenuContext::PlaySound(sound.c_str());
@@ -281,7 +279,7 @@ void UIDropdownbox::DestroyPopup()
     if (mListbox)
     {
         std::string sound;
-        if (!GetPropertyNarrow(PN::CloseSound, sound) && mStyle)
+        if (!GetPropertyNarrow(UIDropdownbox::PropertyName::CloseSound, sound) && mStyle)
             mStyle->GetPropertyNarrow(UIDropdownboxStyle::PropertyName::CloseSound, sound);
         if (!sound.empty())
             UIMenuContext::PlaySound(sound.c_str());
@@ -313,20 +311,20 @@ void UIDropdownbox::ProcessChildNotificationMessage(UIWidget *child, const UIMes
         DestroyPopup();
     }
     if (mSelection != old)
-        SendCallback(&UIEventCallback::OnDropdownboxSelectionChanged, PN::OnSelect);
+        SendCallback(&UIEventCallback::OnDropdownboxSelectionChanged, UIDropdownbox::PropertyName::OnSelect);
 }
 
 void UIDropdownbox::GetLinkPropertyNames(UIPropertyNameVector &out) const { GetPropertyNames(out, false); }
 
 void UIDropdownbox::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::OnSelect);
-    out.push_back(PN::SelectedItemIndex);
-    out.push_back(PN::Style);
-    out.push_back(PN::Template);
-    out.push_back(PN::OpenSound);
-    out.push_back(PN::CloseSound);
+    out.push_back(UIDropdownbox::PropertyName::DataSource);
+    out.push_back(UIDropdownbox::PropertyName::OnSelect);
+    out.push_back(UIDropdownbox::PropertyName::SelectedItemIndex);
+    out.push_back(UIDropdownbox::PropertyName::Style);
+    out.push_back(UIDropdownbox::PropertyName::Template);
+    out.push_back(UIDropdownbox::PropertyName::OpenSound);
+    out.push_back(UIDropdownbox::PropertyName::CloseSound);
     UIWidget::GetPropertyNames(out, forCopy);
 }
 
@@ -335,7 +333,7 @@ bool UIDropdownbox::SetProperty(const UILowerString &name, const UIString &value
     // "SelectedItem.<property>" is forwarded to the selected row (the prefix test compares only as many characters as the prefix has)
     const char *const text = name.c_str();
     const char *const dot = std::strchr(text, '.');
-    if (dot && _strnicmp(text, PN::SelectedItem.c_str(), static_cast<size_t>(dot - text)) == 0)
+    if (dot && _strnicmp(text, UIDropdownbox::PropertyName::SelectedItem.c_str(), static_cast<size_t>(dot - text)) == 0)
     {
         if (mDataSource)
         {
@@ -345,7 +343,7 @@ bool UIDropdownbox::SetProperty(const UILowerString &name, const UIString &value
         }
         return false;
     }
-    if (name == PN::DataSource)
+    if (name == UIDropdownbox::PropertyName::DataSource)
     {
         UIDataSource *const source = static_cast<UIDataSource *>(GetObjectFromPath(value, TUIDataSource));
         if (source || value.empty())
@@ -354,7 +352,7 @@ bool UIDropdownbox::SetProperty(const UILowerString &name, const UIString &value
             return true;
         }
     }
-    else if (name == PN::Style)
+    else if (name == UIDropdownbox::PropertyName::Style)
     {
         UIDropdownboxStyle *const style = static_cast<UIDropdownboxStyle *>(GetObjectFromPath(value, TUIDropdownboxStyle));
         if (style || value.empty())
@@ -363,9 +361,9 @@ bool UIDropdownbox::SetProperty(const UILowerString &name, const UIString &value
             return true;
         }
     }
-    else if (name == PN::SelectedItemIndex)
+    else if (name == UIDropdownbox::PropertyName::SelectedItemIndex)
         return UIUtils::ParseLong(value, mSelection);
-    else if (name == PN::Template)
+    else if (name == UIDropdownbox::PropertyName::Template)
     {
         UIBaseObject *const tmpl = GetObjectFromPath(value, TUITemplate);
         if (tmpl || value.empty())
@@ -381,7 +379,7 @@ bool UIDropdownbox::GetProperty(const UILowerString &name, UIString &value) cons
 {
     const char *const text = name.c_str();
     const char *const dot = std::strchr(text, '.');
-    if (dot && _strnicmp(text, PN::SelectedItem.c_str(), static_cast<size_t>(dot - text)) == 0)
+    if (dot && _strnicmp(text, UIDropdownbox::PropertyName::SelectedItem.c_str(), static_cast<size_t>(dot - text)) == 0)
     {
         if (mDataSource)
         {
@@ -391,7 +389,7 @@ bool UIDropdownbox::GetProperty(const UILowerString &name, UIString &value) cons
         }
         return false;
     }
-    if (name == PN::DataSource)
+    if (name == UIDropdownbox::PropertyName::DataSource)
     {
         if (mDataSource)
         {
@@ -399,9 +397,9 @@ bool UIDropdownbox::GetProperty(const UILowerString &name, UIString &value) cons
             return true;
         }
     }
-    else if (name == PN::SelectedItemIndex)
+    else if (name == UIDropdownbox::PropertyName::SelectedItemIndex)
         return UIUtils::FormatLong(value, mSelection);
-    else if (name == PN::Style)
+    else if (name == UIDropdownbox::PropertyName::Style)
     {
         if (mStyle)
         {
@@ -409,7 +407,7 @@ bool UIDropdownbox::GetProperty(const UILowerString &name, UIString &value) cons
             return true;
         }
     }
-    else if (name == PN::Template && mTemplate)
+    else if (name == UIDropdownbox::PropertyName::Template && mTemplate)
     {
         GetPathTo(value, mTemplate);
         return true;

@@ -41,7 +41,7 @@ namespace SkeletalAnimationEvaluators
         return lower;
     }
 
-    // Shared by the KFAT and the CKAT templates: 1/(next.frame - frame), last key 0.
+    // 1/(next.frame - frame), last key 0 (the KFAT and the CKAT classes share it).
     // fld1; fld next; fsub frame; fdivp; fstp dword
     template <class KeyVector>
     inline void calculateDistanceToNextFrame(KeyVector &keys)
@@ -55,7 +55,7 @@ namespace SkeletalAnimationEvaluators
         keys[keyCount - 1].m_oneOverDistanceToNextKeyframe = 0.0f;
     }
 
-    // the evaluation of the original, instruction by instruction:
+    // instruction level evaluation of the original:
     //   w  = (upper.frame - t) * oneOver                 (extended)
     //   v  = 1.0 - w                                    (extended)
     //   x  = float( w*lower.x + (double)float(v*upper.x) )

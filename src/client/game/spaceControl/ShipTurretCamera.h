@@ -8,6 +8,7 @@
 #include "Watcher.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MessageQueue;
 
@@ -54,8 +55,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(ShipTurretCamera) == 0x2a0, "ShipTurretCamera is 0x2a0 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShipTurretCamera) == 0x2a0, "ShipTurretCamera is 0x2a0 bytes");
 
 #endif

@@ -1,6 +1,6 @@
 // AudioServices.cpp -- see AudioServices.h.
-// OptionManager behaviour: ORIGINAL BINARY; value lookup
-// bool / float / int: earlier registrations of the same section+key supply the default (it is the variable
+// OptionManager behaviour follows the original.  Value lookup
+// (bool / float / int): earlier registrations of the same section+key supply the default (it is the variable
 // itself), otherwise `ConfigFile::getKeyX(section, key, default)` when a ConfigFile is installed.
 #include "AudioServices.h"
 

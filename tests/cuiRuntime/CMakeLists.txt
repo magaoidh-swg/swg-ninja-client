@@ -1,6 +1,7 @@
 # CUI runtime tests.  Select with: ctest -R cui_runtime
 #   cui_runtime_unit_test          MouseCursor, hand-derived expectations
 get_filename_component(SWG_CUIRT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+
 if(TARGET swg_client_userinterface)
     add_executable(cui_runtime_unit_test cui_runtime_unit_test.cpp)
     target_link_libraries(cui_runtime_unit_test PRIVATE swg_client_userinterface swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)

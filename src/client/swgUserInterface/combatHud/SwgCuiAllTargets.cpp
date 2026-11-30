@@ -54,7 +54,7 @@ namespace
 
     const UIColor kLookAtColor(0, 255, 0, 255);
     const UIColor kCombatColor(255, 0, 0, 255);
-    const UIColor kArrowTargetColor(0, 0x44, 0xff, 0xff);  // colour table entry 0xb (built)
+    const UIColor kArrowTargetColor(0, 0x44, 0xff, 0xff);  // colour table entry 0xb
     const UIColor kArrowCombatColor(0xff, 0xaa, 0, 0xff);  // colour table entry 0xc
 
 }
@@ -68,21 +68,21 @@ SwgCuiAllTargetsNamespace::MyRenderer::MyRenderer(::SwgCuiAllTargets *owner)
   m_waypointArrows()
 {
     SetName("SwgCuiAllTargetsMyRenderer");
-    SetSize(owner->getPage().GetSize());                                        // the mediator page's size
-    owner->getPage().AddChild(this);                                            // vtable +0x40
+    SetSize(owner->getPage().GetSize());
+    owner->getPage().AddChild(this);
 }
 
 SwgCuiAllTargetsNamespace::MyRenderer::~MyRenderer()
 {
     for (size_t i = 0; i < m_waypointArrows.size(); ++i)
         if (m_waypointArrows[i])
-            m_waypointArrows[i]->Detach(nullptr);                               // vtable +0x14
+            m_waypointArrows[i]->Detach(nullptr);
     m_waypointArrows.clear();
 }
 
 void SwgCuiAllTargetsNamespace::MyRenderer::Render(UICanvas &canvas) const
 {
-    m_owner->updateTargets();                                                   // vtable +0x30 (slot 12)
+    m_owner->updateTargets();
     UIPage::Render(canvas);
 }
 
@@ -116,17 +116,17 @@ SwgCuiAllTargets::SwgCuiAllTargets(const char *mediatorName, UIPage &page)
 {
     // the renderer page: it is the first child added, and keeps one extra reference
     m_renderer = new SwgCuiAllTargetsNamespace::MyRenderer(this);
-    m_renderer->Attach(nullptr);                                                // vtable +0x10
+    m_renderer->Attach(nullptr);
 
-    getCodeDataObject(TUIPage, m_sampleStatus, "sampleStatus", false);          // type 0x19
+    getCodeDataObject(TUIPage, m_sampleStatus, "sampleStatus", false);
     getCodeDataObject(TUIPage, m_sampleReticle, "sampleReticle", false);
     getCodeDataObject(TUIPage, m_sampleArrow, "sampleArrow", false);
     getCodeDataObject(TUIPage, m_sampleWaypointArrow, "sampleWaypointArrow", false);
-    getCodeDataObject(TUIText, m_textDamageSample, "textDamageSample", false);  // type 0x23
+    getCodeDataObject(TUIText, m_textDamageSample, "textDamageSample", false);
 
-    m_textDamageSample->SetVisible(false);                                      // vtable +0xb4
+    m_textDamageSample->SetVisible(false);
     m_textDamageSample->SetPreLocalized(true);
-    m_textDamageSample->SetSize(m_textDamageSample->GetMinimumSize());          // vtable +0x78 with the widget at +0x9c
+    m_textDamageSample->SetSize(m_textDamageSample->GetMinimumSize());
     // the damage number effectors (UIOpacityEffector, UISizeEffector): the number fades to opacity 0 at speed 1.0
     // while its size grows towards the sample's maximum size at (0, 100) pixels per second; addDamageText starts both on every new number
     // and removeFadedDamageTexts drops it once its opacity reached 0
@@ -147,7 +147,7 @@ SwgCuiAllTargets::SwgCuiAllTargets(const char *mediatorName, UIPage &page)
     m_sampleArrow->Center();
     m_sampleWaypointArrow->Center();                                            // centred again after the resize below
 
-    // the status window size range: minimum size (+0x9c / +0xa0), and maximum (+0xa4 / +0xa8) minus minimum
+    // the status window size range: the minimum size, and the maximum minus the minimum
     m_statusMinWidth = m_sampleStatus->GetMinimumSize().x;
     m_statusMinHeight = m_sampleStatus->GetMinimumSize().y;
     m_statusSpanWidth = m_sampleStatus->GetMaximumSize().x - m_statusMinWidth;
@@ -155,7 +155,7 @@ SwgCuiAllTargets::SwgCuiAllTargets(const char *mediatorName, UIPage &page)
     m_sampleReticle->SetVisible(false);
 
     // the look-at reticle (green) and the combat reticle (red): two clones of the sample reticle page, each wrapped by a SwgCuiReticle
-    UIPage *lookAtPage = static_cast<UIPage *>(m_sampleReticle->DuplicateObject());   // vtable +0x6c
+    UIPage *lookAtPage = static_cast<UIPage *>(m_sampleReticle->DuplicateObject());
     getPage().AddChild(lookAtPage);
     lookAtPage->Link();
     lookAtPage->SetColor(kLookAtColor, false);
@@ -203,17 +203,17 @@ SwgCuiAllTargets::SwgCuiAllTargets(const char *mediatorName, UIPage &page)
     m_arrowCombat->SetEnabled(false);
 
     // the waypoint arrow sample is sized after the combat arrow plus 8 pixels
-    m_sampleWaypointArrow->SetRotation(0.0f);                                   // +0x4c
+    m_sampleWaypointArrow->SetRotation(0.0f);
     m_sampleWaypointArrow->SetMaximumSize(UISize(m_arrowCombat->GetSize().x + 8, m_arrowCombat->GetSize().y + 8));
-    m_sampleWaypointArrow->SetSize(m_sampleWaypointArrow->GetMaximumSize());    // vtable +0x78 with the widget at +0xa4
-    m_sampleWaypointArrow->Pack();                                              // vtable +0xec
+    m_sampleWaypointArrow->SetSize(m_sampleWaypointArrow->GetMaximumSize());
+    m_sampleWaypointArrow->Pack();
     m_sampleWaypointArrow->Center();
 }
 
 SwgCuiAllTargets::~SwgCuiAllTargets()
 {
     if (m_renderer)
-        m_renderer->Detach(nullptr);                                            // vtable +0x14
+        m_renderer->Detach(nullptr);
     m_renderer = nullptr;
 
     for (size_t i = 0; i < m_statusPool.size(); ++i)
@@ -224,7 +224,7 @@ SwgCuiAllTargets::~SwgCuiAllTargets()
     for (StatusMap::iterator it = m_statusByTarget.begin(); it != m_statusByTarget.end(); ++it)
     {
         CuiMediator *const status = it->second->getMediator();
-        getPage().RemoveChild(&status->getPage());                              // vtable +0x44
+        getPage().RemoveChild(&status->getPage());
         status->release();
     }
     m_statusByTarget.clear();
@@ -245,7 +245,7 @@ SwgCuiAllTargets::~SwgCuiAllTargets()
     m_reticleCombat = nullptr;
 
     for (size_t i = 0; i < m_damageTexts.size(); ++i)
-        m_damageTexts[i]->Detach(nullptr);                                      // vtable +0x14
+        m_damageTexts[i]->Detach(nullptr);
     m_damageTexts.clear();
     if (m_effectorFade)
         m_effectorFade->Detach(nullptr);
@@ -286,7 +286,7 @@ void SwgCuiAllTargets::updateTargets()
     if (!CombatHud::getTargetingCamera(camera) || !camera.valid)
         return;
     drawTargets(camera);
-    getPage().MoveChild(m_renderer, UIBaseObject::Bottom);                      // vtable +100 with 3
+    getPage().MoveChild(m_renderer, UIBaseObject::Bottom);
 }
 
 void SwgCuiAllTargets::hideOrDeactivateStatuses(bool hideOnly)
@@ -297,7 +297,7 @@ void SwgCuiAllTargets::hideOrDeactivateStatuses(bool hideOnly)
         if (!hideOnly)
             status->deactivate();
         else
-            status->getPage().SetVisible(false);                                // vtable +0xb4
+            status->getPage().SetVisible(false);
     }
 }
 
@@ -340,9 +340,9 @@ CombatHud::TargetStatusPanel *SwgCuiAllTargets::getOrCreateStatus(CombatHud::Obj
         }
         if (!reused)
         {
-            UIPage *const page = static_cast<UIPage *>(m_sampleStatus->DuplicateObject());     // vtable +0x6c
-            getPage().AddChild(page);                                           // vtable +0x40
-            page->Link();                                                       // vtable +0x68
+            UIPage *const page = static_cast<UIPage *>(m_sampleStatus->DuplicateObject());
+            getPage().AddChild(page);
+            page->Link();
             status = CombatHud::createStatusPanel(m_isSpace, *page);
             if (status && status->getMediator())
                 status->getMediator()->fetch();
@@ -352,7 +352,7 @@ CombatHud::TargetStatusPanel *SwgCuiAllTargets::getOrCreateStatus(CombatHud::Obj
     }
     if (status)
     {
-        status->setTarget(id);                                                  // vtable +0x34
+        status->setTarget(id);
         status->getMediator()->activate(nullptr);
     }
     return status;
@@ -362,7 +362,7 @@ void SwgCuiAllTargets::setCurrentReticle(CuiMediator *reticle)
 {
     if (m_currentReticle != reticle && reticle)
     {
-        getPage().MoveChild(&reticle->getPage(), UIBaseObject::Up);             // vtable +100 with 0
+        getPage().MoveChild(&reticle->getPage(), UIBaseObject::Up);
         m_currentReticle = reticle;
     }
 }
@@ -376,8 +376,8 @@ void SwgCuiAllTargets::removeFadedDamageTexts()
         const float opacity = text->GetOpacity();
         if ((opacity < 0.0f) != (opacity == 0.0f))
         {
-            getPage().RemoveChild(text);                                        // vtable +0x44
-            text->Detach(nullptr);                                              // vtable +0x14
+            getPage().RemoveChild(text);
+            text->Detach(nullptr);
             m_damageTexts[i] = nullptr;
             removed = true;
         }
@@ -390,7 +390,7 @@ void SwgCuiAllTargets::addDamageText(const UIPoint &point, bool anchorLeft, int 
 {
     const UIColor color = AllTargetsMath::damageColor(health, action, mind);
 
-    UIText *const text = static_cast<UIText *>(m_textDamageSample->DuplicateObject());     // vtable +0x6c
+    UIText *const text = static_cast<UIText *>(m_textDamageSample->DuplicateObject());
     UIString digits;
     UIUtils::FormatLong(digits, health + action + mind);
     text->SetTextColor(color);
@@ -412,10 +412,10 @@ void SwgCuiAllTargets::addDamageText(const UIPoint &point, bool anchorLeft, int 
         y = 0;
     text->SetLocation(UIPoint(x, y), false);
 
-    text->Attach(nullptr);                                                      // vtable +0x10
-    getPage().AddChild(text);                                                   // vtable +0x40
-    getPage().MoveChild(text, UIBaseObject::Top);                               // vtable +100 with 2
-    text->Link();                                                               // vtable +0x68
+    text->Attach(nullptr);
+    getPage().AddChild(text);
+    getPage().MoveChild(text, UIBaseObject::Top);
+    text->Link();
     text->ExecuteEffector(*m_effectorSize);
     text->ExecuteEffector(*m_effectorFade);
     m_damageTexts.push_back(text);
@@ -437,8 +437,8 @@ void SwgCuiAllTargets::drawTargets(const CombatHud::CameraFrame &camera)
         return;
 
     const CombatHud::ObjectId playerId = CombatHud::getPlayerCreatureId();
-    const CombatHud::ObjectId lookAt = CombatHud::getPlayerLookAtTarget();      // +0x598
-    const CombatHud::ObjectId defender = CombatHud::getPlayerPrimaryDefender(); // +0x2fc / +0x300, invalid when empty
+    const CombatHud::ObjectId lookAt = CombatHud::getPlayerLookAtTarget();
+    const CombatHud::ObjectId defender = CombatHud::getPlayerPrimaryDefender(); // the first defender, invalid when the list is empty
 
     s_targets.clear();
     s_statusByDistance.clear();
@@ -517,7 +517,7 @@ void SwgCuiAllTargets::drawTargets(const CombatHud::CameraFrame &camera)
         CombatHud::setTargetTextHeight(id, textHeight - statusPage.GetSize().y);
 
         // the accuracy readout: only on the look-at / combat target that can be attacked
-        UIBaseObject *const accuracyObject = statusPage.GetChild("accuracy");   // vtable +0x4c
+        UIBaseObject *const accuracyObject = statusPage.GetChild("accuracy");
         if (accuracyObject && accuracyObject->IsA(TUIWidget))
         {
             UIWidget *const accuracy = static_cast<UIWidget *>(accuracyObject);
@@ -530,14 +530,14 @@ void SwgCuiAllTargets::drawTargets(const CombatHud::CameraFrame &camera)
                 UIText *const text = textObject && textObject->IsA(TUIText) ? static_cast<UIText *>(textObject) : nullptr;
                 if (text)
                 {
-                    const float distance = std::sqrt(AllTargetsMath::distanceSquared(playerPosition, candidatePosition)) - candidate.radius;       // fsqrt
+                    const float distance = std::sqrt(AllTargetsMath::distanceSquared(playerPosition, candidatePosition)) - candidate.radius;
                     float percent = 0.0f;
                     if (!CombatHud::getTargetAccuracy(id, distance, percent))
                         text->SetLocalText(UIUnicode::narrowToWide("\\#ff0000---"));
                     else
                     {
-                        // fld percent; fsub (0.5f); fmul (100.0f); __ftol -- the estimate is shown
-                        // relative to an even chance, in percent, truncated toward zero.  Both operations round to float (24 bit x87).
+                        // the estimate is shown relative to an even chance, in percent, truncated toward zero: (percent - 0.5f) * 100.0f.
+                        // Both operations round to float (24 bit x87).
                         // The original format string is "%+d%": the lone trailing percent sign prints nothing.
                         const float relative = percent - 0.5f;
                         const float scaled = relative * 100.0f;
@@ -551,7 +551,7 @@ void SwgCuiAllTargets::drawTargets(const CombatHud::CameraFrame &camera)
         }
 
         s_statusByDistance.insert(std::make_pair(distanceSquared, panel));
-        getPage().RemoveChild(&statusPage);                                     // vtable +0x44 (re-added in distance order below)
+        getPage().RemoveChild(&statusPage);                                     // re-added in distance order below
         status->activate(nullptr);
         statusPage.SetVisible(true);
     }
@@ -565,8 +565,8 @@ void SwgCuiAllTargets::drawTargets(const CombatHud::CameraFrame &camera)
     for (std::multimap<float, CombatHud::TargetStatusPanel *>::iterator it = s_statusByDistance.begin(); it != s_statusByDistance.end(); ++it)
     {
         CuiMediator *const status = it->second->getMediator();
-        getPage().AddChild(&status->getPage());                                 // vtable +0x40
-        status->update(m_deltaTime);                                            // vtable +0x10
+        getPage().AddChild(&status->getPage());
+        status->update(m_deltaTime);
     }
 
     reclaimInactiveStatuses();
@@ -636,10 +636,10 @@ void SwgCuiAllTargets::drawWaypointArrows(const CombatHud::CameraFrame &camera)
             continue;
         if (!arrows[i])
         {
-            UIPage *const arrow = static_cast<UIPage *>(m_sampleWaypointArrow->DuplicateObject());     // vtable +0x6c
+            UIPage *const arrow = static_cast<UIPage *>(m_sampleWaypointArrow->DuplicateObject());
             arrows[i] = arrow;
             arrow->Attach(nullptr);
-            m_renderer->AddChild(arrow);                                        // vtable +0x40 on the renderer
+            m_renderer->AddChild(arrow);
             arrow->Link();
             arrow->SetName("waypoint");
             arrow->Center();
@@ -653,7 +653,7 @@ void SwgCuiAllTargets::drawWaypointArrows(const CombatHud::CameraFrame &camera)
         }
         float cameraSpace[3];
         AllTargetsMath::cameraSpace(camera, waypoint.position, cameraSpace);
-        const bool inView = worldToScreen(cameraSpace, camera, waypoint.planetIsWorld);        // vtable +0x34
+        const bool inView = worldToScreen(cameraSpace, camera, waypoint.planetIsWorld);
         arrow->SetColor(AllTargetsMath::toUiColor(AllTargetsMath::ArgbVector{ waypoint.colorArgb[0], waypoint.colorArgb[1], waypoint.colorArgb[2], waypoint.colorArgb[3] }), false);
         if (!inView || 0.0f < arrow->GetOpacity())
         {
@@ -687,6 +687,6 @@ bool SwgCuiAllTargetsGround::worldToScreen(float cameraSpace[3], const CombatHud
     if (!planetIsWorld)                                                         // on the cell, null cells answer no
         return false;
     std::vector<CombatHud::ClipPlane> planes;
-    CombatHud::getCameraClipPlanes(planes);                                     // camera object +0x170
+    CombatHud::getCameraClipPlanes(planes);
     return AllTargetsMath::pointInsideClipPlanes(planes, cameraSpace);
 }

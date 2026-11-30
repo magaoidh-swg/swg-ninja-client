@@ -97,7 +97,7 @@ bool SwgCuiHudAction::performAction(const std::string &id, const Unicode::String
     SwgCuiToolbarHost::Services &host = SwgCuiToolbarHost::services();
     const bool noParams = params.empty();
 
-    // the routes that need the windows and managers of other packages (gameMenuActivate, planetMap, holocron, pointerToggle*, toggleObjectNames*, chat bubbles, console
+    // the routes that need the windows and managers of other libraries (gameMenuActivate, planetMap, holocron, pointerToggle*, toggleObjectNames*, chat bubbles, console,
     // missionBrowser's refresh, service, ticketSubmission, harassmentMessage*, newMacro, missionDetails, commandBrowser*): bound by GroundHudBindings
     if (host.routeAction && host.routeAction(id, params, m_hud, m_windowManager))
         return true;
@@ -171,7 +171,7 @@ bool SwgCuiHudAction::performAction(const std::string &id, const Unicode::String
     {
         if (!m_hud)
             return false;
-        m_hud->setInteractive(!m_hud->isInteractive());
+        m_hud->setInteractive(!m_hud->isInteractive());                                 // toggles the HUD's interactive state
         return true;
     }
     if (id == "targetAtCursor" || id == "targetAtCursorStop")
@@ -224,9 +224,9 @@ bool SwgCuiHudAction::performAction(const std::string &id, const Unicode::String
         return true;
     }
 
-    // ---- the object routes ---------------------------------------------------------------------------------------------------------------------
+    // ---- the object routes ---------------------------------------------------------------------------------------------------------------
     // "radialMenu": with a menu up it closes it; else the menu of the object the parameter names (the look-at target on the ground, not in the ship
-    // interface) opens at the object's screen centre, at the mouse when the object is off screen (UIManager +0x28 / +0x2c).  Every branch answers true.
+    // interface) opens at the object's screen centre, at the mouse when the object is off screen.  Every branch answers true.
     if (id == "radialMenu")
     {
         if (CuiRadialMenuManager::isActive())
@@ -252,7 +252,7 @@ bool SwgCuiHudAction::performAction(const std::string &id, const Unicode::String
             CuiRadialMenuManager::performDefaultAction(*object, false, 0);
         return true;
     }
-    // "examine": opens the examine window ("WS_Examine") on the object.  The debug branch in front of it (CuiPreferences::getDebugExamine,
+    // "examine": opens the examine window on the object ("WS_Examine").  The debug branch in front of it (CuiPreferences::getDebugExamine,
     // default false) copies the object's attribute dump to the clipboard and is not implemented.
     if (id == "examine")
     {
@@ -267,10 +267,10 @@ bool SwgCuiHudAction::performAction(const std::string &id, const Unicode::String
         return true;
     }
 
-    // ---- the chat start routes -----------------------------------------------------------------------------------------------------------------
-    // The router hands the static Unicode string of the route to the chat window: startChat -> "", startChatCommand -> "/", startChatTell -> "/tell ",
-    // startChatGroup -> "/GroupChat " (the slash, the chat room name "GroupChat" and a space).  startChatReply ("/tell <last sender> ",
-    // CuiInstantMessageManager) goes through Services::getReplyChatText.
+    // ---- the chat start routes ---------------------------------------------------------------------------------------------------------
+    // The original hands the static Unicode string of the route to the chat window through a message callback.  The strings are function statics built at the
+    // first call: "/", " ", "/tell " and "/" + the chat room name "GroupChat" + " ".  startChat -> "", startChatCommand -> "/", startChatTell -> "/tell ",
+    // startChatGroup -> "/GroupChat ".  startChatReply ("/tell <last sender> ", CuiInstantMessageManager) goes through Services::getReplyChatText.
     if (id == "startChat" || id == "startChatCommand" || id == "startChatGroup" || id == "startChatTell")
     {
         const char *const text = id == "startChat" ? "" : (id == "startChatCommand" ? "/" : (id == "startChatGroup" ? "/GroupChat " : "/tell "));
@@ -299,7 +299,7 @@ bool SwgCuiHudAction::performAction(const std::string &id, const Unicode::String
         return hasLastSender;           // no last sender: "/tell  " is sent and the branch answers false
     }
 
-    // ---- registered like the original, not implemented -----------------------------------------------------------------------------------------
+    // ---- registered like the original, not reconstructed -----------------------------------------------------------------------------------------------
     const std::vector<std::string> &ids = getActionIds();
     for (size_t i = 0; i < ids.size(); ++i)
         if (ids[i] == id)

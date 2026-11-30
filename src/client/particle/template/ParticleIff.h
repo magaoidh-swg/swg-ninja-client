@@ -44,7 +44,7 @@ namespace ParticleIff
 
     inline bool read_bool8(Iff &iff) { return iff.read_uint8() != 0; }
 
-    // The write side of the editor-only write() functions.  This is the shared IffWriter (src/shared/utility/services: the block
+    // The write side of the editor-only write() functions: the shared IffWriter (src/shared/utility/services: the block
     // framing, size patching, forms / chunks, strings and the complete-block insert of the WaveForm images) with the two particle-specific conveniences on top:
     //   insertChunkData(uint8_t) writes one byte (the shared writer selects its 4 byte int overload for an unsigned char unless the template form is named), and
     //   insertChunkString(NULL) writes the empty string (the original would read through NULL; no particle write passes NULL).

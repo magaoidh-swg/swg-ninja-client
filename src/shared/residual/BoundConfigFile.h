@@ -1,11 +1,12 @@
-// BoundConfigFile.h -- the ConfigFile of the original client (sharedUtility ConfigFile).
+// BoundConfigFile.h -- the original client's ConfigFile (sharedUtility ConfigFile), reproduced function by function.
+// src/shared/config/ConfigFile.{h,cpp} is the parser written from the .cfg file format; this class follows the original implementation.
 //
 // Global state of the original (here: one BoundConfigFile instance for the process, see global()):
-//   std::map<const char *, Section *, strcmp-less> *sections;  Section *currentSection;  bool installed
-// Behaviour:
+//   std::map<const char *, Section *, strcmp-less> *sections  Section *currentSection  bool installed
+// Functions:
 //   install  sections = new map; currentSection = 0; ExitChain::add("ConfigFile::remove", 0, 0); installed = true
 //   remove  delete every Section, clear and delete the map, installed = false
-//   isInstalled; isEmpty (sections.size() == 0)
+//   isInstalled isEmpty (sections.size == 0)
 //   loadFile  currentSection = 0; CreateFileA(GENERIC_READ, no share, OPEN_EXISTING); GetFileSize; buffer of size+2 with '\n' and '\0'
 //                           appended; ReadFile; loadBuffer(buffer, size + 2) when the read returned the whole file; closes the handle; returns
 //                           false (after Warning("ConfigFile::loadFile: %s: %s")) when the file cannot be opened.  The caller of an .include
@@ -21,17 +22,15 @@
 //                           of text end the line
 //   loadFromCommandLine  tokens separated by blanks:  "@file" loads a file;  "-s section" selects (creating) a section; any other token
 //                           is "key=value" or key="value with blanks" (one value)
-//   getSection (exact, case sensitive), createSection, removeSection
-//   getKeyInt(section, key, index, default), getKeyBool, getKeyFloat, getKeyString, getKeyTag
-//   getKeyInt(section, key, default), getKeyBool, getKeyFloat, getKeyString, getKeyTag
+//   getSection (exact, case sensitive) createSection removeSection
+//   getKeyInt(section, key, index, default) getKeyBool getKeyFloat getKeyString getKeyTag
+//   getKeyInt(section, key, default) getKeyBool getKeyFloat getKeyString getKeyTag
 //                           (the three argument forms read the LAST value of a repeated key: index = valueCount - 1)
-//   Section:  ctor, dtor, findKey, addKey, getKeyInt, getKeyBool, getKeyFloat,
-//             getKeyString, getKeyTag
-//   Key:  ctor(name, firstValue), dtor, addElement, getCount, getAsInt(index, def), getAsBool,
-//             getAsFloat, getAsString, getAsTag
-//   Element:  ctor, dtor, operator=, getAsInt, getAsBool, getAsFloat, getAsString,
-//             getAsTag
-// Deliberate deviations (listed so the differential test can state what it does not compare):
+//   Section:  ctor, dtor, findKey, addKey, getKeyInt, getKeyBool, getKeyFloat, getKeyString, getKeyTag
+//   Key:      ctor(name, firstValue), dtor, addElement, getCount, getAsInt(index, def), getAsBool, getAsFloat, getAsString, getAsTag
+//   Element:  ctor, dtor, operator=, getAsInt, getAsBool, getAsFloat, getAsString
+//             (getAsTag is also implemented in clientGraphics/GraphicsOptionTags.cpp)
+// Deliberate deviations:
 //   * the original's STLport map nodes and its small-block allocator are replaced by std::map / std::list (iteration order and lookup are the same:
 //     byte-wise strcmp ordering);  the original leaks the replaced pointer when createSection / addKey meets an existing name, this class frees it;
 //   * getAsFloat scans the number like the MSVC6 atof and converts it with the host strtod: values with very long mantissas can
@@ -58,8 +57,8 @@ namespace residual
     class BoundConfigFile
     {
     public:
-        // The destructor, the copy constructor (the original's copies the value POINTER, so the copies share one buffer) and operator= are
-        // the implicit members of the std::string value here.
+        // The destructor, the copy constructor (the original copies the value POINTER, the copies share one buffer) and operator= are the
+        // implicit members of the std::string value here.
         class Element
         {
         public:

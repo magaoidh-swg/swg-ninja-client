@@ -5,6 +5,7 @@
 
 #include "Transform.h"
 #include "Vector.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class DeadReckoningModel
 {
@@ -35,8 +36,6 @@ private:
     DeadReckoningModel &operator=(const DeadReckoningModel &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(DeadReckoningModel) == 0x7c, "DeadReckoningModel is 0x7c bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(DeadReckoningModel) == 0x7c, "DeadReckoningModel is 0x7c bytes");
 
 #endif

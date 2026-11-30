@@ -14,6 +14,7 @@
 #include "CrcStrings.h"
 #include "Extent.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "Random.h"
 #include "ShaderPrimitiveSetTemplate.h"
 #include "ShipObject.h"
@@ -30,8 +31,6 @@ namespace
 
     const char *const cs_hitDeathEffect = "clienteffect/combat_ship_hit_death.cef";
     const char *const cs_hitComponentEffect = "clienteffect/combat_ship_hit_component.cef";
-    const int cs_capitalShipType = 0x20000002;                                             // the game object types a piece falls toward
-    const int cs_stationType = 0x20000003;
     const float cs_farAway = 1.0e6f;
     const float cs_axisFraction = 0.45f;            // the line along the target's longest box axis: 90 % of it, around its center
     const float cs_steerAlignment = 0.3f;
@@ -60,7 +59,7 @@ namespace
             return;
         if (scale > 0.0f)
             effect->setUniformScale(scale);
-        effect->execute();                                                                 // ClientEffect slot 1
+        effect->execute();
         delete effect;
     }
 }
@@ -75,7 +74,7 @@ void DynamicDebrisObject::findFallTowardObject()
     found.clear();
     const X87::Rounder r;
     const Vector position = positionOf(*this);
-    // fld y; fld x; fld z; (z*z + x*x) + y*y
+    // the squares are summed as (z*z + x*x) + y*y
     const double speed = r(std::sqrt(r(r(r(D(m_velocity.z) * m_velocity.z) + r(D(m_velocity.x) * m_velocity.x)) + r(D(m_velocity.y) * m_velocity.y))));
     const float range = F(r(r(speed * m_lifetime) * 0.5f));
     ClientWorld::findObjectsInRange(position, range, found);
@@ -85,11 +84,11 @@ void DynamicDebrisObject::findFallTowardObject()
     {
         if (!*it)
             continue;
-        ClientObject *const candidate = (*it)->asClientObject();                          // Object slot 16
+        ClientObject *const candidate = (*it)->asClientObject();
         if (!candidate || candidate->getKill())
             continue;
         const int type = candidate->getGameObjectType();
-        if (type != cs_capitalShipType && type != cs_stationType)
+        if (type != GameObjectTypes::GOT_ship_capital && type != GameObjectTypes::GOT_ship_station)   // the game object types a piece falls toward
             continue;
         const Vector p = positionOf(*candidate);
         const double dx = r(D(p.x) - position.x), dy = r(D(p.y) - position.y), dz = r(D(p.z) - position.z);
@@ -97,7 +96,7 @@ void DynamicDebrisObject::findFallTowardObject()
         const float distanceSquared = F(r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx)));
         if (!(distanceSquared < best))
             continue;
-        // behind the piece's motion counts twice as far ((dz*vz + dy*vy) + dx*vx)
+        // behind the piece's motion counts twice as far: (dz*vz + dy*vy) + dx*vx
         const double along = r(r(r(dz * m_velocity.z) + r(dy * m_velocity.y)) + r(dx * m_velocity.x));
         const float weighted = (along < 0.0) ? F(r(D(distanceSquared) + distanceSquared)) : distanceSquared;
         if (weighted < best)
@@ -114,7 +113,7 @@ float DynamicDebrisObject::fallToward(float elapsedTime)
     Object *const target = m_fallTowardObject.getPointer();
     if (!target)
         return 0.0f;
-    const Appearance *const targetAppearance = target->getAppearance();                   // +0x28
+    const Appearance *const targetAppearance = target->getAppearance();
     if (!targetAppearance)
         return 0.0f;
 
@@ -129,7 +128,7 @@ float DynamicDebrisObject::fallToward(float elapsedTime)
     const Vector previous(F(r(D(center.x) - D(F(r(D(elapsedTime) * m_velocity.x))))), F(r(D(center.y) - D(F(r(D(elapsedTime) * m_velocity.y))))),
                           F(r(D(center.z) - r(D(elapsedTime) * m_velocity.z))));
     const Vector start_t = target->getTransform_o2w().rotateTranslate_p2l(previous);
-    const double radius = getAppearanceSphereRadius();
+    const double radius = getAppearanceSphereRadius();                                      // kept at the precision of the x87 register
     // the three products direction * radius are stored as floats
     const Vector front(F(r(D(center.x) + D(F(r(D(direction.x) * radius))))), F(r(D(center.y) + D(F(r(D(direction.y) * radius))))),
                        F(r(D(center.z) + D(F(r(D(direction.z) * radius))))));
@@ -137,10 +136,10 @@ float DynamicDebrisObject::fallToward(float elapsedTime)
 
     CollisionInfo info;
     const CollideParameters parameters(0, 0);                                              // CollideParameters::cms_default
-    if (!targetAppearance->collide(start_t, end_t, &parameters, &info))                    // Appearance slot 3
+    if (!targetAppearance->collide(start_t, end_t, &parameters, &info))
     {
         // no hit yet: steer toward the nearest point of the target's long axis when the piece is roughly heading there
-        const BoxExtent *const box = dynamic_cast<const BoxExtent *>(targetAppearance->getExtent());   // Appearance slot 5
+        const BoxExtent *const box = dynamic_cast<const BoxExtent *>(targetAppearance->getExtent());
         if (box)
         {
             // the x size stays in the register (sizes y / z are stored), and so does the axis length s
@@ -163,7 +162,7 @@ float DynamicDebrisObject::fallToward(float elapsedTime)
                 const double s = r(D(sizeY) * cs_axisFraction);
                 axis = Vector(F(r(D(Vector::unitY.x) * s)), F(r(D(Vector::unitY.y) * s)), F(r(D(Vector::unitY.z) * s)));
             }
-            const Vector boxCenter = box->getCenter();                                     // BoxExtent slot 14
+            const Vector boxCenter = box->getCenter();
             const Vector lineStart = target->getTransform_o2w().rotateTranslate_l2p(
                 Vector(F(r(D(boxCenter.x) - axis.x)), F(r(D(boxCenter.y) - axis.y)), F(r(D(boxCenter.z) - axis.z))));
             const Vector lineEnd = target->getTransform_o2w().rotateTranslate_l2p(
@@ -178,12 +177,12 @@ float DynamicDebrisObject::fallToward(float elapsedTime)
             if (r(r(r(D(direction.y) * toward.y) + r(D(toward.x) * direction.x)) + r(D(direction.z) * toward.z)) > cs_steerAlignment)
             {
                 toward.normalize();
-                // fld y; fld z; fld x; (x*x + z*z) + y*y
+                // the squares are summed as (x*x + z*z) + y*y
                 const double speed = r(std::sqrt(r(r(r(D(m_velocity.x) * m_velocity.x) + r(D(m_velocity.z) * m_velocity.z)) + r(D(m_velocity.y) * m_velocity.y))));
                 const float wantX = F(r(D(toward.x) * speed));
                 const float wantY = F(r(D(toward.y) * speed));
                 const double wantZ = r(speed * toward.z);
-                // fld 1.0; fcomp blend; test ah, 5; jnp: 1 below the blend takes 1 (an unordered blend is kept)
+                // a blend above 1 takes 1 (an unordered blend is kept)
                 float blend = F(r(D(elapsedTime) * cs_steerRate));
                 if (1.0f < blend)
                     blend = 1.0f;
@@ -200,7 +199,7 @@ float DynamicDebrisObject::fallToward(float elapsedTime)
     const Vector boxCenter(F(r(D(inverse) * F(r(D(box.getMin().x) + box.getMax().x)))), F(r(D(inverse) * F(r(D(box.getMin().y) + box.getMax().y)))),
                            F(r(D(inverse) * F(r(D(box.getMin().z) + box.getMax().z)))));
     const Transform &o2p = getTransform_o2p();
-    const Vector explosionPosition = o2p.rotateTranslate_l2p(boxCenter);
+    const Vector explosionPosition = o2p.rotateTranslate_l2p(boxCenter);                    // by the object to parent transform
     const Vector up = o2p.getLocalFrameK_p();
     const Vector half(F(r(D(inverse) * F(r(D(box.getMax().x) - box.getMin().x)))), F(r(D(inverse) * F(r(D(box.getMax().y) - box.getMin().y)))),
                       F(r(D(inverse) * F(r(D(box.getMax().z) - box.getMin().z)))));
@@ -228,11 +227,11 @@ void DynamicDebrisObject::bounceOffPlayerShip()
     float time = 0.0f;
     if (!shipBox.intersect(m_fallTowardFrame, center_s, &normal, &time))                  // from the last position to this one
     {
-        m_flag = false;
+        m_insidePlayerShipBox = false;
         m_fallTowardFrame = center_s;
         return;
     }
-    if (!m_flag)
+    if (!m_insidePlayerShipBox)
     {
         // the first step inside: the point of entry, the hit effect, and the piece leaves along the reflection with a new random spin
         const Vector hit_s(F(r(r(r(D(center_s.x) - m_fallTowardFrame.x) * time) + m_fallTowardFrame.x)), F(r(r(r(D(center_s.y) - m_fallTowardFrame.y) * time) + m_fallTowardFrame.y)),
@@ -242,12 +241,13 @@ void DynamicDebrisObject::bounceOffPlayerShip()
         m_fallTowardObject = 0;
 
         Vector hit_p = ship->getTransform_o2w().rotateTranslate_l2p(hit_s);
-        if (Object *const parent = getAttachedTo())                                         // +0x34
+        if (Object *const parent = getAttachedTo())
             hit_p = parent->getTransform_o2w().rotateTranslate_p2l(hit_p);
         setPosition_p(hit_p);
 
         const Vector incoming(F(r(D(m_fallTowardFrame.x) - hit_s.x)), F(r(D(m_fallTowardFrame.y) - hit_s.y)), F(r(D(m_fallTowardFrame.z) - hit_s.z)));
-        // fadd st0, st0, passed to as a float; the products normal * twice are stored, then subtracts
+        // the dot product, doubled in the register and passed on as a float; the products normal * twice are stored, then the incoming vector is
+        // subtracted
         const float twice = F(r(r(r(r(D(incoming.z) * normal.z) + r(D(incoming.y) * normal.y)) + r(D(incoming.x) * normal.x)) * 2.0));
         Vector reflected(F(r(D(F(r(D(twice) * normal.x))) - incoming.x)), F(r(D(F(r(D(twice) * normal.y))) - incoming.y)),
                          F(r(D(F(r(D(twice) * normal.z))) - incoming.z)));
@@ -256,13 +256,13 @@ void DynamicDebrisObject::bounceOffPlayerShip()
         // the new speed: 1.2 times the ship's (a ship) or the piece's own, at least 10
         float speed;
         ClientObject *const clientShip = ship->asClientObject();
-        ShipObject *const shipObject = clientShip ? clientShip->asShipObject() : 0;         // ClientObject slot 30
+        ShipObject *const shipObject = clientShip ? clientShip->asShipObject() : 0;
         if (shipObject)
             speed = F(r(D(shipObject->getCurrentSpeed()) * cs_bounceSpeedFactor));
         else
-            // fld x; fld y; fld z; (z*z + y*y) + x*x
+            // the squares are summed as (z*z + y*y) + x*x
             speed = F(r(r(std::sqrt(r(r(r(D(m_velocity.z) * m_velocity.z) + r(D(m_velocity.y) * m_velocity.y)) + r(D(m_velocity.x) * m_velocity.x)))) * cs_bounceSpeedFactor));
-        // fld 10; fcomp speed; test ah, 5; jnp: the speed when 10 is below it, else 10 (an unordered speed too)
+        // the speed when 10 is below it, else 10 (an unordered speed too)
         if (!(cs_minimumBounceSpeed < speed))
             speed = cs_minimumBounceSpeed;
         m_velocity = Vector(F(r(D(speed) * reflected.x)), F(r(D(reflected.y) * speed)), F(r(D(reflected.z) * speed)));
@@ -273,6 +273,6 @@ void DynamicDebrisObject::bounceOffPlayerShip()
         const float roll = F(r(r(r.mul(static_cast<double>(Random::random()), cs_spinRandomScale)) - 2.0f));
         m_spinRates = Vector(yaw, pitch, roll);
     }
-    m_flag = true;
+    m_insidePlayerShipBox = true;
     m_fallTowardFrame = center_s;
 }

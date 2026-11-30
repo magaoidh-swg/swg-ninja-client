@@ -6,6 +6,7 @@
 #include "AppearanceTemplate.h"
 #include "Sphere.h"
 #include "Tag.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class Shader;
@@ -69,8 +70,6 @@ private:
     float m_haloScale;                                          // +0x5c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(PlanetAppearanceTemplate) == 0x60, "PlanetAppearanceTemplate is 0x60 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PlanetAppearanceTemplate) == 0x60, "PlanetAppearanceTemplate is 0x60 bytes (operator new)");
 
 #endif

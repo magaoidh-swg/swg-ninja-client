@@ -3,6 +3,7 @@
 #include "Log.h"
 
 #include "CuiLoadingManager.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "StringId.h"
 #include "SwgCuiLoadingGround.h"
@@ -28,15 +29,9 @@ namespace
     StringId defaultTitleId() { return StringId("loading/tipcms_n", "city_map"); }
 
     // UIText::Clear
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
-    UIString toUi(const std::string &s) { return UIString(s.begin(), s.end()); }
+    using CuiTextUtils::widenChars;
 
     // StringId::localize: the localized text, empty when the table has no such entry
     UIString localized(const StringId &id)
@@ -104,8 +99,7 @@ void SwgCuiLoadingSpace::performActivate()
         host().setCharacterSelectedFlag(true);
     CuiLoadingStages::setLoadingGroundShowing(true);
     CuiLoadingManager::setFirstLoadingScreenHasBeenShown(true);
-    // diagnostic (not in the original), added when the character selection was visible through this page: log the page and its visible siblings,
-    // in draw order (later is drawn on top)
+    // diagnostic logging (new code, no counterpart in the original): this page and its visible siblings, in draw order (later is drawn on top)
     {
         const UIPage &page = getPage();
         Log::write("[loaddiag] %s visible=%d opacity=%g size=%ldx%ld", page.GetFullPath().c_str(), page.IsVisible() ? 1 : 0,
@@ -142,7 +136,7 @@ void SwgCuiLoadingSpace::OnButtonPressed(UIWidget *context)
         host().disconnectConnectionServer();
     CuiLoadingManager::setFullscreenLoadingEnabled(false);
     if (host().hasScene && host().hasScene() && host().quitScene)
-        host().quitScene();                                                   // (*scene)->vtable[3]() on the current scene
+        host().quitScene();
 }
 
 void SwgCuiLoadingSpace::ClockListener::Notify(UINotificationServer *, UIBaseObject *, Code)
@@ -155,7 +149,7 @@ void SwgCuiLoadingSpace::tick()                                               //
     if (m_textProgress)
     {
         const Unicode::String &loading = CuiLoadingManager::getFullscreenLoadingString();
-        // as in the original, the loading string is compared with the text of the member at +0x90 ("text") while the text of +0xa0 ("textprogress") is replaced
+        // as in the original, the loading string is compared with the text of "text" while the text of "textprogress" is replaced
         const UIString current = UIString(loading.begin(), loading.end());
         if (!m_text || m_text->GetText() != current)
             m_textProgress->SetText(current);
@@ -167,7 +161,7 @@ void SwgCuiLoadingSpace::update()
 {
     const int percent = CuiLoadingManager::getFullscreenLoadingPercent();
     if (m_pie)                                                                // the original calls it unconditionally (the constructor's lookup is Fatal without a pie)
-        m_pie->SetValue(static_cast<float>(percent) * 0.01f);                 // UIPie::SetValue(this+0x94, fild percent; fmul 0.01f; fstp)
+        m_pie->SetValue(static_cast<float>(percent) * 0.01f);                 // UIPie::SetValue
 }
 
 void SwgCuiLoadingSpace::setupPage(const std::string &, const StringId &textIdIn, const StringId &titleIdIn, const std::string &pictureIn)
@@ -181,10 +175,10 @@ void SwgCuiLoadingSpace::setupPage(const std::string &, const StringId &textIdIn
         titleId = defaultTitleId();
         picture = kDefaultPicture;
     }
-    m_textScreenshotName->SetText(localized(titleId));                        // +0x8c = the title id's text (a copy of the second id)
-    m_text->SetText(localized(textId));                                       // +0x90 = the first id's text
+    m_textScreenshotName->SetText(localized(titleId));                        // the title id's text
+    m_text->SetText(localized(textId));                                       // the first id's text
     std::string shot = picture;
     if (!textureExists(shot))
         shot = kDefaultPicture;
-    m_screenshot->SetSourceResource(toUi(shot));
+    m_screenshot->SetSourceResource(widenChars(shot));
 }

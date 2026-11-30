@@ -1,3 +1,4 @@
+// BlueprintTextureRenderer.cpp -- the implementation of BlueprintTextureRenderer (see BlueprintTextureRenderer.h).
 #include "BlueprintTextureRenderer.h"
 
 #include "BlueprintSharedTextureRenderer.h"
@@ -16,7 +17,7 @@ namespace
     const std::string s_privatePrefix("/private/");
     const std::string s_sharedPrefix("/shared_owner/");
 
-    // builds the customization path of template variable `index`: the private / shared prefix
+    // the loops of build the customization path of template variable `index` the same way: the private / shared prefix
     // (vtable slot 5 of the template) followed by the variable's short name (slot 4)
     std::string variablePath(BlueprintTextureRendererTemplate const &owner, int index)
     {
@@ -26,7 +27,7 @@ namespace
         return path;
     }
 
-    // releases a held shared renderer, then the slot is cleared
+    // releases a held shared renderer, then clears the slot
     void dropShared(BlueprintSharedTextureRenderer const *&held)
     {
         if (held == nullptr)
@@ -78,7 +79,7 @@ BlueprintTextureRenderer::~BlueprintTextureRenderer()
     m_customizationData = nullptr;
 }
 
-// Always returns true: the "unexpected call" warning of this slot is compiled out of the release build.
+// The original returns true unconditionally: the "unexpected call" warning of this slot is compiled out of the release build
 bool BlueprintTextureRenderer::render()
 {
     return true;
@@ -227,5 +228,5 @@ void BlueprintTextureRenderer::handleCustomizationModification(CustomizationData
     if (changes == 0)
         return;
     m_isModified = true;
-    discardTexture(fetchTexture());                                                     // vtable slot 3
+    discardTexture(fetchTexture());
 }

@@ -58,7 +58,7 @@ namespace
 
     bool rowLabel(UIData &row, Unicode::String &label)
     {
-        return row.GetProperty(UIList::DataProperties::LOCALTEXT, label);   // vtable +0x34
+        return row.GetProperty(UIList::DataProperties::LOCALTEXT, label);
     }
 }
 
@@ -81,7 +81,7 @@ Community::SwgCuiCommunity(UIPage &windowPage)
 {
     std::fill(m_mediators, m_mediators + M_count, nullptr);
 
-    // the sub page (type 0x19), a new mediator on it, its first reference and its tab slot
+    // the sub page, a new mediator on it, its first reference and its tab slot
     auto adopt = [this](char const *pageName, auto *&slot, Mediator tab)
     {
         UIPage *subPage = nullptr;
@@ -91,14 +91,14 @@ Community::SwgCuiCommunity(UIPage &windowPage)
         slot->fetch();
         m_mediators[tab] = slot;
     };
-    adopt("pagePersonal", m_personalMediator, M_personal);      // 0xe0 bytes
-    adopt("pageHistory", m_historyMediator, M_history);         // 0x94 bytes
-    adopt("pageCharacter", m_characterMediator, M_character);   // 0xec bytes
-    adopt("pageSearch", m_searchMediator, M_search);            // 0xf4 bytes
+    adopt("pagePersonal", m_personalMediator, M_personal);
+    adopt("pageHistory", m_historyMediator, M_history);
+    adopt("pageCharacter", m_characterMediator, M_character);
+    adopt("pageSearch", m_searchMediator, M_search);
     adopt("pageFriend", m_friendMediator, M_friend);
-    adopt("pageIgnore", m_ignoreMediator, M_ignore);            // 0xa4 bytes
+    adopt("pageIgnore", m_ignoreMediator, M_ignore);
 
-    // the done button and the tab pane (type 0x22), each registered for callbacks
+    // the done button and the tab pane, each registered for callbacks
     auto bind = [this](UITypeID type, auto *&control, char const *name)
     {
         getCodeDataObject(type, control, name, false);
@@ -148,7 +148,7 @@ Community::~SwgCuiCommunity()
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-// the current tab is (re)activated through the tab callback (slot 22)
+// the current tab is (re)activated through the tab callback
 void Community::performActivate()
 {
     OnTabbedPaneChanged(m_tabs);
@@ -169,14 +169,14 @@ void Community::OnButtonPressed(UIWidget *widget)
         deactivate();
 }
 
-// a copy of "/Community.main" (type 0x19) is added to the parent, moved to the top, linked and centered
+// a copy of "/Community.main" is added to the parent, moved to the top, linked and centered
 Community *Community::createInto(UIPage *host)
 {
     UIBaseObject *const prototype = host->GetObjectFromPath(PagePath, TUIPage);
-    UIBaseObject *const instance = prototype->DuplicateObject();   // vtable +0x6c
-    host->AddChild(instance);                                      // vtable +0x40
-    host->MoveChild(instance, UIBaseObject::Top);                  // vtable +100, direction 2
-    instance->Link();                                              // vtable +0x68
+    UIBaseObject *const instance = prototype->DuplicateObject();
+    host->AddChild(instance);
+    host->MoveChild(instance, UIBaseObject::Top);
+    instance->Link();
 
     UIPage &windowPage = *static_cast<UIPage *>(instance);
     windowPage.Center();
@@ -188,7 +188,7 @@ int Community::getMatchMakingTypeIndex(std::string const &typeName) const
     return findTypeIndex(m_matchMakingTypeIndexes, typeName);
 }
 
-// the body: the row of the type, 0 when the map or the type is missing
+// the body of getMatchMakingTypeIndex: the row of the type, 0 when the map or the type is missing
 int Community::findTypeIndex(StringToIntMap const *rows, std::string const &typeName)
 {
     if (rows == nullptr)
@@ -222,10 +222,10 @@ void Community::OnTabbedPaneChanged(UIWidget *widget)
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------
 
-// the names of the selected rows replace `names`, and those rows leave the data source (vtable +0x44)
+// the names of the selected rows replace `names`, and those rows leave the data source
 void Community::removeSelectedItemsFromList(UIList &target, StringVector &names) const
 {
-    UIDataSource *const source = target.GetDataSource();   // list +0x120
+    UIDataSource *const source = target.GetDataSource();
     if (source == nullptr)
         return;
     std::vector<UIData *> const picked = selectedRows(target);
@@ -236,12 +236,12 @@ void Community::removeSelectedItemsFromList(UIList &target, StringVector &names)
     {
         if (row == nullptr)
             continue;
-        names.push_back(row->GetName());   // data +8
+        names.push_back(row->GetName());
         source->RemoveChild(row);
     }
 }
 
-// as with the LOCALTEXT labels; a row without a label stays in the list
+// as the overload above, with the LOCALTEXT labels; a row without a label stays in the list
 void Community::removeSelectedItemsFromList(UIList &target, UnicodeStringVector &labels) const
 {
     UIDataSource *const source = target.GetDataSource();
@@ -282,7 +282,7 @@ void Community::addItemToSortedList(UIList &target, Unicode::String const &label
 
     // detached while it is refilled
     target.Clear();
-    source->Attach(nullptr);        // vtable +0x10
+    source->Attach(nullptr);
     target.SetDataSource(nullptr);
 
     long position = 0;
@@ -291,12 +291,12 @@ void Community::addItemToSortedList(UIList &target, Unicode::String const &label
     {
         if (entry.second == name)
             chosen = position;
-        source->AddChild(makeRow(entry.first, entry.second));   // vtable +0x40
+        source->AddChild(makeRow(entry.first, entry.second));
         ++position;
     }
 
     target.SetDataSource(source);
-    source->Detach(nullptr);      // vtable +0x14
+    source->Detach(nullptr);
 
     if (chosen < 0)
         return;
@@ -304,7 +304,7 @@ void Community::addItemToSortedList(UIList &target, Unicode::String const &label
     target.ScrollToRow(static_cast<int>(chosen));
 }
 
-// dynamic_cast<CreatureObject *>(Game::getPlayer)
+// dynamic_cast<CreatureObject *>(Game::getPlayer())
 CreatureObject *Community::getLocalCreatureObject() const
 {
     Object *const player = Game::getPlayer();
@@ -316,8 +316,8 @@ void Community::addItem(UIDataSource &items, Unicode::String const &label, std::
     items.AddChild(makeRow(label, name));
 }
 
-// walks the skill tree depth first; every non-jedi skill box (strstr with "jedi") that is a title adds its localized
-// skill name (this build localizes the name, not a title text) -> skill name, and its next boxes are visited
+// walks the skill tree depth first; every non-jedi skill box (no "jedi" in its skill name) that is a title adds an entry localized skill name -> skill name
+// (this build localizes the name, not a title text), and its next boxes are visited
 void Community::getProfessionTitles(SkillObject::SkillVector const &boxes, UnicodeStringToStringIdMap &titles) const
 {
     for (SkillObject const *const skill : boxes)

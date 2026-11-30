@@ -1,6 +1,6 @@
-// w23_03_flyout_tests.cpp -- the ship system fly out page (SwgCuiSpaceFlyOutPage, the namespace functions, FlyOutTab ..) on a synthetic "FlyOut" page:
+// w23_03_flyout_tests.cpp -- the ship system fly out page (SwgCuiSpaceFlyOutPage, the namespace functions, FlyOutTab) on a synthetic "FlyOut" page:
 // the registered buttons and their TypeIndex properties, the pop out tabs and their lifespan, the button handler, the weapon group announcement and the scene change.  The
-// state of the components of a real ship (triggerDamageInformation) is in w23_03_ship_test.cpp (testDamageFlow).  Expectations come from the behaviour of the original client.
+// state of the components of a real ship (triggerDamageInformation) is in w23_03_ship_test.cpp (testDamageFlow).  Expectations are derived by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"

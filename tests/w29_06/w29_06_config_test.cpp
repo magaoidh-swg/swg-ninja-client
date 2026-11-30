@@ -1,4 +1,4 @@
-// w29_06_config_test -- ConfigClientGame::getShowClientRegionChanges: the install reads [ClientGame] showClientRegionChanges with the
+// w29_06_config_test -- ConfigClientGame::getShowClientRegionChanges: install() reads [ClientGame] showClientRegionChanges with the
 // default TRUE (ConfigFile::getKeyBool(section, key, true)), so "You have entered <region>" is shown unless the config switches it off.
 #include "ConfigClientGame.h"
 #include "ConfigFile.h"

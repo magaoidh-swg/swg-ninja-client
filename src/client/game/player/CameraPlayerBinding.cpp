@@ -26,35 +26,35 @@ namespace
         return name && std::strstr(name, "jetpack") != 0;
     }
 
-    // __RTDynamicCast(creature->getController() [Object +0x2c], PlayerCreatureController)
+    // dynamic_cast<PlayerCreatureController *>(creature->getController())
     void *castToPlayerCreatureController(Object *creature)
     {
         Controller *const controller = creature ? creature->getController() : 0;
         return controller ? static_cast<void *>(dynamic_cast<PlayerCreatureController *>(controller)) : 0;
     }
 
-    float playerControllerGetSpeed(void *controller) { return static_cast<PlayerCreatureController *>(controller)->getTransformSendSpeed(); }   // slot 12
+    float playerControllerGetSpeed(void *controller) { return static_cast<PlayerCreatureController *>(controller)->getTransformSendSpeed(); }
 
-    void playerControllerSetCameraYaw(void *controller, float yaw, bool flag) { static_cast<PlayerCreatureController *>(controller)->setCameraYaw(yaw, flag); }
+    void playerControllerSetCameraYaw(void *controller, float yaw, bool moveRelativeToCamera) { static_cast<PlayerCreatureController *>(controller)->setCameraYaw(yaw, moveRelativeToCamera); }
 
-    float creatureGetTurnRate(Object *creature, float speed, bool flag) { return creatureOf(creature)->getTurnRate(speed, flag); }
+    float creatureGetTurnRate(Object *creature, float speed, bool ignoreMountOverride) { return creatureOf(creature)->getTurnRate(speed, ignoreMountOverride); }
 
     bool creatureHasState(Object *creature, int state) { return creatureOf(creature)->hasState(static_cast<uint8_t>(state)); }
 
-    void creatureGetStateKey(Object *creature, int *low, int *high)   // edx:eax of the 64 bit states word
+    void creatureGetStateKey(Object *creature, int *low, int *high)   // the two halves of the 64 bit states word
     {
         const uint64_t states = creatureOf(creature)->getStates();
         *low = static_cast<int>(states & 0xffffffffu);
         *high = static_cast<int>(states >> 32);
     }
 
-    int creatureGetPosture(Object *creature) { return creatureOf(creature)->getVisualPosture(); }   // byte at +0x3d4
-    float creatureGetScale(Object *creature) { return creatureOf(creature)->getScaleFactor(); }     // float at +0x734
+    int creatureGetPosture(Object *creature) { return creatureOf(creature)->getVisualPosture(); }
+    float creatureGetScale(Object *creature) { return creatureOf(creature)->getScaleFactor(); }
     Object *creatureGetMount(Object *creature) { return creatureOf(creature)->getMountedCreature(); }
     uint32_t objectGetGameObjectType(Object *object) { return static_cast<uint32_t>(object->asClientObject()->getGameObjectType()); }
     float mountGetSeatHeight(Object *mount) { return creatureOf(mount)->getCameraHeight(); }
 
-    // *(byte *)(this + 0x3bc) = value on the mount (TangibleObject::m_untargettableOverride; isTargettable answers false while it is set).
+    // sets TangibleObject::m_untargettableOverride on the mount (isTargettable answers false while it is set).
     // FreeChaseCamera::setHidden calls it for the jetpack of the player's mount; the original does not test the type (the mount is a creature).
     void objectSetAttachmentFlag(Object *object, bool value)
     {
@@ -81,7 +81,7 @@ namespace CameraPlayerBinding
         h.creatureGetMount = &creatureGetMount;
         h.objectGetGameObjectType = &objectGetGameObjectType;
         h.mountGetSeatHeight = &mountGetSeatHeight;
-        h.objectSetAttachmentFlag = &objectSetAttachmentFlag;   // fired live in session 7
+        h.objectSetAttachmentFlag = &objectSetAttachmentFlag;
         s_installed = true;
     }
 

@@ -4,6 +4,7 @@
 #include "Clock.h"
 #include "CombatHudNetStats.h"
 #include "CuiLoginManager.h"
+#include "CuiTextUtils.h"
 #include "UIPage.h"
 #include "UIString.h"
 #include "UIText.h"
@@ -17,19 +18,13 @@ namespace
 {
     UIString formatted(const char *format, int value)
     {
-        char buffer[256];                                                       // 0x100 bytes (a shared static buffer in the original)
+        char buffer[256];                                                       // a shared static 256-byte buffer in the original
         _snprintf(buffer, sizeof(buffer), format, value);
         buffer[sizeof(buffer) - 1] = 0;
         return UIUnicode::narrowToWide(buffer);
     }
 
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 }
 
 SwgCuiNetStatus::SwgCuiNetStatus(UIPage &page)
@@ -46,7 +41,7 @@ SwgCuiNetStatus::SwgCuiNetStatus(UIPage &page)
   m_lastRecvBytes(0),
   m_lastSendBytes(0)
 {
-    getCodeDataObject(TUIText, m_textPing, "textPing", false);                  // type 0x23
+    getCodeDataObject(TUIText, m_textPing, "textPing", false);
     getCodeDataObject(TUIText, m_textPacketLoss, "textPacketLoss", false);
     getCodeDataObject(TUIText, m_textBandwidth, "textBandwidth", false);
     getCodeDataObject(TUIText, m_textFps, "textFps", false);                    // the inline Fatal
@@ -60,9 +55,9 @@ SwgCuiNetStatus::SwgCuiNetStatus(UIPage &page)
         m_textFps->SetPreLocalized(true);
     setStickyVisible(true);
     if (!hasState(MS_closeable))
-        setState(MS_closeable);                                                 // states |= 4
+        setState(MS_closeable);
     if (!hasState(MS_closeDeactivates))
-        setState(MS_closeDeactivates);                                          // states |= 0x4000
+        setState(MS_closeDeactivates);
 }
 
 SwgCuiNetStatus::~SwgCuiNetStatus()
@@ -72,8 +67,8 @@ SwgCuiNetStatus::~SwgCuiNetStatus()
 void SwgCuiNetStatus::performActivate()
 {
     setIsUpdating(true);
-    m_first = true;                                                             // +0xa4 = 1
-    // the texts at +0x84 / +0x88 / +0x8c are cleared (the fps text +0x90 is left as it is). The original calls them unchecked;
+    m_first = true;
+    // on the ping, packet loss and bandwidth texts (the fps text is left as it is). The original calls them unchecked
     // the null checks only matter for a page without these optional CodeData entries.
     if (m_textPing)
         clearText(*m_textPing);
@@ -95,7 +90,7 @@ void SwgCuiNetStatus::updateResolution()
         return;
     m_lastRecvBytes = CombatHud::NetStats::getRecvBytesPerSecond();
     m_lastSendBytes = CombatHud::NetStats::getSendBytesPerSecond();
-    // printf("%1.1f/%1.1f", received / 1024, sent / 1024): the products are floats (fild, fmul = 0.0009765625f) widened to double for printf
+    // printf("%1.1f/%1.1f", received / 1024, sent / 1024): the products are floats (times 0.0009765625f) widened to double for printf
     const double received = static_cast<double>(static_cast<float>(m_lastRecvBytes) * 0.0009765625f);
     const double sent = static_cast<double>(static_cast<float>(m_lastSendBytes) * 0.0009765625f);
     char buffer[256];
@@ -110,7 +105,7 @@ void SwgCuiNetStatus::update(float deltaTimeSecs)
     CuiMediator::update(deltaTimeSecs);
     m_timer = deltaTimeSecs + m_timer;
     updateResolution();
-    if (!(m_timer >= 0.3f))                                                     // fcomp (0.3f)
+    if (!(m_timer >= 0.3f))                                                     // 0.3f is; the negated form returns for a NaN timer too
         return;
 
     m_timer = 0.0f;
@@ -138,7 +133,7 @@ void SwgCuiNetStatus::update(float deltaTimeSecs)
                     m_textPing->SetLocalText(formatted("%3d", ping));
                 m_lastPing = ping;
             }
-            const int loss = 100 - static_cast<int>(cluster->ping.getSuccessRatio() * 100.0f);     // * (100.0f), __ftol
+            const int loss = 100 - static_cast<int>(cluster->ping.getSuccessRatio() * 100.0f);     // times 100.0f, truncated
             if (m_first || loss != m_lastPacketLoss)
             {
                 if (m_textPacketLoss)
@@ -149,8 +144,8 @@ void SwgCuiNetStatus::update(float deltaTimeSecs)
         }
     }
 
-    // __ftol(Clock::invFrameTime() + 0.5): the frame rate, rounded
-    const int fps = static_cast<int>(Clock::invFrameTime() + 0.5f);             // fld; fadd qword (0.5)
+    // the frame rate, rounded: Clock::invFrameTime() + 0.5, truncated
+    const int fps = static_cast<int>(Clock::invFrameTime() + 0.5f);             // plus the double 0.5
     if (fps != m_lastFps)
     {
         m_lastFps = fps;

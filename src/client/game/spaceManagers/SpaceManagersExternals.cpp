@@ -27,8 +27,8 @@ namespace
         unimplemented("ConfigClientGame::getPreloadWorldSnapshot: SpacePreloadedAssetManager preloads nothing");
         return false;
     }
-    // ContainerInterface::getTopmostContainer(object, false) (the function is a member of ContainerInterface now; this package uses the plain walk, the
-    // "stop at a cell" variant -- second argument true -- is not used by it)
+    // ContainerInterface::getTopmostContainer(object, false) (the plain walk; the "stop at a cell" variant -- second argument true -- is not used by
+    // this library)
     Object *d_getTopmostContainer(Object &object) { return ContainerInterface::getTopmostContainer(&object, false); }
     uint32_t d_getServerSyncStampLong() { return GameNetwork::isInstalled() ? GameNetwork::getServerSyncStampLong() : 0; }
     // GameNetwork::send(CreateProjectileMessage(0, weaponIndex, projectileIndex, slot, transform_p, syncStampLong), true)
@@ -124,7 +124,7 @@ namespace
         return s_hooks;
     }
 
-    // has its own seam since; an embedder that bound only missileCountermeasured gets the call it got before
+    // has its own seam; an embedder that binds only missileCountermeasured gets that call with a NULL countermeasure
     void d_missileCountermeasuredWithoutTarget(Missile &missile) { storage().missileCountermeasured(missile, 0); }
 }
 

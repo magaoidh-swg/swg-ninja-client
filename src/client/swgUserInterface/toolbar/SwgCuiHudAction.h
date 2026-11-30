@@ -7,8 +7,8 @@
 // community / characterSheet (the window manager's spawn helpers through SwgCuiToolbarHost::toggleHudWindow), the targeting routes (untarget,
 // targetSelf, targetAtCursor / targetAtCursorStop), radialMenu, defaultAction and examine (the object the parameter names, SwgCuiHudServices::findActionObject).
 // Every other id of the original is registered like the original and answers false with an UNIMPLEMENTED report.
-// "harvester" is not registered here: SwgCuiResourceSetup registers the CuiAction of that id
-// and a second registration of an id is ignored by the CuiActionManager.
+// "harvester" is not registered here: SwgCuiResourceSetup registers the CuiAction of that id (a router branch of
+// the original) and a second registration of an id is ignored by the CuiActionManager.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TOOLBAR_SWGCUIHUDACTION_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TOOLBAR_SWGCUIHUDACTION_H
 

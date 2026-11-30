@@ -53,7 +53,7 @@ public:
                 UIPage *const page = root ? dynamic_cast<UIPage *>(root->GetObjectFromPath(m_path.c_str(), TUIPage)) : nullptr;
                 if (!page)
                     Fatal("CuiMediatorFactory_Constructor null page [%s]", m_path.c_str());
-                m_mediator = this->create(*page);                           // vtable +4
+                m_mediator = this->create(*page);
                 m_mediator->fetch();
             }
             return m_mediator;

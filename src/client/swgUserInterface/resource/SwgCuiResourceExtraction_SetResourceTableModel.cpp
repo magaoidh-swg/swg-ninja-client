@@ -141,7 +141,7 @@ bool SetResourceTableModel::GetLocalizedColumnName(int col, UIString &str) const
 
 bool SetResourceTableModel::GetLocalizedColumnTooltip(int col, UIString &str) const
 {
-    return GetLocalizedColumnName(col, str);                                             // vtable +0xac
+    return GetLocalizedColumnName(col, str);
 }
 
 UIWidget *SetResourceTableModel::GetDragWidgetAt(int, int)
@@ -188,7 +188,7 @@ void SetResourceTableModel::updateTableColumnSizes(UITable &table)
             --numToDivide;
             UITable::ColumnSizeInfo &csi = csiv[static_cast<size_t>(i)];
             csi.constant = true;
-            csi.width = 0x50;
+            csi.width = 80;
         }
         if (numToDivide != 0)
         {

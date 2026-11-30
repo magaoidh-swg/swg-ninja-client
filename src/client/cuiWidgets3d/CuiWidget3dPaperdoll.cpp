@@ -59,7 +59,7 @@ namespace
         return Sphere(center, radius);
     }
 
-    // BoxExtent::set(min, max, center, radius) as the paperdoll inlines it: the box first (+0x1c / +0x28), then the sphere (+0x8)
+    // BoxExtent::set(min, max, center, radius) as the paperdoll inlines it: the box first, then the sphere
     void setBoxExtent(BoxExtent &extent, const Vector &min, const Vector &max, const Sphere &sphere)
     {
         AxialBox box;
@@ -69,7 +69,7 @@ namespace
         extent.setSphere(sphere);
     }
 
-    // CuiInventoryManager seams (not reconstructed)
+    // the CuiInventoryManager calls, reached through services() (CuiWidgets3dBindings::install binds them)
     bool callUnequipItem(ClientObject &object, ClientObject &target)
     {
         CuiWidget3dPaperdoll::Services &s = CuiWidget3dPaperdoll::services();
@@ -152,7 +152,7 @@ CuiWidget3dPaperdoll::CuiWidget3dPaperdoll()
   m_transceiverSelection(new CuiContainerSelectionChanged::TransceiverType), // new 0x38
   m_allowManipulation(false)
 {
-    m_selectedAttachableTransform.resetRotateTranslate_l2p();                 // the identity stores +0x27c .. +0x2a8
+    m_selectedAttachableTransform.resetRotateTranslate_l2p();                 // identity
     SetLocalTooltip(tooltipViewer3dControls().localize());
 }
 
@@ -194,7 +194,7 @@ Vector CuiWidget3dPaperdoll::rotateTranslateP2l(const Transform &transform, cons
     {
     case P2L_DragTarget:
     {
-        const double dx = F(dxr), dy = F(dyr), dz = F(dzr);                    // fstp [ebp-0x14] / [ebp-0x1c] / [ebp-0x18]
+        const double dx = F(dxr), dy = F(dyr), dz = F(dzr);                    // each difference is stored as a float first
         const float z = F(q(q(q(m[2][2] * dz) + q(m[1][2] * dy)) + q(m[0][2] * dx)));
         const float y = F(q(q(q(m[1][1] * dy) + q(m[0][1] * dx)) + q(m[2][1] * dz)));
         const float x = F(q(q(q(m[0][0] * dx) + q(m[2][0] * dz)) + q(m[1][0] * dy)));
@@ -202,7 +202,7 @@ Vector CuiWidget3dPaperdoll::rotateTranslateP2l(const Transform &transform, cons
     }
     case P2L_HoverStart:
     {
-        const double dx = F(dxr), dy = F(dyr), dzf = F(dzr);                   // dz: fst (the unrounded value is used once, for z)
+        const double dx = F(dxr), dy = F(dyr), dzf = F(dzr);                   // dz is stored without popping: the unrounded value is used once, for z
         const float z = F(q(q(q(dzr * m[2][2]) + q(dx * m[0][2])) + q(dy * m[1][2])));
         const float y = F(q(q(q(dzf * m[2][1]) + q(dx * m[0][1])) + q(dy * m[1][1])));
         const float x = F(q(q(q(dzf * m[2][0]) + q(dy * m[1][0])) + q(dx * m[0][0])));
@@ -233,7 +233,7 @@ void CuiWidget3dPaperdoll::computeCursorRay(const Camera &camera, const UIPoint 
     const Vector viewDirection = camera.reverseProjectInViewportSpace(cursor.x - camera.getViewportX0(), cursor.y - camera.getViewportY0());
     const Vector direction = CameraMath::rotateL2P_4361f0(camera.getTransform_o2w(), viewDirection);
     const double k = static_cast<double>(10000.0f);
-    const float dx = F(q(static_cast<double>(direction.x) * k));              // the x product is stored ([ebp-0x24]) ...
+    const float dx = F(q(static_cast<double>(direction.x) * k));              // the x product is stored as a float ...
     const double dy = q(static_cast<double>(direction.y) * k);                // ... y and z stay on the FPU stack
     const double dz = q(static_cast<double>(direction.z) * k);
     worldEnd.z = F(q(static_cast<double>(worldStart.z) + dz));
@@ -293,11 +293,12 @@ TangibleObject *CuiWidget3dPaperdoll::findSelectedObject()
         return nullptr;
     if (!appearance)
         return nullptr;
-    return dynamic_cast<TangibleObject *>(const_cast<Object *>(appearance->getOwner()));   // +0xc, Object -> TangibleObject
+    return dynamic_cast<TangibleObject *>(const_cast<Object *>(appearance->getOwner()));
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------ messages
 
+// the UIEventCallback base
 bool CuiWidget3dPaperdoll::OnMessage(UIWidget *context, const UIMessage &msg)
 {
     ClientObject *const figure = getObject();
@@ -349,7 +350,7 @@ bool CuiWidget3dPaperdoll::OnMessage(UIWidget *context, const UIMessage &msg)
         m_dragInProgress = false;
         if (msg.DragSource == this)
         {
-            msg.DragObject->Detach(nullptr);                                  // vtable +0x14
+            msg.DragObject->Detach(nullptr);
             return false;
         }
         return true;
@@ -379,7 +380,7 @@ void CuiWidget3dPaperdoll::handleDragOver(const UIMessage &msg)
         return;
 
     ClientObject *const figure = getObject();
-    Appearance *const appearance = moving->getAppearance();                   // +0x28
+    Appearance *const appearance = moving->getAppearance();
     SkeletalAppearance2 *const movingSkeletal = dynamic_cast<SkeletalAppearance2 *>(appearance);
     SlottedContainer *const slotted = getSlottedContainer(*figure);
     const SlottedContainmentProperty *const slottedProperty = getSlottedContainmentProperty(*tangible);
@@ -414,7 +415,7 @@ void CuiWidget3dPaperdoll::handleDragOver(const UIMessage &msg)
 
     if (!appearance)
         return;                                                               // (the original dereferences it unchecked)
-    const Extent *const extent = appearance->getExtent();                     // vtable +0x14
+    const Extent *const extent = appearance->getExtent();
     if (!extent)
         return;
     const Sphere &sphere = extent->getSphere();
@@ -502,6 +503,7 @@ void CuiWidget3dPaperdoll::handleDragEnd(const UIMessage &msg)
         msg.DragObject->Detach(nullptr);
 }
 
+// the UINotification base
 void CuiWidget3dPaperdoll::Notify(UINotificationServer *notifyingObject, UIBaseObject *contextObject, Code notificationCode)
 {
     ClientObject *const figure = getObject();
@@ -510,7 +512,7 @@ void CuiWidget3dPaperdoll::Notify(UINotificationServer *notifyingObject, UIBaseO
     m_selectedAttachableIndex = -1;
     m_selectedWearableIndex = -1;
 
-    if (IsUnderMouse())                                                       // the attribute bit 0x10 at +0x7c
+    if (IsUnderMouse())
     {
         SetLocalTooltip(UIString());
         Vector worldStart, worldEnd;
@@ -604,7 +606,7 @@ void CuiWidget3dPaperdoll::Notify(UINotificationServer *notifyingObject, UIBaseO
                     const Object *const owner = wearable->getOwner();
                     if (!owner || owner == hair)
                         continue;
-                    const ContainedByProperty *const containedBy = owner->getContainedByProperty();   // vtable +0x24
+                    const ContainedByProperty *const containedBy = owner->getContainedByProperty();
                     if (!containedBy || containedBy->getContainedBy() != figure)
                         continue;
                     const BoxExtent &extent = wearable->getExactMeshExtent();
@@ -623,7 +625,7 @@ void CuiWidget3dPaperdoll::Notify(UINotificationServer *notifyingObject, UIBaseO
                 {
                     SetCursor(m_equipCursor);
                     setMouseDraggable(false);
-                    setAllowMouseWheel(true);                                 // +0x180 := 1
+                    setAllowMouseWheel(true);
                     SetDragable(true);
                     const Sphere &sphere = minExtent->getSphere();
                     const BoxExtent *const box = dynamic_cast<const BoxExtent *>(minExtent);
@@ -694,20 +696,20 @@ UIWidget *CuiWidget3dPaperdoll::GetCustomDragWidget(const UIPoint &point, UIPoin
     viewer->setMouseDraggable(false);
     viewer->SetName("IconViewerTransferWearableFromPlayer");
     viewer->setListening(false);
-    viewer->SetProperty(UIWidget::PropertyName::DragType, UIUnicode::narrowToWide("GameObject"));   // vtable +0x2c
-    viewer->SetSize(UISize(64, 64));                                          // vtable +0x78
+    viewer->SetProperty(UIWidget::PropertyName::DragType, UIUnicode::narrowToWide("GameObject"));
+    viewer->SetSize(UISize(64, 64));
     viewer->SetLocation(point, false);
     viewer->setYaw(getYaw());
-    viewer->Attach(nullptr);                                                  // vtable +0x10
+    viewer->Attach(nullptr);
 
     // the lighting of the viewer is linked through the paperdoll's parent
     UIBaseObject *const parent = GetParent();
     if (parent && parent->IsA(TUIWidget))
     {
-        if (parent->AddChild(viewer))                                         // vtable +0x40
+        if (parent->AddChild(viewer))
         {
-            viewer->Link();                                                   // vtable +0x68
-            parent->RemoveChild(viewer);                                      // vtable +0x44
+            viewer->Link();
+            parent->RemoveChild(viewer);
         }
     }
     return viewer;

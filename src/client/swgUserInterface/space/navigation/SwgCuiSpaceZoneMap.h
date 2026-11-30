@@ -89,8 +89,8 @@ public:
 
     // the camera maths
     float getParametricZoomTime() const { return m_parametricZoomTime; }
-    void setParametricZoomTime(float time);                                               // clamp to 0 .. 1
-    float calculateZoom() const;                                                          // (40 - 1) * time + 1
+    void setParametricZoomTime(float time);                                               // clamped to 0 .. 1
+    float calculateZoom() const;                                                          // the zoom is (40 - 1) * time + 1
     const Vector &calculateLookAtTarget();
     void moveCamera(const Vector &direction);
 

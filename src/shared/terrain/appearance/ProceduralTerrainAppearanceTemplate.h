@@ -125,7 +125,14 @@ public:
     const char *getGlobalWaterTableShader() const { return m_globalWaterTableShader.c_str(); }
     float getGlobalWaterTableShaderSize() const { return m_globalWaterTableShaderSize; }
     // the flora tiers; the member order is the file order
-    struct FloraTier { float minimumDistance; float maximumDistance; float tileSize; float tileBorder; int seed; };
+    struct FloraTier
+    {
+        float minimumDistance;
+        float maximumDistance;
+        float tileSize;
+        float tileBorder;
+        int seed;
+    };
     const FloraTier &getStaticCollidableFloraTier() const { return m_floraTier[0]; }        // +0x44
     const FloraTier &getStaticNonCollidableFloraTier() const { return m_floraTier[1]; }     // +0x58
     const FloraTier &getDynamicNearFloraTier() const { return m_floraTier[2]; }             // +0x6c
@@ -147,11 +154,11 @@ public:
     // the highest water table over the local water boundaries that contain the position and the global one.  false when there is none.
     bool getWaterHeight(const Vector &position, float &height) const;
 
-    // seam (the original has no such function): the file access of the generator's images.  While TerrainGenerator::load runs, the original reads
+    // Seam (the original has no such function): the file access of the generator's images.  While TerrainGenerator::load runs, the original reads
     // the colour ramp image of every AffectorColorRampHeight / AffectorColorRampFractal (their ::load) and the image of every bitmap family (BitmapGroup::load) through
     // Image::load and the global TreeFile.  This reconstruction keeps the TreeFile out of the library: the reader set here is handed to the ChunkGenerator
     // of every template loaded afterwards.  Without one the generator has no images: the ramp affectors leave the colour map white and a bitmap filter passes everywhere
-    // in its layer (no mask), which made the HUD radar of SwgClient a flat white disc (the radar draws the chunks' colour maps).  SwgClient binds it to its TreeFile
+    // in its layer (no mask); the HUD radar of SwgClient, which draws the chunks' colour maps, is then a flat white disc.  SwgClient binds it to its TreeFile
     // (ClientMain).
     static void setImageFileReader(const swg::terrain::TerrainFileReader &reader);
     static const swg::terrain::TerrainFileReader &getImageFileReader();

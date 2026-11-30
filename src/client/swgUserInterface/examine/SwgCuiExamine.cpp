@@ -17,11 +17,11 @@ SwgCuiExamine::SwgCuiExamine(UIPage &page)
   m_callback(new MessageDispatch::Callback),
   m_object(new Watcher<Object>)
 {
-    setState(MS_closeable);                                         // states |= 4
-    setState(MS_closeDeactivates);                                  // states |= 0x4000
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
 
     UIPage *infoPage = nullptr;
-    getCodeDataObject(TUIPage, infoPage, "info", false);            // TUIPage is type 0x19; FATAL "Unable to find CodeData object" when the page is missing
+    getCodeDataObject(TUIPage, infoPage, "info", false);            // FATAL "Unable to find CodeData object" without it
     m_info = new SwgCuiInventoryInfo(*infoPage, false);
     m_info->fetch();
 }

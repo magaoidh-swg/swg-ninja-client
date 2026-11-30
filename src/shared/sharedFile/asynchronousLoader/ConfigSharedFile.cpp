@@ -1,4 +1,4 @@
-// ConfigSharedFile.cpp -- see ../ConfigSharedFile.h.  (compiled into swg_shared_asynchronous_loader, which both file libraries link: the
+// ConfigSharedFile.cpp -- see ../ConfigSharedFile.h.  (Compiled into swg_shared_asynchronous_loader, which both file libraries link: the
 // asynchronous loader reads its three keys on either of them.)
 #include "../ConfigSharedFile.h"
 #include <vector>

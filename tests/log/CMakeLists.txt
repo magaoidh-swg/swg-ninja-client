@@ -1,4 +1,4 @@
-# sharedLog tests.  Behaviour tests with hand-derived expectations.
+# sharedLog tests: behaviour tests with hand-derived expectations.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_log_tests CXX)

@@ -1,10 +1,10 @@
 // W1904Support.h -- TEST-ONLY helpers of the consent tests: the wire writers of the consent messages and the synthetic "/PDA.Consent" page tree.
 //
-// The writers follow the layouts of the ORIGINAL client: Core3 has no ConsentRequestMessage / ConsentResponseMessage
-// at all -- its medic, image designer and group requests go through SUI message boxes and the command queue -- so these bytes are written in the original's archive
-// layout (Archive::put of a ProsePackage / StringId / ProsePackageParticipant, GameNetworkMessage's operand count and crc), independent of
+// The writers follow the layouts of the original client: Core3 has no ConsentRequestMessage / ConsentResponseMessage
+// at all -- its medic, image designer and group requests go through SUI message boxes and the command queue -- so these bytes are written in the archive layout
+// of the members (Archive::put of a ProsePackage / StringId / ProsePackageParticipant, GameNetworkMessage's operand count and crc), independent of
 // the client's message classes.  The message crcs are the crcs of the message names, e.g. "ConsentRequestMessage" 0x99dcb094 (the same value is in
-// the receiver table OriginalMessageReceivers.inc).
+// the receiver table of the original, OriginalMessageReceivers.inc).
 #ifndef SWG_TESTS_W19_04_SUPPORT_H
 #define SWG_TESTS_W19_04_SUPPORT_H
 

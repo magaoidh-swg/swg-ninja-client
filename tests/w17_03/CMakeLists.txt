@@ -1,9 +1,10 @@
-# Tests of the crafting and resource flow, connected end to end.  Every test name starts with "w17_03_" (ctest -R ^w17_03_).
+# Tests (crafting and resources connected end to end).  Every test name starts with "w17_03_" (ctest -R ^w17_03_).
 # Part of the test build: tests/CMakeLists.txt add_subdirectory.
 #   w17_03_flow_test          the links of the crafting / resource flow through the real dispatchers with the bytes the Core3 server writes: the command table functions split /
 #                             survey / getSample (bound), the radial SPLIT of a resource container, the HUD "getSample" route, Core3's survey messages, a whole Core3
 #                             crafting session (PLAY 9, the crafting controller messages, MSCO 3 / 6 / 7 baselines and deltas, the outgoing 0x107 / 0x106 / 0x15a parsed the way
-#                             Core3 parses them), a Core3 resource container.  No client install needed.
+#                             Core3 parses them), a Core3 resource container
+# W1703Support.h is also used by other test directories (tests/w18_02 and the tests that build on it).
 get_filename_component(SWG_W17_03_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_screen_hosts OR NOT TARGET swg_client_swgcui_resource)
     message(STATUS "tests/w17_03: swg_client_screen_hosts / swg_client_swgcui_resource not configured -- skipped")

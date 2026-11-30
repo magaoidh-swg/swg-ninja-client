@@ -81,12 +81,36 @@ UIImageStyle *UICheckboxStyle::GetImage(int slot) const
 
 bool UICheckboxStyle::GetSlotForPropertyName(const UILowerString &name, int &slot)
 {
-    if (name == PropertyName::NormalUncheckedImage) { slot = I_NormalUnchecked; return true; }
-    if (name == PropertyName::NormalCheckedImage) { slot = I_NormalChecked; return true; }
-    if (name == PropertyName::SelectedUncheckedImage) { slot = I_SelectedUnchecked; return true; }
-    if (name == PropertyName::SelectedCheckedImage) { slot = I_SelectedChecked; return true; }
-    if (name == PropertyName::DisabledUncheckedImage) { slot = I_DisabledUnchecked; return true; }
-    if (name == PropertyName::DisabledCheckedImage) { slot = I_DisabledChecked; return true; }
+    if (name == PropertyName::NormalUncheckedImage)
+    {
+        slot = I_NormalUnchecked;
+        return true;
+    }
+    if (name == PropertyName::NormalCheckedImage)
+    {
+        slot = I_NormalChecked;
+        return true;
+    }
+    if (name == PropertyName::SelectedUncheckedImage)
+    {
+        slot = I_SelectedUnchecked;
+        return true;
+    }
+    if (name == PropertyName::SelectedCheckedImage)
+    {
+        slot = I_SelectedChecked;
+        return true;
+    }
+    if (name == PropertyName::DisabledUncheckedImage)
+    {
+        slot = I_DisabledUnchecked;
+        return true;
+    }
+    if (name == PropertyName::DisabledCheckedImage)
+    {
+        slot = I_DisabledChecked;
+        return true;
+    }
     return false;
 }
 

@@ -26,7 +26,7 @@ namespace
         return c;
     }
 
-    // the time test of every pair: min < 1 (fcomp 1.0 / test ah,5 / jp) and max > 0 (fcomp 0.0 / test ah,0x41 / jne); a NaN end fails it
+    // the time test of every pair: min < 1 and max > 0; a NaN end fails it
     inline bool touchesWithinMove(const Range &hitTime) { return hitTime.getMin() < 1.0f && hitTime.getMax() > 0.0f; }
 
     // a - b stored per component, then (the result of a failed normalisation is kept as it is)
@@ -45,7 +45,7 @@ namespace
         return Vector(f(q.e(t) * v.x + p.x), f(q.e(t) * v.y + p.y), f(q.e(f(q.e(t) * v.z)) + p.z));
     }
 
-    // the sphere moved to time t as the convex-shape pairs compute it: t V stored as a vector (asm), then ShapeUtils::translate
+    // the sphere moved to time t as the convex-shape pairs compute it: t V stored as a vector, then ShapeUtils::translate
     // each sum stored, the radius checked
     Sphere movedSphere(const Sphere &a, const Vector &v, float t)
     {

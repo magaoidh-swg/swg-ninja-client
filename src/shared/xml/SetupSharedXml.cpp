@@ -47,7 +47,7 @@ void SetupSharedXml::install(XmlBackend const *backend)
     }
     else
         ms_haveBackend = false;
-    // without a libxml2 backend (libxml2 is not vendored: class b) the install itself is complete -- xmlMemSetup has nothing to configure; the missing
+    // Without a libxml2 backend (libxml2 is not vendored) the install itself is complete -- xmlMemSetup has nothing to configure; the missing
     // parser is reported where it matters, by XmlTreeDocumentList::fetch (UNIMPLEMENTED, then the original's Fatal) the first time a document is requested.
 
     int const result = (ms_haveBackend && ms_backend.memSetup)

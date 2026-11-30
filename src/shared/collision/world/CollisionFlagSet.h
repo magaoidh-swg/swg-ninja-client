@@ -3,6 +3,7 @@
 //
 #ifndef SWG_SHARED_COLLISION_WORLD_COLLISIONFLAGSET_H
 #define SWG_SHARED_COLLISION_WORLD_COLLISIONFLAGSET_H
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SharedObjectTemplate;
 
@@ -39,6 +40,6 @@ private:
     unsigned m_actionBlockFlags;
 };
 
-static_assert(sizeof(CollisionFlagSet) == 0x18, "CollisionFlagSet is six words");
+SWG_ORIGINAL_LAYOUT(sizeof(CollisionFlagSet) == 0x18, "CollisionFlagSet is six words");
 
 #endif

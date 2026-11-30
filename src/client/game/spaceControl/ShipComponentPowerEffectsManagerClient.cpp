@@ -56,7 +56,7 @@ namespace
 
     void checkSoundExists(const std::string &soundName)
     {
-        // TreeFile::exists
+        // the original asks TreeFile::exists
         AudioFileSystem *const fileSystem = AudioServices::getFileSystem();
         if (!fileSystem || !fileSystem->exists(soundName.c_str()))
             Warning("ShipComponentPowerEffectsManagerClient invalid sound [%s]", soundName.c_str());

@@ -1,6 +1,6 @@
-// w23_03_radar_tests.cpp -- the radar of the space HUD (SwgCuiSpaceRadar .., its zoom action) on a synthetic "RadarPage": the three radar displays built from the page
+// w23_03_radar_tests.cpp -- the radar of the space HUD (SwgCuiSpaceRadar, its zoom action) on a synthetic "RadarPage": the three radar displays built from the page
 // "RadarTypes", the one picked by the preference, the zoom steps and their limits, the saved range, the ctrl + wheel zoom, the coordinate texts and the ship station icons.
-// Expectations come from the behaviour of the original client.
+// Expectations are derived by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"

@@ -7,6 +7,7 @@
 
 #include "AnimationStateNameId.h"
 #include "ClientController.h"
+#include "FastAlters.h"   // FastAlters::TerrainHeightReuse
 #include "Vector.h"
 #include "Watcher.h"
 
@@ -50,8 +51,8 @@ public:
     void updatePostureRequest();
     void setLookAtTarget(const NetworkId &target);                                   // TargetUpdate controller message 0x126, flags 0x83
 
-    // ---- the animation drive (CreatureAnimation.cpp) ----
-    // creates the animation state names and reads the config flags / priorities
+    // ---- the animation drive (CreatureAnimation.cpp) ---------------------------------------------------------------------------------------------
+    // static initialisers (the animation state names) and the config flags / priorities it reads
     static void installAnimationNames();
     // binds the SkeletalAppearanceHooks seam of ActionGeneratorSkeletalAnimation::alterSingleCycle (the idle actions): template flag
     // TransformAnimationResolver::playAction on the resolver at appearance + 0x68, Graphics::getFrameNumber
@@ -60,7 +61,7 @@ public:
     static void setLogAnimationStatePathActivity(bool enable);
     static int getLocomotionPriority();
 
-    // CreatureObject::endBaselines and: jump the skeletal appearance to the state of the posture
+    // called by CreatureObject::endBaselines: jump the skeletal appearance to the state of the posture
     void setAnimationPosture(int posture, bool skipTraversal, bool skipWithDelay);
     // the animation state of the held item (CreatureObject::updateHeldItem): a token sets the extra animation token, NULL clears the flag (the token is kept)
     void setHeldItemState(const AnimationStateNameId *token);
@@ -91,7 +92,7 @@ protected:
     // the first defender of the owner as the object to look at (and whether one exists)
     void getFirstDefender(Object *&object, bool &exists) const;
     // the ground below the owner (terrain / floor); false when it cannot be determined
-    bool getGroundInfo(bool &onGround, float &height, bool &onFloor, float &height1, float &height2, Vector &normal) const;
+    bool getGroundInfo(bool &onTerrain, float &height, bool &swimming, float &groundHeight, float &waterHeight, Vector &normal) const;
     // the turn direction state for the animation (-1, 0, 1) from the change of the owner's heading
     void updateTurnState(float time);
 
@@ -128,6 +129,10 @@ protected:
     bool m_flag54;                   // +0x54
     bool m_groundFlag;               // +0x55
     bool m_previousAimFlag;          // +0x56
+
+    // improvement ([ClientImprovements] fastObjectWork; not in the original): the terrain chunk's last answer for this creature's ground (getGroundInfo ->
+    // CreatureBuildingExternals::getCreatureGroundInfoReusing -> TerrainObject::getHeightReusing); used and written only with the switch on
+    mutable FastAlters::TerrainHeightReuse m_groundReuse;
 
 private:
     CreatureController(const CreatureController &);

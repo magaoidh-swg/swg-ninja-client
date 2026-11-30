@@ -58,7 +58,7 @@ bool CloneWeaponActionTemplate::update(float deltaTime, PlaybackScript &script) 
     (void)deltaTime;
     (void)script;
     // clones the actor's weapon (object variable "CWAT" or the fallback object template) and attaches the clone to a hardpoint of the
-    // actor; it needs the object and appearance classes, so it is delegated to the GamePlaybackServices::cloneWeapon hook.
+    // actor; it needs the object/appearance classes of other libraries, so it is delegated to the GamePlaybackServices hook.
     return GamePlaybackServices::cloneWeapon(*this, script, deltaTime);
 }
 

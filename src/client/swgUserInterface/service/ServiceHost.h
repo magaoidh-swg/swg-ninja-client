@@ -1,14 +1,14 @@
-// ServiceHost.h -- what the help screens of this library (the service window, the ticket submission window, the harassment report / message and the holocron) need from
-// neighbours that are not reconstructed yet or that sit in libraries these screens cannot link (the game, the network, the action manager, the tree widget).
+// ServiceHost.h -- what the help screens (the service window, the ticket submission window, the harassment report / message and the holocron) need from
+// neighbours that sit in libraries these screens cannot link (the game, the network, the action manager, the tree widget).
 //
 // Every method has a default that calls the reconstructed neighbour where there is one (the customer service manager's Host) and logs UNIMPLEMENTED once
 // otherwise; the executable (or a test) installs a host with SwgCuiServiceHost::setHost.  The original function behind every method is named.
 //   * CuiActionManager::performAction: the screens start each other and the bug report through named actions ("bugReport", "service", "harassmentMessage", ...)
 //   * CuiMessageQueueManager::executeCommandByString for the command buttons of the holocron pages
 //   * the player's name (Game::getPlayer -> ClientObject -> getLocalizedName), GameNetwork::send and the chat line -- these three
-//     forward to the CustomerServiceManager::Host (package) unless a host of this package overrides them
-//   * the tree widget of the holocron (UITreeView, widget type 0x25): no package reconstructs it, so the holocron talks to it through
-//     SwgCuiServiceTreeView.
+//     forward to the CustomerServiceManager::Host unless a host of this library overrides them;
+//   * the tree widget of the holocron (UITreeView, widget type 0x25): the holocron talks to it through
+//     SwgCuiServiceTreeView, which the default host binds to the real UITreeView.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SERVICE_SERVICEHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SERVICE_SERVICEHOST_H
 
@@ -32,8 +32,8 @@ class SwgCuiServiceTreeView
 public:
     virtual ~SwgCuiServiceTreeView() {}
     virtual UIWidget *getWidget() = 0;                                   // the widget itself (AddCallback / RemoveCallback / registerMediatorObject work on it)
-    virtual UIDataSourceContainer *getContainer() = 0;                   // tree +0x120
-    virtual void clear() = 0;                                            // the container is cleared (vtable slot 29) and the row selection state dropped
+    virtual UIDataSourceContainer *getContainer() = 0;
+    virtual void clear() = 0;                                            // the container is cleared and the row selection state dropped
     virtual void setContainer(UIDataSourceContainer *container, bool update) = 0;
     virtual int getSelectedRow() = 0;                                    // 1 without a selection
     virtual UIDataSourceBase *getNodeAtRow(int row) = 0;                 // null for a row outside the tree

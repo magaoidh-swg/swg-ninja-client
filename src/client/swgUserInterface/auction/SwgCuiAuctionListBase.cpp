@@ -6,6 +6,7 @@
 #include "CuiMediatorFactory.h"
 #include "CuiMoney.h"
 #include "CuiStringIdsAuction.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "SwgCuiAuctionHost.h"
 #include "SwgCuiAuctionPaneTypes.h"
@@ -21,15 +22,9 @@
 
 namespace
 {
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
-    const char *const c_colorPrefix = "\\#pcontrast1 ";       // two function local statics of hold it
+    const char *const c_colorPrefix = "\\#pcontrast1 ";
 }
 
 SwgCuiAuctionListBase::SwgCuiAuctionListBase(const char *name, UIPage &page)
@@ -60,7 +55,7 @@ SwgCuiAuctionListBase::SwgCuiAuctionListBase(const char *name, UIPage &page)
     getCodeDataObject(TUIButton, m_buttonExit, "buttonExit", false);
     getCodeDataObject(TUIButton, m_buttonDetails, "buttonDetails", false);
     getCodeDataObject(TUIButton, m_buttonRefresh, "buttonRefresh", false);
-    getCodeDataObject(TUIText, m_caption, "caption", false);                    // type 0x23; a missing object is a Fatal("Unable to find CodeData object")
+    getCodeDataObject(TUIText, m_caption, "caption", false);
     getCodeDataObject(TUIText, m_textStatus[0], "textStatus0", false);
     getCodeDataObject(TUIText, m_textStatus[1], "textStatus1", false);
 
@@ -168,7 +163,7 @@ bool SwgCuiAuctionListBase::close()
     CuiMediator::close();
     deactivate();
     clearPanes();
-    m_tabs->Clear();                                                                                        // vtable +0xf0
+    m_tabs->Clear();
     m_tabTypes->clear();
     AuctionManagerClient::reset();
     CuiMediatorFactory::deactivateInWorkspace("WS_AuctionBid");
@@ -256,7 +251,7 @@ void SwgCuiAuctionListBase::setupTabs()
             data->SetName(tabInfo.name);
     }
 
-    m_tabs->Link();                                                                                         // vtable +0x68
+    m_tabs->Link();
 }
 
 void SwgCuiAuctionListBase::OnTabbedPaneChanged(UIWidget *context)
@@ -290,14 +285,14 @@ void SwgCuiAuctionListBase::setActiveView(int type, bool forceDeactivate)
 
 void SwgCuiAuctionListBase::setupCurrentTab()
 {
-    const long activeTab = m_tabs->GetActiveTab();                                                          // *(tabs + 0x134)
+    const long activeTab = m_tabs->GetActiveTab();
     if (activeTab < 0)
         setActiveView(SwgCuiAuctionPaneTypes::T_all, true);
     else
         setActiveView((*m_tabTypes)[static_cast<size_t>(activeTab)], false);
 }
 
-// the map lookup creates a null entry for a missing type (std::map operator), exactly like the original's insert
+// the map lookup creates a null entry for a missing type (std::map operator[]), exactly like the original's insert
 void SwgCuiAuctionListBase::requestUpdate(bool optional)
 {
     SwgCuiAuctionPaneLink *const pane = (*m_paneMap)[m_type];
@@ -323,10 +318,10 @@ void SwgCuiAuctionListBase::update(float deltaTimeSecs)
         m_elapsedTime = 0.0f;
 
         const int alt = SwgCuiAuctionPaneTypes::getAuctionListType(m_type);
-        bool outstanding = false;                                                                           // a type outside 0..9 reads as 0 (uVar2 & 0xffffff00)
+        bool outstanding = false;                                                                           // a type outside 0..9 reads as false (the original clears the low byte: & 0xffffff00)
         if (alt != AuctionManagerClient::T_numTypes)
             outstanding = AuctionManagerClient::isListRequestOutstanding(static_cast<AuctionManagerClient::AuctionListType>(alt));   // alt
-        m_buttonRefresh->SetVisible(!outstanding);                                                          // vtable +0xb4
+        m_buttonRefresh->SetVisible(!outstanding);
     }
 }
 

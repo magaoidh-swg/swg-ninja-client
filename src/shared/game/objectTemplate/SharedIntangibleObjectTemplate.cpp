@@ -1,4 +1,4 @@
-// SharedIntangibleObjectTemplate.cpp -- generated from the object template specification; see SharedIntangibleObjectTemplate.h.
+// SharedIntangibleObjectTemplate.cpp -- generated code (see SharedIntangibleObjectTemplate.h).
 #include "SharedIntangibleObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

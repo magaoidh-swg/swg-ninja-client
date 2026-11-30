@@ -170,7 +170,7 @@ namespace
         CHECK(SC::commandHashOpenWings() != SC::commandHashCloseWings());
     }
 
-    // ---- 2. the windows -----------------------------------------------------------------------------------------------------------------------------------------------
+    // 2. the windows
     void testWindows()
     {
         std::printf("-- hyperspaceMap / zoneMap / weaponGroupAssignment\n");
@@ -187,7 +187,7 @@ namespace
         CHECK(g_enqueued.empty() && g_systemMessages.empty() && g_chat.empty());
     }
 
-    // ---- 3. the ship windows ------------------------------------------------------------------------------------------------------------------------------------------
+    // 3. the ship windows
     void testShipWindows()
     {
         std::printf("-- manageShipComponents / componentDetail\n");
@@ -234,7 +234,7 @@ namespace
         delete t;
     }
 
-    // ---- 4. the booster -----------------------------------------------------------------------------------------------------------------------------------------------
+    // 4. the booster
     void testBooster()
     {
         std::printf("-- boosterToggle\n");
@@ -284,7 +284,7 @@ namespace
         delete t;
     }
 
-    // ---- 5. the throttle and matchSpeed -------------------------------------------------------------------------------------------------------------------------------
+    // 5. the throttle and matchSpeed
     void testThrottle()
     {
         std::printf("-- throttle / matchSpeed\n");
@@ -356,7 +356,7 @@ namespace
         delete targetTemplate;
     }
 
-    // ---- 6. the autopilot to a waypoint -------------------------------------------------------------------------------------------------------------------------------
+    // 6. the autopilot to a waypoint
     void testAutopilot()
     {
         std::printf("-- waypointAutopilot\n");
@@ -408,7 +408,7 @@ namespace
         delete t;
     }
 
-    // ---- 7. the wings -------------------------------------------------------------------------------------------------------------------------------------------------
+    // 7. the wings
     void testWings()
     {
         std::printf("-- openCloseWings\n");

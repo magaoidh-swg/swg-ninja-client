@@ -32,7 +32,7 @@ ClientObject *SwgCuiDroidCommandHost::getPlayerBank()
     return player ? player->getObjectInSlot("bank") : nullptr;
 }
 
-// The host calls CreatureObject::getCommands / hasCommand on the player creature.
+// CreatureObject::getCommands / hasCommand, called on the player creature.
 // Without a player creature (the original would call through NULL) the host answers the empty list / false.
 const std::vector<std::string> &SwgCuiDroidCommandHost::getPlayerCommands()
 {

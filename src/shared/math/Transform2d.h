@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_TRANSFORM2D_H
 
 #include "Vector2d.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Transform2d
 {
@@ -30,6 +31,6 @@ private:
     float m_matrix[2][3];
 };
 
-static_assert(sizeof(Transform2d) == 24, "Transform2d is 2x3 floats");
+SWG_PORTABLE_LAYOUT(sizeof(Transform2d) == 24, "Transform2d is 2x3 floats");
 
 #endif

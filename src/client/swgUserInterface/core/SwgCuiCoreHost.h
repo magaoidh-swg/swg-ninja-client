@@ -1,5 +1,5 @@
 // SwgCuiCoreHost.h -- the seams between the swgClientUserInterface layer that owns the game flow (SwgCuiManager, SwgCuiHudFactory, SwgCuiGameMenu,
-// CuiMessageQueueManager, the loading screen data picker) and the packages that own what it calls.
+// CuiMessageQueueManager, the loading screen data picker) and the libraries that own what it calls.
 //
 // Every hook documents the original function it stands for.  The record is process-wide (the original keeps all of this in statics).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CORE_SWGCUICOREHOST_H
@@ -33,7 +33,7 @@ namespace SwgCuiCoreHost
 
         // the "scene changed" clean up and "game start" calls of SwgCuiManager, in the order of the original -
         std::function<void()> resetInventoryState;            // CuiInventoryState: the saved states are unflagged
-        std::function<void()> resetLoginState;                // CuiChatRoomManager::reset (bound by SwgCuiCoreBindings)
+        std::function<void()> resetChatRooms;                // CuiChatRoomManager::reset (bound by SwgCuiCoreBindings)
         std::function<void()> resetResourceIcons;
         std::function<void()> resetDraftSchematics;
         std::function<void()> clearLastRegion;
@@ -49,7 +49,7 @@ namespace SwgCuiCoreHost
         std::function<void()> loadMatchMakingSettings;
         std::function<void()> stopSounds;                     // Audio::stopSound over one second (the fade out the wait below lasts for)
         std::function<void(float elapsedSeconds)> alterAudio; // Audio::alter without a listener
-        // every status panel whose target is the message's source is told (the message is the GameMessageEnvelope the listener got;
+        // every status panel whose target is the message's source is told (the message is the GameMessageEnvelope the listener got
         // the hook unpacks it)
         std::function<void(const MessageDispatch::MessageBase &message)> mfdStatusUpdate;
         // the string table name of the special first loading page a UI file can name (CuiLayer's loader extension); empty = none
@@ -63,14 +63,14 @@ namespace SwgCuiCoreHost
         std::function<void(const std::string &prefix)> setCuiSettingsPrefix;   // CuiSettings: "" for the ground interface, "space_" for the space interface
         std::function<void()> loadCuiSettings;               // CuiSettings: the character's saved window states
         std::function<void()> loadCuiPreferences;             // CuiPreferences: defaults + the joystick check
-        std::function<void(const char *name, bool activate)> setImeIndicator;   // the IME indicator window of the interface kind
+        std::function<void(const char *name, bool activate)> setImeIndicator;   // CuiIMEManager: the IME indicator window of the interface kind
         std::function<void(bool space)> updateHudCursor;      // UIManager::SetCursorSet: the cursor texture set of the interface kind
         std::function<void()> resetGroundInputScheme;         // GroundScene: the input scheme of the scene's player is created again
 
         // ---- text and commands ----------------------------------------------------------------------------------------------------------------------------------
         std::function<void(const std::string &text)> printToChat;   // the narrow text as a chat window line
         std::function<void(const std::string &command, const NetworkId &target, const Unicode::String &params)> enqueueCommand;
-        std::function<std::string()> formatCurrentDate;       // CuiUtils::FormatDate(GetSystemSeconds()) as narrow text
+        std::function<std::string()> formatCurrentDate;       // CuiUtils::FormatDate(GetSystemSeconds) as narrow text
 
         // CuiMessageQueueManager
         std::function<InputMap *()> getGameInputMap;          // Game::getGameInputMap: the ground scene's input map (null without a GroundScene)
@@ -94,7 +94,7 @@ namespace SwgCuiCoreHost
     bool isSceneLoading();
     bool isSameCharacterAsLast();
     int getHudSceneType();
-    // the hook when it is installed, else the same test the original makes (the first six characters equal "space_", ignoring case)
+    // uses the hook when it is installed, else the same test the original makes (the first six characters equal "space_", ignoring case)
     bool isSpaceSceneId(const std::string &sceneId);
     // runs a void hook if installed, else reports `name` once
     void call(const std::function<void()> &hook, const char *name);

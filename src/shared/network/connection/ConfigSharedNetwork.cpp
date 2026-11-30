@@ -11,7 +11,7 @@ namespace
 {
     const char *const kSection = "SharedNetwork";
 
-    // the settings block of the original
+    // the block of settings of the original
     struct NetworkSettings
     {
 #define SWG_CSN_FIELD(type, Getter, key, fallback, address) type Getter = type();

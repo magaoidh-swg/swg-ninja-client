@@ -25,7 +25,7 @@ public:
 
     static Floor *createFloor(const char *floorMeshFilename, const Object *owner, const Appearance *appearance, bool objectFloor);
 
-    // CollisionWorld::isServerSide: the query is installed by the collision world package, the default is a client
+    // CollisionWorld::isServerSide: the query is installed by the collision world library, the default is a client
     static void setServerSideQuery(bool (*query)());
     static bool isServerSide();
 };

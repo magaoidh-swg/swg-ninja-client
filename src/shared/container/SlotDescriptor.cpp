@@ -4,6 +4,7 @@
 #include "SlotIdManager.h"
 #include "Tag.h"
 #include "UtilityDiag.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -17,7 +18,7 @@ namespace SlotDescriptorLayoutX86
 {
     // compat description of the original object (operator new(0xc))
     struct SlotDescriptor { void *name; void *slots; int referenceCount; };
-    static_assert(sizeof(SlotDescriptor) == 12, "original SlotDescriptor is 12 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(SlotDescriptor) == 12, "original SlotDescriptor is 12 bytes");
 }
 #endif
 

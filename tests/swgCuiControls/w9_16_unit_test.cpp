@@ -1,7 +1,7 @@
-// w9_16_unit_test -- behaviour of the pieces of the controls window that need neither a client install nor a UI page: the input scheme residual (scheme names, the
+// w9_16_unit_test -- behaviour of the pieces of the controls libraries that need neither a client install nor a UI page: the input scheme residual (scheme names, the
 // pending scheme, the last scheme of the scene type), the key / shift name texts (CuiKeymap: a hand built input/inputnames.iff, the shift name table, the binding
-// strings), the tab names of the command browser, the order of the icon keys of the macro editor and the host seams.  Every expectation was derived from the
-// behaviour of the original client, not from the implementation.
+// strings), the tab names of the command browser, the order of the icon keys of the macro editor and the host seams.  Every expectation was derived by hand,
+// not from the implementation.
 #include "TestHarness.h"
 
 #include "CommandHost.h"
@@ -239,7 +239,7 @@ namespace
 
     void testBrowserTabs()
     {
-        // the tab data names (the statics) and the category chain (case insensitive)
+        // the tab data names and the category chain (case insensitive)
         CHECK_EQ(SwgCuiCommandBrowser::categoryOfTabName("@ui_command:command_tab_combat"), static_cast<int>(SwgCuiCommandBrowser::C_Combat));
         CHECK_EQ(SwgCuiCommandBrowser::categoryOfTabName("@ui_command:command_tab_social"), static_cast<int>(SwgCuiCommandBrowser::C_Social));
         CHECK_EQ(SwgCuiCommandBrowser::categoryOfTabName("@UI_COMMAND:COMMAND_TAB_MOOD"), static_cast<int>(SwgCuiCommandBrowser::C_Mood));
@@ -287,8 +287,8 @@ namespace
     {
         CommandHost::reset();
         CHECK(!CommandHost::services().findInputMapCommandText);
-        CommandHost::reportUnimplemented("unit test report");
-        CommandHost::reportUnimplemented("unit test report");
+        CommandHost::reportUnimplemented("host seam test");
+        CommandHost::reportUnimplemented("host seam test");
         CHECK_EQ(CommandHost::unimplementedReports().size(), static_cast<size_t>(1));            // once per distinct text
         CommandHost::clearUnimplementedReports();
         CHECK(CommandHost::unimplementedReports().empty());

@@ -1,5 +1,5 @@
-// ParticleEmitterUpdate.cpp -- the per particle update and the quad orientation vectors.  See ParticleEmitter.h.
-// Every floating point expression follows the x87 code of the original (association order and the position of the stores), see ParticleMath.h.
+// ParticleEmitterUpdate.cpp -- the per particle update and the quad orientation vectors.  Every floating point expression follows the x87 code of the
+// original (association order and the position of the stores), see ParticleMath.h.
 #include "ParticleEmitter.h"
 
 #include "Camera.h"

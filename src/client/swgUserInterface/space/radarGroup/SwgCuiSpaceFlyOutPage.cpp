@@ -117,11 +117,11 @@ namespace SwgCuiSpaceFlyOutPageNamespace
       m_disable(disable),
       m_chassisSlot(chassisSlot)
     {
-        parent->AddChild(m_flyout);                                        // vtable +0x40
-        parent->Link();                                                    // vtable +0x68
+        parent->AddChild(m_flyout);
+        parent->Link();
         m_flyout->SetEnabled(false);
         m_flyout->SetEnabled(true);
-        m_flyout->SetVisible(true);                                        // vtable +0xb4
+        m_flyout->SetVisible(true);
 
         m_text = static_cast<UIText *>(findCodeDataObject(*m_flyout, TUIText, "text"));
         m_percent = static_cast<UIText *>(findCodeDataObject(*m_flyout, TUIText, "percent"));
@@ -140,7 +140,7 @@ namespace SwgCuiSpaceFlyOutPageNamespace
     FlyOutTab::~FlyOutTab()
     {
         s_buttonVisibleSet.erase(getFlyoutButton(m_chassisSlot));          // erases every entry of the button
-        m_flyout->RemoveFromParent();                                      // vtable +0x58
+        m_flyout->RemoveFromParent();
         m_flyout = nullptr;
         m_text = nullptr;
         m_percent = nullptr;
@@ -152,14 +152,14 @@ namespace SwgCuiSpaceFlyOutPageNamespace
         if (!m_text || !m_percent || !m_component)
             return;
         const X87::Rounder r;
-        const int percent100 = UIFtol(r(static_cast<double>(percent) * kHundred));      // fld [ebp+0x10]; fmul; __ftol
+        const int percent100 = UIFtol(r(static_cast<double>(percent) * kHundred));
         char buffer[32];
         _snprintf(buffer, sizeof(buffer) - 1, "%d%%", percent100);
         buffer[sizeof(buffer) - 1] = '\0';
         m_percent->SetText(Unicode::narrowToWide(std::string(buffer)));
         m_text->SetText(componentName);
         m_component->SetText(slotName);
-        m_flyout->Pack();                                                  // vtable +0xec
+        m_flyout->Pack();
     }
 
     void FlyOutTab::setText(const Unicode::String &componentName, const Unicode::String &slotName, const Unicode::String &damageType, const UIString &indexString)
@@ -240,7 +240,7 @@ namespace SwgCuiSpaceFlyOutPageNamespace
         }
         else
         {
-            UIPage *const flyOutPage = s_popOutPageSample ? dynamic_cast<UIPage *>(s_popOutPageSample->DuplicateObject()) : nullptr;       // vtable +0x6c
+            UIPage *const flyOutPage = s_popOutPageSample ? dynamic_cast<UIPage *>(s_popOutPageSample->DuplicateObject()) : nullptr;
             if (!flyOutPage)
                 return nullptr;
             if (!useSound && flyOutPage)
@@ -352,12 +352,12 @@ namespace SwgCuiSpaceFlyOutPageNamespace
         updatePlayerShip();
 
         Object *const object = s_playerShip.getObject();
-        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;              // vtable +0x40
-        const ShipObject *const ship = clientObject ? clientObject->asShipObject() : nullptr;        // vtable +0x74
+        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+        const ShipObject *const ship = clientObject ? clientObject->asShipObject() : nullptr;
         if (!ship)
             return;
         const ShipChassis *const chassis = ShipChassis::findShipChassisByCrc(ship->getChassisType());
-        if (!chassis || !ship->isInitialized())                            // vtable +4
+        if (!chassis || !ship->isInitialized())
             return;
 
         const X87::Rounder r;
@@ -396,7 +396,7 @@ namespace SwgCuiSpaceFlyOutPageNamespace
             getTypeIndex(button, slot, indexString);
 
             // damage: an update is due when the fraction moved by more than the threshold (repairs have to move further)
-            // fld hp; fcomp old; test ah, 5; jp: 0.001 only when the fraction went down (an unordered compare takes 0.1)
+            // 0.001 only when the fraction went down (an unordered compare takes 0.1)
             const float threshold = hpPercent < info.m_damage ? kDamageDiffThreshold : kRepairDiffThreshold;
             const double low = r(static_cast<double>(hpPercent) - threshold);
             const double high = r(static_cast<double>(hpPercent) + threshold);
@@ -493,7 +493,7 @@ SwgCuiSpaceFlyOutPage::SwgCuiSpaceFlyOutPage(UIPage &page)
   MessageDispatch::Receiver(),
   m_callback(new MessageDispatch::Callback)                                        // 0x10 bytes
 {
-    getPage().SetVisible(true);                                                    // vtable +0xb4
+    getPage().SetVisible(true);
 
     // an authoring fix up: a page without a minimum size keeps the size it has
     if (getPage().GetMinimumSize() == UISize::zero)
@@ -540,7 +540,7 @@ SwgCuiSpaceFlyOutPage::SwgCuiSpaceFlyOutPage(UIPage &page)
     registerMediatorObject(*button, true);
     s_registeredFlyOutPages[0] = button;                                           // SCST_reactor
 
-    s_updateExpire = UpdateDuration;                                               // 0x3eaaaaab
+    s_updateExpire = UpdateDuration;
     resetComponentInfo();
 
     connectToMessage("Game::SCENE_CHANGED");
@@ -562,7 +562,7 @@ SwgCuiSpaceFlyOutPage::~SwgCuiSpaceFlyOutPage()
     deleteTabs();
     s_playerShip = NetworkId::cms_invalid;
     disconnectFromMessage("Game::SCENE_CHANGED");
-    delete m_callback;                                                             // vtable +0 (deleting)
+    delete m_callback;
     m_callback = nullptr;
 }
 

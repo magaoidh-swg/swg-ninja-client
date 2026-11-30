@@ -14,6 +14,7 @@
 #include "GameMessageEnvelope.h"
 #include "GameNetworkExternals.h"
 #include "GameNetworkMessage.h"
+#include "GameNetworkWireLog.h"   // test infrastructure: the outgoing message stream of an offline run
 #include "InstallTimer.h"
 #include "LoginConnection.h"
 #include "LoginMessages.h"
@@ -24,6 +25,7 @@
 #include "ObjControllerMessages.h"
 #include "Receiver.h"
 #include "Vector.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 #include "World.h"
 
 #include <cstdio>
@@ -34,7 +36,7 @@ namespace
     GameNetwork *s_instance = 0;
     char s_clusterName[128];
     char s_userName[128];
-    uint32_t s_droppedControllerPayloads = 0;   // diagnostics: controller messages whose payload has no queue form
+    uint32_t s_droppedControllerPayloads = 0;   // reconstruction: controller messages whose payload has no queue form
     size_t s_lastSendSize = 0;               // the size of the shared send stream after the last send
 
     // the process wide Transceivers
@@ -220,7 +222,7 @@ void GameNetwork::install()
     ExitChain::add(&GameNetwork::remove, "GameNetwork::remove", 0, false);
 }
 
-// the destructor and the deallocation; the original leaves the instance pointer dangling, here the pointer is cleared
+// the destructor and the deallocation; the original leaves dangling, here the pointer is cleared
 void GameNetwork::remove()
 {
     delete s_instance;
@@ -241,7 +243,7 @@ void GameNetwork::connectLoginServer(const std::string &address, unsigned short 
 {
     disconnectLoginServer();
     NetworkSetupData setup;
-    setup.useTcp = false;     // setup +0x86 := 0 (a configured [SharedNetwork] useTcp is overridden)
+    setup.useTcp = false;     // a configured [SharedNetwork] useTcp is overridden
     s_instance->m_loginServer = new LoginConnection(address, port, setup);
 }
 
@@ -249,9 +251,9 @@ void GameNetwork::connectConnectionServer(const std::string &address, unsigned s
 {
     disconnectConnectionServer();
     NetworkSetupData setup;
-    setup.useTcp = false;     // setup +0x86 := 0 (a configured [SharedNetwork] useTcp is overridden)
+    setup.useTcp = false;     // a configured [SharedNetwork] useTcp is overridden
     s_instance->m_connectionServer = new ConnectionServerConnection(address, port, setup);
-    s_instance->m_pendingCentralServerName = name;   // the std::string assignment at +0x44
+    s_instance->m_pendingCentralServerName = name;
 }
 
 void GameNetwork::disconnectLoginServer()
@@ -301,7 +303,7 @@ void GameNetwork::setConnectionServerConnectionForTesting(ConnectionServerConnec
 
 uint32_t GameNetwork::getServerSyncStampLong()
 {
-    // a host that never installed GameNetwork (the world replay; the original's Game::install always does) reads 0 like an unconnected client
+    // A host that never installed GameNetwork (the world replay; the original's Game::install always does) reads 0 like an unconnected client
     // NebulaManagerClient::update (GroundScene) asks every frame
     if (s_instance && s_instance->m_connectionServer)
         return s_instance->m_connectionServer->getServerSyncStampLong();
@@ -328,17 +330,7 @@ unsigned int GameNetwork::syncStampLongDeltaTime(int time1, int time2)
 float GameNetwork::computeDeltaTimeInSeconds(uint32_t syncStampLong)
 {
     const int delta = static_cast<int>(syncStampLongDeltaTime(static_cast<int>(getServerSyncStampLong()), static_cast<int>(syncStampLong)));
-    static const float millisecondsToSeconds = 0.001f;
-    const float *const factor = &millisecondsToSeconds;
-    float result = 0.0f;
-    __asm
-    {
-        mov eax, factor
-        fild delta
-        fmul dword ptr [eax]
-        fstp result
-    }
-    return result;
+    return X87Client::fildMulToFloat(delta, 0.001f);   // the same instructions as an ml64 routine
 }
 
 void GameNetwork::update()
@@ -361,9 +353,11 @@ void GameNetwork::send(const GameNetworkMessage &outboundMessage, bool reliable)
     {
         const Archive::ByteStream packed = outboundMessage.pack();   // the shared stream is reset (size 0) and packed
         s_lastSendSize = packed.getSize();
-        s_instance->m_connectionServer->send(packed, reliable);      // vtable slot 11 (+0x2c)
+        s_instance->m_connectionServer->send(packed, reliable);
         return;
     }
+    if (GameNetworkWireLog::enabled())   // test infrastructure (offline runs only): what the game would have sent -- the original drops it
+        GameNetworkWireLog::record(GameNetworkWireLog::D_none, outboundMessage.pack(), reliable);
     if (!ClientObjectExternals::hooks().getSinglePlayer())
         Warning("GameNetwork::send attempt to send message [%s] with no connection server connection.", outboundMessage.getCmdName().c_str());
 }
@@ -375,6 +369,8 @@ void GameNetwork::sendToLoginServer(const GameNetworkMessage &outboundMessage, b
         const Archive::ByteStream packed = outboundMessage.pack();
         s_instance->m_loginServer->send(packed, reliable);
     }
+    else if (GameNetworkWireLog::enabled())   // test infrastructure (offline runs only): what the game would have sent -- the original sends nothing
+        GameNetworkWireLog::record(GameNetworkWireLog::D_none, outboundMessage.pack(), reliable);
 }
 
 void GameNetwork::sendTaskCommand(const GameNetworkMessage &command)
@@ -438,7 +434,7 @@ void GameNetwork::receiveConnectionServerConnectionOpened()
 void GameNetwork::receiveLoginClientToken(const LoginClientToken &t)
 {
     delete[] m_loginToken;
-    // the length is the byte sized difference of the two token pointers (+0x3c and +0x40): the token
+    // the length is the byte sized difference of the two token pointers (an 8 bit subtraction): the token
     // size modulo 256, stored zero extended in the 16 bit length
     const Archive::ByteStream &token = t.getToken();
     m_loginTokenLength = static_cast<uint16_t>(static_cast<uint8_t>(token.getSize() & 0xff));
@@ -468,20 +464,20 @@ void GameNetwork::receiveObjControllerMessage(ObjControllerMessage &c)
     Object *const object = NetworkIdManager::getObjectById(NetworkId(c.getActorId()));
     if (object)
     {
-        ClientObject *const clientObject = object->asClientObject();   // vtable slot 17
+        ClientObject *const clientObject = object->asClientObject();
         if (clientObject && object->getController() == 0)
         {
             clientObject->createDefaultController();
-            object->scheduleForAlter();                // slot 15
+            object->scheduleForAlter();
         }
 
         NetworkController *const controller = dynamic_cast<NetworkController *>(object->getController());
         if (controller && dynamic_cast<ClientController *>(controller))
         {
-            MessageQueue::Data *const data = GameNetworkExternals::hooks().makeControllerData(c);   // the payload at msg+0x38
+            MessageQueue::Data *const data = GameNetworkExternals::hooks().makeControllerData(c);   // the payload of the message
             if (!data && c.getData())
             {
-                // the payload is on the wire but has no MessageQueue::Data class in this build.  The
+                // reconstruction: the payload is on the wire but has no MessageQueue::Data class in this build (not every controller message body has one).  The
                 // original always has the object; a controller handler reads it without a test, so the message is not appended without it.
                 ++s_droppedControllerPayloads;
                 return;
@@ -490,7 +486,7 @@ void GameNetwork::receiveObjControllerMessage(ObjControllerMessage &c)
             return;
         }
     }
-    // no controller to hand the payload to: the payload (msg+0x38) is deleted (slot 0 with the delete flag); nothing was created here
+    // no controller to hand the payload to: the original deletes the payload here; in this build none was created
 }
 
 void GameNetwork::receiveParametersMessage(const ParametersMessage &msg)
@@ -500,7 +496,7 @@ void GameNetwork::receiveParametersMessage(const ParametersMessage &msg)
 
 void GameNetwork::receiveConnectionServerConnectionClosed()
 {
-    m_centralServerName.clear();   // the string at +0x38 is emptied
+    m_centralServerName.clear();
     m_connectionServer = 0;
     const bool value = true;       // the retail code stores 1 (see disconnectConnectionServer)
     connectionServerConnectionChanged().emitMessage(value);

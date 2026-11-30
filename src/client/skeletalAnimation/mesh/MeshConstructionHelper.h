@@ -95,7 +95,7 @@ public:
         PerShaderData &operator=(const PerShaderData &);
     };
 
-    // one shader a texture renderer writes into
+    // one shader a texture renderer writes into (0xc bytes)
     struct AffectedShaderData
     {
         AffectedShaderData(PerShaderData *target, Tag textureTag) : shader(target), tag(textureTag), usedIndex(-1) {}

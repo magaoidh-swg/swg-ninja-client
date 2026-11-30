@@ -1,4 +1,4 @@
-# tests: 3D object icons at the wrong size (the draft schematics of the datapad).  Every test name starts with "w25_03_" (ctest -R ^w25_03_).  Part of the test
+# Tests of the 3D object icons of the datapad and of containers.  Every test name starts with "w25_03_" (ctest -R ^w25_03_).  Part of the test
 # build: tests/CMakeLists.txt add_subdirectory.
 #   w25_03_datapad_owned_test  SwgCuiDataStorage marks the viewers of the poi and the draft schematics tab as owned by the UI (and no other)
 #   w25_03_container_owned_test  SwgCuiInventoryContainer::getViewerForObject: the icon of a container owned by the UI alters its object

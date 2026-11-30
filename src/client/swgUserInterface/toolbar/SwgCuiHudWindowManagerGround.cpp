@@ -17,7 +17,7 @@
 namespace
 {
     std::map<NetworkId, int> s_pendingLottery;
-    const int cs_maxLotteryRequests = 0x100;
+    const int cs_maxLotteryRequests = 256;
 
     UIPage &findPage(CuiMediator &hud, const char *name)
     {
@@ -100,7 +100,7 @@ SwgCuiHudWindowManagerGround::SwgCuiHudWindowManagerGround(CuiMediator &hud, Cui
         status->activate();
         m_workspace->addMediator(*status);
         if (host.setStatusPlayer)
-            host.setStatusPlayer(*status);                                      // vtable +0x34 with the player tangible
+            host.setStatusPlayer(*status);                                      // with the player tangible
     }
     setStatus(status);
 
@@ -168,10 +168,10 @@ void SwgCuiHudWindowManagerGround::spawnShipView(const NetworkId &ship, const Ne
     SwgCuiToolbarHost::Services &host = SwgCuiToolbarHost::services();
     if (host.isSpaceScene && host.isSpaceScene())
         return;
-    // the original opens the view only for a ShipObject (asClientObject +0x44, asShipObject +0x78); any other id leaves it closed
+    // the original opens the view only for a ShipObject (asClientObject, asShipObject); any other id leaves it closed
     if (!host.isShipObject)
     {
-        SwgCuiToolbarHost::reportUnimplemented("SwgCuiHudWindowManagerGround::spawnShipView: the ShipObject test (SwgCuiToolbarHost::isShipObject) is not bound");
+        SwgCuiToolbarHost::reportUnimplemented("SwgCuiHudWindowManagerGround::spawnShipView: the ShipObject test of (SwgCuiToolbarHost::isShipObject) is not bound");
         return;
     }
     if (!host.isShipObject(ship))

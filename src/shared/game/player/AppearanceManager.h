@@ -13,7 +13,7 @@ public:
     static void install(const ConfigFile &config);
     static bool isInstalled();
     static bool isAppearanceManaged(const std::string &fileName);
-    static bool getAppearanceName(std::string &targetName, const std::string &sourceName, int column);
+    static bool getAppearanceName(std::string &targetName, const std::string &sourceName, int sourceColumn);
 
     // test support
     static int getManagedCount();

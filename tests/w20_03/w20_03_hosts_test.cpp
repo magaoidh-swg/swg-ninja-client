@@ -1,5 +1,5 @@
 // w20_03_hosts_test.cpp -- the production hosts over a scripted game world whose player creature holds a real PlayerObject in its "ghost" slot.  The hosts
-// forward the PlayerObject functions to the members of the class, so the commands reach the server through
+// forward to the members of the class, so the commands reach the server through
 // the real ClientCommandQueue (the recording queue host stands for the connection), and the data the screens read is the object's:
 //   * the character sheet host: requestBiography (once for the local player) / requestBadges, the played seconds, food and drink,
 //   * the community window host: the six flag toggles, the title, the spoken language, the biography store (setBiography) and the personal match making id,
@@ -7,7 +7,7 @@
 //   * the match making manager's creature info (personalId = the +0x42c bits, NOT the +0x458 ones the flag tests read),
 //   * the prose variable %K (title) of CuiStringVariablesManager::process, case 9: the localized title of the creature's PlayerObject (+0x414),
 //   * the datapad's quest hooks (DatapadExternals defaults) over the PlayerObject's quest members.
-// The expectations are derived by hand from the behaviour of the original client; no assets are needed.
+// The expectations are derived by hand; no assets are needed.
 #include "W2003Support.h"
 #include "ResourceTestSupport.h"
 

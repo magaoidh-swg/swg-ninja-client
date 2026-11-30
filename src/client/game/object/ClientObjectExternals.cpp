@@ -16,10 +16,10 @@ namespace
                       "ClientClearCollidableFloraNotification / ClientStructureFootprintObjectNotification): not added to the object");
         return 0;
     }
-    bool defaultIsToolApplication() { return false; }        // the original flag is zero-initialised
+    bool defaultIsToolApplication() { return false; }        // Game's install argument is zero-initialised
     Object *defaultGetPlayer() { return 0; }                 // Game::getPlayer: no player until the game package installs one
-    bool defaultGetSinglePlayer() { return false; }          // the original flag is zero-initialised
-    bool defaultHasScene() { return false; }                 // the original flag is zero-initialised
+    bool defaultGetSinglePlayer() { return false; }          // the single player flag is zero-initialised
+    bool defaultHasScene() { return false; }                 // the scene pointer is zero-initialised
     Object *defaultGetObjectById(const NetworkId &)
     {
         unimplemented("NetworkIdManager::getObjectById: objects are not found by network id");
@@ -126,7 +126,7 @@ namespace
     {
         unimplemented("ClientDataFile::apply: the client data file is not applied");
     }
-    void defaultClientDataFileApplyStaticEndBaselines(const ClientDataFile *, ClientObject &, bool)
+    void defaultClientDataFileApplyOnOff(const ClientDataFile *, ClientObject &, bool)
     {
         unimplemented("ClientDataFile::apply: the static object client data is not applied");
     }
@@ -155,7 +155,7 @@ namespace
     bool defaultCallbackManagerIsInstalled() { return false; }
     bool defaultShowInterestingAppearance()
     {
-        unimplemented("CuiPreferences interesting-object appearance flag (default true in the original): the preferences are not installed, "
+        unimplemented("CuiPreferences interesting-object appearance flag (image default true): the preferences are not installed, "
                       "TangibleObject::updateInterestingObject creates no info disk");
         return false;
     }
@@ -234,7 +234,7 @@ namespace
         h.portalPropertyCreateAppearance = &defaultPortalCreateAppearance;
         h.getClientDataFile = &defaultGetClientDataFile;
         h.clientDataFileApplyEndBaselines = &defaultClientDataFileApplyEndBaselines;
-        h.clientDataFileApplyStaticEndBaselines = &defaultClientDataFileApplyStaticEndBaselines;
+        h.clientDataFileApplyOnOff = &defaultClientDataFileApplyOnOff;
         h.clientDataFileApplyDamageLevel = &defaultClientDataFileApplyDamageLevel;
         h.isToolApplication = &defaultIsToolApplication;
         h.createClientCollisionProperty = &defaultCreateClientCollisionProperty;

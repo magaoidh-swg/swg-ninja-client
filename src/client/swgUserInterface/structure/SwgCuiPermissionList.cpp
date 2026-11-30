@@ -61,8 +61,8 @@ SwgCuiPermissionList::SwgCuiPermissionList(UIPage &page)
     getCodeDataObject(TUIButton, m_addCancel, "addCancel", false);
     getCodeDataObject(TUIComboBox, m_addCombo, "addInput", false);
 
-    m_memberList->GetDataSource()->Clear();                                     // [list + 0x120] vtable +0x74
-    m_addCombo->GetDataSource()->Clear();                                       // vtable +0x74
+    m_memberList->GetDataSource()->Clear();
+    m_addCombo->GetDataSource()->Clear();
 
     m_titleText->SetLocalText(CuiStringIdsDialogs::permissionlist_title().localize());
 }
@@ -81,7 +81,7 @@ SwgCuiPermissionList *SwgCuiPermissionList::createInto(UIPage &parent)
     UIPage *const duplicate = CuiMediatorFactory::duplicateInto(parent, PagePath);
     if (!duplicate)
         return nullptr;
-    return new SwgCuiPermissionList(*duplicate);                                // operator new(0xe0)
+    return new SwgCuiPermissionList(*duplicate);                                // operator new(0xe0) in the original
 }
 
 // the pointer is requested and the callbacks of the four widgets attached (add, remove, close, list)
@@ -125,7 +125,7 @@ void SwgCuiPermissionList::OnButtonPressed(UIWidget *context)
     if (context == m_addButton)
     {
         // the add page: the combo box starts empty, the page is shown and gets the callbacks of its two buttons
-        m_addCombo->SetProperty(UILowerString("SelectedText"), emptyString());          // vtable +0x2c
+        m_addCombo->SetProperty(UILowerString("SelectedText"), emptyString());
         m_addPage->SetProperty(UILowerString("visible"), Unicode::narrowToWide("true"));
         m_addOk->AddCallback(this);
         m_addCancel->AddCallback(this);
@@ -150,7 +150,7 @@ void SwgCuiPermissionList::OnButtonPressed(UIWidget *context)
         m_addCancel->RemoveCallback(this);
 
         Unicode::String name;
-        m_addCombo->GetProperty(UILowerString("SelectedText"), name);                    // vtable +0x34
+        m_addCombo->GetProperty(UILowerString("SelectedText"), name);
 
         NetworkId playerId = CuiManagersHost::get().getPlayerNetworkId();
         CuiManagersHost::get().enqueueCommand(std::string(CommandName), playerId, makeModifyParameters(name, m_listName, "add"));
@@ -172,14 +172,15 @@ void SwgCuiPermissionList::OnGenericSelectionChanged(UIWidget *context)
 
     const UIData *const data = m_memberList->GetDataAtRow(m_memberList->GetLastSelectedRow());
     if (data)
-        data->GetProperty(UIList::DataProperties::TEXT, m_currentName);                 // vtable +0x34 with "Text"
+        data->GetProperty(UIList::DataProperties::TEXT, m_currentName);
 }
 
-// ret 0xc
+// empty in the original
 void SwgCuiPermissionList::Notify(UINotificationServer *, UIBaseObject *, Code)
 {
 }
 
+// empty in the original
 void SwgCuiPermissionList::receiveMessage(const MessageDispatch::Emitter &, const MessageDispatch::MessageBase &)
 {
 }
@@ -193,8 +194,8 @@ void SwgCuiPermissionList::setData(const PermissionListCreateMessage &msg)
     for (std::vector<std::u16string>::const_iterator i = members.begin(); i != members.end(); ++i)
     {
         UIData *const data = new UIData;
-        data->SetProperty(UIList::DataProperties::TEXT, fromU16(*i));                  // vtable +0x2c
-        dataSource->AddChild(data);                                                    // vtable +0x40
+        data->SetProperty(UIList::DataProperties::TEXT, fromU16(*i));
+        dataSource->AddChild(data);
     }
 
     // the people nearby: the rows of the combo box

@@ -1,4 +1,4 @@
-// SwgCuiMissionDetails.cpp -- see SwgCuiMissionDetails.h for the layout.
+// SwgCuiMissionDetails.cpp -- see SwgCuiMissionDetails.h for the original layout.
 #include "SwgCuiMissionDetails.h"
 
 #include "ClientMissionObject.h"
@@ -9,6 +9,7 @@
 #include "CuiMissionManager.h"
 #include "CuiStringIdsMission.h"
 #include "CuiStringIdsOverlays.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "MissionMessages.h"
 #include "Transceiver.h"
@@ -70,13 +71,7 @@ namespace
     const UILowerString &propDifficultyText() { static const UILowerString n("difficulty.text"); return n; }
     const UILowerString &propDifficultyVisible() { static const UILowerString n("difficulty.visible"); return n; }
 
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     // the eight type names, in the order of the original's static initialisers
     const char *const cs_typeNames[8] = { "Destroy", "Deliver", "Bounty", "Entertainer", "Survey", "Crafting", "Hunting", "Assassin" };
@@ -149,23 +144,23 @@ SwgCuiMissionDetails::SwgCuiMissionDetails(UIPage &page)
     m_viewer = viewer;
     if (m_viewer)
     {
-        CuiMissionViewer &v = CuiMissionHost::get().getViewer(*m_viewer);
-        v.setCameraLodBias(2.0f);
-        m_defaultViewerPitch = v.getCameraPitch();                                   // viewer +0x128
-        v.setLocalTooltip(CuiStringIdsAvatarUi::tooltip_viewer_3d_controls().localize());
-        v.setAutoZoomOutOnly(false);
-        v.setCameraZoomInWhileTurn(false);
-        v.setAlterObjects(true);
-        v.setCameraLookAtCenter(true);
-        v.setDragYawOk(true);
-        v.setPaused(false);
-        v.setDragable(false);
-        v.setContextCapable(true, false);
-        v.setRotateSpeed(1.0f);
-        v.setCameraForceTarget(false);
-        v.setCameraTransformToObject(true);
-        v.setCameraLodBias(3.0f);
-        v.setCameraLodBiasOverride(true);
+        CuiMissionViewer &missionViewer = CuiMissionHost::get().getViewer(*m_viewer);
+        missionViewer.setCameraLodBias(2.0f);
+        m_defaultViewerPitch = missionViewer.getCameraPitch();
+        missionViewer.setLocalTooltip(CuiStringIdsAvatarUi::tooltip_viewer_3d_controls().localize());
+        missionViewer.setAutoZoomOutOnly(false);
+        missionViewer.setCameraZoomInWhileTurn(false);
+        missionViewer.setAlterObjects(true);
+        missionViewer.setCameraLookAtCenter(true);
+        missionViewer.setDragYawOk(true);
+        missionViewer.setPaused(false);
+        missionViewer.setDragable(false);
+        missionViewer.setContextCapable(true, false);
+        missionViewer.setRotateSpeed(1.0f);
+        missionViewer.setCameraForceTarget(false);
+        missionViewer.setCameraTransformToObject(true);
+        missionViewer.setCameraLodBias(3.0f);
+        missionViewer.setCameraLodBiasOverride(true);
     }
 
     showDetailsPage(nullptr);                                                        // hide all the details pages
@@ -212,15 +207,15 @@ void SwgCuiMissionDetails::performActivate()
     updateDetails();
 
     if (!m_waypoint.getPointer())
-        m_buttonWaypoint->SetVisible(false);                                         // vtable +0xb4(0)
+        m_buttonWaypoint->SetVisible(false);
     else
     {
         // the waypoint button is shown, with "Deactivate" while the waypoint is active and "Activate" otherwise
         m_buttonWaypoint->SetVisible(true);
-        if (m_waypoint->isWaypointActive())                                          // +0x2ac
-            m_buttonWaypoint->SetText(CuiStringIdsMission::waypoint_deactivate().localize());   // ECX
+        if (m_waypoint->isWaypointActive())
+            m_buttonWaypoint->SetText(CuiStringIdsMission::waypoint_deactivate().localize());
         else
-            m_buttonWaypoint->SetText(CuiStringIdsMission::waypoint_activate().localize());     // ECX
+            m_buttonWaypoint->SetText(CuiStringIdsMission::waypoint_activate().localize());
     }
 
     setState(MS_closeable);
@@ -257,12 +252,12 @@ void SwgCuiMissionDetails::performDeactivate()
     m_buttonWaypoint->RemoveCallback(callback);
     m_buttonAccept->RemoveCallback(callback);
 
-    m_waypoint = nullptr;                                                            // the watcher at +0xe0 lets go
+    m_waypoint = nullptr;                                                            // the watcher lets go
 }
 
 void SwgCuiMissionDetails::onMissionAccept(const MessageQueueMissionGenericResponse &) { deactivate(); }   // the window closes when the mission is accepted
-void SwgCuiMissionDetails::onMissionRemove(const MessageQueueMissionGenericResponse &) { deactivate(); }   // also when it is removed
-void SwgCuiMissionDetails::onMissionAbort(const MessageQueueDataId &) { deactivate(); }                   // and when it is aborted
+void SwgCuiMissionDetails::onMissionRemove(const MessageQueueMissionGenericResponse &) { deactivate(); }   // removed
+void SwgCuiMissionDetails::onMissionAbort(const MessageQueueDataId &) { deactivate(); }                   // or aborted
 
 void SwgCuiMissionDetails::receiveMessage(const MessageDispatch::Emitter &, const MessageDispatch::MessageBase &)
 {
@@ -350,8 +345,8 @@ void SwgCuiMissionDetails::setSharedDetails(UIPage *page, const ClientMissionObj
     if (!page)
         return;
 
-    page->SetVisible(true);                                                          // vtable +0xb4
-    page->SetScrollLocation(UIPoint(0, 0));                                          // vtable +0x84
+    page->SetVisible(true);
+    page->SetScrollLocation(UIPoint(0, 0));
 
     CuiMissionHost &host = CuiMissionHost::get();
     if (m_target)
@@ -366,7 +361,7 @@ void SwgCuiMissionDetails::addCreatorToDetails(UIPage *page, const ClientMission
 {
     const Unicode::String &creator = details.getMissionCreator();
     if (creator.empty())
-        page->SetProperty(propCreatorText(), CuiStringIdsMission::dynamic_mission().localize());   // ECX
+        page->SetProperty(propCreatorText(), CuiStringIdsMission::dynamic_mission().localize());
     else
         page->SetProperty(propCreatorText(), creator);
 }
@@ -374,7 +369,7 @@ void SwgCuiMissionDetails::addCreatorToDetails(UIPage *page, const ClientMission
 void SwgCuiMissionDetails::addRewardToDetails(UIPage *page, const ClientMissionObject &details) const
 {
     Unicode::String moneyStr;
-    CuiMissionManager::formatMoney(moneyStr, details.getReward());
+    CuiMissionManager::formatMoney(moneyStr, details.getReward());                   // getReward
     page->SetProperty(propRewardVisible(), strTrue());
     page->SetProperty(propRewardText(), moneyStr);
 }
@@ -403,7 +398,7 @@ void SwgCuiMissionDetails::addStartLocationToDetails(UIPage *page) const
     Unicode::String text;
     if (page)
     {
-        CuiMissionManager::formatLocationString(text, m_missionObjectDetails->getStartLocation());
+        CuiMissionManager::formatLocationString(text, m_missionObjectDetails->getStartLocation());   // getStartLocation
         page->SetProperty(propLocationText(), text);
     }
 }
@@ -421,7 +416,7 @@ void SwgCuiMissionDetails::addDestLocationToDetails(UIPage *page) const
 void SwgCuiMissionDetails::addDifficultyToDetails(UIPage *page, const ClientMissionObject &details) const
 {
     Unicode::String difficulty;
-    CuiMissionManager::formatDifficulty(difficulty, details.getDifficulty());
+    CuiMissionManager::formatDifficulty(difficulty, details.getDifficulty());        // getDifficulty
     page->SetProperty(propDifficultyVisible(), strTrue());
     page->SetProperty(propDifficultyText(), difficulty);
 }
@@ -455,7 +450,7 @@ void SwgCuiMissionDetails::setBountyDetails(const ClientMissionObject &details)
     setSharedDetails(page, details);
     addTargetToDetails(page, details, false);
     // the location of a bounty target is not known
-    page->SetProperty(propLocationText(), CuiStringIdsMission::unknown_planet().localize());   // ECX
+    page->SetProperty(propLocationText(), CuiStringIdsMission::unknown_planet().localize());
     addCreatorToDetails(page, details);
     addRewardToDetails(page, details);
     addDifficultyToDetails(page, details);

@@ -22,7 +22,7 @@ namespace
 const ConfigFile *ScreenHostsInternal::getConfig() { return s_config; }
 void ScreenHostsInternal::setConfig(const ConfigFile *config) { s_config = config; s_bubbleRead = false; }
 
-// the flag lives in Game (set by Game::install from ConfigClientGame); the hosts used to keep a second copy read from the config
+// the flag lives in Game (set by Game::install from ConfigClientGame): one flag for every host
 bool ScreenHostsInternal::isProfanityFiltered() { return Game::isProfanityFiltered(); }
 void ScreenHostsInternal::setProfanityFiltered(bool filtered) { Game::setProfanityFiltered(filtered); }
 
@@ -94,10 +94,10 @@ void ClientScreenHosts::installAll(const ConfigFile *config)
     // and ContainerInterface::getFirstParentInWorld
     CuiMenuInfoHelper::services().getRangeForMenuType = &RadialMenuRanges::getRangeForMenuType;
     CuiRadialMenuManager::host().getTopmostContainer = &ContainerInterface::getFirstParentInWorld;
-    // CuiMediator::update measures the range of a window's associated object from its first parent in the world; unbound, it measured the object
+    // CuiMediator::update measures the range of a window's associated object from its first parent in the world; unbound, it measures the object itself
     CuiMediatorHost::services().getFirstParentInWorld = &ContainerInterface::getFirstParentInWorld;
     ScreenHostsInternal::installMediatorHostBindings();                         // reportObjectOutOfRange, textboxSelectAllAtEnd, popContextWidgetsFor
-    // the radial menu host and the HUD targeting bindings (installed beside the list so the host count of the tests stays 16)
+    // the radial menu host and the HUD targeting bindings (installed beside the list so the host count the tests check stays 16)
     ScreenHostsInternal::installRadialMenuHost();
     ScreenHostsInternal::installTargetingHost();
     ScreenHostsInternal::installWaypointHost();

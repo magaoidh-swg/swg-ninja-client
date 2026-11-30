@@ -30,7 +30,7 @@ const char *const SwgCuiCraftCustomize::PagePath = "/Craft.Customize";
 
 namespace
 {
-    const int cs_manufactureLimit = 1000;                                            // the largest number of items of a manufacture schematic (0x3e8)
+    const int cs_manufactureLimit = 1000;                                            // the largest number of items of a manufacture schematic
 }
 
 SwgCuiCraftCustomize::SwgCuiCraftCustomize(UIPage &page)
@@ -110,7 +110,7 @@ SwgCuiCraftCustomize::SwgCuiCraftCustomize(UIPage &page)
     m_textboxLimit->SetNumericInteger(true);
     m_textboxLimit->SetNumericNegative(true);
 
-    setState(MS_closeable);                                                          // states |= 4
+    setState(MS_closeable);
 }
 
 SwgCuiCraftCustomize::~SwgCuiCraftCustomize()
@@ -163,7 +163,7 @@ void SwgCuiCraftCustomize::performActivate()
     m_buttonNext->SetEnabled(true);
 
     const int finalState = host.getFinalState();
-    m_textboxLimit->SetVisible(finalState == CraftResultHost::FS_schem);             // vtable +0xb4
+    m_textboxLimit->SetVisible(finalState == CraftResultHost::FS_schem);
 
     m_checkPractice->SetChecked(!m_practice, true);
     m_checkPractice->SetChecked(m_practice, true);
@@ -194,7 +194,7 @@ void SwgCuiCraftCustomize::performActivate()
 
 void SwgCuiCraftCustomize::performDeactivate()
 {
-    m_practice = m_checkPractice->IsChecked();                                       // the byte at +0x108
+    m_practice = m_checkPractice->IsChecked();
 
     CuiManager::requestPointer(false);
 
@@ -202,7 +202,7 @@ void SwgCuiCraftCustomize::performDeactivate()
     {
         Object *const object = it->getPointer();
         if (object)
-            delete object;                                                           // the scalar deleting destructor, vtable slot 0
+            delete object;
     }
     m_objects->clear();
 
@@ -241,7 +241,7 @@ void SwgCuiCraftCustomize::OnGenericSelectionChanged(UIWidget *context)
     if (context != m_comboAppearance)
         return;
 
-    const int selectedIndex = static_cast<int>(m_comboAppearance->GetSelectedIndex());      // +0x15c
+    const int selectedIndex = static_cast<int>(m_comboAppearance->GetSelectedIndex());
     if (selectedIndex < 0)
     {
         Warning("wtf");
@@ -344,7 +344,7 @@ void SwgCuiCraftCustomize::setupCustomizations()
         m_viewer->clearObjects();
 
     UIDataSource *const dataSource = m_comboAppearance->GetDataSource();
-    dataSource->Clear();                                                             // vtable +0x74
+    dataSource->Clear();
 
     if (!haveSchematic || !proto)
     {
@@ -411,14 +411,14 @@ void SwgCuiCraftCustomize::setupCustomizations()
                     data->SetProperty(UITextbox::PropertyName::Text, clientObject->getLocalizedName());
 
                 if (clientObject)
-                    clientObject->endBaselines();                                    // vtable +0x7c
+                    clientObject->endBaselines();
 
                 m_objects->push_back(Watcher<TangibleObject>(dynamic_cast<TangibleObject *>(clientObject)));
                 dataSource->AddChild(data);
             }
         }
 
-        dataSource->Link();                                                          // vtable +0x68
+        dataSource->Link();
         m_comboAppearance->SetVisible(true);
         m_comboAppearance->SetSelectedIndex(0, true);
 
@@ -490,14 +490,14 @@ void SwgCuiCraftCustomize::storeCustomizationInfo(const Unicode::String &name, i
     }
 
     host.setObjectName(name);
-    host.setCount(limit);                                                           // the count variable at +0x288
+    host.setCount(limit);                                                           // the count variable of the schematic
 
     for (int i = 0; i < NumColorPickers; ++i)
     {
         CraftResultHost::ColorPicker *const picker = m_colorPicker[i];
         if (!picker || !picker->isActive())
             break;
-        const std::string &targetVariable = picker->getTargetVariable();            // +0xac
+        const std::string &targetVariable = picker->getTargetVariable();
         host.setCustomizationInfo(targetVariable, picker->getValue());
     }
 

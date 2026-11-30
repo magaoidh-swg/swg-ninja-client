@@ -4,6 +4,7 @@
 #include "CollisionIff.h"
 #include "Containment3d.h"
 #include "ExtentList.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -11,7 +12,7 @@ namespace
     const Tag TAG_0000 = TAG_STR("0000");
 }
 
-static_assert(sizeof(CompositeExtent) == 0x38, "CompositeExtent is 0x38 bytes (operator new(0x38))");
+SWG_ORIGINAL_LAYOUT(sizeof(CompositeExtent) == 0x38, "CompositeExtent is 0x38 bytes (operator new(0x38))");
 
 CompositeExtent::CompositeExtent(const ExtentType &type) : Extent(type), m_extents(new std::vector<BaseExtent *>()), m_box() {}
 

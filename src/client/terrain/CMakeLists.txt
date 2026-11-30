@@ -1,6 +1,12 @@
-# terrain_heightmap: renders/queries a planet's procedural height from a game installation (see terrain_heightmap.cpp).  The installation is
-# named by --client or by the environment variable SWG_CLIENT_DIR; the cache variable SWG_CLIENT_DIR, when set, is the default.
+# terrain_heightmap: renders/queries a planet's procedural height from the game installation (see terrain_heightmap.cpp).
+# The installation is named at run time (--client <dir>, else the environment variable SWG_CLIENT_DIR); SWG_CLIENT_DIR of the configure, when
+# it is set (cmake/SwgInstall.cmake), is the compiled default.
+# A developer tool: part of the default build only with the tests (SWG_BUILD_TESTS=ON), which keeps it compiling; otherwise
+# `cmake --build --preset <preset> --target terrain_heightmap` builds it on request.
 add_executable(terrain_heightmap terrain_heightmap.cpp)
+if(NOT SWG_BUILD_TESTS)
+    set_target_properties(terrain_heightmap PROPERTIES EXCLUDE_FROM_ALL ON)
+endif()
 target_link_libraries(terrain_heightmap PRIVATE swg_shared_terrain swg_shared_file swg_shared_config swg_shared_foundation)
 if(SWG_CLIENT_DIR)
     get_filename_component(SWG_CLIENT_DIR_ABS "${SWG_CLIENT_DIR}" ABSOLUTE)
@@ -13,7 +19,7 @@ if(MSVC)
 endif()
 
 # swg_client_terrain: the client side of the procedural terrain (ClientProceduralTerrainAppearance statics, ShaderSet, ClientChunk::create, blend selection,
-# sorter batching, array pools, tables). Needs the render pipeline / shader / collision / utility libraries; skipped when they are not configured.
+# sorter batching, array pools, tables). Needs the render pipeline / shader / collision / utility libraries of the full tree.
 if(TARGET swg_client_graphics_render AND TARGET swg_client_shader AND TARGET swg_shared_collision AND TARGET swg_shared_utility_services AND NOT TARGET swg_client_terrain)
     add_library(swg_client_terrain STATIC
         ClientTerrainTables.cpp ClientTerrainArrayPools.cpp ClientTerrainShaderSet.cpp ClientTerrainBlend.cpp ClientTerrainChunk.cpp ClientProceduralTerrainAppearance.cpp ConfigClientTerrain.cpp ClientTerrainSorterNode.cpp ClientTerrainSorter.cpp)

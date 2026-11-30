@@ -3,6 +3,7 @@
 #define SWG_SHAREDXML_XMLNODE_H
 
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct XmlNode
 {
@@ -26,10 +27,8 @@ struct XmlNode
     unsigned short  extra;        // +0x3a
 };
 
-#if defined(_M_IX86)
-static_assert(offsetof(XmlNode, type) == 0x04 && offsetof(XmlNode, name) == 0x08 && offsetof(XmlNode, children) == 0x0c, "xmlNode layout");
-static_assert(offsetof(XmlNode, next) == 0x18 && offsetof(XmlNode, content) == 0x28 && offsetof(XmlNode, properties) == 0x2c, "xmlNode layout");
-static_assert(sizeof(XmlNode) == 0x3c, "xmlNode is 60 bytes in libxml2 2.6");
-#endif
+SWG_ORIGINAL_LAYOUT(offsetof(XmlNode, type) == 0x04 && offsetof(XmlNode, name) == 0x08 && offsetof(XmlNode, children) == 0x0c, "xmlNode layout");
+SWG_ORIGINAL_LAYOUT(offsetof(XmlNode, next) == 0x18 && offsetof(XmlNode, content) == 0x28 && offsetof(XmlNode, properties) == 0x2c, "xmlNode layout");
+SWG_ORIGINAL_LAYOUT(sizeof(XmlNode) == 0x3c, "xmlNode is 60 bytes in libxml2 2.6");
 
 #endif

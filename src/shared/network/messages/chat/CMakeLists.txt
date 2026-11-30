@@ -1,4 +1,4 @@
-# swg_shared_network_messages_chat -- the remaining chat / persistent-message / chat-room / friends / SUI network messages
+# swg_shared_network_messages_chat -- the remaining chat / persistent-message / chat-room / friends / SUI network messages.
 # Integrate from the top level with:
 #   add_subdirectory(src/shared/network/messages/chat)   (after src/shared/network and src/shared/autoDelta)
 cmake_minimum_required(VERSION 3.16)

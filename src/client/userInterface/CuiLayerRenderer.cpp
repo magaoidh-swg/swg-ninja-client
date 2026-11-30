@@ -25,13 +25,13 @@ namespace
     std::unique_ptr<VertexBufferWriteIterator> s_it;
     unsigned long s_quads = 0, s_draws = 0;
 
-    const int kQuadKind = 1;                                  // also knows 5 (triangles)
+    const int kQuadKind = 1;                                  // flush also knows 5 (triangles)
     const int kLineKind = 3;
     const int kTriangleKind = 5;
     const int kLineBatchLimit = 500;                          // a line batch is flushed once more than 500 vertices are written
     const int kCornerOrder[4] = { 0, 1, 3, 2 };
     const float kTexelCenter = -0.5f;
-    const float kOne = 1.0f;                                  // the z and the ooz of every vertex
+    const float kUnitDepth = 1.0f;                            // used for both z and ooz
 
     VertexBufferFormat makeFormat()                           // flags 0x110b
     {
@@ -56,7 +56,7 @@ namespace
     void beginBatch()
     {
         int lockable = s_buffer->getNumberOfLockableDynamicVertices(false);
-        if (lockable < 0x80)
+        if (lockable < 128)
             lockable = s_buffer->getNumberOfLockableDynamicVertices(true);
         s_capacity = lockable;                                // the whole lockable count (a quad never straddles: addQuad flushes first)
         s_buffer->lock(s_capacity, false);
@@ -87,8 +87,8 @@ namespace
     void writeVertex(float x, float y, float u, float v, uint32_t color)
     {
         VertexBufferWriteIterator &it = *s_it;
-        it.setPosition(x + kTexelCenter, y + kTexelCenter, kOne);
-        it.setOoz(kOne);
+        it.setPosition(x + kTexelCenter, y + kTexelCenter, kUnitDepth);
+        it.setOoz(kUnitDepth);
         it.setColor0(color);
         it.setTextureCoordinates(0, u, v);
         ++it;
@@ -201,8 +201,8 @@ unsigned int CuiLayerRenderer::packVertexColor(const float argb[4])
     return (((a << 8 | r) << 8) | g) << 8 | b;
 }
 
-// as addLines, but every vertex carries its own colour: the four floats (alpha, red, green, blue) of the vertex, each times 255 and truncated,
-// are packed WITHOUT masking (the plain colour is packed with the same arithmetic)
+// as addLines, but every vertex carries its own colour: the four floats (alpha, red, green, blue) of the vertex, each times 255 and truncated
+// are packed WITHOUT masking (the plain colour is the same arithmetic)
 void CuiLayerRenderer::addColoredLines(Shader *shader, int count, const UILine *lines, const UILine *uvs, const float *vertexArgb)
 {
     if (!s_buffer || count <= 0)
@@ -225,7 +225,7 @@ void CuiLayerRenderer::addColoredLines(Shader *shader, int count, const UILine *
     }
 }
 
-void CuiLayerRenderer::flush()                                // draws the pending quads, lines or triangles
+void CuiLayerRenderer::flush()                                // draws the batch: quads, lines or triangles
 {
     if (!s_shader || s_count == 0)
         return;

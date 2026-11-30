@@ -1,6 +1,6 @@
 # swg_client_toolbar -- the HUD toolbar and buff package:
-#   CuiModifierManager, SwgCuiAttributeModifiers, SwgCuiButtonBar, SwgCuiToolbar
-#   SwgCuiHudActionGround, SwgCuiHudWindowManager, SwgCuiHudWindowManagerGround
+#   CuiModifierManager, SwgCuiAttributeModifiers, SwgCuiButtonBar, SwgCuiToolbar,
+#   SwgCuiHudActionGround, SwgCuiHudWindowManager, SwgCuiHudWindowManagerGround,
 #   and (widgets/) a grid UIVolumePage, which the toolbar and the buff window need and no other package provides (see widgets/UIVolumePage.h).
 # Top-level integration (after src/client and src/client/cuiGame/icons):
 #     add_subdirectory(src/client/swgUserInterface/toolbar)

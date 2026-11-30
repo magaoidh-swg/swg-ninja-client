@@ -45,10 +45,10 @@ SwgCuiResourceSplitter::SwgCuiResourceSplitter(UIPage &page)
   m_initialize(true),
   m_textName(nullptr)
 {
-    setState(MS_closeable);                                                       // 0x4
-    setState(MS_closeDeactivates);                                                // 0x4000
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
 
-    m_callback->connect(*this, &SwgCuiResourceSplitter::onSplitContainer, static_cast<CuiInventoryManager::Messages::SplitContainer *>(nullptr));
+    m_callback->connect(*this, &SwgCuiResourceSplitter::onSplitContainer, static_cast<CuiInventoryManager::Messages::SplitContainer *>(nullptr));   // receiver
 
     getCodeDataObject(TUITextbox, m_splitAmountTextBox, "textboxAmount", false);
     getCodeDataObject(TUIText, m_splitMaxText, "max", false);
@@ -69,7 +69,7 @@ SwgCuiResourceSplitter::SwgCuiResourceSplitter(UIPage &page)
     getCodeDataObject(TUIWidget, viewerWidget, "viewer", true);
     if (viewerWidget)
     {
-        m_viewer = dynamic_cast<CuiIconViewer *>(viewerWidget);                   // RTTI (CuiWidget3dObjectListViewer)
+        m_viewer = dynamic_cast<CuiIconViewer *>(viewerWidget);                   // the original casts from type to CuiWidget3dObjectListViewer
         m_splitterViewer = dynamic_cast<SwgCuiSplitterViewer *>(viewerWidget);
         if (m_viewer)
         {
@@ -149,8 +149,8 @@ bool SwgCuiResourceSplitter::OnMessage(UIWidget *context, const UIMessage &messa
 
 void SwgCuiResourceSplitter::onSplitContainer(const CuiInventoryManager::Messages::SplitContainer::Payload &payload)
 {
-    m_inventoryNetworkId = payload.first;                                         // +0xa0
-    m_containerNetworkId = payload.second;                                        // +0xa8
+    m_inventoryNetworkId = payload.first;
+    m_containerNetworkId = payload.second;
 
     SwgCuiTradeHost &host = SwgCuiTradeHost::get();
     const SwgCuiTradeHost::SplitSource source = host.findSplitSource(m_containerNetworkId);   // dynamic_cast
@@ -186,7 +186,7 @@ void SwgCuiResourceSplitter::onSplitContainer(const CuiInventoryManager::Message
 void SwgCuiResourceSplitter::initialize()
 {
     m_splitAmountTextBox->SetLocalText(Unicode::narrowToWide(std::string("1")));
-    m_splitAmountTextBox->SelectAll();                                            // vtable +0xe4
+    m_splitAmountTextBox->SelectAll();
     m_splitAmountTextBox->MoveCaratToEndOfLine();
 
     const SwgCuiTradeHost::SplitSource source = SwgCuiTradeHost::get().findSplitSource(m_containerNetworkId);
@@ -202,7 +202,7 @@ void SwgCuiResourceSplitter::requestSplit()
     const int requested = Unicode::toInt(m_splitAmountTextBox->GetLocalText());
     if (requested < 0)
         return;
-    const int upper = static_cast<int>(m_splitAmountSlider->GetUpperLimit());     // +0x15c
+    const int upper = static_cast<int>(m_splitAmountSlider->GetUpperLimit());
     const int splitAmount = requested > upper ? upper : requested;
     if (splitAmount < 1)
         return;

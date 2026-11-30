@@ -8,6 +8,7 @@
 
 #include <string>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BlueprintSharedTextureRenderer;
 class BlueprintTextureRendererTemplate;
@@ -57,8 +58,6 @@ private:
     mutable const BlueprintSharedTextureRenderer *m_previousSharedTextureRenderer;// +0x1c
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(BlueprintTextureRenderer) == 0x20, "BlueprintTextureRenderer is 0x20 bytes (operator new 0x20)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(BlueprintTextureRenderer) == 0x20, "BlueprintTextureRenderer is 0x20 bytes (operator new 0x20)");
 
 #endif

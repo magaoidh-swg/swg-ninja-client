@@ -4,6 +4,7 @@
 #define SWG_CLIENT_GAME_RESIDUAL_NPCLIENTTYPES_H
 
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace NPClient
 {
@@ -49,11 +50,11 @@ namespace NPClient
     };
 #pragma pack(pop)
 
-    static_assert(sizeof(SignatureData) == 400, "SIGNATUREDATA");
-    static_assert(offsetof(TrackIrData, wPFrameSignature) == 2, "TRACKIRDATA");
-    static_assert(offsetof(TrackIrData, fNPPitch) == 0x0c, "TRACKIRDATA");
-    static_assert(offsetof(TrackIrData, fNPYaw) == 0x10, "TRACKIRDATA");
-    static_assert(sizeof(TrackIrData) == 68, "TRACKIRDATA size");
+    SWG_PORTABLE_LAYOUT(sizeof(SignatureData) == 400, "SIGNATUREDATA");
+    SWG_PORTABLE_LAYOUT(offsetof(TrackIrData, wPFrameSignature) == 2, "TRACKIRDATA");
+    SWG_PORTABLE_LAYOUT(offsetof(TrackIrData, fNPPitch) == 0x0c, "TRACKIRDATA");
+    SWG_PORTABLE_LAYOUT(offsetof(TrackIrData, fNPYaw) == 0x10, "TRACKIRDATA");
+    SWG_PORTABLE_LAYOUT(sizeof(TrackIrData) == 68, "TRACKIRDATA size");
 
     typedef int(__stdcall *PF_NP_GETSIGNATURE)(SignatureData *);
     typedef int(__stdcall *PF_NP_REGISTERWINDOWHANDLE)(void *);

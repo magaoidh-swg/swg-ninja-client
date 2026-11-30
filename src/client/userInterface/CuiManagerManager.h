@@ -1,7 +1,7 @@
 // CuiManagerManager.h -- installs / removes / updates the client's UI managers in the order the original does.
 //
-// The original is three straight-line lists of calls into ~40 different managers (CuiMediatorFactory, CuiMessageBox, CuiSettings, CuiChatManager ...), most of which
-// belong to other libraries.  This reconstruction keeps the ORDER (the part that matters: the managers depend on one another) as the tables below and lets every
+// The original is three straight-line lists of calls into ~40 different managers (CuiMediatorFactory, CuiMessageBox, CuiSettings, CuiChatManager ...), each of which
+// is another library.  This reconstruction keeps the ORDER (the part that matters: the managers depend on one another) as the tables below and lets every
 // library plug its own install / remove / update function into its slot by the ORIGINAL ADDRESS of that function.  The slots this library owns are wired by
 // default:  install / remove (CuiMediatorFactory) and install / remove (CuiMessageBox).  Any other slot that is reached
 // without a handler is logged once as "UNIMPLEMENTED: CuiManagerManager step 0x........".

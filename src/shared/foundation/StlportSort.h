@@ -1,8 +1,9 @@
 // StlportSort.h -- the std::sort the original client was compiled with: STLport 4.x (SGI) introsort.
 //
 // Every std::sort instantiation of the original is this algorithm: an introsort loop with a 16-element threshold, depth limit
-// 2 * floor(log2 n), median of three (first, middle, last - 1) and an unguarded partition; partial_sort (make_heap + pop_heap loop) when the
-// depth limit runs out; a final insertion sort (guarded on the first 16 elements, unguarded after them).
+// 2 * floor(log2 n), median of three (first, middle, last - 1) and an unguarded partition; partial_sort (make_heap + pop_heap loop) when
+// the depth limit runs out; a final insertion sort (guarded on the first 16 elements, unguarded after them).  Its users here are the
+// InputMap command vectors, the AppearanceTemplate hardpoints and the WearableAppearanceMap entries.
 // Why it is reproduced instead of calling std::sort: the sort is not stable, and the callers keep "the first of an equal run"
 // (InputMap duplicate commands, hardpoint lookup by name, the wearable map's equal_range).  Which element of equal keys comes
 // first depends on this exact algorithm; MSVC's std::sort orders ties differently.
@@ -19,7 +20,8 @@
 // Why it is reproduced instead of calling std::stable_sort: the comparator of the original stores the first distance to a float and keeps the
 // second at register precision, so two objects at the same distance can compare "less" both ways (and an object can compare less than itself).  Such a
 // comparator is no strict weak order: MSVC's Debug STL aborts on it (_Debug_lt_pred, FAST_FAIL_INVALID_ARG), and the order it gives such pairs depends
-// on the exact sequence of comparisons, which only this algorithm reproduces.
+// on the exact sequence of comparisons, which only this algorithm reproduces.  This code and the original were run on the same inputs,
+// comparing the results and the complete sequence of comparator calls.
 #ifndef SWG_SHARED_FOUNDATION_STLPORTSORT_H
 #define SWG_SHARED_FOUNDATION_STLPORTSORT_H
 
@@ -156,7 +158,9 @@ namespace StlportSort
             --last;
             while (comp(pivot, *last)) --last;
             if (!(first < last)) return first;
-            T tmp = *first; *first = *last; *last = tmp;
+            T tmp = *first;
+            *first = *last;
+            *last = tmp;
             ++first;
         }
     }

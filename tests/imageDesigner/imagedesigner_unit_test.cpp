@@ -1,5 +1,5 @@
 // w9_17_imagedesigner_unit_test -- behaviour of the image designer (CustomizationMorphParameter, ClientImageDesignerManager, the image design message transceivers,
-// SwgCuiImageDesignerRecipient, SwgCuiImageDesignerDesigner) with expectations derived by hand from the behaviour of the original client.
+// SwgCuiImageDesignerRecipient, SwgCuiImageDesignerDesigner) with expectations derived by hand from the behaviour of the original.
 // The creatures, the session manager (SharedImageDesignerManager), the customization data and the UI widgets are the real
 // classes; the 3D viewer widget, the paper doll factory, the combat check and the network are recording stand-ins (SwgCuiImageDesignerHost).  No client install needed.
 // The designer window's base class is the real SwgCuiAvatarCustomizationBase; its services are the SwgCuiCreationHost /
@@ -679,7 +679,7 @@ namespace
             return;
         SwgCuiImageDesignerDesigner &d = *f.d;
         CHECK(d.isCloseable());
-        CHECK(d.getDisableSubPagesWhenNotSelected());                                                                      // set to true (the yaw flag is exercised by the base class test)
+        CHECK(d.getDisableSubPagesWhenNotSelected());                                                                      // set by the constructor (the yaw flag is exercised by the base class test)
         CHECK(d.getObjectViewer() == f.p->GetObjectFromPath("viewer") && d.getColorPicker(0) && d.getColorPicker(1) && d.getHairVolumePage() && d.getCustomizationGroups().empty());   // the base class's widgets
         CHECK(N(d.getCostTextBox()->GetText()) == "0" && N(d.getOfferedMoney()->GetText()) == "0");
         CHECK(d.getNameText()->GetText().empty());
@@ -924,7 +924,7 @@ namespace
         }
 
         // colour picker changes (update): the two pickers of the base class are inactive and unchanged, so the session keeps its index changes; they have no palette
-        // yet, so the column and range setup of leaves them alone
+        // yet, so the column and range setup leaves them alone
         {
             CHECK(d.getColorPicker(0) && !d.getColorPicker(0)->isActive() && !d.getColorPicker(0)->hasPalette());
             const int rangeMax = d.getColorPicker(0)->getRangeMax();

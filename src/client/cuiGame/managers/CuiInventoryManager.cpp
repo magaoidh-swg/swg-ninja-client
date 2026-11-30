@@ -37,14 +37,12 @@
 
 namespace
 {
-    typedef CuiInventoryManager CIM;
-
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CIM::Messages::ItemOpenRequest::Payload &, CIM::Messages::ItemOpenRequest> itemOpenRequest;
-        MessageDispatch::Transceiver<const CIM::Messages::ItemOpenRequestNewWindow::Payload &, CIM::Messages::ItemOpenRequestNewWindow> itemOpenRequestNewWindow;
-        MessageDispatch::Transceiver<const CIM::Messages::ItemCloseAllInstances::Payload &, CIM::Messages::ItemCloseAllInstances> itemCloseAllInstances;
-        MessageDispatch::Transceiver<const CIM::Messages::SplitContainer::Payload &, CIM::Messages::SplitContainer> splitContainer;
+        MessageDispatch::Transceiver<const CuiInventoryManager::Messages::ItemOpenRequest::Payload &, CuiInventoryManager::Messages::ItemOpenRequest> itemOpenRequest;
+        MessageDispatch::Transceiver<const CuiInventoryManager::Messages::ItemOpenRequestNewWindow::Payload &, CuiInventoryManager::Messages::ItemOpenRequestNewWindow> itemOpenRequestNewWindow;
+        MessageDispatch::Transceiver<const CuiInventoryManager::Messages::ItemCloseAllInstances::Payload &, CuiInventoryManager::Messages::ItemCloseAllInstances> itemCloseAllInstances;
+        MessageDispatch::Transceiver<const CuiInventoryManager::Messages::SplitContainer::Payload &, CuiInventoryManager::Messages::SplitContainer> splitContainer;
     }
 
     const char *const cs_openedContainerMessage = "OpenedContainerMessage";
@@ -116,7 +114,7 @@ namespace
                 if (!obj)
                     Warning("Received ContainerOpenedMessage for item %s which does not exist.", std::to_string(payload.second.first.getValue()).c_str());
                 else
-                    CIM::handleItemOpen(*obj, payload.second.second, 0, 0, true, payload.first);
+                    CuiInventoryManager::handleItemOpen(*obj, payload.second.second, 0, 0, true, payload.first);
             }
             // ClosedContainerMessage: the client does not care
         }
@@ -152,7 +150,7 @@ void CuiInventoryManager::update(float)
     CuiManagersHost &host = CuiManagersHost::get();
     for (std::map<NetworkId, int>::iterator it = s_containerRefMap.begin(); it != s_containerRefMap.end();)
     {
-        if (host.alterOpenContainer(it->first))             // the object of the id, then its virtual slot 15
+        if (host.alterOpenContainer(it->first))             // the object's virtual slot 15
             ++it;
         else
             s_containerRefMap.erase(it++);
@@ -217,7 +215,7 @@ void CuiInventoryManager::handleItemOpen(ClientObject &obj, const std::string &s
     else
         ++it->second;
 
-    const CIM::Messages::ItemOpenRequest::Payload payload(&obj, slotname);
+    const CuiInventoryManager::Messages::ItemOpenRequest::Payload payload(&obj, slotname);
     if (!newWindow)
         Transceivers::itemOpenRequest.emitMessage(payload);
     else
@@ -250,7 +248,7 @@ void CuiInventoryManager::notifyItemClosed(ClientObject &obj, const std::string 
 
 void CuiInventoryManager::closeAllInstancesOfItem(ClientObject &obj, const std::string &slotname)
 {
-    const CIM::Messages::ItemCloseAllInstances::Payload payload(&obj, slotname);
+    const CuiInventoryManager::Messages::ItemCloseAllInstances::Payload payload(&obj, slotname);
     Transceivers::itemCloseAllInstances.emitMessage(payload);
 }
 
@@ -292,9 +290,9 @@ bool CuiInventoryManager::isNestedEquipped(const ClientObject &obj, const Object
     CuiManagersHost &host = CuiManagersHost::get();
     const Object *const inventory = host.getCreatureInventory(owner);
     const Object *const datapad = host.getCreatureDatapad(owner);
-    const Object *const appearance = host.getCreatureAppearanceInventory(owner);
+    const Object *const bank = host.getCreatureBank(owner);
     const Object *const self = asObject(obj);
-    if (inventory == self || datapad == self || appearance == self)
+    if (inventory == self || datapad == self || bank == self)
         return specialsReturn;
 
     const Object *immediate = nullptr;
@@ -302,7 +300,7 @@ bool CuiInventoryManager::isNestedEquipped(const ClientObject &obj, const Object
         return false;
     if (!immediate)
         return true;
-    return !(inventory == immediate || datapad == immediate || appearance == immediate);
+    return !(inventory == immediate || datapad == immediate || bank == immediate);
 }
 
 bool CuiInventoryManager::isOnCreature(const ClientObject &obj, const Object *owner)
@@ -363,8 +361,8 @@ bool CuiInventoryManager::findLeastOccupiedArrangementForEquipping(const Object 
     Container::ContainerErrorCode error = Container::CEC_Success;
     container->getValidArrangements(item, arrangements, error, false, false);
     int bestIndex = 0;
-    int bestOccupancy = 0x4000;
-    unsigned bestSlotCount = 0x4000;
+    int bestOccupancy = 16384;
+    unsigned bestSlotCount = 16384;
     bool found = false;
     for (std::vector<int>::const_iterator it = arrangements.begin(); it != arrangements.end(); ++it)
     {
@@ -380,7 +378,7 @@ bool CuiInventoryManager::findLeastOccupiedArrangementForEquipping(const Object 
             ClientObject *const clientObject = object ? object->asClientObject() : 0;
             if (clientObject && counted.insert(object).second)
             {
-                const int volume = clientObject->getVolume();                       // vtable +0x88
+                const int volume = clientObject->getVolume();
                 occupied += volume < 2 ? 1 : volume;
             }
         }
@@ -442,12 +440,12 @@ void CuiInventoryManager::splitContainer(const NetworkId &id)
     if (host.getSplittableContainer(id, containerId))
     {
         host.activatePage("ResourceSplitter");                                           // string
-        const CIM::Messages::SplitContainer::Payload payload(containerId, id);
+        const CuiInventoryManager::Messages::SplitContainer::Payload payload(containerId, id);
         Transceivers::splitContainer.emitMessage(payload);
     }
 }
 
-// the transfers
+// ---------------------------------------------------------------------------------------------------------------------------------------- the transfers
 
 namespace
 {
@@ -519,7 +517,7 @@ bool CuiInventoryManager::equipItem(ClientObject &obj, ClientObject &target, int
         Object *const object = contained.getObject();
         ClientObject *const clientObject = asClient(object);
         if (clientObject && blocking.insert(object).second)
-            (void)clientObject->getVolume();                                                                      // vtable +0x88; the original calls it and drops the result
+            (void)clientObject->getVolume();                                                                      // the original calls it and drops the result
     }
     const bool displaced = !blocking.empty();
 

@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <vector>
+#include "LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MessageQueue
 {
@@ -61,8 +62,6 @@ private:
     Notification *m_notification;
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(MessageQueue) == 0x14, "MessageQueue is 0x14 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MessageQueue) == 0x14, "MessageQueue is 0x14 bytes");
 
 #endif

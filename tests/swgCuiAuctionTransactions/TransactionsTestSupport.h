@@ -1,4 +1,4 @@
-// TransactionsTestSupport.h -- TEST-ONLY helpers of the bazaar transaction tests: synthetic pages with the widgets the bid / buy / details / set price windows ask for (the widget
+// TransactionsTestSupport.h -- TEST-ONLY helpers of the bazaar window tests: synthetic pages with the widgets the bid / buy / details / set price windows ask for (the widget
 // names are the CodeData names of the constructors), the recording SwgCuiAuctionHost with the player's money, and a fixture
 // that installs the real AuctionManagerClient, CuiMediatorFactory and CuiMessageBox.
 #ifndef SWG_TESTS_SWGCUIAUCTIONTRANSACTIONS_SUPPORT_H
@@ -74,7 +74,7 @@ namespace TxTest
 
     inline std::string loc(const std::string &s) { return "[ui_auc]:" + s; }
 
-    // the host of the windows: the recording FakeAuctionHost of plus the money / command seams
+    // the host of the windows: the recording FakeAuctionHost of AuctionTestSupport.h plus the money / command seams
     struct TxHost : public FakeAuctionHost
     {
         TxHost() : cash(0), bank(0), hasCreature(true), debugCalls(0), inventory(nullptr), datapad(nullptr) {}

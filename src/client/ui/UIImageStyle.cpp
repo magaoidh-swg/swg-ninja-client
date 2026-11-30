@@ -225,12 +225,18 @@ namespace
     {
         if (location.x == UIPoint::zero.x && location.y == UIPoint::zero.y)
         {
-            if (size) fragment.Render(canvas, *size); else fragment.Render(canvas);
+            if (size)
+                fragment.Render(canvas, *size);
+            else
+                fragment.Render(canvas);
             return;
         }
         canvas.PushState();
         canvas.Translate(location);
-        if (size) fragment.Render(canvas, *size); else fragment.Render(canvas);
+        if (size)
+            fragment.Render(canvas, *size);
+        else
+            fragment.Render(canvas);
         canvas.PopState();
     }
 }

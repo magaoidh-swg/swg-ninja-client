@@ -1,6 +1,6 @@
-// w21_02_manager_steps_test -- four CuiManagerManager steps are plugged in by GroundHudBindings::install and not reported UNIMPLEMENTED:
-//   four install steps and their four remove steps (two empty functions, the radial menu label
-//   table (a const table here), the write-only loadout flag / lazily loaded map, and the chatter speech list that is emptied and loaded again).
+// w21_02_manager_steps_test -- four CuiManagerManager steps are plugged in by GroundHudBindings::install and are not reported UNIMPLEMENTED:
+//   the install and remove steps of two empty functions, the radial menu label
+//   table (a const table here), the write-only loadout flag / lazily loaded map, and the chatter speech list that is emptied and loaded again.
 #include "CuiCoreTestSupport.h"
 #include "TestHarness.h"
 #include "AbstractFile.h"
@@ -46,7 +46,7 @@ namespace
         CuiManagerManager::clearHandlers();
 
         ConfigFile config;
-        config.loadString("[ClientGame]\n\tdisableMovementInventoryOverload=5\n\tdebugPrint=1\n\thudDisabled=0\n", ".", "<w21-02 test>");
+        config.loadString("[ClientGame]\n\tdisableMovementInventoryOverload=5\n\tdebugPrint=1\n\thudDisabled=0\n", ".", "<test>");
         GroundHudBindings::install(config);
         CuiMediatorHost::clearUnimplementedReports();
 
@@ -68,7 +68,7 @@ namespace
             CHECK(found);
         }
 
-        // the chatter list of needs the data table manager; the steps only forget a loaded list, ChatterSpeech::getCommands builds it on first use
+        // the chatter list needs the data table manager; the steps only forget a loaded list, ChatterSpeech::getCommands builds it on first use
         CuiManagerManager::install(nullptr);
         const std::set<std::string> &afterInstall = CuiMediatorHost::unimplementedReports();
         for (unsigned int address : installSteps)
@@ -76,7 +76,7 @@ namespace
         bool someOtherStepReported = false;
         for (const std::string &line : afterInstall)
             someOtherStepReported = someOtherStepReported || line.find("CuiManagerManager install step") != std::string::npos;
-        CHECK(someOtherStepReported);                                                     // the other steps stay reported until they are bound
+        CHECK(someOtherStepReported);                                                     // the steps of the other packages stay reported until they are bound
 
         CuiManagerManager::remove();
         const std::set<std::string> &afterRemove = CuiMediatorHost::unimplementedReports();

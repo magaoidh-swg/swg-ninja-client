@@ -1,4 +1,4 @@
-// W2902Support.h -- TEST-ONLY helpers of the w29_02 tests: a shader / shader template pair without assets (the splits only fetch the template's shader
+// W2902Support.h -- TEST-ONLY helpers of the ship debris tests: a shader / shader template pair without assets (the splits only fetch the template's shader
 // again and keep it), meshes built from random numbers in several vertex formats, and their buffers on the recording graphics plugin of
 // tests/common/StubGraphicsApi.h.
 #ifndef SWG_TESTS_W29_02_W2902SUPPORT_H

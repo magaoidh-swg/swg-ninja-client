@@ -1,0 +1,10 @@
+# The DXVK_CONFIG text of a [ClientImprovements] dpiAware=0 client (src/client/graphics/Direct3d9/DxvkConfig.h).  ctest -R ^dxvk_config_
+#   dxvk_config_unit_test   DxvkConfig::setsDpiAware (which entries set d3d9.dpiAware) and DxvkConfig::withDpiUnaware (the entry added, a user's own choice kept)
+if(TARGET swg_d3d9_dxvk_config)
+    add_executable(dxvk_config_unit_test dxvk_config_unit_test.cpp)
+    target_link_libraries(dxvk_config_unit_test PRIVATE swg_d3d9_dxvk_config)
+    target_compile_features(dxvk_config_unit_test PRIVATE cxx_std_17)
+    swg_target_warnings(dxvk_config_unit_test)
+    add_test(NAME dxvk_config_unit_test COMMAND dxvk_config_unit_test)
+    set_tests_properties(dxvk_config_unit_test PROPERTIES TIMEOUT 60)
+endif()

@@ -53,8 +53,8 @@ namespace
 void ObjectExternals::installWorldHooks()
 {
     Hooks &h = hooks();
-    h.alterSchedulerIsInstalled = &worldIsInstalled;
-    h.alterSchedulerContainsObject = &worldContains;
+    h.worldIsInstalled = &worldIsInstalled;
+    h.worldExistsInWorld = &worldContains;
 }
 
 void ObjectExternals::installAlterSchedulerHooks()

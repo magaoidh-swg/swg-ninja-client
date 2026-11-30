@@ -32,7 +32,12 @@ public:
     int64_t getSurveyToolId() const { return m_surveyToolId.get(); }
 
 private:
-    void init() { addVariable(m_data); addVariable(m_surveyType); addVariable(m_surveyToolId); }
+    void init()
+    {
+        addVariable(m_data);
+        addVariable(m_surveyType);
+        addVariable(m_surveyToolId);
+    }
     Archive::AutoArray<NetResourceListDataItem> m_data;
     Archive::AutoVariable<std::string> m_surveyType;
     Archive::AutoVariable<int64_t> m_surveyToolId;
@@ -47,7 +52,11 @@ public:
     int32_t getId() const { return m_id.get(); }
 
 private:
-    void init() { addVariable(m_question); addVariable(m_id); }
+    void init()
+    {
+        addVariable(m_question);
+        addVariable(m_id);
+    }
     Archive::AutoVariable<NetProsePackage> m_question;
     Archive::AutoVariable<int32_t> m_id;
 };
@@ -67,7 +76,12 @@ public:
     const std::u16string &getListName() const { return m_listName.get(); }
 
 private:
-    void init() { addVariable(m_currentMembers); addVariable(m_nearbyPeople); addVariable(m_listName); }
+    void init()
+    {
+        addVariable(m_currentMembers);
+        addVariable(m_nearbyPeople);
+        addVariable(m_listName);
+    }
     Archive::AutoArray<std::u16string> m_currentMembers, m_nearbyPeople;
     Archive::AutoVariable<std::u16string> m_listName;
 };
@@ -86,7 +100,12 @@ public:
     bool getResponse() const { return m_response.get(); }
 
 private:
-    void init() { addVariable(m_networkId); addVariable(m_id); addVariable(m_response); }
+    void init()
+    {
+        addVariable(m_networkId);
+        addVariable(m_id);
+        addVariable(m_response);
+    }
     Archive::AutoVariable<int64_t> m_networkId;
     Archive::AutoVariable<int32_t> m_id;
     Archive::AutoVariable<bool> m_response;

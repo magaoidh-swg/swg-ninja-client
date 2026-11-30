@@ -7,12 +7,12 @@
 
 namespace
 {
-    // The original keeps two static crash-report buffers of 0x208 bytes (for the format strings "ObjectTemplate_Constructor: %s" and
-    // "ObjectTemplate_Iff: %s", each ending in a newline), written with a bounded vsprintf
-    // (size 0x207) and a terminating zero at index 0x207.  SetupSharedObject::install registers them with
+    // The binary keeps two static crash-report buffers of 520 bytes ("ObjectTemplate_Constructor: %s", "ObjectTemplate_Iff: %s"
+    // format strings, each ending in a newline), written with a bounded vsprintf (size 519)
+    // and a terminating zero at index 519.  SetupSharedObject::install registers them with
     // CrashReportInformation::addDynamicText; the registration is made by SetupSharedObjectCore (this library does not link sharedDebug).
-    char g_crashInfoConstructor[0x208];
-    char g_crashInfoLoadFromIff[0x208];
+    char g_crashInfoConstructor[520];
+    char g_crashInfoLoadFromIff[520];
 }
 
 char *ObjectTemplate::getConstructorCrashBuffer() { return g_crashInfoConstructor; }
@@ -22,10 +22,10 @@ ObjectTemplate::ObjectTemplate(const std::string &filename)
 : DataResource(filename.c_str()),
   m_baseData(0)
 {
-    // The original writes the text with the CRT _vsnprintf: at most 0x207 characters, no terminator when the text fills them; the zero at 0x207 ends it.  snprintf with
-    // room for 0x208 bytes keeps the same 0x207 characters and puts its terminator at the same place.  "<NULL>" when the name is empty.
-    std::snprintf(g_crashInfoConstructor, 0x208, "ObjectTemplate_Constructor: %s\n", filename.empty() ? "<NULL>" : filename.c_str());
-    g_crashInfoConstructor[0x207] = 0;
+    // The original writes with the CRT _vsnprintf: at most 519 characters, no terminator when the text fills them; the zero at index 519 ends it.  snprintf with
+    // room for 520 bytes keeps the same 519 characters and puts its terminator at the same place.  "<NULL>" when the name is empty.
+    std::snprintf(g_crashInfoConstructor, 520, "ObjectTemplate_Constructor: %s\n", filename.empty() ? "<NULL>" : filename.c_str());
+    g_crashInfoConstructor[519] = 0;
 }
 
 ObjectTemplate::~ObjectTemplate()
@@ -93,11 +93,11 @@ void ObjectTemplate::release() const
 
 void ObjectTemplate::loadFromIff(Iff &iff)
 {
-    // The original prints the Iff's file name (`mov eax, [iff]`: Iff::m_fileName), "<NULL>" when it is NULL or empty.  This library's Iff
+    // The original prints the Iff's file name (Iff::m_fileName), "<NULL>" when it is NULL or empty.  This library's Iff
     // (src/shared/file) keeps no file name; ObjectTemplateList opens the Iff by the template's own name, so that name is printed.
     const char *const name = getName();
-    std::snprintf(g_crashInfoLoadFromIff, 0x208, "ObjectTemplate_Iff: %s\n", (name && *name) ? name : "<NULL>");
-    g_crashInfoLoadFromIff[0x207] = 0;
+    std::snprintf(g_crashInfoLoadFromIff, 520, "ObjectTemplate_Iff: %s\n", (name && *name) ? name : "<NULL>");   // the same bounded write as the constructor's
+    g_crashInfoLoadFromIff[519] = 0;
     preLoad();
     load(iff);
     postLoad();

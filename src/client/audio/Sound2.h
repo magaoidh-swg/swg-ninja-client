@@ -31,7 +31,7 @@ public:
     Sound2(const SoundTemplate *soundTemplate, const SoundId &soundId);
     virtual ~Sound2();
 
-    // vtable slots 1..25 of Sound2d / Sound3d -
+    // vtable slots 1..25 of Sound2d / Sound3d
     virtual void  alter(float deltaTime) = 0;
     virtual void  endOfSample() = 0;
     virtual void  stop(float fadeOutTime, bool stoppingOfOutOfRange = false) = 0;

@@ -3,10 +3,10 @@
 //
 // The screens (SwgCuiShipView, SwgCuiShipChoose, SwgCuiShipComponentManagement, SwgCuiShipComponentDetail, SwgCuiWeaponGroupAssignment) talk to classes that live elsewhere
 // (Game, ClientCommandQueue, CuiActionManager, CuiMessageBox, GroupManager, SwgCuiSpaceGroupLaunch).  Those neighbours are reached through this single interface, like the
-// earlier packages do with their Host classes (SwgCuiDroidCommandHost, SwgCuiTravelHost).  The library default calls the reconstructed code where the neighbour exists
+// other screens do with their Host classes (SwgCuiDroidCommandHost, SwgCuiTravelHost).  The library default calls the neighbour where this library links it
 // (Game, ClientCommandQueue, CuiActionManager, CuiMessageBox, CuiSystemMessageManager, the ticket purchase window) and logs "UNIMPLEMENTED: <what>" once where it does not (the
-// GroupManager launch counter and the accepted member set of the space group launch window: package); the production host (src/client/cuiGame/hosts/ShipScreenHost.cpp)
-// binds the config key.
+// GroupManager launch counter and the accepted member set of the space group launch window, both in space/radarGroup); the production host
+// (src/client/cuiGame/hosts/ShipScreenHost.cpp) binds those and the config key.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_SWGCUISHIPMANAGEMENTHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_SWGCUISHIPMANAGEMENTHOST_H

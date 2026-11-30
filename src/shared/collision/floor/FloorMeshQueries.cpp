@@ -1,6 +1,9 @@
-// FloorMeshQueries.cpp -- the walk / drop / entrance queries of FloorMesh (see FloorMesh.h).  Every function carries its original
-// address.  x87 note: the original runs under PC_53; Vector temporaries are stored as floats, expressions between stores are formed in
-// extended precision (double here), exactly as the per-function comments say.
+// FloorMeshQueries.cpp -- the walk / drop / entrance queries of FloorMesh (see FloorMesh.h).
+// x87 note: Vector temporaries are stored as floats; the expressions between stores stay in x87 registers, where every fadd /
+// fsub / fmul / fdiv / fsqrt rounds to the precision control.  In the retail client that is 24 bits: these queries run inside
+// CollisionWorld::update, which sets FloatingPointUnit::setPrecision to 24 bits around the colliders (53 bits is
+// the convention of the unit tests).  The sequences go through X87::Rounder / X87::Ext
+// (X87Precision.h; identity at 53 bits), in the original's order and association, exactly as the per-function comments say.
 #include "FloorMesh.h"
 
 #include "BoxTree.h"
@@ -11,6 +14,7 @@
 #include "Random.h"
 #include "StlportSort.h"
 #include "TriangleTests.h"
+#include "X87Precision.h"
 
 #include <cfloat>
 #include <cmath>
@@ -36,15 +40,18 @@ namespace
     // valid flag, floor, radius, time and ids of the caller's locator are left alone
     inline void copyContact(FloorLocator &out, const ContactPoint &contact) { static_cast<ContactPoint &>(out) = contact; }
 
-    // begin + delta * t as the machine code forms it: x and y fused, z with the product stored first
+    typedef X87::Ext E;
+
+    // begin + delta * t as the original forms it (makeHitResult, makeHitResult2,
+    // makeExitResult, intersectEdge): the three products in registers, t * delta.z stored as a
+    // float first; x and y add the register products, z the stored one
     inline Vector pointAlong(const Vector &begin, const Vector &delta, float t)
     {
-        const float z = f(d(t) * delta.z);
-        return Vector(f(d(t) * delta.x + begin.x), f(d(t) * delta.y + begin.y), f(d(z) + begin.z));
+        const X87::Rounder q;
+        const E tt = q.e(t);
+        const float tz = (tt * delta.z).toFloat();
+        return Vector((tt * delta.x + begin.x).toFloat(), (tt * delta.y + begin.y).toFloat(), (q.e(tz) + begin.z).toFloat());
     }
-
-    inline double lengthSquared(const Vector &v) { return d(v.x) * v.x + d(v.y) * v.y + d(v.z) * v.z; }
-    inline float magnitude(const Vector &v) { return f(std::sqrt(lengthSquared(v))); }
 
     struct EdgeQueueEntry
     {
@@ -212,8 +219,11 @@ void FloorMesh::makeHitResult(const Vector &begin, const Vector &delta, int hitT
 {
     const Vector endPoint = pointAlong(begin, delta, hitTime);
     const Vector edgeDir = triEdgeDir(getTriangle(hitTriId), hitEdgeId);
-    // edgeDir x (-Y), with y forced to zero before the normalisation
-    Vector contactNormal(f(d(edgeDir.y) * kNegY.z - d(edgeDir.z) * kNegY.y), 0.0f, f(d(edgeDir.x) * kNegY.y - d(edgeDir.y) * kNegY.x));
+    // edgeDir x (-Y), with y forced to zero before the normalisation (each component's products and difference
+    // in registers; with the components of -Y (-0, -1, -0) every step is exact)
+    const X87::Rounder q;
+    Vector contactNormal((q.e(kNegY.z) * edgeDir.y - q.e(kNegY.y) * edgeDir.z).toFloat(), 0.0f,
+                         (q.e(kNegY.y) * edgeDir.x - q.e(kNegY.x) * edgeDir.y).toFloat());
     contactNormal.normalize();
 
     result = FloorLocator(static_cast<const CollisionSurface *>(this), endPoint);
@@ -327,12 +337,14 @@ bool FloorMesh::canExitEdge(const FloorLocator &exitLoc, const Vector &delta, bo
         return true;
     if (edgeType == FET_WallBase)
     {
-        // chop the move down to 10 cm to look for a crossable edge right after the ramp edge
+        // chop the move down to 10 cm to look for a crossable edge right after the ramp edge.  (z z + y y) + x x
+        // in registers against the float 0.01f, the components scaled by the float 0.1f
+        const X87::Rounder q;
         Vector testDelta = delta;
-        if (0.01 < lengthSquared(testDelta))
+        if ((q.e(testDelta.z) * testDelta.z + q.e(testDelta.y) * testDelta.y) + q.e(testDelta.x) * testDelta.x > d(0.01f))
         {
             testDelta.normalize();
-            testDelta = Vector(f(d(testDelta.x) * 0.1), f(d(testDelta.y) * 0.1), f(d(testDelta.z) * 0.1));
+            testDelta = Vector(f(d(testDelta.x) * d(0.1f)), f(d(testDelta.y) * d(0.1f)), f(d(testDelta.z) * d(0.1f)));
         }
         FloorLocator entryLoc;
         if (findEntrance(exitLoc, testDelta, useRadius, entryLoc))
@@ -340,10 +352,10 @@ bool FloorMesh::canExitEdge(const FloorLocator &exitLoc, const Vector &delta, bo
             entryLoc.getPosition_p();
             return true;
         }
-        // moving away from the edge counts as exiting it
+        // moving away from the edge counts as exiting it.  (n.x d.x + n.z d.z) + d.y 0 in registers
         const Vector edgeDir = triEdgeDir(getTriangle(exitLoc.getTriId()), exitLoc.getEdgeId());
         const Vector edgeNormal(edgeDir.z, 0.0f, -edgeDir.x);
-        return 0.0 < d(delta.y) * 0.0 + d(edgeNormal.x) * delta.x + d(edgeNormal.z) * delta.z;
+        return (q.e(edgeNormal.x) * delta.x + q.e(edgeNormal.z) * delta.z) + q.e(delta.y) * 0.0 > 0.0;
     }
     return false;
 }
@@ -364,8 +376,11 @@ bool FloorMesh::canExitEdge(const FloorLocator &startLoc, const Vector &delta, c
     FloorLocator exitLoc;
     if (intersectEdge(startLoc, delta, id, useRadius, true, exitLoc))
     {
+        // the x and y products are stored as floats, the z product stays in a register
+        const X87::Rounder q;
         const float time = exitLoc.getTime();
-        const Vector newDelta(f(d(delta.x) - d(delta.x) * time), f(d(delta.y) - d(delta.y) * time), f(d(delta.z) - d(delta.z) * time));
+        const float tx = (q.e(time) * delta.x).toFloat(), ty = (q.e(time) * delta.y).toFloat();
+        const Vector newDelta((q.e(delta.x) - tx).toFloat(), (q.e(delta.y) - ty).toFloat(), (q.e(delta.z) - q.e(time) * delta.z).toFloat());
         return canExitEdge(exitLoc, newDelta, useRadius);
     }
     return false;
@@ -389,12 +404,14 @@ bool FloorMesh::findClosestLocation(const FloorLocator &testLoc, FloorLocator &r
     float minDist = kRealMax;
     Vector minPoint = Vector::zero;
     int minId = -1;
+    const X87::Rounder q;
     for (int i = 0; i < getTriCount(); ++i)
     {
         const Triangle3d tri = getTriangle(i);
         const Vector triPoint = Distance3d::ClosestPointTri(point, tri);
-        const float dist = f((d(point.x) - triPoint.x) * (d(point.x) - triPoint.x) + (d(point.y) - triPoint.y) * (d(point.y) - triPoint.y) +
-                             (d(point.z) - triPoint.z) * (d(point.z) - triPoint.z));
+        // the differences in registers, (dz dz + dy dy) + dx dx stored as a float
+        const E dx = q.e(point.x) - triPoint.x, dy = q.e(point.y) - triPoint.y, dz = q.e(point.z) - triPoint.z;
+        const float dist = ((dz * dz + dy * dy) + dx * dx).toFloat();
         if (dist < minDist)
         {
             if (tri.getNormal().y < 0.0f)
@@ -506,8 +523,12 @@ PathWalkResult FloorMesh::pathWalkPoint(const FloorLocator &startLoc, const Vect
         const FloorEdgeId id(currentTriId, hitEdgeId);
         if (!canExitEdge(startLoc, delta, id, false))
         {
-            const Vector contactDelta(f(d(delta.x) * tempHitTime), f(d(delta.y) * tempHitTime), f(d(delta.z) * tempHitTime));
-            const float contactDist = magnitude(contactDelta);
+            // the contact delta t * delta and its length (cz cz + cy cy) + cx cx, fsqrt, stay in registers; a NaN
+            // length is a hit
+            const X87::Rounder q;
+            const E t = q.e(tempHitTime);
+            const E cx = t * delta.x, cy = t * delta.y, cz = t * delta.z;
+            const E contactDist = q.sqrt((cz * cz + cy * cy) + cx * cx);
             outHitTriId = currentTriId;
             outHitEdge = hitEdgeId;
             outHitTime = tempHitTime;
@@ -612,42 +633,50 @@ void FloorMesh::calcHeightFuncs()
         const Vector n = tri.getNormal();
         if (n.y == 0.0f)
             continue;
-        const double inv = 1.0 / d(n.y);
-        const Vector heightFunc(f(-(d(n.x) * inv)), f((d(a.x) * n.x + d(a.y) * n.y + d(a.z) * n.z) * inv), f(-(inv * d(n.z))));
+        // 1 / n.y in a register; the plane distance (a.z n.z + a.x n.x) + a.y n.y
+        const X87::Rounder q;
+        const E inv = q.e(1.0) / n.y;
+        const Vector heightFunc((-(q.e(n.x) * inv)).toFloat(), (((q.e(a.z) * n.z + q.e(a.x) * n.x) + q.e(a.y) * n.y) * inv).toFloat(),
+                                (-(inv * n.z)).toFloat());
         tri.setHeightFunc(heightFunc);
     }
 }
 
 // does the segment lie on the polygon (three increasingly loose tests).
-//   - the plane is {poly[0], normalize((poly[1] - poly[0]) x (poly[2] - poly[0]))} built inline with Vector::operator-,
-//     the cross product and Vector::normalize (result ignored), and test 1 runs without a guard against a
+//   the plane is {poly[0], normalize((poly[1] - poly[0]) x (poly[2] - poly[0]))} built inline with Vector::operator-
 //     zero-length normal;
-//   - each test forms the first distance from the unrounded differences, the second from the differences stored as floats, both
-//     summed z, y, x (test 3: the second via Vector::magnitudeSquared, z, x, y) and compared unrounded after fsqrt.
+//   - each test forms the first distance from the register differences, the second from the differences stored as floats, both
+//     summed z, y, x (test 3: the second via Vector::magnitudeSquared, z, x, y) and compared as register values after fsqrt
+//     (every step rounded to the precision control).
 bool FloorMesh::matchSegmentToPoly(const Vector &a, const Vector &b, const VectorVector &polyVerts)
 {
-    // sqrt((dz*dz + dy*dy) + dx*dx) of the unrounded differences p - q
+    // fsqrt((dz dz + dy dy) + dx dx) of the register differences p - r (every step rounded to the precision control)
     struct Dist
     {
-        static double exact(const Vector &p, const Vector &q)
+        static double exact(const Vector &p, const Vector &r)
         {
-            const double dx = d(p.x) - q.x, dy = d(p.y) - q.y, dz = d(p.z) - q.z;
-            return std::sqrt((dz * dz + dy * dy) + dx * dx);
+            const X87::Rounder q;
+            const E dx = q.e(p.x) - r.x, dy = q.e(p.y) - r.y, dz = q.e(p.z) - r.z;
+            return q.sqrt((dz * dz + dy * dy) + dx * dx).v;
         }
         // the same with the differences stored as floats
-        static double stored(const Vector &p, const Vector &q)
+        static double stored(const Vector &p, const Vector &r)
         {
-            const double dx = d(f(d(p.x) - q.x)), dy = d(f(d(p.y) - q.y)), dz = d(f(d(p.z) - q.z));
-            return std::sqrt((dz * dz + dy * dy) + dx * dx);
+            const X87::Rounder q;
+            const float dx = (q.e(p.x) - r.x).toFloat(), dy = (q.e(p.y) - r.y).toFloat(), dz = (q.e(p.z) - r.z).toFloat();
+            return q.sqrt((q.e(dz) * dz + q.e(dy) * dy) + q.e(dx) * dx).v;
         }
     };
 
+    const X87::Rounder q;
     const Vector &p0 = polyVerts[0];
     const Vector e2(f(d(polyVerts[2].x) - p0.x), f(d(polyVerts[2].y) - p0.y), f(d(polyVerts[2].z) - p0.z));
     const Vector e1(f(d(polyVerts[1].x) - p0.x), f(d(polyVerts[1].y) - p0.y), f(d(polyVerts[1].z) - p0.z));
     Plane3d polyPlane;
     polyPlane.point = p0;
-    polyPlane.normal = Vector(f(d(e1.y) * e2.z - d(e1.z) * e2.y), f(d(e1.z) * e2.x - d(e2.z) * e1.x), f(d(e1.x) * e2.y - d(e1.y) * e2.x));
+    // the cross product: each component's two products and difference in registers, stored as floats
+    polyPlane.normal = Vector((q.e(e1.y) * e2.z - q.e(e1.z) * e2.y).toFloat(), (q.e(e1.z) * e2.x - q.e(e2.z) * e1.x).toFloat(),
+                              (q.e(e1.x) * e2.y - q.e(e1.y) * e2.x).toFloat());
     polyPlane.normal.normalize();
 
     // 1: both ends project into the polygon and are less than 10 cm from its plane
@@ -678,7 +707,8 @@ bool FloorMesh::matchSegmentToPoly(const Vector &a, const Vector &b, const Vecto
     if (!(Dist::stored(a2, a) < d(0.01f)))
         return false;
     const Vector db(f(d(b2.x) - b.x), f(d(b2.y) - b.y), f(d(b2.z) - b.z));
-    return std::sqrt((d(db.z) * db.z + d(db.x) * db.x) + d(db.y) * db.y) < d(0.01f);
+    // Vector::magnitudeSquared: (z z + x x) + y y in registers, then fsqrt
+    return q.sqrt((q.e(db.z) * db.z + q.e(db.x) * db.x) + q.e(db.y) * db.y) < d(0.01f);
 }
 
 void FloorMesh::findAdjacentBoundaryEdges(const VectorVector &polyVerts, EdgeIdVec &outIds) const
@@ -856,6 +886,7 @@ PathWalkResult FloorMesh::pathWalkCircleGetIds(const FloorLocator &inStartLoc, c
     const int markValue = getTriMarkValue();
     FloorEdgeQueue unprocessed;
     unprocessed.push(EdgeQueueEntry(startTriId, 0.0f));
+    const X87::Rounder q;
 
     while (!unprocessed.empty())
     {
@@ -876,7 +907,8 @@ PathWalkResult FloorMesh::pathWalkCircleGetIds(const FloorLocator &inStartLoc, c
             const Vector edgeDir = segmentDelta(edge);
             const Vector edgeNormal(edgeDir.z, 0.0f, -edgeDir.x);
             const Vector v(delta.x, 0.0f, delta.z);
-            if (0.0 < d(edgeNormal.x) * v.x + d(edgeNormal.y) * v.y + d(edgeNormal.z) * v.z)
+            // v.x n.x + n.z v.z in registers (the y term is not formed)
+            if (q.e(v.x) * edgeNormal.x + q.e(edgeNormal.z) * v.z > 0.0)
             {
                 // moving away from the edge: ramp edges can only be hit from the front
                 if (getFloorTri(currentTriId).getEdgeType(i) == FET_WallBase)
@@ -906,19 +938,26 @@ PathWalkResult FloorMesh::pathWalkCircleGetIds(const FloorLocator &inStartLoc, c
             }
             else
             {
-                const Vector endPoint(f(d(begin.x) + d(v.x) * hitRange.getMin()), f(d(begin.y) + d(v.y) * hitRange.getMin()),
-                                      f(d(begin.z) + d(v.z) * hitRange.getMin()));
+                // v.z t stays in a register, v.y t and t v.x are stored as floats before the sums
+                const float hitMin = hitRange.getMin();
+                const E vzt = q.e(v.z) * hitMin;
+                const float vyt = (q.e(v.y) * hitMin).toFloat();
+                const float tvx = (q.e(hitMin) * v.x).toFloat();
+                const Vector endPoint((q.e(tvx) + begin.x).toFloat(), (q.e(begin.y) + vyt).toFloat(), (vzt + begin.z).toFloat());
                 const Vector contactPoint = Distance2d::ClosestPointSeg(endPoint, edge);
-                const Vector contactNormal(f(d(endPoint.x) - contactPoint.x), 0.0f, f(d(endPoint.z) - contactPoint.z));
-                // moving away from the contact point: no contact
-                if (d(contactNormal.x) * v.x + d(contactNormal.y) * v.y + d(contactNormal.z) * v.z >= 0.0)
+                // moving away from the contact point: no contact.  The contact normal (end - contact point, y 0)
+                // stays in registers; (v.x n.x + v.z n.z) + v.y 0
+                const E contactNormalZ = q.e(endPoint.z) - contactPoint.z;
+                const E contactNormalX = q.e(endPoint.x) - contactPoint.x;
+                if ((q.e(v.x) * contactNormalX + q.e(v.z) * contactNormalZ) + q.e(v.y) * 0.0 >= 0.0)
                     continue;
                 if (hitRange.getMin() == hitRange.getMax())
                     continue;   // grazes one end of the segment
                 if (hitRange.getMin() < 0.0f)
                 {
-                    const float stepDistance = magnitude(delta);
-                    const float contactDistance = f(d(stepDistance) * -d(hitRange.getMin()));
+                    // -(fsqrt((dz dz + dy dy) + dx dx) t) in registers
+                    const E stepDistance = q.sqrt((q.e(delta.z) * delta.z + q.e(delta.y) * delta.y) + q.e(delta.x) * delta.x);
+                    const E contactDistance = -(stepDistance * hitMin);
                     if (contactDistance < ConfigSharedCollision::getWallEpsilon())
                     {
                         circleHitTime = hitRange.getMin();
@@ -944,8 +983,9 @@ PathWalkResult FloorMesh::pathWalkCircleGetIds(const FloorLocator &inStartLoc, c
 
     if (hitAnything)
     {
-        const float stepDistance = magnitude(delta);
-        const float contactDist = std::fabs(f(d(stepDistance) * circleHitTime));
+        // fsqrt((dz dz + dx dx) + dy dy) t| in registers
+        const E stepDistance = q.sqrt((q.e(delta.z) * delta.z + q.e(delta.x) * delta.x) + q.e(delta.y) * delta.y);
+        const double contactDist = std::fabs((stepDistance * circleHitTime).v);
         if (circleHitTime < 0 && contactDist > ConfigSharedCollision::getWallEpsilon())
         {
             outHitTime = circleHitTime;
@@ -1148,7 +1188,7 @@ bool FloorMesh::getClosestCollidableEdge(const FloorLocator &loc, int &outTriId,
         for (int i = 0; i < 3; ++i)
         {
             const Segment3d edge = triEdgeSegment(getTriangle(currentTriId), i);
-            // asm: the distance stays an unrounded register value for the comparison with the (float) radius
+            // the distance stays a register value (not stored as a float) for the comparison with the (float) radius
             const double distExact = Distance2d::DistancePointSeg(testCircle.getCenter(), edge);
             if (!(distExact < d(testCircle.getRadius())))
                 continue;
@@ -1231,24 +1271,41 @@ bool FloorMesh::getGoodLocation(float radius, Vector &outLoc) const
 {
     const int triCount = getTriCount();
     int attempts = 10;
+    const X87::Rounder q;
     while (attempts)
     {
-        const int triIndex = Random::random(triCount - 1);
+        // the global generator picks the triangle (the remainder of the division by the count) and two
+        // barycentric weights: fild of the draw times the float 1/2^31; the second weight's register value goes into the sum
+        const int triIndex = Random::random() % triCount;
         const Triangle3d tri = getTriangle(triIndex);
 
-        float baryX = Random::randomReal(0.0f, 1.0f);
-        float baryY = Random::randomReal(0.0f, 1.0f);
-        if (baryX + baryY > 1.0f)
+        const double kScale = d(4.656612873077393e-10f);
+        float baryX = f(q.mul(static_cast<double>(Random::random()), kScale));
+        const double baryYRegister = q.mul(static_cast<double>(Random::random()), kScale);
+        float baryY = f(baryYRegister);
+        if ((q.e(baryYRegister) + baryX).v > 1.0)
         {
-            baryX = 1.0f - baryX;
-            baryY = 1.0f - baryY;
+            baryX = f(1.0 - d(baryX));
+            baryY = f(1.0 - d(baryY));
         }
 
+        // (c - a) * baryY and (b - a) * baryX with the x difference stored as a float, y and z in registers; the
+        // (b - a) products are added to a first (z through its stored product), then the stored (c - a) products
         const Vector &a = tri.getCorner(0);
         const Vector &b = tri.getCorner(1);
         const Vector &c = tri.getCorner(2);
-        const Vector point(f(d(a.x) + (d(b.x) - a.x) * baryX + (d(c.x) - a.x) * baryY), f(d(a.y) + (d(b.y) - a.y) * baryX + (d(c.y) - a.y) * baryY),
-                           f(d(a.z) + (d(b.z) - a.z) * baryX + (d(c.z) - a.z) * baryY));
+        const float acx = (q.e(c.x) - a.x).toFloat();
+        const float aczScaled = ((q.e(c.z) - a.z) * baryY).toFloat();
+        const float acyScaled = ((q.e(c.y) - a.y) * baryY).toFloat();
+        const float acxScaled = (q.e(acx) * baryY).toFloat();
+        const float abx = (q.e(b.x) - a.x).toFloat();
+        const float abzScaled = ((q.e(b.z) - a.z) * baryX).toFloat();
+        const E abyScaled = (q.e(b.y) - a.y) * baryX;
+        const E abxScaled = q.e(abx) * baryX;
+        const float pz = (q.e(abzScaled) + a.z).toFloat();
+        const float py = (abyScaled + a.y).toFloat();
+        const float px = (abxScaled + a.x).toFloat();
+        const Vector point((q.e(px) + acxScaled).toFloat(), (q.e(py) + acyScaled).toFloat(), (q.e(pz) + aczScaled).toFloat());
         const FloorLocator testLoc(static_cast<const CollisionSurface *>(this), point, -1, 0.0f, radius);
         if (testClear(testLoc))
         {
@@ -1324,29 +1381,34 @@ bool FloorMesh::intersectEdge(const FloorLocator &startLoc, const Vector &delta,
             return false;
         if (hitTime < 0.0f)
         {
-            const float dist = f(-d(magnitude(delta)) * hitTime);
-            if (dist > 0.2f)
+            // -(fsqrt((dy dy + dx dx) + dz dz) t) in registers against the float 0.2f
+            const X87::Rounder q;
+            const E length = q.sqrt((q.e(delta.y) * delta.y + q.e(delta.x) * delta.x) + q.e(delta.z) * delta.z);
+            if (-(length * hitTime) > d(0.2f))
                 return false;
         }
     }
 
-    const Vector edgeDelta = segmentDelta(edge);
-    const Vector cross(f(d(delta.y) * edgeDelta.z - d(delta.z) * edgeDelta.y), f(d(delta.z) * edgeDelta.x - d(delta.x) * edgeDelta.z),
-                       f(d(delta.x) * edgeDelta.y - d(delta.y) * edgeDelta.x));
+    // only the y component of delta x edgeDelta is formed, from the edge differences in registers
+    const X87::Rounder q;
+    const E edgeDeltaX = q.e(edge.getEnd().x) - edge.getBegin().x;
+    const E edgeDeltaZ = q.e(edge.getEnd().z) - edge.getBegin().z;
+    const E crossY = edgeDeltaX * delta.z - edgeDeltaZ * delta.x;
     if (testFront)
     {
-        if (cross.y < 0.0f)
+        if (crossY < 0.0)
             return false;
     }
     else
     {
-        if (cross.y > 0.0f)
+        if (crossY > 0.0)
             return false;
     }
 
     const Vector centerHitPos = pointAlong(point, delta, hitTime);
     const Vector crossPoint = Distance3d::ClosestPointYLine(edge, centerHitPos);
-    const float offset = f(d(centerHitPos.y) - crossPoint.y + startLoc.getOffset());
+    // (centre y - cross point y) + the start offset
+    const float offset = ((q.e(centerHitPos.y) - crossPoint.y) + startLoc.getOffset()).toFloat();
     const Vector newPos(centerHitPos.x, crossPoint.y, centerHitPos.z);
 
     outLoc = startLoc;
@@ -1470,6 +1532,7 @@ bool FloorMesh::findEntrance(const FloorLocator &startLoc, const Vector &delta, 
     float minDistA = kRealMax;   // distance from the boundary point to the start of the move
     float minDistB = kRealMax;   // distance from the boundary point to the X-Z cross point
     int minIndex = -1;
+    const X87::Rounder q;
     const int resultCount = static_cast<int>(results.size());
     for (int i = 0; i < resultCount; ++i)
     {
@@ -1477,22 +1540,25 @@ bool FloorMesh::findEntrance(const FloorLocator &startLoc, const Vector &delta, 
         const float hitTime = entryLoc.getTime();
         const Vector startOffsetPoint = startLoc.getOffsetPosition_l();
         const Vector hitPoint = entryLoc.getPosition_l();
-        // asm: distA is the unrounded X-Z distance (z term first); the cross point keeps y and z in registers
-        // (z uses the stored float product t * delta.z), only x is stored as a float; distB sums dz (unrounded), dy, dx (floats)
-        const double exA = d(hitPoint.x) - startOffsetPoint.x;
-        const double ezA = d(hitPoint.z) - startOffsetPoint.z;
-        const float distA = f(std::sqrt(ezA * ezA + exA * exA));
-        const float crossTimesDz = f(d(hitTime) * delta.z);
-        const float crossX = f(d(hitTime) * delta.x + startOffsetPoint.x);
-        const double crossY = d(startOffsetPoint.y) + d(hitTime) * delta.y;
-        const double crossZ = d(startOffsetPoint.z) + crossTimesDz;
-        const float dxB = f(d(hitPoint.x) - crossX);
-        const float dyB = f(d(hitPoint.y) - crossY);
-        const double dzB = d(hitPoint.z) - crossZ;
-        const float distB = f(std::sqrt((dzB * dzB + d(dyB) * dyB) + d(dxB) * dxB));
+        // distA is the register X-Z distance (z term first); the cross point keeps y and z in registers
+        // (z uses the stored float product t * delta.z), only x is stored as a float; distB sums dz (register), dy, dx (floats)
+        const E t = q.e(hitTime);
+        const E tdx = t * delta.x, tdy = t * delta.y;
+        const float crossTimesDz = (t * delta.z).toFloat();
+        const float crossX = (tdx + startOffsetPoint.x).toFloat();
+        const E crossY = q.e(startOffsetPoint.y) + tdy;
+        const E crossZ = q.e(startOffsetPoint.z) + crossTimesDz;
+        const E exA = q.e(hitPoint.x) - startOffsetPoint.x;
+        const E ezA = q.e(hitPoint.z) - startOffsetPoint.z;
+        const float distA = q.sqrt(ezA * ezA + exA * exA).toFloat();
+        const float dxB = (q.e(hitPoint.x) - crossX).toFloat();
+        const float dyB = (q.e(hitPoint.y) - crossY).toFloat();
+        const E dzB = q.e(hitPoint.z) - crossZ;
+        const float distB = q.sqrt((dzB * dzB + q.e(dyB) * dyB) + q.e(dxB) * dxB).toFloat();
 
-        // an entrance has to be within half a metre of the earliest crossing and closer to the move segment (the sum is not rounded)
-        if (d(minDistA) + 0.5 <= d(distA))
+        // an entrance has to be within half a metre of the earliest crossing and closer to the move segment (the sum of the float 0.5f
+        // stays in a register; a NaN comparison keeps the entry)
+        if (q.e(minDistA) + d(0.5f) <= d(distA))
             continue;
         if (distB >= minDistB)
             continue;
@@ -1532,7 +1598,7 @@ bool FloorMesh::getDistanceUncrossable2d(const Vector &v, float maxDistance, flo
     {
         const FloorEdgeId &id = m_uncrossableEdges->at(static_cast<size_t>(i));
         const Segment3d edge = triEdgeSegment(getTriangle(id.triId), id.edgeId);
-        // asm: the unrounded distance is compared with the (float) minimum so far
+        // the register distance (not stored as a float) is compared with the (float) minimum so far
         const double distExact = Distance2d::DistancePointSeg(v, edge);
         if (distExact < d(minDistance))
         {

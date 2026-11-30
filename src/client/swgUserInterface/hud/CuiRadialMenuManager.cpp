@@ -1,4 +1,4 @@
-// CuiRadialMenuManager.cpp -- see CuiRadialMenuManager.h.  Every function carries its address.
+// CuiRadialMenuManager.cpp -- see CuiRadialMenuManager.h.
 #include "CuiRadialMenuManager.h"
 
 #include "CuiIoWin.h"
@@ -95,7 +95,7 @@ namespace
         return 0.0f;
     }
 
-    uint8_t nextSequence()                       // the next sequence number; 0 is skipped
+    uint8_t nextSequence()                       // the sequence counter: incremented, never 0
     {
         State &s = state();
         ++s.sequenceGlobal;
@@ -114,15 +114,15 @@ namespace
         return true;
     }
 
-    void playSound(const std::function<void()> &f, const char *what)
+    void playSound(const std::function<void()> &playSoundFunction, const char *what)
     {
-        if (f)
-            f();
+        if (playSoundFunction)
+            playSoundFunction();
         else
             CuiMediatorHost::reportUnimplemented(what);
     }
 
-    void reportOutOfRange(const Object &target, const ObjectMenuRequestData &item, int got)
+    void reportOutOfRange(const Object &target, const ObjectMenuRequestData &item, int gameObjectType)
     {
         // the label the user would have seen: the item's own, else its StringId, else the client label of the type
         UIString label = item.m_label;
@@ -135,7 +135,7 @@ namespace
             }
             // tests the label for empty again after the StringId lookup: a StringId that localizes to nothing also falls back to the type label
             if (label.empty() && host().getLocalizedLabel)
-                label = host().getLocalizedLabel(item.m_menuItemType, got);
+                label = host().getLocalizedLabel(item.m_menuItemType, gameObjectType);
         }
         if (host().reportOutOfRange)
             host().reportOutOfRange(target, label);
@@ -244,11 +244,18 @@ bool CuiRadialMenuManager::canBeManipulated(const Object *object)
 }
 
 // the object types that cannot be picked up
-bool CuiRadialMenuManager::canPickUp(unsigned int got)
+bool CuiRadialMenuManager::canPickUp(unsigned int gameObjectType)
 {
-    if (got == 0x200 || got == 0x201 || got == 0x202 || got == 4 || got == 6 || got == 0x200b || got == 0x2006 || got == 0x1001 || got == 0x1002 ||
-        got == 0x1003 || got == 0x1004 || got == 0x4000 || got == 0x10000 || got == 1 || GameObjectTypes::isTypeOf(got, 0x4000) || got == 0x4002 ||
-        got == 0x4003 || got == 0x4004 || got == 0x4006 || got == 0x4008 || got == 0x4009 || got == 0x400a || got == 0x4007 || got == 0x4005)
+    if (gameObjectType == GameObjectTypes::GOT_building || gameObjectType == GameObjectTypes::GOT_building_municipal || gameObjectType == GameObjectTypes::GOT_building_player ||
+        gameObjectType == GameObjectTypes::GOT_lair || gameObjectType == 6 ||                 // 6 has no name in the client's type name table
+        gameObjectType == GameObjectTypes::GOT_misc_furniture || gameObjectType == GameObjectTypes::GOT_misc_crafting_station ||
+        gameObjectType == GameObjectTypes::GOT_installation_factory || gameObjectType == GameObjectTypes::GOT_installation_generator ||
+        gameObjectType == GameObjectTypes::GOT_installation_harvester || gameObjectType == GameObjectTypes::GOT_installation_turret ||
+        gameObjectType == GameObjectTypes::GOT_terminal || gameObjectType == GameObjectTypes::GOT_vehicle || gameObjectType == GameObjectTypes::GOT_corpse ||
+        GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_terminal) || gameObjectType == GameObjectTypes::GOT_terminal_bazaar ||
+        gameObjectType == GameObjectTypes::GOT_terminal_cloning || gameObjectType == GameObjectTypes::GOT_terminal_insurance || gameObjectType == GameObjectTypes::GOT_terminal_mission ||
+        gameObjectType == GameObjectTypes::GOT_terminal_player_structure || gameObjectType == GameObjectTypes::GOT_terminal_shipping ||
+        gameObjectType == GameObjectTypes::GOT_terminal_travel || gameObjectType == GameObjectTypes::GOT_terminal_permissions || gameObjectType == GameObjectTypes::GOT_terminal_manage)
         return false;
     return true;
 }
@@ -257,9 +264,9 @@ bool CuiRadialMenuManager::isInUsableRange(const Object *a, const Object *b, flo
 {
     if (!a || !b)
         return false;
-    // x87 (53 bit precision control), as in the original: radius(a) is stored to a float, radius(b) + that float is stored to a float [ebp+0xc];
-    // dx = a.x - b.x is spilled to a float [ebp+8] while dy / dz stay on the stack; the squares are summed (dz*dz + dy*dy) + dx*dx; the root minus the radius
-    // sum is compared with `range` straight from the register (fcomp, never rounded to float)
+    // x87 arithmetic (53 bit precision control) in the original's order: radius(a) is rounded to float, radius(b) + that float is rounded to float;
+    // dx = a.x - b.x is rounded to float while dy / dz keep their precision; the squares are summed (dz*dz + dy*dy) + dx*dx; the root minus the radius
+    // sum is compared with `range` without being rounded to float
     const float radiusA = a->getAppearanceSphereRadius();
     const float radiusB = b->getAppearanceSphereRadius();
     const Vector pa = a->getTransform_o2w().getPosition_p();
@@ -282,29 +289,29 @@ void CuiRadialMenuManager::updateCache(const NetworkId &id, int sequence, const 
         Warning("CuiRadialMenuManager updateCache failed because no cache data exists for [%s]", id.getValueString().c_str());
         return;
     }
-    CacheData &cd = it->second;
-    if (sequence < static_cast<int>(cd.sequence))
+    CacheData &cached = it->second;
+    if (sequence < static_cast<int>(cached.sequence))
     {
-        Warning("CuiRadialMenuManager updateCache ignoring stale response [%d] for [%s], wanted [%d]", sequence, id.getValueString().c_str(), static_cast<int>(cd.sequence));
+        Warning("CuiRadialMenuManager updateCache ignoring stale response [%d] for [%s], wanted [%d]", sequence, id.getValueString().c_str(), static_cast<int>(cached.sequence));
         return;
     }
 
     ObjectFacts facts;
     if (Object *const obj = NetworkIdManager::getObjectById(id))
         facts = describe(*obj);
-    cd.lastCounter = facts.hasTangible ? facts.count : 0;
-    cd.lastCondition = facts.hasTangible ? static_cast<int>(facts.condition) : 0;
-    cd.timestamp = elapsedTime();
-    cd.ok = true;
-    cd.responsePending = false;
+    cached.lastCounter = facts.hasTangible ? facts.count : 0;
+    cached.lastCondition = facts.hasTangible ? static_cast<int>(facts.condition) : 0;
+    cached.timestamp = elapsedTime();
+    cached.ok = true;
+    cached.responsePending = false;
 
     // a script may replace a default command: only the latest entry of each menu item type is kept
-    cd.combinedData.clear();
-    cd.combinedData.reserve(combinedData.size());
+    cached.combinedData.clear();
+    cached.combinedData.reserve(combinedData.size());
     for (ObjectMenuRequestDataVector::const_iterator src = combinedData.begin(); src != combinedData.end(); ++src)
     {
         bool alreadyExists = false;
-        for (ObjectMenuRequestDataVector::iterator dst = cd.combinedData.begin(); dst != cd.combinedData.end(); ++dst)
+        for (ObjectMenuRequestDataVector::iterator dst = cached.combinedData.begin(); dst != cached.combinedData.end(); ++dst)
         {
             if (src->m_menuItemType == dst->m_menuItemType)
             {
@@ -313,7 +320,7 @@ void CuiRadialMenuManager::updateCache(const NetworkId &id, int sequence, const 
             }
         }
         if (!alreadyExists)
-            cd.combinedData.push_back(*src);
+            cached.combinedData.push_back(*src);
     }
 }
 
@@ -345,59 +352,59 @@ bool CuiRadialMenuManager::findOrRequestCache(const NetworkId &id, const ObjectM
     bool request = true;
     if (it != s.cache.end())
     {
-        CacheData &cd = it->second;
-        if (sameClientData(clientData, cd.clientData))
+        CacheData &cached = it->second;
+        if (sameClientData(clientData, cached.clientData))
         {
-            if (!cd.ok)
+            if (!cached.ok)
             {
-                if (cd.responsePending)
+                if (cached.responsePending)
                 {
-                    sequence = cd.sequence;
+                    sequence = cached.sequence;
                     return false;
                 }
             }
-            // fld expire; fadd timestamp; fcomp now: the sum is not rounded to float
-            else if (static_cast<double>(currentTime) < static_cast<double>(expireSeconds) + static_cast<double>(cd.timestamp))
+            // expire + timestamp is compared with now: the sum is not rounded to float
+            else if (static_cast<double>(currentTime) < static_cast<double>(expireSeconds) + static_cast<double>(cached.timestamp))
             {
                 const int counter = facts.hasTangible ? facts.count : 0;
                 const int condition = facts.hasTangible ? static_cast<int>(facts.condition) : 0;
-                if (((counter != 0 && cd.lastCounter != 0) || counter == cd.lastCounter) && condition == cd.lastCondition)
+                if (((counter != 0 && cached.lastCounter != 0) || counter == cached.lastCounter) && condition == cached.lastCondition)
                 {
-                    combinedData = cd.combinedData;
-                    sequence = cd.sequence;
-                    if (cd.responsePending)
+                    combinedData = cached.combinedData;
+                    sequence = cached.sequence;
+                    if (cached.responsePending)
                         return true;
-                    if (static_cast<double>(currentTime) <= static_cast<double>(cd.timestamp) + 2.0)      // fadd (2.0f), not rounded
+                    if (static_cast<double>(currentTime) <= static_cast<double>(cached.timestamp) + 2.0)  // the sum with the constant 2.0f is not rounded to float
                         return true;
                     // more than 2 seconds old: refresh in the background but use the cached menu now
                     retval = true;
-                    cd.sequence = s.sequenceGlobal;
-                    cd.responsePending = true;
+                    cached.sequence = s.sequenceGlobal;
+                    cached.responsePending = true;
                     request = true;
                     goto sendRequest;
                 }
-                cd.lastCounter = counter;
-                cd.lastCondition = condition;
+                cached.lastCounter = counter;
+                cached.lastCondition = condition;
             }
         }
         else
-            cd.clientData = clientData;
+            cached.clientData = clientData;
 
-        cd.ok = false;
-        cd.sequence = s.sequenceGlobal;
-        cd.responsePending = true;
+        cached.ok = false;
+        cached.sequence = s.sequenceGlobal;
+        cached.responsePending = true;
     }
     else
     {
-        CacheData cd;
-        cd.sequence = s.sequenceGlobal;
-        cd.clientData = clientData;
-        cd.timestamp = 0.0f;
-        cd.ok = false;
-        cd.responsePending = true;
-        cd.lastCounter = facts.hasTangible ? facts.count : 0;
-        cd.lastCondition = facts.hasTangible ? static_cast<int>(facts.condition) : 0;
-        s.cache[id] = cd;
+        CacheData cached;
+        cached.sequence = s.sequenceGlobal;
+        cached.clientData = clientData;
+        cached.timestamp = 0.0f;
+        cached.ok = false;
+        cached.responsePending = true;
+        cached.lastCounter = facts.hasTangible ? facts.count : 0;
+        cached.lastCondition = facts.hasTangible ? static_cast<int>(facts.condition) : 0;
+        s.cache[id] = cached;
     }
 
 sendRequest:
@@ -413,17 +420,17 @@ sendRequest:
     if (singlePlayer())
     {
         ObjectMenuRequestDataVector myData = clientData;
-        myData.push_back(ObjectMenuRequestData(250, 0, 0x44, UIUnicode::narrowToWide("server test"), true, true));
+        myData.push_back(ObjectMenuRequestData(250, 0, 68, UIUnicode::narrowToWide("server test"), true, true));
         updateCache(id, s.sequenceGlobal, myData);
     }
     else if (host().isFakeNetworkId && host().isFakeNetworkId(id))
         updateCache(id, s.sequenceGlobal, clientData);
     else
     {
-        Object *const p = player();
-        if (p && host().sendObjectMenuRequest)
-            host().sendObjectMenuRequest(id, p->getNetworkId(), clientData, s.sequenceGlobal);
-        else if (p)
+        Object *const playerObject = player();
+        if (playerObject && host().sendObjectMenuRequest)
+            host().sendObjectMenuRequest(id, playerObject->getNetworkId(), clientData, s.sequenceGlobal);
+        else if (playerObject)
             CuiMediatorHost::reportUnimplemented("CuiRadialMenuManager: the ObjectMenuRequest (0x146) sender is not installed");
     }
     return retval;
@@ -459,8 +466,8 @@ void CuiRadialMenuManager::update()
     if (s.pending.empty())
         return;
 
-    Object *const p = player();
-    if (!p)
+    Object *const playerObject = player();
+    if (!playerObject)
     {
         s.pending.clear();
         return;
@@ -468,7 +475,7 @@ void CuiRadialMenuManager::update()
 
     PendingResponse &entry = s.pending.front();
     const float now = elapsedTime();
-    // fld now; fsub timestamp; fcomp 5.0 (x87, the difference is not rounded to float)
+    // now - timestamp is compared with 5.0 (the difference is not rounded to float)
     if (static_cast<double>(now) - static_cast<double>(entry.timestamp) >= static_cast<double>(ResponseTimeoutSeconds))
     {
         if (!singlePlayer())
@@ -477,7 +484,7 @@ void CuiRadialMenuManager::update()
             if (cit != s.cache.end() && cit->second.responsePending && cit->second.sequence == entry.sequence && NetworkIdManager::getObjectById(entry.networkId))
             {
                 Warning("CuiRadialMenuManager timing out and resending request with no response for [%s]", entry.networkId.getValueString().c_str());
-                if (host().sendObjectMenuRequest && host().sendObjectMenuRequest(entry.networkId, p->getNetworkId(), cit->second.clientData, entry.sequence))
+                if (host().sendObjectMenuRequest && host().sendObjectMenuRequest(entry.networkId, playerObject->getNetworkId(), cit->second.clientData, entry.sequence))
                 {
                     entry.timestamp = now;
                     return;
@@ -558,9 +565,9 @@ void CuiRadialMenuManager::onHideRadialMenu(UIWidget *menu)
     setRadial(nullptr);
     if (host().getUiManagerCursorWarpFlag && host().getUiManagerCursorWarpFlag())
     {
-        const UIPoint p = state().originalPosition;
+        const UIPoint originalPosition = state().originalPosition;
         if (host().warpCursor)
-            host().warpCursor(p.x, p.y);
+            host().warpCursor(originalPosition.x, originalPosition.y);
         else
             CuiMediatorHost::reportUnimplemented("CuiRadialMenuManager::onHideRadialMenu: CuiIoWin::warpCursor is not installed");
     }
@@ -585,14 +592,14 @@ void CuiRadialMenuManager::handleObjectMenuRequestMessage(const ObjectMenuData &
     data.reserve(msg.entries.size());
     for (size_t i = 0; i < msg.entries.size(); ++i)
     {
-        const RadialMenuEntry &e = msg.entries[i];
-        ObjectMenuRequestData d;
-        d.m_id = e.id;
-        d.m_parent = e.parent;
-        d.m_menuItemType = e.radialType;
-        d.m_flags = e.flags;
-        d.m_label = e.label;
-        data.push_back(d);
+        const RadialMenuEntry &entry = msg.entries[i];
+        ObjectMenuRequestData item;
+        item.m_id = entry.id;
+        item.m_parent = entry.parent;
+        item.m_menuItemType = entry.radialType;
+        item.m_flags = entry.flags;
+        item.m_label = entry.label;
+        data.push_back(item);
     }
 
     updateCache(id, msg.sequence, data);
@@ -621,7 +628,7 @@ void CuiRadialMenuManager::mergeWithServerData(const ObjectMenuRequestDataVector
         return;
 
     const ObjectFacts facts = describe(*target);
-    const int got = facts.isClientObject ? facts.gameObjectType : 0;
+    const int gameObjectType = facts.isClientObject ? facts.gameObjectType : 0;
 
     if (ms_radial && ms_radial->GetRadialCenterWidget())
         ms_radial->GetRadialCenterWidget()->SetEnabled(false);
@@ -631,12 +638,12 @@ void CuiRadialMenuManager::mergeWithServerData(const ObjectMenuRequestDataVector
     if (!ms_radial)
     {
         if (ms_popup)
-            s.helper.updatePopupMenu(*ms_popup, got);
+            s.helper.updatePopupMenu(*ms_popup, gameObjectType);
         return;
     }
 
     const UIScalar oldWidth = ms_radial->GetSize().x;
-    s.helper.updateRadialMenu(*ms_radial, got);
+    s.helper.updateRadialMenu(*ms_radial, gameObjectType);
     if (!ms_radial->GetParent())
         return;
 
@@ -668,8 +675,8 @@ void CuiRadialMenuManager::mergeWithServerData(const ObjectMenuRequestDataVector
 
 bool CuiRadialMenuManager::updateRanges(CuiMenuInfoHelper &helper, const Object &object)
 {
-    Object *const p = player();
-    if (!p)
+    Object *const playerObject = player();
+    if (!playerObject)
         return false;
     const Object *top = &object;
     if (host().getTopmostContainer)
@@ -681,15 +688,15 @@ bool CuiRadialMenuManager::updateRanges(CuiMenuInfoHelper &helper, const Object 
         Warning("CuiRadialMenuManager no topmost container");
         return false;
     }
-    const Vector pp = p->getTransform_o2w().getPosition_p();
-    const Vector tp = top->getTransform_o2w().getPosition_p();
-    // the x87 order of the original: the squares are summed (dz*dz + dy*dy) + dx*dx and the root is stored to a float
-    const double dx = static_cast<double>(tp.x) - static_cast<double>(pp.x);
-    const double dy = static_cast<double>(tp.y) - static_cast<double>(pp.y);
-    const double dz = static_cast<double>(tp.z) - static_cast<double>(pp.z);
+    const Vector playerPosition = playerObject->getTransform_o2w().getPosition_p();
+    const Vector topPosition = top->getTransform_o2w().getPosition_p();
+    // the original's order of operations: the squares are summed (dz*dz + dy*dy) + dx*dx and the root is rounded to float
+    const double dx = static_cast<double>(topPosition.x) - static_cast<double>(playerPosition.x);
+    const double dy = static_cast<double>(topPosition.y) - static_cast<double>(playerPosition.y);
+    const double dz = static_cast<double>(topPosition.z) - static_cast<double>(playerPosition.z);
     float distance = static_cast<float>(std::sqrt((dz * dz + dy * dy) + dx * dx));
     const float topRadius = top->getAppearanceSphereRadius();
-    const float playerRadius = p->getAppearanceSphereRadius();
+    const float playerRadius = playerObject->getAppearanceSphereRadius();
     distance = static_cast<float>(static_cast<double>(distance) - (static_cast<double>(playerRadius) + static_cast<double>(topRadius)));
     return helper.updateRanges(distance, object);
 }
@@ -706,7 +713,7 @@ bool CuiRadialMenuManager::updateRanges()
         return false;
     }
     const ObjectFacts facts = describe(*target);
-    const int got = facts.isClientObject ? facts.gameObjectType : 0;
+    const int gameObjectType = facts.isClientObject ? facts.gameObjectType : 0;
     if (!updateRanges(s.helper, *target))
         return false;
 
@@ -714,12 +721,12 @@ bool CuiRadialMenuManager::updateRanges()
     {
         if (!ms_popup)
             return false;
-        s.helper.updatePopupMenu(*ms_popup, got);
+        s.helper.updatePopupMenu(*ms_popup, gameObjectType);
         return true;
     }
     const UIPoint before = ms_radial->GetLocation();
     const UISize beforeSize = ms_radial->GetSize();
-    s.helper.updateRadialMenu(*ms_radial, got);
+    s.helper.updateRadialMenu(*ms_radial, gameObjectType);
     const UIPoint after = ms_radial->GetLocation();
     const UISize afterSize = ms_radial->GetSize();
     if (after.x != before.x || after.y != before.y || after.x + afterSize.x != before.x + beforeSize.x || after.y + afterSize.y != before.y + beforeSize.y)
@@ -766,8 +773,8 @@ int CuiRadialMenuManager::findDefaultAction(Object &object)
     State &s = state();
     s.inDefaultLookup = true;
     int result = 0;
-    Object *const p = player();
-    if (&object != p)
+    Object *const playerObject = player();
+    if (&object != playerObject)
     {
         CuiMenuInfoHelper helper;
         if (populateMenu(helper, object, false))
@@ -806,7 +813,7 @@ void CuiRadialMenuManager::performDefaultAction(Object &object, bool allowOpenOn
         return;
 
     const ObjectFacts facts = describe(object);
-    const int got = facts.isClientObject ? facts.gameObjectType : 0;
+    const int gameObjectType = facts.isClientObject ? facts.gameObjectType : 0;
     if (!item->isOutOfRange())
     {
         if (!item->isEnabled())
@@ -818,7 +825,7 @@ void CuiRadialMenuManager::performDefaultAction(Object &object, bool allowOpenOn
     else
     {
         if (facts.isClientObject)
-            reportOutOfRange(object, *item, got);
+            reportOutOfRange(object, *item, gameObjectType);
         playSound(host().playNegativeSound, "CuiRadialMenuManager: CuiSoundManager::play is not installed");
     }
 }
@@ -831,7 +838,7 @@ bool CuiRadialMenuManager::createMenu(Object &object, const UIPoint &pt, bool us
 
     s.helper.clear();
     const ObjectFacts facts = describe(object);
-    const int got = facts.isClientObject ? facts.gameObjectType : 0;
+    const int gameObjectType = facts.isClientObject ? facts.gameObjectType : 0;
     if (populateMenu(s.helper, object, false))
     {
         updateRanges(s.helper, object);
@@ -852,7 +859,7 @@ bool CuiRadialMenuManager::createMenu(Object &object, const UIPoint &pt, bool us
                 center->SetEnabled(false);
                 center->SetEnabled(true);
             }
-            s.helper.updateRadialMenu(*radial, got);
+            s.helper.updateRadialMenu(*radial, gameObjectType);
             s.radialPosition = pt;
             radial->SetLocation(pt, false);
             if (host().getTopContextWidget && host().getTopContextWidget() && host().popContextWidgets)
@@ -877,7 +884,7 @@ bool CuiRadialMenuManager::createMenu(Object &object, const UIPoint &pt, bool us
                     popupStyle = w->GetPopupStyle();
                 popup->SetStyle(static_cast<UIPopupMenuStyle *>(popupStyle));
             }
-            s.helper.updatePopupMenu(*popup, got);
+            s.helper.updatePopupMenu(*popup, gameObjectType);
             s.radialPosition = pt;
             popup->SetLocation(pt, false);
             if (host().getTopContextWidget && host().getTopContextWidget() && host().popContextWidgets)
@@ -959,11 +966,11 @@ void CuiRadialMenuManager::OnPopupMenuSelection(UIWidget *context)
     // first whitespace separated token of the selected name is the menu item type
     std::string token;
     {
-        size_t b = selectedName.find_first_not_of(" \n\r\t");
-        if (b != std::string::npos)
+        size_t tokenBegin = selectedName.find_first_not_of(" \n\r\t");
+        if (tokenBegin != std::string::npos)
         {
-            size_t e = selectedName.find_first_of(" \n\r\t", b);
-            token = selectedName.substr(b, e == std::string::npos ? std::string::npos : e - b);
+            size_t tokenEnd = selectedName.find_first_of(" \n\r\t", tokenBegin);
+            token = selectedName.substr(tokenBegin, tokenEnd == std::string::npos ? std::string::npos : tokenEnd - tokenBegin);
         }
     }
     if (token.empty())
@@ -992,17 +999,17 @@ void CuiRadialMenuManager::OnPopupMenuSelection(UIWidget *context)
     s.inHandler = false;
 }
 
-void CuiRadialMenuManager::performMenuAction(int sel, int index, bool serverNotify, uint8_t sequence, bool radialComplete)
+void CuiRadialMenuManager::performMenuAction(int menuItemType, int index, bool serverNotify, uint8_t sequence, bool radialComplete)
 {
     State &s = state();
-    if (sel < 0 || sel > 0xfe)
-        Warning("we selected an invalid menu type: %d\n", sel);        // Report::setFlags(3); Report::printf
+    if (menuItemType < 0 || menuItemType > 254)
+        Warning("we selected an invalid menu type: %d\n", menuItemType);   // Report::setFlags(3); Report::printf
 
     Object *const target = s.target.getPointer();
     if (!target)
         return;
-    const PlayerFacts pf = playerFacts();
-    if (!pf.exists)
+    const PlayerFacts playerState = playerFacts();
+    if (!playerState.exists)
         return;
     const ObjectFacts facts = describe(*target);
     const NetworkId targetId = target->getNetworkId();
@@ -1011,25 +1018,25 @@ void CuiRadialMenuManager::performMenuAction(int sel, int index, bool serverNoti
     if (!serverNotify)
     {
         if (!radialComplete)
-            waitForServerNotifyState(static_cast<uint16_t>(static_cast<uint8_t>(sel)), targetId, sequence);
+            waitForServerNotifyState(static_cast<uint16_t>(static_cast<uint8_t>(menuItemType)), targetId, sequence);
     }
     else if (host().sendObjectMenuSelect)
-        host().sendObjectMenuSelect(targetId, static_cast<uint8_t>(sel));
+        host().sendObjectMenuSelect(targetId, static_cast<uint8_t>(menuItemType));
     else
         CuiMediatorHost::reportUnimplemented("CuiRadialMenuManager: the ObjectMenuSelectMessage sender is not installed");
 
-    const bool executed = actions.executeMenuCommand ? actions.executeMenuCommand(sel, targetId, facts.isClientObject ? facts.clientObjectField280 : 0) : false;
+    const bool executed = actions.executeMenuCommand ? actions.executeMenuCommand(menuItemType, targetId, facts.isClientObject ? facts.clientObjectField280 : 0) : false;
     if (executed)
         return;
 
-    if (index > -1 && sel == Cui::MenuInfoTypes::CONVERSE_RESPONSE)
+    if (index > -1 && menuItemType == Cui::MenuInfoTypes::CONVERSE_RESPONSE)
     {
         if (actions.conversationRespond)
             actions.conversationRespond(targetId, index);
         return;
     }
 
-    switch (sel)
+    switch (menuItemType)
     {
     case Cui::MenuInfoTypes::CRAFT_START:                                 // 0x1e
         if (facts.isClientObject && actions.startCrafting)
@@ -1049,7 +1056,7 @@ void CuiRadialMenuManager::performMenuAction(int sel, int index, bool serverNoti
         }
         break;
     case Cui::MenuInfoTypes::ITEM_USE:                                    // 0x14
-        if (facts.isClientObject && facts.gameObjectType == 0x400b && actions.performAction)
+        if (facts.isClientObject && facts.gameObjectType == GameObjectTypes::GOT_terminal_space && actions.performAction)
             actions.performAction("shipChoose", UIString());
         break;
     case Cui::MenuInfoTypes::MISSION_DETAILS:                             // 0x22
@@ -1085,7 +1092,7 @@ void CuiRadialMenuManager::performMenuAction(int sel, int index, bool serverNoti
         }
         break;
     case Cui::MenuInfoTypes::SHIP_MANAGE_COMPONENTS:                      // 0x40
-        if (facts.isClientObject && facts.gameObjectType == 0x80a)
+        if (facts.isClientObject && facts.gameObjectType == GameObjectTypes::GOT_data_ship_control_device)
         {
             NetworkId ship;
             const bool godInSpace = host().isSpace && host().isSpace() && host().isAdmin && host().isAdmin();
@@ -1103,7 +1110,7 @@ void CuiRadialMenuManager::performMenuAction(int sel, int index, bool serverNoti
         }
         break;
     case Cui::MenuInfoTypes::PROGRAM_DROID:                               // 0x42
-        if (facts.isClientObject && facts.gameObjectType == 0x80b)
+        if (facts.isClientObject && facts.gameObjectType == GameObjectTypes::GOT_data_droid_control_device)
         {
             if (host().getPlayerPilotedShipId && host().getPlayerPilotedShipId().isValid())
                 return;
@@ -1128,20 +1135,20 @@ bool CuiRadialMenuManager::performDefaultDoubleClickAction(Object &object)
         if (!(host().getAllowTargetAnything && host().getAllowTargetAnything()))
             return false;
     }
-    const PlayerFacts pf = playerFacts();
-    if (!pf.exists || pf.incapacitated || pf.dead)
+    const PlayerFacts playerState = playerFacts();
+    if (!playerState.exists || playerState.incapacitated || playerState.dead)
         return false;
 
     const bool isOnPlayer = facts.hasTangible && (facts.nestedInventory || facts.nestedEquipped);
     const bool isMount = facts.hasCreature && (facts.condition & C_MOUNT) != 0;
-    const bool riding = pf.mountedOrRiding;
+    const bool riding = playerState.mountedOrRiding;
     bool inRange = true;
     Object *const playerObject = player();
     if (facts.isClientObject)
         inRange = isInUsableRange(&object, playerObject, 7.0f);
     const bool incapacitated = facts.hasCreature && facts.incapacitated;
     const bool enemy = facts.hasCreature && facts.isEnemy;
-    (void)isOnPlayer;        // the original evaluates canPickUp(got) here and discards the result
+    (void)isOnPlayer;        // the original evaluates canPickUp(gameObjectType) here and discards the result
     const bool playerFlagged = facts.hasCreature && facts.playerOrAttackerFlagged;
     const bool isInWorld = !facts.hasContainedBy || facts.containedByHasCell;
     const bool isOwner = facts.hasCreature && facts.creatureMasterIsPlayer;
@@ -1154,7 +1161,7 @@ bool CuiRadialMenuManager::performDefaultDoubleClickAction(Object &object)
         {
             if (!isMount || !isInWorld || !isOwner)
             {
-                if (facts.gameObjectType != 0x2006)
+                if (facts.gameObjectType != GameObjectTypes::GOT_misc_crafting_station)
                     return false;
                 if (!(host().isCrafting && host().isCrafting()) && host().enqueueCommand)
                     host().enqueueCommand("requestCraftingSession", id);

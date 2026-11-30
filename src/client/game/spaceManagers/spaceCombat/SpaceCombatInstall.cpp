@@ -36,7 +36,7 @@ namespace
     {
         RenderWorld::addObjectNotifications(missile);
         missile.addNotification(ClientWorld::getIntangibleNotification());
-        missile.addToWorld();                                               // vtable +8
+        missile.addToWorld();
     }
 
     void missileHitTarget(Missile &missile) { missile.hitTarget(); }
@@ -50,8 +50,8 @@ namespace
     {
         return new Countermeasure(position_w, direction_w, appearance, speed, maxScatterAngle);
     }
-    void countermeasureAddToWorld(Countermeasure &countermeasure) { countermeasure.addToWorld(); }   // vtable +8
-    void deleteCountermeasure(Countermeasure *countermeasure) { delete countermeasure; }             // vtable 0 with 1
+    void countermeasureAddToWorld(Countermeasure &countermeasure) { countermeasure.addToWorld(); }
+    void deleteCountermeasure(Countermeasure *countermeasure) { delete countermeasure; }
 
     // ProjectileManager createProjectile (the part after ProjectileData::createMissHitData)
     void createShipProjectile(const SpaceManagersExternals::ShipProjectileSpec &spec)
@@ -64,18 +64,18 @@ namespace
         }
         ShipProjectile *const projectile = new ShipProjectile(spec.appearance, spec.missHitEffects);
         projectile->setExpirationTime(spec.expirationTime);
-        projectile->setTransform_o2p(spec.transform_p);                    // the inline copy + positionAndRotationChanged (vtable +0x58)
+        projectile->setTransform_o2p(spec.transform_p);
         projectile->setSpeed(spec.speed);
         projectile->setOwnerShip(spec.ownerShip);
         projectile->setTravelDistance(spec.travelDistance);                // speed * expirationTime, computed by the caller
         projectile->setWeaponIndex(spec.weaponIndex);
-        projectile->addToWorld();                                          // vtable +8
+        projectile->addToWorld();
     }
 }
 
 namespace
 {
-    // the ClientDataFile calls of ShipObject (left them as ShipObjectExternals seams): the original calls ClientObject::getClientData and
+    // the ClientDataFile calls of ShipObject (ShipObjectExternals seams of the ship library): the original calls ClientObject::getClientData and
     // the ClientDataFile member directly at each site (destruction effect, destruction sequence test, breakpoints, the
     // component / damage / glow / on-off updates of ShipObject and ShipObjectAttachments)
     const ClientDataFile *clientDataOf(const ClientObject &object) { return object.getClientData(); }
@@ -142,8 +142,8 @@ namespace
     }
 }
 
-// the destruction of a ship (ShipObject splits into DynamicDebrisObject pieces; the original calls these directly)
-// the timed destruction sequence of a ship whose client data file has one (the capital ships, ShipObjectDestruction)
+// the destruction of a ship (ShipObject splits into DynamicDebrisObject pieces; the original calls these directly) and the timed destruction
+// sequence of a ship whose client data file has one (the capital ships, ShipObjectDestruction)
 void SpaceCombatInstall::bindShipObjectDestruction()
 {
     ShipObjectExternals::Hooks &h = ShipObjectExternals::hooks();

@@ -1,9 +1,9 @@
-// SwgCuiStructureHost.h -- the neighbours of the structure placement window and the permission list window (package) that are reconstructed by other packages or not
-// at all yet: the ground scene (its seventh camera is the StructurePlacementCamera, the current camera index, the single player flag), the game workspace the window manager
-// puts the permission list into, and the first time initialisation of the portal property of a locally created structure.
+// SwgCuiStructureHost.h -- the neighbours of the structure placement window and the permission list window that live in other libraries: the ground scene (its seventh
+// camera is the StructurePlacementCamera, the current camera index, the single player flag), the game workspace the window manager puts the permission list into, and
+// the first time initialisation of the portal property of a locally created structure (no library binds that service).
 //
 // Every service has a default that logs UNIMPLEMENTED once and answers neutrally; the application (or a test) fills in the services.  SwgCuiStructureBindings (a separate
-// library of this package) fills in the ones that the reconstructed Game / GroundScene can answer.
+// library, swg_client_swgcui_structure_bindings) fills in the ones that the reconstructed Game / GroundScene can answer.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_STRUCTURE_SWGCUISTRUCTUREHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_STRUCTURE_SWGCUISTRUCTUREHOST_H
 
@@ -17,7 +17,7 @@ class StructurePlacementCamera;
 
 namespace SwgCuiStructureHost
 {
-    // GroundScene camera index of the StructurePlacementCamera (the seventh camera of the scene)
+    // GroundScene camera index of the StructurePlacementCamera (the seventh camera)
     const int c_placementCameraIndex = 6;
 
     struct Services
@@ -44,7 +44,7 @@ namespace SwgCuiStructureHost
     const std::set<std::string> &unimplementedReports();
     void clearUnimplementedReports();
 
-    // the wrappers every class of the package goes through (service, else the UNIMPLEMENTED log and the neutral answer)
+    // the wrappers every class of this library goes through (service, else the UNIMPLEMENTED log and the neutral answer)
     StructurePlacementCamera *getPlacementCamera();
     bool getCurrentCameraIndex(int &index);
     void setCurrentCamera(int index);

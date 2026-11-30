@@ -20,7 +20,7 @@ void SetupSharedObject::SlotData::setUseCustomizationIdManager()
 
 void SetupSharedObject::installSlotsAndCustomization(const SlotData &data)
 {
-    // the blanket UNIMPLEMENTED line is gone.  The other steps of belong to SetupSharedObjectCore (reconstructed there, in order); only the
+    // The other steps of belong to SetupSharedObjectCore (reconstructed there, in order); only the
     // three MemoryBlockManager pools of the containment properties are left out because pooled allocation has no observable behaviour.
     installSlots(data);
     installCustomizationIdManager(data);
@@ -45,8 +45,12 @@ void SetupSharedObject::installCustomizationIdManager(const SlotData &data)
 void SetupSharedObject::removeSlotsAndCustomization()
 {
     // exit chain runs in reverse installation order
-    if (CustomizationIdManager::isInstalled()) CustomizationIdManager::remove();
-    if (ArrangementDescriptorList::isInstalled()) ArrangementDescriptorList::remove();
-    if (SlotDescriptorList::isInstalled()) SlotDescriptorList::remove();
-    if (SlotIdManager::isInstalled()) SlotIdManager::remove();
+    if (CustomizationIdManager::isInstalled())
+        CustomizationIdManager::remove();
+    if (ArrangementDescriptorList::isInstalled())
+        ArrangementDescriptorList::remove();
+    if (SlotDescriptorList::isInstalled())
+        SlotDescriptorList::remove();
+    if (SlotIdManager::isInstalled())
+        SlotIdManager::remove();
 }

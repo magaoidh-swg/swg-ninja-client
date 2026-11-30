@@ -30,10 +30,10 @@ namespace
 
 void ClientBugReporting::loadConfiguration(const ConfigFile *config)
 {
-    char userName[0x110] = "";
-    DWORD size = 0x10f;
+    char userName[272] = "";
+    DWORD size = 271;
     GetUserNameA(userName, &size);
-    std::strncat(userName, "@soe.sony.com", 0x10f);
+    std::strncat(userName, "@soe.sony.com", 271);
     std::string const defaultFrom(userName);
 
     char const *const section = "ClientBugReporting";

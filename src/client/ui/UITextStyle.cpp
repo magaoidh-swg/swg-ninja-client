@@ -42,6 +42,9 @@ namespace
     inline int absInt(int v) { return v < 0 ? -v : v; }
 
     inline int atoiNarrow(const char *s) { return std::atoi(s); }
+
+    const int kTabStopWidth = 21;        // a tab advances to the next multiple of this many pixels; the "\\@nn" escape counts in the same unit
+    const int kUnlimitedWidth = 16384;   // the layout width of a line that must not wrap
 }
 
 UITextStyle::LineState::LineState()
@@ -431,7 +434,7 @@ const char16_t *UITextStyle::ParseEscape(const char16_t *cur, const char16_t *en
             if (result != end)
             {
                 char digits[4] = { first, static_cast<char>(*result), 0, 0 };
-                const int value = atoiNarrow(digits) * 0x15;
+                const int value = atoiNarrow(digits) * kTabStopWidth;
                 if (tabX && *tabX <= value)
                     *tabX = value;
                 return p + 4;
@@ -513,7 +516,7 @@ void UITextStyle::GetTextExtent(const UIString &text, int &width, int &leading, 
         const char16_t c = *p;
         if (c == 9)
         {
-            width = (width - width % 0x15) + 0x15;
+            width = (width - width % kTabStopWidth) + kTabStopWidth;
         }
         else if (escapes && !literal && c == u'\\')
         {
@@ -548,23 +551,23 @@ void UITextStyle::LayoutText(const UIString &text, int maxLines, int maxWidth, i
     const char16_t *const textBegin = text.data();
     const char16_t *const textEnd = text.data() + text.size();
     const int requestedWidth = maxWidth;
-    int indent = 0;   // local_1c: the column "\\>nnn" set
+    int indent = 0;   // the column "\\>nnn" set
     if (textBegin == textEnd)
         goto finish;
     {
-        int trailingSpace = 0;   // iVar17
-        int curWidth = 0;        // local_10
-        bool lineBreakPending = false;   // local_5
-        int breakWidth = 0;      // local_18: width up to the last break opportunity
-        bool literalBackslash = false;   // local_6
-        int lastAdvance = 0;     // local_28
-        bool startedLine = false;   // local_7
-        int lineCounter = 1;     // local_30
-        const char16_t *lineStart = textBegin;   // local_24
-        const char16_t *lastBreak = textEnd;     // local_20
+        int trailingSpace = 0;
+        int curWidth = 0;
+        bool lineBreakPending = false;
+        int breakWidth = 0;      // width up to the last break opportunity
+        bool literalBackslash = false;
+        int lastAdvance = 0;
+        bool startedLine = false;
+        int lineCounter = 1;
+        const char16_t *lineStart = textBegin;
+        const char16_t *lastBreak = textEnd;
         const bool japanese = !forceDefaultWrap && UIManager::gUIManager().GetLocale() == "ja";
         if (maxLines == 1)
-            maxWidth = 0x4000;
+            maxWidth = kUnlimitedWidth;
         const char16_t *cur = textBegin;
         for (;;)
         {
@@ -588,7 +591,7 @@ void UITextStyle::LayoutText(const UIString &text, int maxLines, int maxWidth, i
                 curWidth = indent;
                 lastAdvance = 0;
                 lineStart = cur;
-                maxWidth = (lineCounter == maxLines) ? 0x4000 : requestedWidth;
+                maxWidth = (lineCounter == maxLines) ? kUnlimitedWidth : requestedWidth;
             }
             if (cur == textEnd)
                 break;
@@ -715,7 +718,7 @@ int UITextStyle::RenderLine(LineState &s, const UIRectangleStyle *background) co
     if (!UIRenderState::GetTextEnabled() && !s.selectionPass && s.hitIndexOut == nullptr)
         return 0;
 
-    const UIPoint shadowDepth = GetDropShadowDepth();   // piVar4 (local_64 / local_60)
+    const UIPoint shadowDepth = GetDropShadowDepth();
 
     // a drop shadow is drawn first, by drawing the same line again, black, one pixel (the global offset) to the lower right
     if (UIRenderState::GetDropShadowsEnabled() && !s.shadowPass &&
@@ -758,7 +761,7 @@ int UITextStyle::RenderLine(LineState &s, const UIRectangleStyle *background) co
     }
 
     const int y = s.y;
-    int x = s.x > s.anchorX ? s.x : s.anchorX;   // local_c
+    int x = s.x > s.anchorX ? s.x : s.anchorX;
     if (s.lineWidth > 0)
     {
         if (s.alignment == A_Right)
@@ -776,8 +779,8 @@ int UITextStyle::RenderLine(LineState &s, const UIRectangleStyle *background) co
             ellipsisAdvance = ellipsis->GetAdvance();
     }
 
-    int limit = 0;   // local_38
-    bool needEllipsis = false;   // local_f
+    int limit = 0;
+    bool needEllipsis = false;
     if (s.truncate)
     {
         if (x < 1)
@@ -790,9 +793,9 @@ int UITextStyle::RenderLine(LineState &s, const UIRectangleStyle *background) co
             limit -= ellipsisAdvance * 3;
     }
 
-    const UIFontCharacter *previous = nullptr;   // local_28
-    int index = 0;                               // local_2c
-    bool hitDone = false;                        // local_d
+    const UIFontCharacter *previous = nullptr;
+    int index = 0;
+    bool hitDone = false;
     const char16_t *p = s.begin;
     const char16_t *const end = s.end;
     int leadingValue = static_cast<int>(mLeading);
@@ -808,7 +811,7 @@ int UITextStyle::RenderLine(LineState &s, const UIRectangleStyle *background) co
         }
         else if (c == 9)
         {
-            x += 0x15 - x % 0x15;
+            x += kTabStopWidth - x % kTabStopWidth;
         }
         else if (c == 10 && !s.selectionPass)
         {
@@ -1146,7 +1149,7 @@ void UITextStyle::RenderSelection(int alignment, const std::vector<const char16_
     s.baseColor = UIColor::white;
 
     int drawnLines = 0;
-    int characterOffset = 0;   // iVar3: index of the first character of the line
+    int characterOffset = 0;   // index of the first character of the line
     for (int line = 0; line < last - 1; ++line)
     {
         if (0 < maxLines && maxLines <= drawnLines)

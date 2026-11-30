@@ -90,7 +90,7 @@ void StructureFootprint::load_0000(Iff &iff)
 
     // The original enters INFO and PRNT with the silent enterChunk (a mismatch reads whatever follows).  This version stops at a file without INFO, and skips
     // blocks it does not know between INFO and PRNT (footprint/building/player/shared_player_mustafar_house_lg.sfp carries the newer DATA chunk, the box test
-    // rectangle of later clients, which the original loader cannot parse).
+    // rectangle of later clients, which the 0.0.119.798 loader cannot parse).
     if (!iff.enterChunk(TAG_INFO_))
     {
         iff.exitForm();

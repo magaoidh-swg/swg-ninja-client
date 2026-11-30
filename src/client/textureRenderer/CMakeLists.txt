@@ -1,5 +1,6 @@
 # swg_client_texture_renderer: the clientTextureRenderer core -- TextureRendererTemplate, TextureRenderer,
 # TextureRendererList, TextureRendererManager, TextureRendererShaderPrimitive, SetupClientTextureRenderer.
+# BlueprintTextureRenderer* and ConfigClientTextureRenderer are in src/client/blueprintTextureRenderer.
 # Integrate from src/client/CMakeLists.txt after graphics/core/render (ShaderPrimitive) and graphics/shader:
 #     add_subdirectory(textureRenderer)
 cmake_minimum_required(VERSION 3.16)

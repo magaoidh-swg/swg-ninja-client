@@ -1,4 +1,4 @@
-// CuiStringIdsInstantMessage.cpp -- see CuiStringIdsInstantMessage.h (GENERATED).
+// CuiStringIdsInstantMessage.cpp -- generated code (see CuiStringIdsInstantMessage.h).
 #include "CuiStringIdsInstantMessage.h"
 
 namespace CuiStringIdsAwayFromKeyBoard

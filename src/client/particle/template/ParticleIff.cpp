@@ -60,5 +60,9 @@ namespace ParticleIff
 
     size_t unconsumedBytes() { return s_unconsumedBytes; }
     size_t unconsumedBlocks() { return s_unconsumedBlocks; }
-    void resetCounters() { s_unconsumedBytes = 0; s_unconsumedBlocks = 0; }
+    void resetCounters()
+    {
+        s_unconsumedBytes = 0;
+        s_unconsumedBlocks = 0;
+    }
 }

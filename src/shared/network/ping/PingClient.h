@@ -5,7 +5,7 @@
 //                                      and connectionServerPingWindow (default 0x14 = 20)
 //   session init  creates the message connection for LoginEnumCluster / LoginClusterStatus / EnumerateCharacterId /
 //                                      ClientPermissionsMessage / ConnectionServerConnectionClosed, creates and binds the UdpSock,
-//                                      reads pingPeriod from the config and sets the "ping stamp" to 0
+//                                      pingPeriod = connectionServerPingPeriodMs, "ping stamp" = 0
 //   session shutdown  deletes the socket and clears the cluster tables
 //   UdpSock  socket(AF_INET, SOCK_DGRAM, 0); sets it non-blocking (FIONBIO); binds INADDR_ANY:0 and
 //                                      remembers getsockname; canRead = select(read set, timeout 0) > 0; send = sendto of exactly the
@@ -24,10 +24,10 @@
 //                                      a ping to every online cluster with a non-zero ping port (only when the cluster's ClusterPing
 //                                      is enabled) and lastPingStamp = now.
 //   enable/disable  sets every ClusterPing's enabled flag (the UI turns pinging off while the screen is hidden)
-//   ClusterPing  constructor (enabled = true, window), send (token = now), receive, recompute and the
-//                          getters (average ms / response ratio, recomputed when dirty)
+//   ClusterPing  constructor (enabled = true, window), send (token = now), receive, recompute,
+//                          getters (average ms / response ratio, recompute when dirty)
 //   clock  QueryPerformanceCounter based milliseconds since start (truncated to 32 bits for the token)
-//   simulated clusters  the original's debug-only generator of fake clusters is not implemented
+//   simulated clusters  debug-only generator of fake clusters when is set -- NOT reconstructed
 #ifndef SWG_NETWORK_PINGCLIENT_H
 #define SWG_NETWORK_PINGCLIENT_H
 
@@ -140,7 +140,15 @@ namespace SwgPing
         uint32_t lastPingStamp() const { return m_lastPingStamp; }
 
     private:
-        struct Peer { uint32_t ip; uint16_t port; bool operator<(const Peer &o) const { return ip != o.ip ? ip < o.ip : port < o.port; } };
+        struct Peer
+        {
+            uint32_t ip;
+            uint16_t port;
+            bool operator<(const Peer &o) const
+            {
+                return ip != o.ip ? ip < o.ip : port < o.port;
+            }
+        };
         bool resolve(const std::string &host, uint32_t *ipHostOrder) const;
         void sendPing(ClusterRecord &cluster);
         void warn(const std::string &text) const;

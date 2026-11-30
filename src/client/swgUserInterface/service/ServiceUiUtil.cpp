@@ -29,12 +29,12 @@ UIPage *ServiceUiUtil::createWindowPage(UIPage &root, const char *path)
     UIBaseObject *const found = root.GetObjectFromPath(path, TUIPage);
     if (!found)
         return nullptr;
-    UIPage *const page = static_cast<UIPage *>(found->DuplicateObject());                     // vtable +0x6c
+    UIPage *const page = static_cast<UIPage *>(found->DuplicateObject());
     if (!page)
         return nullptr;
-    root.AddChild(page);                                                                      // vtable +0x40
-    root.MoveChild(page, UIBaseObject::Top);                                                  // vtable +100 (the child goes to the front)
-    page->Link();                                                                             // vtable +0x68
+    root.AddChild(page);
+    root.MoveChild(page, UIBaseObject::Top);                                                  // the child goes to the front
+    page->Link();
     page->Center();
     return page;
 }

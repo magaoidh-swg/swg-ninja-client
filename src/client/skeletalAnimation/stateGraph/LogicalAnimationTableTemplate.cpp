@@ -1,5 +1,5 @@
-// LogicalAnimationTableTemplate.cpp -- see LogicalAnimationTableTemplate.h.  Warning / log texts are the original's own strings.
-// A Fatal of the original throws SkeletalAnimationError here (StateGraph::dataFatal).
+// LogicalAnimationTableTemplate.cpp -- see LogicalAnimationTableTemplate.h for the class description.
+// Warning / log texts are the original program's own strings.  A Fatal of the original throws SkeletalAnimationError here (StateGraph::dataFatal).
 #include "LogicalAnimationTableTemplate.h"
 
 #include "AnimationStateHierarchyTemplateList.h"
@@ -131,7 +131,7 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // type registration and reference counting
 
-// Sets the flag and adds the ExitChain entry that clears it (the two memory pools of the original are not used).
+// sets the flag and adds the ExitChain entry that clears it (the original's two memory pools are not used here)
 void LogicalAnimationTableTemplate::install()
 {
     s_typeReady = true;
@@ -175,7 +175,7 @@ SkeletalAnimationTemplate const *LogicalAnimationTableTemplate::fetchConstAnimat
     return animation;
 }
 
-// the hierarchy with one more reference (the fetch that does before it builds a controller)
+// the hierarchy with one more reference (the fetch a caller does before it builds a controller)
 const AnimationStateHierarchyTemplate *LogicalAnimationTableTemplate::fetchConstHierarchyTemplate() const
 {
     if (m_hierarchyTemplate != nullptr)
@@ -246,8 +246,8 @@ LogicalAnimationTableTemplate::LogicalAnimationTableTemplate(const AnimationStat
     m_animationEntries.push_back(new AnimationEntry(kDefaultEntry, nullptr));
 }
 
-// FORM LATT holding version 0000.  The release code only formats any other version tag and leaves the table empty; the
-// reconstruction reports it as a data error.
+// FORM LATT holding version 0000.  The release code only formats any other version tag and leaves the table empty; this
+// code reports it as a data error.
 LogicalAnimationTableTemplate::LogicalAnimationTableTemplate(const CrcString &fileName, Iff &stream)
     : m_hierarchyTemplate(nullptr),
       m_animationEntries(),
@@ -280,7 +280,7 @@ LogicalAnimationTableTemplate::~LogicalAnimationTableTemplate()
 // ---------------------------------------------------------------------------------------------------------------------------------------------
 // editing
 
-// an empty entry for every logical animation of the hierarchy (vtable +0x10 count, +0x14 name) the table does not have yet; the new
+// an empty entry for every logical animation of the hierarchy the table does not have yet; the new
 // entries are appended together, then the whole table is re-sorted
 void LogicalAnimationTableTemplate::createUnspecifiedEntries()
 {
@@ -300,7 +300,7 @@ void LogicalAnimationTableTemplate::createUnspecifiedEntries()
     sortEntries(m_animationEntries);
 }
 
-// drops every entry whose name the hierarchy never references (vtable +0x1c), except the "default" entry (CrcString operator!
+// drops every entry whose name the hierarchy never references, except the "default" entry (CrcString operator!
 // against cms_defaultEntryName); both reports go to the log
 void LogicalAnimationTableTemplate::removeEntriesNotSpecifiedInAsh()
 {

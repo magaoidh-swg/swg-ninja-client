@@ -7,6 +7,7 @@
 #include "TextureRenderer.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BlueprintTextureRendererTemplate;
 class CustomizationData;
@@ -47,8 +48,6 @@ private:
     bool                m_isBakingComplete;  // +0x18
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(BlueprintSharedTextureRenderer) == 0x1c, "BlueprintSharedTextureRenderer is 0x1c bytes (operator new 0x1c)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(BlueprintSharedTextureRenderer) == 0x1c, "BlueprintSharedTextureRenderer is 0x1c bytes (operator new 0x1c)");
 
 #endif

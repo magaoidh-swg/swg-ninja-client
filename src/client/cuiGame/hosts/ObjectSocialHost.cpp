@@ -1,12 +1,12 @@
 // ObjectSocialHost.cpp -- the production bindings of the social object seams: the six ObjectSocialExternals hooks that WaypointScreenHost.cpp
-// (the five mission waypoint hooks) leaves on their defaults, so that the GroupObject member messages and the ClientMissionObject bag handling work in the client:
+// (the five mission waypoint hooks) leaves on their defaults, so that the GroupObject member messages and the ClientMissionObject bag handling work in the live client:
 //   getPlayerGroupInfo / sendGroupMemberProse  GroupObject::membersOnInsert / membersOnErase (the "other_joined_prose" / "other_left_prose" system message)
 //   getPlayerContainingShipId  GroupObject::getMembersInShipsList (Game::getPlayerContainingShip)
 //   getMissionBagId  ClientMissionObject::containedByModified / WaypointChange / applyDeferredMissionObjectProcessing
 //   getContainerId  ClientMissionObject::Callbacks::WaypointChange (ContainedByProperty::getContainedBy)
 //   setMissionAppearance  ClientMissionObject::Callbacks::TypeChange (the mission type icon)
-// Before this, getPlayerGroupInfo answered "no player" (the join / leave lines of other members were never shown), getMissionBagId answered "the player is not set up yet"
-// (every mission that arrived was deferred for good, so no mission waypoint object was made when a mission left the bag) and the mission objects kept no icon.
+// On the defaults getPlayerGroupInfo answers "no player" (the join / leave lines of other members are never shown), getMissionBagId answers "the player is not set up yet"
+// (every mission that arrives is deferred for good, so no mission waypoint object is made when a mission leaves the bag) and the mission objects keep no icon.
 #include "ScreenHostsInternal.h"
 
 #include "AppearanceTemplateList.h"
@@ -31,7 +31,7 @@ namespace
     bool s_installed = false;
     ObjectSocialExternals::Hooks s_saved;       // the hooks as they were before the install (restored by the remove: WaypointScreenHost.cpp owns the other five)
 
-    // CreatureObject::getGroup (+0x7b8, a CachedNetworkId) and: false without a player creature
+    // CreatureObject::getGroup (+0x7b8, a CachedNetworkId); false without a player creature
     bool getPlayerGroupInfo(NetworkId &groupId, NetworkId &playerId)
     {
         const CreatureObject *const player = Game::getPlayerCreature();

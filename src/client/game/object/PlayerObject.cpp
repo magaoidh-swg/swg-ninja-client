@@ -101,7 +101,7 @@ PlayerObject::PlayerObject(const SharedObjectTemplate *newTemplate)
     m_draftSchematics.setOnChanged(this, &PlayerObject::draftSchematicsModified);
 }
 
-// The original resets the vtable and destroys the members one by one in reverse order of the constructor (the AutoDelta
+// the original resets the vtable and destroys the members one by one in reverse order of the constructor (the AutoDelta
 // variables, the two bit sets, the strings, the heap objects of the waypoint maps) and ends in the IntangibleObject destructor; the members of this class do the same
 PlayerObject::~PlayerObject() {}
 
@@ -145,10 +145,10 @@ void PlayerObject::createMissingWaypointObjects()
         m_baselineWaypointsReplayed = true;
 }
 
-// vtable slot +0x2c of the vector (insert at the end)
+// insert at the end of the vector
 void PlayerObject::addCommand(const std::string &name) { m_commands.push_back(name); }
 
-// remove the first command with this exact name (vtable slot +0x24, erase)
+// remove the first command with this exact name
 void PlayerObject::removeCommand(const std::string &name)
 {
     const std::vector<std::string> &v = m_commands.get();
@@ -190,9 +190,9 @@ namespace
 
 // the variable callbacks: Transceiver emits of the original (PlayerObject::Messages::WhoStatusChanged / SpokenLangaugeChanged / JediStateChanged / ExperienceChanged)
 // Callbacks::MatchMakingCharacterIdChanged: only the local player, nothing while its baselines are being set (ClientObject::isSettingBaselines).  Per
-// changed bit, in the order 0 / 2 / 1 / 0x7f / 7 / 9, the original localizes the StringId of the new state (static StringIds:
-// "on" when the new bit is set, "off" when it is clear) and emits it as
-// PlayerObject::Messages::WhoStatusMessage (the chat windows receive it); then WhoStatusChanged(new id).
+// changed bit, in the order 0 / 2 / 1 / 0x7f / 7 / 9, the original localizes the StringId of the new state ("on" when
+// the new bit is set, "off" when it is clear) and emits it as
+// PlayerObject::Messages::WhoStatusMessage; then WhoStatusChanged(new id).
 // The emit goes through the hook (the chat library is above this one).
 namespace
 {
@@ -231,7 +231,7 @@ void PlayerObject::Callbacks::WhoStatusChanged::modified(PlayerObject &target, c
             break;
         }
         const StringId id(entry.table, value.test(entry.bit) ? entry.onText : entry.offText);
-        s_hooks.whoStatusMessage(id.localize());                                     // then PlayerObject::Messages::WhoStatusMessage
+        s_hooks.whoStatusMessage(id.localize());                                     // PlayerObject::Messages::WhoStatusMessage
     }
     if (s_hooks.whoStatusChanged)
         s_hooks.whoStatusChanged(target);
@@ -256,7 +256,7 @@ void PlayerObject::Callbacks::JediStateChanged::modified(PlayerObject &target, c
         s_hooks.jediStateChanged(target);
 }
 
-// erase / insert of the experience map -- ExperienceChanged(player)
+// erase / insert of the experience map: ExperienceChanged(player)
 void PlayerObject::experienceEntryChanged(const std::string &, const int &)
 {
     if (s_hooks.experienceChanged)
@@ -268,7 +268,7 @@ void PlayerObject::experienceEntrySet(const std::string &, const int &, const in
         s_hooks.experienceChanged(*this);
 }
 
-// the scan the callbacks run over the command list = (the list holds "admin")
+// the scan the callbacks run over the command list: the admin flag is set when the list holds "admin"
 void PlayerObject::recomputeAdminFlag()
 {
     const std::vector<std::string> &v = m_commands.get();
@@ -355,8 +355,8 @@ namespace
             PlayerObject::hooks().waypointsChanged(player);
     }
 
-    // the waypoint object goes into the datapad volume container with the volume limit lifted while it is added (the capacity is -1, then the old
-    // value again); false when the container refuses it
+    // the waypoint object goes into the datapad volume container with the volume limit lifted while it is added;
+    // false when the container refuses it
     bool addToDatapad(ClientObject &datapad, ClientWaypointObject &waypoint, bool allowOverloaded)
     {
         VolumeContainer *const container = ContainerInterface::getVolumeContainer(datapad);
@@ -380,7 +380,7 @@ namespace
         if (!container)
             return false;
         Container::ContainerErrorCode error = Container::CEC_Success;
-        container->remove(waypoint, error);   // vtable +0x2c
+        container->remove(waypoint, error);
         delete &waypoint;
         return true;
     }
@@ -454,7 +454,7 @@ void PlayerObject::groupWaypointErased(const NetworkId &key, const PlayerWaypoin
 }
 
 // Not in the original.  The unpack of a map calls the insert callback for every baseline entry (the AutoDeltaMap of this build does), but the callbacks
-// of setPlayerSpecificCallbacks are installed after the baselines of the local player arrived; the entries that have no waypoint object yet get theirs as soon as the datapad exists, which
+// of the waypoint maps are installed after the baselines of the local player arrived; the entries that have no waypoint object yet get theirs as soon as the datapad exists, which
 // is what the baseline unpack would have done had the callbacks been there.  Returns true once the datapad was available.
 bool PlayerObject::replayBaselineWaypoints()
 {
@@ -565,7 +565,7 @@ void PlayerObject::setPlayerSpecificCallbacks()
     m_quests.setOnInsert(this, &PlayerObject::questEntryChanged);
     m_quests.setOnSet(this, &PlayerObject::questEntrySet);
 
-    recomputeAdminFlag();   // whether the command list holds "admin"
+    recomputeAdminFlag();   // the admin flag: the command list holds "admin"
 }
 
 void PlayerObject::setBiography(const Unicode::String &text, bool sendToServer)
@@ -590,7 +590,7 @@ void PlayerObject::setBiography(const Unicode::String &text, bool sendToServer)
 namespace
 {
     // ClientCommandQueue::enqueueCommand(Crc::normalizeAndCalculate(name), target, parameters, false, 0).  The original computes each hash once, on first use
-    // and keeps it in a static; the value never changes, so it is computed on every call here.
+    // (the DAT_ words next to the command name strings); the value never changes, so it is computed on every call here.
     void sendCommand(const char *name, const NetworkId &target, const Unicode::String &parameters)
     {
         ClientObjectExternals::hooks().enqueueCommand(Crc::normalizeAndCalculate(name), target, parameters);
@@ -611,13 +611,19 @@ namespace
     }
 
     // 1 << (task & 31) (the x86 shift count is taken mod 32); the entry tests only the low 16 bits (test word ptr [esi + 0xa], ax)
-    uint16_t taskMask(int taskId) { return static_cast<uint16_t>(1u << (static_cast<uint8_t>(taskId) & 0x1f)); }
+    // the same value, with the "bit >= 16 gives 0" case explicit.  MSVC x64 turns (word & (uint16_t)(1u << n)) into a bit test on the word's MEMORY operand
+    // with a register bit offset, which indexes past the word when n >= 16 (task 16 read bit 0 of the next field).  x86 keeps the original expression.
+    uint16_t taskMask(int taskId)
+    {
+        const unsigned bit = static_cast<unsigned>(static_cast<uint8_t>(taskId)) & 0x1fu;
+        return bit < 16u ? static_cast<uint16_t>(1u << bit) : static_cast<uint16_t>(0);
+    }
 }
 
-// vtable +0x2c of the draft schematic vector (push_back) with the (server crc, shared crc) pair
+// push_back of the (server crc, shared crc) pair on the draft schematic vector
 void PlayerObject::addDraftSchematic(uint32_t serverCrc, uint32_t sharedCrc) { m_draftSchematics.push_back(DraftSchematic(serverCrc, sharedCrc)); }
 
-// the index of the first equal pair (the loop over the 8 byte elements), then vtable +0x24 (erase)
+// the index of the first equal pair (the loop over the 8 byte elements), then erase
 void PlayerObject::removeDraftSchematic(uint32_t serverCrc, uint32_t sharedCrc)
 {
     const std::vector<DraftSchematic> &v = m_draftSchematics.get();
@@ -702,7 +708,7 @@ void PlayerObject::setSpokenLanguage(int languageId)
 {
     if (!GameLanguageManager::isLanguageValid(languageId))
         return;
-    if ((getSpokenLanguage() == 0 ? 1 : 0) == languageId)                                  // neg / sbb / inc / cmp eax, esi
+    if ((getSpokenLanguage() == 0 ? 1 : 0) == languageId)                                  // the original's own test, see the header
         return;
     char text[256];
     std::snprintf(text, sizeof(text), "%d", languageId);
@@ -718,7 +724,7 @@ bool PlayerObject::speaksLanguage(int languageId) const
     const CreatureObject *const creature = localPlayerCreature();
     if (!creature)
         return false;
-    const Archive::AutoDeltaMap<std::string, std::pair<int, int>, CreatureObject> &mods = creature->getSkillMods();   // +0x77c
+    const Archive::AutoDeltaMap<std::string, std::pair<int, int>, CreatureObject> &mods = creature->getSkillMods();
     const Archive::AutoDeltaMap<std::string, std::pair<int, int>, CreatureObject>::const_iterator i = mods.find(skillModName);
     return i != mods.end() && 0 < i->second.first + i->second.second;
 }
@@ -746,14 +752,14 @@ int PlayerObject::playedSecondsOf(int playedTime, float timer)
     return static_cast<int>(seconds + static_cast<uint32_t>(playedTime));
 }
 
-// cmp eax, 2 / 4 / 8 on the value of the +0x6a4 variable (+0x6b0)
+// the jedi state value is exactly 2, 4 or 8 (a compare chain, not a mask)
 bool PlayerObject::isJedi() const
 {
     const int state = m_jediState.get();
     return state == 2 || state == 4 || state == 8;
 }
 
-// the variable's set (vtable +0x1c) only when the value differs
+// the variable's set only when the value differs
 void PlayerObject::clientSetMaxForcePower(int value)
 {
     if (value != m_maxForcePower.get())
@@ -802,5 +808,5 @@ bool PlayerObject::questHasCompletedQuestTask(uint32_t questCrc, int taskId) con
     return data->flags != 0 || (data->stepsB & taskMask(taskId)) != 0;
 }
 
-// the set bit count of the +0x644 bit array + vtable +0x1c (size) of the quest map
+// the set bits of the active quest bit array + the size of the quest map
 int PlayerObject::questCount() const { return m_activeQuests.get().getSetBitCount() + static_cast<int>(m_quests.size()); }

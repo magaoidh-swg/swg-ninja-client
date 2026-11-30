@@ -1,4 +1,5 @@
 // CuiSocialsParser.h -- the "/socials" command parser node (one sub command per social) and the emoticon table (":)" -> a social).
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUISOCIALSPARSER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUISOCIALSPARSER_H
 

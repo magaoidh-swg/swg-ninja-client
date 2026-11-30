@@ -8,6 +8,7 @@
 #include "ClientWaypointObject.h"
 #include "Colors.h"
 #include "CuiMediatorHost.h"
+#include "CuiTextUtils.h"
 #include "CuiWidgetGroundRadar.h"
 #include "CuiWorkspaceIcon.h"
 #include "DataTable.h"
@@ -49,8 +50,8 @@ namespace
         int minRange;       // node +0x1c
         int maxRange;       // node +0x20
     };
-    const int kDefaultMaxRadarRange = 0x400;
-    const int kDefaultMinRadarRange = 0x20;
+    const int kDefaultMaxRadarRange = 1024;
+    const int kDefaultMinRadarRange = 32;
     typedef std::map<std::string, RadarMinMaxRange> RadarMinMaxRangeList;
     RadarMinMaxRangeList s_radarMinMaxRangeList;
     int s_currentMaxRadarRange = kDefaultMaxRadarRange;
@@ -60,23 +61,23 @@ namespace
 
     // ---- the texts -------------------------------------------------------------------------------------------------------------------------------------------------------------
     UIString s_toolTip;
-    UIString toUIString(const char *narrow) { return UIUnicode::narrowToWide(narrow); }
+    using CuiTextUtils::narrowToUi;
 
     UIString numberText(long value)
     {
-        char buffer[0x40];
+        char buffer[64];
         std::snprintf(buffer, sizeof(buffer), "%d", static_cast<int>(value));
-        return toUIString(buffer);
+        return narrowToUi(buffer);
     }
 
     UIString colorCode(const PackedRgb &color) { return ClientTextManager::getColorCode(color); }
 
-    // Unicode::narrowToWide of the output of _vsnprintf(buffer, 0x7f): an output of 0x7f characters or more is cut to 0x7e characters plus '+'
+    // Unicode::narrowToWide of the output of _vsnprintf(buffer, 127): an output of 127 characters or more is cut to 126 characters plus '+'
     UIString truncatedWide(std::string text)
     {
-        if (text.size() >= 0x7f)
-            text = text.substr(0, 0x7e) + "+";
-        return toUIString(text.c_str());
+        if (text.size() >= 127)
+            text = text.substr(0, 126) + "+";
+        return narrowToUi(text.c_str());
     }
 }
 
@@ -138,7 +139,7 @@ void SwgCuiGroundRadar::resetRadarRangeListForTest()
 
 bool SwgCuiGroundRadar::SwgCuiGroundRadarAction::performAction(const std::string &id, const UIString &params) const
 {
-    if (id == ActionNames::radarRangeDecrease)                         // the byte compares against
+    if (id == ActionNames::radarRangeDecrease)                         // compared with the name
     {
         m_radar.zoomIn();
         return true;
@@ -175,7 +176,7 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
   m_blipImage(nullptr),
   m_blipPane(nullptr),
   m_waypointPane(nullptr),
-  m_radarRange(0x40),
+  m_radarRange(64),
   m_radarDirty(1.0f),
   m_action(nullptr),
   m_textLat(nullptr),
@@ -206,8 +207,8 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
 
     UIImage *iconImage = nullptr;
     getCodeDataObject(TUIImage, iconImage, "iconImage", false);
-    m_iconImage = dynamic_cast<UIImage *>(iconImage->DuplicateObject());                           // vtable +0x6c
-    iconImage->SetVisible(false);                                                                  // vtable +0xb4
+    m_iconImage = dynamic_cast<UIImage *>(iconImage->DuplicateObject());
+    iconImage->SetVisible(false);
 
     UIImage *arrowImage = nullptr;
     UIImage *arrowWaypointImage = nullptr;
@@ -218,7 +219,7 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
     getCodeDataObject(TUIImage, arrowBracket, "arrowBracket", false);
     getCodeDataObject(TUIImage, arrowGroupImage, "arrowGroup", false);
 
-    // "effectorWaypoint" (a ColorEffector) is run on the waypoint arrow.  The effector classes are not implemented: the lookup is optional here and the
+    // "effectorWaypoint" (a ColorEffector) is run on the waypoint arrow.  The lookup is optional here and the
     // execution goes through the executeEffector hook
     UIBaseObject *effectorWaypoint = nullptr;
     getCodeDataObject(TUIColorEffector, effectorWaypoint, "effectorWaypoint", true);
@@ -236,7 +237,7 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
     m_textHeight->SetPreLocalized(true);
     m_textLat->SetPreLocalized(true);
 
-    getPage().SetVisible(true);                                                                    // vtable +0xb4
+    getPage().SetVisible(true);
     setLockedAspectRatio(UIFloatPoint::one);
 
     UIWidget *const blipPaneParent = arrowImage->GetParentWidget();
@@ -244,14 +245,14 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
 
     // the waypoint layer: a new pane before the blip pane parent that takes over its packing and rectangle
     WaypointPane *const waypointPane = new WaypointPane(*m_groundRadar, *arrowImage, *arrowWaypointImage, *arrowGroupImage, *arrowBracket);
-    m_pageSquare->InsertChildBefore(waypointPane, blipPaneParent);                                 // vtable +0xe4
+    m_pageSquare->InsertChildBefore(waypointPane, blipPaneParent);
     {
         UIString value;
         blipPaneParent->GetProperty(UIWidget::PropertyName::PackSize, value);
         waypointPane->SetProperty(UIWidget::PropertyName::PackSize, value);
         blipPaneParent->GetProperty(UIWidget::PropertyName::PackLocation, value);
         waypointPane->SetProperty(UIWidget::PropertyName::PackLocation, value);
-        waypointPane->SetRect(blipPaneParent->GetRect());                                          // vtable +0x74
+        waypointPane->SetRect(blipPaneParent->GetRect());
     }
     m_waypointPane = waypointPane;
 
@@ -275,7 +276,7 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
             SwgCuiGroundRadarHost::executeEffector(*blipWaypoint, *effectorWaypoint);
 
         BlipPane *const blipPane = new BlipPane(*m_groundRadar, *blip, *blipCorpse, *blipWaypoint, *blipStructure, *blipBracket, *blipGroup, *blipRing, *waypointPane, getConMode());
-        m_pageSquare->InsertChildAfter(blipPane, waypointPane);                                    // vtable +0xe8
+        m_pageSquare->InsertChildAfter(blipPane, waypointPane);
         UIString value;
         blipPaneParent->GetProperty(UIWidget::PropertyName::PackSize, value);
         blipPane->SetProperty(UIWidget::PropertyName::PackSize, value);
@@ -288,14 +289,14 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
     // the workspace icon
     CuiWorkspaceIcon *const icon = new CuiWorkspaceIcon(this);
     icon->SetName("RadarIcon");                                                                    // string
-    icon->SetSize(UISize(0x20, 0x20));                                                             // vtable +0x78
+    icon->SetSize(UISize(32, 32));
     icon->SetBackgroundColor(UIColor(0, 0, 0, 0x32));
-    icon->SetLocation(0, 0x40, false);
+    icon->SetLocation(0, 64, false);
     m_iconImage->SetSize(icon->GetSize());
     m_iconImage->SetLocation(0, 0, false);
-    m_iconImage->SetProperty(UIWidget::PropertyName::PackSize, toUIString("1,1"));
-    icon->AddChild(m_iconImage);                                                                   // vtable +0x40
-    m_iconImage->Link();                                                                           // vtable +0x68
+    m_iconImage->SetProperty(UIWidget::PropertyName::PackSize, narrowToUi("1,1"));
+    icon->AddChild(m_iconImage);
+    m_iconImage->Link();
     setIcon(icon, icon);
 
     // the actions
@@ -314,9 +315,9 @@ SwgCuiGroundRadar::SwgCuiGroundRadar(UIPage &page)
 
 SwgCuiGroundRadar::~SwgCuiGroundRadar()
 {
-    SwgCuiGroundRadarHost::setTooltipCallback(getPage(), nullptr);     // *(page + 0xfc) = 0
+    SwgCuiGroundRadarHost::setTooltipCallback(getPage(), nullptr);
     SwgCuiGroundRadarHost::removeAction(m_action);
-    delete m_action;                                                   // vtable [0] with 1
+    delete m_action;
     m_action = nullptr;
     m_groundRadar = nullptr;
     m_radarCompass = nullptr;
@@ -346,13 +347,13 @@ SwgCuiGroundRadar *SwgCuiGroundRadar::createForHud(UIPage &radarPage)      // th
 void SwgCuiGroundRadar::OnCheckboxSet(UIWidget *context)
 {
     if (context == m_conModeCheckbox)
-        SwgCuiGroundRadarHost::performAction(ActionNames::radarConMode, toUIString("1"));
+        SwgCuiGroundRadarHost::performAction(ActionNames::radarConMode, narrowToUi("1"));
 }
 
 void SwgCuiGroundRadar::OnCheckboxUnset(UIWidget *context)
 {
     if (context == m_conModeCheckbox)
-        SwgCuiGroundRadarHost::performAction(ActionNames::radarConMode, toUIString("0"));
+        SwgCuiGroundRadarHost::performAction(ActionNames::radarConMode, narrowToUi("0"));
 }
 
 bool SwgCuiGroundRadar::OnMessage(UIWidget *context, const UIMessage &msg)
@@ -374,7 +375,7 @@ void SwgCuiGroundRadar::performActivate()
     updateRadarMinMaxRange();
     if (m_blipPane)
         m_blipPane->resetSearchCache();
-    SwgCuiGroundRadarHost::setTooltipCallback(getPage(), this);        // page +0xfc = this + 0x88
+    SwgCuiGroundRadarHost::setTooltipCallback(getPage(), this);        // the page's tooltip callback
 }
 
 void SwgCuiGroundRadar::performDeactivate()
@@ -398,7 +399,7 @@ void SwgCuiGroundRadar::setAngle(float theta, bool force)
         s_oneOverTwoPi = static_cast<float>(r(1.0 / static_cast<double>(6.28318548f)));
     }
     const float uiRotation = static_cast<float>(-r(static_cast<double>(s_oneOverTwoPi) * static_cast<double>(theta)));
-    m_radarCompass->SetRotation(uiRotation);                           // *(widget + 0x4c)
+    m_radarCompass->SetRotation(uiRotation);
     m_radarCompassTop->SetRotation(uiRotation);
     m_iconImage->SetRotation(uiRotation);
 }
@@ -410,7 +411,7 @@ void SwgCuiGroundRadar::onSceneChanged()
     {
         m_radarRange = s_currentMaxRadarRange;
         m_radarDirty = 1.0f;
-        saveSettings();                                                // vtable +0x14
+        saveSettings();
     }
     else if (m_radarRange < s_currentMinRadarRange)
     {
@@ -451,10 +452,10 @@ void SwgCuiGroundRadar::setConMode(bool conMode)
 
 void SwgCuiGroundRadar::updateRadar(const Vector &pos, ClientProceduralTerrainAppearance *appearance, bool force)
 {
-    if (!getPage().IsVisible())                                        // page +0x7c & 1
+    if (!getPage().IsVisible())
         return;
 
-    const float range = static_cast<float>(m_radarRange);              // [ebp-0x14]
+    const float range = static_cast<float>(m_radarRange);
 
     const bool terrainEnabled = SwgCuiGroundRadarHost::getGroundRadarTerrainEnabled();
     // the radar widget is enabled for the terrain preference; a newly enabled widget forces a new texture (also when it was visible before)
@@ -464,7 +465,7 @@ void SwgCuiGroundRadar::updateRadar(const Vector &pos, ClientProceduralTerrainAp
 
     const bool dirty = m_radarDirty != 0.0f;
     {
-        // diagnostic (not in the original), added when the radar showed its blips without the terrain image: log the inputs once
+        // diagnostic (new code, not in the original): logs the inputs of the terrain image once, so that a radar that shows blips without terrain can be explained
         static bool s_reported = false;
         if (!s_reported)
         {
@@ -483,7 +484,7 @@ void SwgCuiGroundRadar::updateRadar(const Vector &pos, ClientProceduralTerrainAp
         m_lastRadarUpdate = SwgCuiGroundRadarHost::getElapsedTime();
 
     if (forced || dirty)
-        m_rangeIndicatorText->SetText(toUIString((GroundRadarCrtFormat::fixed(range, 0, 1) + " m").c_str()));       // the original formats with "%1.0f m"
+        m_rangeIndicatorText->SetText(narrowToUi((GroundRadarCrtFormat::fixed(range, 0, 1) + " m").c_str()));       // "%1.0f m"
 
     // the region
     StringId region;
@@ -498,7 +499,7 @@ void SwgCuiGroundRadar::updateRadar(const Vector &pos, ClientProceduralTerrainAp
     }
 
     // the coordinates: GroundZoneManager::transformWorldLocationToZoneLocation copies the position
-    const long x = UIFtol(pos.x);                                                                    // the position (x, y, z) truncated to integers
+    const long x = UIFtol(pos.x);                                                                    // the truncated position (x, y, z)
     const long y = UIFtol(pos.y);
     const long z = UIFtol(pos.z);
     if (m_lastCoord.x != x)
@@ -521,7 +522,7 @@ void SwgCuiGroundRadar::update(float deltaTimeSecs)
         long edge = parent->GetSize().x;
         if (parent->GetSize().y < edge)
             edge = parent->GetSize().y;
-        m_pageSquare->SetSize(UISize(edge, edge));                     // vtable +0x78
+        m_pageSquare->SetSize(UISize(edge, edge));
         m_pageSquare->Center();
         m_pageSquare->ForcePackChildren();
         m_previousPageSize = getPage().GetSize();
@@ -532,7 +533,7 @@ void SwgCuiGroundRadar::update(float deltaTimeSecs)
     {
         const Transform &t = camera->getTransform_o2w();
         const Vector k = t.getLocalFrameK_p();
-        const float theta = static_cast<float>(std::atan2(static_cast<double>(k.x), static_cast<double>(k.z)));       // fpatan(+8, +0x28)
+        const float theta = static_cast<float>(std::atan2(static_cast<double>(k.x), static_cast<double>(k.z)));
         setAngle(theta, false);
     }
 
@@ -599,7 +600,7 @@ const UIString &SwgCuiGroundRadar::getTooltip(const UIPoint &point)
     if (!description.empty() && description != header && header.find(description) == UIString::npos && description.find(header) == UIString::npos)
     {
         s_toolTip += colorCode(PackedRgb::solidWhite);
-        s_toolTip += toUIString("\n");
+        s_toolTip += narrowToUi("\n");
         s_toolTip += description;
     }
     s_toolTip += colorCode(PackedRgb::solidGreen);
@@ -607,19 +608,19 @@ const UIString &SwgCuiGroundRadar::getTooltip(const UIPoint &point)
     // the object's position: a waypoint's location, else the world position
     Vector position;
     if (const ClientWaypointObject *const waypoint = dynamic_cast<const ClientWaypointObject *>(object))
-        position = waypoint->getLocation();                                                     // +0x2e4
+        position = waypoint->getLocation();
     else
         position = object->getTransform_o2w().getPosition_p();
     {
-        char buffer[0x80];
+        char buffer[128];
         const int n = std::snprintf(buffer, sizeof(buffer), "\nLocation: %d, %d, %d", static_cast<int>(UIFtol(position.x)), static_cast<int>(UIFtol(position.y)),
                                     static_cast<int>(UIFtol(position.z)));
-        if (n >= 0x7f || n < 0)
+        if (n >= 127 || n < 0)
         {
-            buffer[0x7e] = '+';
-            buffer[0x7f] = '\0';
+            buffer[126] = '+';
+            buffer[127] = '\0';
         }
-        s_toolTip += toUIString(buffer);
+        s_toolTip += narrowToUi(buffer);
     }
 
     if (Object *const player = Game::getPlayer())

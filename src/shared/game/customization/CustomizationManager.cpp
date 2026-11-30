@@ -48,7 +48,7 @@ namespace
 
 void CustomizationManager::install()
 {
-    ms_installed = true;   // 1 before anything is loaded
+    ms_installed = true;   // set before anything is loaded
     clearData();
 
     {

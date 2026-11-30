@@ -1,6 +1,6 @@
 // SpaceVisualsExternals.h -- the seams between the space scene visuals (NebulaManagerClient and its nebula shell primitives, ZoneMapObject, DustAppearance) and the
-// neighbouring packages that are NOT part of this package: the space terrain appearance and its SpaceEnvironment (ClientSpaceTerrainAppearance is only a stub row
-// there), the user interface preferences (CuiPreferences, SwgCui), the zone map tables of the hyperspace manager.
+// neighbouring libraries that are NOT part of this one: the space terrain appearance and its SpaceEnvironment (ClientSpaceTerrainAppearance, src/client/terrain/space),
+// the user interface preferences (CuiPreferences, SwgCui), the zone map tables of the hyperspace manager.
 //
 #ifndef SWG_CLIENT_GAME_SPACEVISUALS_SPACEVISUALSEXTERNALS_H
 #define SWG_CLIENT_GAME_SPACEVISUALS_SPACEVISUALSEXTERNALS_H
@@ -55,7 +55,7 @@ namespace SpaceVisualsExternals
         // ---- game state ------------------------------------------------------------------------------------------------------------------------------------------
         float (*getElapsedTime)();           // Game::getElapsedTime: the seconds the game has run (the single player lightning clock).  Default 0.
 
-        // ---- sound on an Object (the Object -> AudioObject adapter lives in the player package) ------------------------------------------------------------------
+        // ---- sound on an Object (the Object -> AudioObject adapter lives in another library) ---------------------------------------------------------------------
         void (*attachSoundToObject)(const char *path, Object *object);          // Audio::attachSound (path, object, no hardpoint)
         void (*detachSoundsFromObject)(Object *object, float fadeOutTime);      // Audio::detachSound (object, fade out)
 

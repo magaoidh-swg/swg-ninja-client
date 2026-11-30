@@ -1,6 +1,7 @@
-// SpaceCommandHandlers.h -- the ten SPACE client command functions of CommandCppFuncs::install (the "cppHook" column of datatables/command/command_tables_*_space.iff),
-// which CommandCppFuncs.cpp registers as forwarders and which this library implements.  Like the functions of CommandHandlers each
+// SpaceCommandHandlers.h -- the ten SPACE client command functions of CommandCppFuncs::install (the "cppHook" column of datatables/command/command_tables_*_space.iff)
+// which CommandCppFuncs.cpp registers as forwarders and which SpaceCommandHandlers.cpp reconstructs.  Like the functions of CommandHandlers each
 // one is bound with CommandCppFuncs::setHandler under its original address.
+//
 //
 //   manageShipComponents  the target (else the piloted ship) when it is a ship: CuiActionManager::performAction("manageShipComponents", the id as text); when it is a
 //                                  ship control device (object type 0x80a) the same for every ship in its container

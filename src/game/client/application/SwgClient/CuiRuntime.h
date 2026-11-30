@@ -1,7 +1,7 @@
 // CuiRuntime.h -- runs the CUI (the UI library, CuiManager, the SwgCui login / character-select screens) inside SwgClient_r.
 //
-// The module owns the host bindings (SwgCuiLoginHost, CuiMediatorHost, CuiIoWin::Services) and the login network (LoginFlow behind GameNetwork's role).
-// Credentials are typed by the user into the login page; this module never reads, stores or logs them beyond handing them to the LoginFlow once.
+// The module owns the host bindings (SwgCuiLoginHost, CuiMediatorHost, CuiIoWin::Services) and the login network (CuiLoginNetwork over GameNetwork).
+// Credentials are typed by the user into the login page; this module never reads, stores or logs them beyond handing them to the login network once.
 #ifndef SWG_SWGCLIENT_CUIRUNTIME_H
 #define SWG_SWGCLIENT_CUIRUNTIME_H
 
@@ -48,10 +48,10 @@ namespace CuiRuntime
     // CuiRuntime::update turns it off when the scene has loaded
     void prepareWorldReplay();
     void uiUpdate(float elapsedSeconds);
-    // With --cui --space-flight (the loading screens run): the fullscreen loading page that is up -- "" when none, else "page=LoadingGround;..." / "page=LoadingSpace;..."
+    // --cui --space-flight (the loading screens run): the fullscreen loading page that is up -- "" when none, else "page=LoadingGround;..." / "page=LoadingSpace;..."
     // with what the page shows (texts, picture resources, the pie value) and SwgCuiManager's space loading flag (the special first page)
     std::string describeLoadingPage();
-    // With --cui --space-flight: probes of the user interface for the flight's report (test infrastructure, no original counterpart).  "keys": CuiIoWin's input state
+    // --cui --space-flight: probes of the user interface for the flight's report (test infrastructure, no original counterpart).  "keys": CuiIoWin's input state
     // (keyboard / pointer claims, the modal chat preference of the scene type, the focused leaf widget, the IoWin on top); "hud": the HUD's enabled selection boxes with
     // their colours; "zonemap": the space zone map window (active, scene)
     std::string describeSpaceUi(const std::string &what);

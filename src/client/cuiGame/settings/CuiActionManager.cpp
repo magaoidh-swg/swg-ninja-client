@@ -49,7 +49,7 @@ void CuiActionManager::install()
 {
     delete s_scenes;
     s_scenes = new SceneMap;
-    (*s_scenes)[-1];
+    (*s_scenes)[-1];                                                               // creates the map of scene type -1
     s_installed = true;
 }
 
@@ -71,7 +71,7 @@ void CuiActionManager::remove()
                         other->second.action = nullptr;
                 if (it->second.owned)
                 {
-                    delete it->second.action;                                      // vtable slot 0 (1)
+                    delete it->second.action;
                     it->second.action = nullptr;
                 }
             }
@@ -138,7 +138,7 @@ bool CuiActionManager::performAction(const std::string &id, const Unicode::Strin
         action = findAction(id, -1);
     if (!action)
         return false;
-    return action->performAction(id, params);                                      // vtable slot 1
+    return action->performAction(id, params);
 }
 
 bool CuiActionManager::hasAction(const std::string &id)

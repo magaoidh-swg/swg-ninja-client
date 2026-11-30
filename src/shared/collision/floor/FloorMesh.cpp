@@ -14,6 +14,7 @@
 #include "MultiShape.h"
 #include "SimpleExtent.h"
 #include "Transform.h"
+#include "X87Precision.h"
 
 #include <algorithm>
 #include <cfloat>
@@ -195,12 +196,18 @@ void FloorMesh::addTriangle(int iA, int iB, int iC)
     const Vector a = getVertex(iA);
     const Vector b = getVertex(iB);
     const Vector c = getVertex(iC);
-    const float e1x = f(d(b.x) - a.x), e1y = f(d(b.y) - a.y), e1z = f(d(b.z) - a.z);
-    const float e2x = f(d(c.x) - a.x), e2y = f(d(c.y) - a.y), e2z = f(d(c.z) - a.z);
-    // the c.x - a.x edge is stored with `fst` (the register keeps the unrounded value), which the first product of the
-    // z component (the last one stored) uses
-    const double e2xExact = d(c.x) - a.x;
-    Vector normal(f(d(e2y) * e1z - d(e2z) * e1y), f(d(e2z) * e1x - d(e2x) * e1z), f(e2xExact * e1y - d(e2y) * e1x));
+    // Every fsub / fmul is rounded to the precision control (24 bits inside CollisionWorld::update,
+    // identity at 53): the edges are stored as floats; c.x - a.x is stored and also kept in its register, so the first product of the z
+    // component (the last one formed) uses the register value
+    const X87::Rounder q;
+    const float e1x = (q.e(b.x) - a.x).toFloat(), e1y = (q.e(b.y) - a.y).toFloat(), e1z = (q.e(b.z) - a.z).toFloat();
+    const float e2z = (q.e(c.z) - a.z).toFloat(), e2y = (q.e(c.y) - a.y).toFloat();
+    const X87::Ext e2xRegister = q.e(c.x) - a.x;
+    const float e2x = e2xRegister.toFloat();
+    const X87::Ext nz = e2xRegister * e1y - q.e(e2y) * e1x;
+    const X87::Ext ny = q.e(e2z) * e1x - q.e(e2x) * e1z;
+    const X87::Ext nx = q.e(e2y) * e1z - q.e(e2z) * e1y;
+    Vector normal(nx.toFloat(), ny.toFloat(), nz.toFloat());
     normal.normalize();
     tri.setNormal(normal);
     tri.setIndex(getTriCount());

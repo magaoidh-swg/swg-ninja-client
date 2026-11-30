@@ -7,7 +7,7 @@
 
 namespace
 {
-    // Reflected CRC-32 table (poly 0xEDB88320). The client carries this exact table at (first entries
+    // Reflected CRC-32 table (poly 0xEDB88320). The client carries this exact table (first entries
     // 00000000 77073096 EE0E612C 990951BA, same as engine3's protodetail::crcTable).
     struct ReflectedTable
     {
@@ -23,7 +23,11 @@ namespace
             }
         }
     };
-    const ReflectedTable &table() { static const ReflectedTable instance; return instance; }
+    const ReflectedTable &table()
+    {
+        static const ReflectedTable instance;
+        return instance;
+    }
 
     uint32_t s_random = 0x13572468u;
 

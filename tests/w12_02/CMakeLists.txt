@@ -1,4 +1,4 @@
-# Combat presentation tests (combat playback actions, ground projectiles, client effect messages, animation message events, blob shadows).  Every test name starts with "w12_02_"
+# Tests (combat playback actions, ground projectiles, client effect messages, animation message events, blob shadows).  Every test name starts with "w12_02_"
 # (ctest -R w12_02_).  Part of the top-level build: add_subdirectory(tests/w12_02) (after tests/w11_02).
 #   w12_02_projectile_test   Projectile / NonTrackingProjectile / TrackingProjectile on real Objects, ProjectileDynamics, ClientWorld and ClientEffectManager (hand-computed frames)
 #   w12_02_fire_setup_test   FireSetupActionTemplate::update on a real PlaybackScript with a fake skeletal animation (shot threads), FireProjectileAction triggers, the pure helpers

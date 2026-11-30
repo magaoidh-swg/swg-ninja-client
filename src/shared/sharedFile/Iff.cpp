@@ -8,23 +8,24 @@
 #include <cstdlib>
 #include <cstring>
 #include <intrin.h>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-static_assert(sizeof(Iff) == 0x1c, "Iff is 0x1c bytes");
-static_assert(sizeof(Iff::Stack) == 0xc, "Iff::Stack is 0xc bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(Iff) == 0x1c, "Iff is 0x1c bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(Iff::Stack) == 0xc, "Iff::Stack is 0xc bytes");
 
-// field offsets of the original object (also verified at run time by the differential test, which reads them from both objects)
+// field offsets of the original object
 void Iff::checkLayout()
 {
-    static_assert(offsetof(Iff, m_fileName) == 0x00, "Iff::fileName");
-    static_assert(offsetof(Iff, m_maxStackDepth) == 0x04, "Iff::maxStackDepth");
-    static_assert(offsetof(Iff, m_stackDepth) == 0x08, "Iff::stackDepth");
-    static_assert(offsetof(Iff, m_stack) == 0x0c, "Iff::stack");
-    static_assert(offsetof(Iff, m_length) == 0x10, "Iff::length");
-    static_assert(offsetof(Iff, m_data) == 0x14, "Iff::data");
-    static_assert(offsetof(Iff, m_inChunk) == 0x18, "Iff::inChunk");
-    static_assert(offsetof(Iff, m_growable) == 0x19, "Iff::growable");
-    static_assert(offsetof(Iff, m_nonlinear) == 0x1a, "Iff::nonlinear");
-    static_assert(offsetof(Iff, m_ownsData) == 0x1b, "Iff::ownsData");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_fileName) == 0x00, "Iff::fileName");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_maxStackDepth) == 0x04, "Iff::maxStackDepth");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_stackDepth) == 0x08, "Iff::stackDepth");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_stack) == 0x0c, "Iff::stack");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_length) == 0x10, "Iff::length");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_data) == 0x14, "Iff::data");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_inChunk) == 0x18, "Iff::inChunk");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_growable) == 0x19, "Iff::growable");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_nonlinear) == 0x1a, "Iff::nonlinear");
+    SWG_ORIGINAL_LAYOUT(offsetof(Iff, m_ownsData) == 0x1b, "Iff::ownsData");
 }
 
 namespace
@@ -92,20 +93,20 @@ bool Iff::isValid(const char *fileName)
     return result;
 }
 
-// the shared tail of the three allocating constructors: 0x40 stack entries, all zero
+// the shared tail of the three allocating constructors: 64 stack entries (768 bytes), all zero
 void Iff::initialiseBlank()
 {
     m_fileName = nullptr;
-    m_maxStackDepth = 0x40;
+    m_maxStackDepth = 64;
     m_stackDepth = 0;
-    m_stack = static_cast<Stack *>(sfAlloc(0x300));
+    m_stack = static_cast<Stack *>(sfAlloc(768));
     m_length = 0;
     m_data = nullptr;
     m_inChunk = false;
     m_growable = false;
     m_nonlinear = false;
     m_ownsData = true;
-    std::memset(m_stack, 0, 0x300);
+    std::memset(m_stack, 0, 768);
 }
 
 Iff::Iff() { initialiseBlank(); }
@@ -113,16 +114,16 @@ Iff::Iff() { initialiseBlank(); }
 Iff::Iff(int newDataSize, const byte *newData, bool iffOwnsData)
 {
     m_fileName = nullptr;
-    m_maxStackDepth = 0x40;
+    m_maxStackDepth = 64;
     m_stackDepth = 0;
-    m_stack = static_cast<Stack *>(sfAlloc(0x300));
+    m_stack = static_cast<Stack *>(sfAlloc(768));
     m_length = newDataSize;
     m_data = const_cast<byte *>(newData);
     m_ownsData = iffOwnsData;
     m_inChunk = false;
     m_growable = false;
     m_nonlinear = false;
-    std::memset(m_stack, 0, 0x300);
+    std::memset(m_stack, 0, 768);
     m_stack[0].start = 0;
     m_stack[0].used = 0;
     m_stack[0].length = calculateRawDataSize();
@@ -138,16 +139,16 @@ Iff::Iff(const char *fileName, bool optional)
 Iff::Iff(int initialSize, bool growable, bool clearDataBuffer)
 {
     m_fileName = nullptr;
-    m_maxStackDepth = 0x40;
+    m_maxStackDepth = 64;
     m_stackDepth = 0;
-    m_stack = static_cast<Stack *>(sfAlloc(0x300));
+    m_stack = static_cast<Stack *>(sfAlloc(768));
     m_length = initialSize;
     m_data = static_cast<byte *>(sfAlloc(static_cast<size_t>(initialSize)));
     m_growable = growable;
     m_inChunk = false;
     m_nonlinear = false;
     m_ownsData = true;
-    std::memset(m_stack, 0, 0x300);
+    std::memset(m_stack, 0, 768);
     if (clearDataBuffer)
         std::memset(m_data, 0, static_cast<size_t>(m_length));
 }
@@ -315,7 +316,7 @@ void Iff::growStackAsNeeded()
 {
     if (m_stackDepth + 1 == m_maxStackDepth)
     {
-        m_maxStackDepth += 0x10;
+        m_maxStackDepth += 16;
         Stack *newStack = static_cast<Stack *>(sfAlloc(static_cast<size_t>(m_maxStackDepth) * sizeof(Stack)));
         std::memcpy(newStack, m_stack, static_cast<size_t>(m_stackDepth + 1) * sizeof(Stack));
         sfFree(m_stack);
@@ -390,7 +391,7 @@ void Iff::insertIff(const Iff *iff)
 // FORM, size 4, form type -- optionally entered
 void Iff::insertForm(Tag name, bool shouldEnterForm)
 {
-    adjustDataAsNeeded(0xc);
+    adjustDataAsNeeded(12);
     byte *position = m_data + m_stack[m_stackDepth].used + m_stack[m_stackDepth].start;
     const uint32_t values[3] = { swap32(TAG_FORM_VALUE), swap32(4), swap32(name) };
     std::memcpy(position, values, 12);
@@ -481,7 +482,7 @@ bool Iff::enterForm(Tag name, bool validateName, bool)
     growStackAsNeeded();
     Stack &parent = m_stack[m_stackDepth];
     Stack &child = m_stack[m_stackDepth + 1];
-    child.start = parent.used + parent.start + 0xc;
+    child.start = parent.used + parent.start + 12;
     child.length = getLength(m_stackDepth, 0) - 4;
     child.used = 0;
     ++m_stackDepth;
@@ -492,7 +493,7 @@ void Iff::exitForm(Tag, bool mayNotBeAtEndOfForm) { exitForm(mayNotBeAtEndOfForm
 
 void Iff::exitForm(bool)
 {
-    m_stack[m_stackDepth - 1].used += m_stack[m_stackDepth].length + 0xc;
+    m_stack[m_stackDepth - 1].used += m_stack[m_stackDepth].length + 12;
     --m_stackDepth;
 }
 
@@ -570,7 +571,7 @@ void Iff::read_misc(void *destination, int length)
     current.used += length;
 }
 
-// the original loads each float with fld and stores it with fstp (x87), which turns a
+// The original loads each float with fld and stores it with fstp (x87), which turns a
 // signaling NaN into a quiet NaN; the other bit patterns survive unchanged.  read_floatTransform copies raw dwords.
 static void loadFloatThroughX87(Iff &iff, float *destination)
 {

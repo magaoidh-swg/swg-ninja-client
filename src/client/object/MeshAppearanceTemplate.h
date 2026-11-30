@@ -11,6 +11,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ConfigFile;
 class Iff;
@@ -22,7 +23,7 @@ class MeshAppearanceTemplate : public AppearanceTemplate
 {
 public:
     static void install(const ConfigFile &config);                             // assignBinding 'MESH', crash text, config keys, ExitChain
-    static void remove();
+    static void remove();                                                      // removes the crash report text
     static void setDisableShadowVolumeStreamerDetector(bool disable);          // never read in the image
     static AppearanceTemplate *create(const char *name, Iff *iff);
     static const char *getCrashReportText();                                   // "MeshAppearanceTemplate: <name>\n" while loading
@@ -35,7 +36,7 @@ public:
     virtual ShaderPrimitiveSetTemplate *getShaderPrimitiveSetTemplate();
     virtual const ShaderPrimitiveSetTemplate *getShaderPrimitiveSetTemplate() const;
 
-    const Sphere &getSphere() const { return m_sphere; }                       // lea eax,[ecx+0x28]
+    const Sphere &getSphere() const { return m_sphere; }
     DPVS::Model *getTestModel() const { return m_testModel; }
     int  getDataReferenceCount() const { return m_dataReferenceCount; }
     bool isLoadRequested() const { return m_loadRequested; }
@@ -74,8 +75,6 @@ private:
     std::vector<MeshAppearance *> *m_appearances;                // +0x44
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(MeshAppearanceTemplate) == 0x48, "MeshAppearanceTemplate is 0x48 bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MeshAppearanceTemplate) == 0x48, "MeshAppearanceTemplate is 0x48 bytes (allocation size)");
 
 #endif

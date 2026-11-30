@@ -1,4 +1,4 @@
-// ui_data_unit_test -- behaviour of the notification server and UIData with hand-derived expectations (no client install).
+// ui_data_unit_test -- behaviour of the notification server and UIData with hand-derived expectations.
 #include "TestHarness.h"
 
 #include "UIData.h"

@@ -8,6 +8,7 @@
 
 #include "Colors.h"
 #include "CrcStrings.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Texture;
 
@@ -55,7 +56,7 @@ public:
     float getFogDensity() const { return m_fogDensity; }
     const VectorArgb &getFogColor() const { return m_fogColor; }
     const Texture *getEnvironmentTexture() const { return m_environmentTexture; }
-    int getRoomType() const { return m_roomType; }                                          // field +0x30
+    int getRoomType() const { return m_roomType; }                                          // no out-of-line copy in the original
 
 private:
     InteriorEnvironmentBlock(const InteriorEnvironmentBlock &);
@@ -74,9 +75,7 @@ private:
     int         m_roomType;                                 // +0x30
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(InteriorEnvironmentBlock) == 0x34, "InteriorEnvironmentBlock is 0x34 bytes (operator new)");
-static_assert(sizeof(InteriorEnvironmentBlockData) == 0x34, "InteriorEnvironmentBlockData is 0x34 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(InteriorEnvironmentBlock) == 0x34, "InteriorEnvironmentBlock is 0x34 bytes (operator new)");
+SWG_ORIGINAL_LAYOUT(sizeof(InteriorEnvironmentBlockData) == 0x34, "InteriorEnvironmentBlockData is 0x34 bytes");
 
 #endif

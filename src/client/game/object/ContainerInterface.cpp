@@ -144,7 +144,7 @@ const Object *ContainerInterface::getFirstParentInWorld(const Object &object)
     return current;
 }
 
-// the loop of the original keeps the child in param_1 and asks for its container; a container that is a cell ends the walk with the child
+// the loop of the original keeps the child and asks for its container; a container that is a cell ends the walk with the child
 Object *ContainerInterface::getTopmostContainer(Object *object, bool stopAtCell)
 {
     if (stopAtCell && object && getCell(*object))
@@ -206,7 +206,7 @@ bool ContainerInterface::handleTransferSource(Container *source, ClientObject &i
     if (!source)
         return true;
     Container::ContainerErrorCode error = Container::CEC_Success;
-    return source->remove(item, error);                                                                                                     // vtable +0x2c
+    return source->remove(item, error);
 }
 
 bool ContainerInterface::transferItemToSlottedContainer(ClientObject &destination, ClientObject &item, int arrangementIndex)
@@ -265,7 +265,7 @@ bool ContainerInterface::transferItemToVolumeContainer(ClientObject &destination
     }
 
     Container::ContainerErrorCode error = Container::CEC_Success;
-    if (!destContainer->mayAdd(item, error))                                                                                                // vtable +0x24
+    if (!destContainer->mayAdd(item, error))
         return false;
     if (!handleTransferSource(sourceContainer, item))
         return false;
@@ -321,9 +321,9 @@ bool ContainerInterface::transferItemToWorld(ClientObject &item, const Transform
         return false;
 
     item.setTransferInProgress(sourceContainer != nullptr);
-    item.addToWorld();                                                                                                                      // vtable +8
+    item.addToWorld();
     item.setTransferInProgress(false);
-    item.setTransform_o2p(position);                                                                                                        // the inlined matrix copy + vtable +0x58
+    item.setTransform_o2p(position);                                                                                                        // the inlined matrix copy
     return true;
 }
 
@@ -348,7 +348,7 @@ bool ContainerInterface::transferItemToUnknownContainer(ClientObject &destinatio
         const SlottedContainmentProperty *const slotted = getSlottedContainmentProperty(static_cast<const Object &>(item));
         if (slotted)
         {
-            if (GameObjectTypes::isTypeOf(static_cast<unsigned int>(item.getGameObjectType()), 0x100))
+            if (GameObjectTypes::isTypeOf(static_cast<unsigned int>(item.getGameObjectType()), GameObjectTypes::GOT_armor))
             {
                 command = hashArmor;
             }

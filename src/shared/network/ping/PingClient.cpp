@@ -22,13 +22,21 @@ namespace SwgPing
         struct WinsockInit
         {
             bool ok;
-            WinsockInit() { WSADATA d; ok = WSAStartup(MAKEWORD(2, 2), &d) == 0; }
+            WinsockInit()
+            {
+                WSADATA d;
+                ok = WSAStartup(MAKEWORD(2, 2), &d) == 0;
+            }
             ~WinsockInit() { if (ok) WSACleanup(); }
         };
-        WinsockInit &winsock() { static WinsockInit w; return w; }
+        WinsockInit &winsock()
+        {
+            static WinsockInit w;
+            return w;
+        }
     }
 
-    // Milliseconds since the first call: (QueryPerformanceCounter - base) / frequency * 1000, truncated as __ftol does.
+    // (QueryPerformanceCounter - base) / frequency * 1000, converted with __ftol (truncating)
     uint32_t defaultClockMs()
     {
         static LARGE_INTEGER base = {};

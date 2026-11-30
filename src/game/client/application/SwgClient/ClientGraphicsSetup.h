@@ -1,8 +1,7 @@
 // SetupClientGraphics::install up to TextureList, plus the engine seams clientGraphics needs
 // ClientGraphicsSetup.h -- wires src/client/graphics/core (the Graphics class over the recon_s2NN_r.dll plugin) into SwgClient_r.exe.
 //   * GraphicsHost (Os window part, LocalMachineOptionManager) and GraphicsFileSource (texture files through the TreeFile VFS);
-//   * the reconstructed steps of SetupClientGraphics::install, in the original order; the steps whose classes are not reconstructed yet
-//     are logged as UNIMPLEMENTED (see ClientGraphicsSetup.cpp).
+//   * the steps of SetupClientGraphics::install, in the original order (see ClientGraphicsSetup.cpp).
 #ifndef SWG_CLIENT_APPLICATION_CLIENTGRAPHICSSETUP_H
 #define SWG_CLIENT_APPLICATION_CLIENTGRAPHICSSETUP_H
 

@@ -1,6 +1,6 @@
 // UIText.h -- the static text widget: a localized string drawn with a UITextStyle, optionally with a caret and selection (the editable variant).
 //
-// UNIMPLEMENTED (logged when reached): IsA-checked mouse cursors (the unroll sound is UIManager::PlaySound).
+// The unroll sound is played through UIManager::PlaySound.
 #ifndef SWG_CLIENT_UI_UITEXT_H
 #define SWG_CLIENT_UI_UITEXT_H
 
@@ -54,7 +54,7 @@ public:
     virtual void GetScrollSizes(UISize &pageSize, UISize &lineSize) const;
     virtual bool CanSelect() const;
     virtual void SetSelected(const bool);
-    virtual bool ProcessMessage(const UIMessage &);                           // [49] -- UNIMPLEMENTED
+    virtual bool ProcessMessage(const UIMessage &);
     virtual UIStyle *GetStyle() const;                                        // [51] (returns the text style)
     virtual void Render(UICanvas &) const;
 
@@ -67,19 +67,19 @@ public:
     long GetMaxLines() const { return mMaxLines; }
     int GetAlignment() const { return mAlignment; }
     const UIColor &GetTextColor() const { return mTextColor; }
-    // plain setters used by the list / table renderers (additive): SetTextColor (copies all four bytes), SetPreLocalized
+    // plain setters used by the list / table renderers: SetTextColor (copies all four bytes), SetPreLocalized
     // (also drops the source text), SetMaxLines, SetTruncateElipsis
     void SetTextColor(const UIColor &color) { mTextColor = color; }
     void SetPreLocalized(bool preLocalized);
     void SetEditable(bool editable) { SetFlag(F_Editable, editable); }
-    // additive, the mail composer: SetMaxLength (a negative maximum becomes 0), IsAtMaxLength (the local text = its length in
+    // Used by the mail composer: SetMaxLength (a negative maximum becomes 0), IsAtMaxLength (the local text = its length in
     // characters, has reached the maximum), MoveCaretToStart = SetCursorPoint(0) + CollapseSelectionToPoint (the composer's performActivate)
     void SetMaxLength(int maxLength) { mMaxLength = maxLength < 0 ? 0 : maxLength; }
     bool IsAtMaxLength() const { return static_cast<long>(mLocalText.size()) >= mMaxLength; }
     void MoveCaretToStart() { SetCursorPoint(0); CollapseSelectionToPoint(); }
     void SetMaxLines(long maxLines) { mMaxLines = maxLines; }
     void SetTruncateElipsis(bool truncate);
-    // table / list renderers: SetMargin (marks the layout dirty), SetAlignment (0 left / 1 center / 2 right), SetAlignmentVertical
+    // Used by the table / list renderers: SetMargin (marks the layout dirty), SetAlignment (0 left / 1 center / 2 right), SetAlignmentVertical
     // (0 top / 1 center / 2 bottom); both plain stores
     void SetMargin(const UIRect &margin) { mMargin = margin; SetFlag(F_LayoutDirty, true); }
     void SetAlignment(int alignment) { mAlignment = alignment; }
@@ -92,7 +92,7 @@ public:
     // lays the text out at the widest it may be (the maximum width less the margins) and sizes the widget to what that needs
     void SizeToContent();
 
-    // additive, CuiConsoleHelper: the output side of the console.  AppendLocalText (appends to the local text and lays out only the last line again
+    // The output side of the console (CuiConsoleHelper).  AppendLocalText (appends to the local text and lays out only the last line again,
     // ported incrementally with the original's quirks: see UIText.cpp), GetLineCount (the line start list has two
     // extra entries), RemoveLeadingLines (the local text becomes the text from the start of line `count`; the scroll location is pulled back inside the new
     // extent), ClearSelection (= CollapseSelectionToPoint), MarkLayoutDirty = the flag setter(1, true), FindCaratPos and

@@ -1,4 +1,4 @@
-# object-dynamics-and-movement tests.  Standalone:
+# Object dynamics and movement tests.  Standalone:
 #   cmake -S tests/objectDynamics -B build/objectDynamics -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #   cmake --build build/objectDynamics && ctest --test-dir build/objectDynamics --output-on-failure
 # As part of the top-level build: add_subdirectory(src/shared/objectDynamics) and add_subdirectory(tests/objectDynamics).

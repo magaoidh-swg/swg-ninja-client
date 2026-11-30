@@ -25,7 +25,7 @@ void ConfigSharedPathfinding::install(const ConfigFile &config)
     ms_cornerCutDistance = config.getKeyFloat("SharedPathfinding", "cornerCutDistance", 0, 10.0f);
     ms_enableDirtyBoxes = config.getKeyBool("SharedPathfinding", "enableDirtyBoxes", 0, false);
     ms_enablePathScrubber = config.getKeyBool("SharedPathfinding", "enablePathScrubber", 0, false);
-    // UNIMPLEMENTED: DebugFlags::registerFlag for the five bool keys (no DebugFlags registry in the reconstruction)
+    // UNIMPLEMENTED: DebugFlags::registerFlag for the five bool keys (the DebugFlags registry, src/shared/diagnostics/DebugFlags.h, is not called here)
 }
 
 void SetupSharedPathfinding::install(const ConfigFile &config)

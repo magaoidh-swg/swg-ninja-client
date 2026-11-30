@@ -1,7 +1,6 @@
-# Tests of the remaining world pieces: terrain modification layers of buildings / flattened theaters, the client path, banners and flags, the CuiManager update and render steps, the
-# end of loading.  Every test name starts with "w18_04_" (ctest -R ^w18_04_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
-#   w18_04_wiring_test              LayerProperty, the terrain modification notification, GroundSceneReceiver's four messages, WorldRemaindersBindings, the CuiManager update steps.
-#                                   The groups that read terrain files run only when the environment variable SWG_CLIENT_DIR names a game installation; they are skipped otherwise
+# Tests (the world remainders: the terrain layer property of an object, the client path, banners and flags, the CuiManager update steps, the end of
+# loading).  Every test name starts with "w18_04_" (ctest -R ^w18_04_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
+#   w18_04_wiring_test              LayerProperty, GroundSceneReceiver's messages, WorldRemaindersBindings, the CuiManager update steps
 get_filename_component(SWG_W1804_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 if(TARGET SwgClient)

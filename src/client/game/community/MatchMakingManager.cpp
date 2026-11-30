@@ -102,7 +102,7 @@ namespace
         return std::strstr(haystack.c_str(), needle.c_str()) != nullptr;
     }
 
-    // the quick match search, in the original's order: an exact category, an exact type (the first category that knows the type decides; a stored -1
+    // the search, in the original's order: an exact category, an exact type (the first category that knows the type decides; a stored -1
     // ends this stage), a partial category name, then for every category its first partially matching type
     void resolveQuickMatch(std::string const &wanted, MatchMakingId &result)
     {
@@ -153,7 +153,7 @@ namespace
         return personal.isBitSet(bit);
     }
 
-    // the announcement of a match: the name / percent prose on the string channel, then the full result record
+    // the announcement: the name / percent prose on the string channel, then the full result record
     void announce(NetworkId const &who, Ratings const &ratings)
     {
         Manager::Host &host = requireHost();
@@ -163,7 +163,7 @@ namespace
 
         CuiStringVariablesData prose;
         X87::Rounder const toNearest;
-        prose.digit_i = SharedMath::ftolLow32(toNearest(static_cast<double>(ratings.first) * 100.0));   // fmul 100.0f, __ftol
+        prose.digit_i = SharedMath::ftolLow32(toNearest(static_cast<double>(ratings.first) * 100.0));   // times 100, truncated as __ftol does
         prose.targetName = name;
         s_resultTextChannel.emitMessage(host.process(CuiStringIdsCommunity::match_found_prose(), prose));
 

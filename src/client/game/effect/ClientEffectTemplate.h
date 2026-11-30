@@ -9,6 +9,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AppearanceTemplate;
 class CellProperty;
@@ -130,9 +131,7 @@ private:
     ForceFeedbackList    m_ffbFuncs;             // +0x1c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ClientEffectTemplate::CreateLightFunc) == 0x18, "CreateLightFunc is 0x18 bytes in the original vector");
-static_assert(sizeof(ClientEffectTemplate::CameraShakeFunc) == 0x10, "CameraShakeFunc is 0x10 bytes in the original vector");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ClientEffectTemplate::CreateLightFunc) == 0x18, "CreateLightFunc is 0x18 bytes in the original vector");
+SWG_ORIGINAL_LAYOUT(sizeof(ClientEffectTemplate::CameraShakeFunc) == 0x10, "CameraShakeFunc is 0x10 bytes in the original vector");
 
 #endif

@@ -98,15 +98,15 @@ SwgCuiCraftExperiment::SwgCuiCraftExperiment(UIPage &page)
     registerMediatorObject(*m_buttonNext, true);
     registerMediatorObject(*m_buttonExperiment, true);
 
-    m_attribSample->Attach(nullptr);                                                // vtable +0x10
-    m_attribSample->GetParent()->RemoveChild(m_attribSample);                       // vtable +0x44
+    m_attribSample->Attach(nullptr);
+    m_attribSample->GetParent()->RemoveChild(m_attribSample);
 
-    m_attribSample->SetVisible(false);                                              // vtable +0xb4
+    m_attribSample->SetVisible(false);
     m_samplePoint->SetVisible(false);
 
-    m_compositePoints->Clear();                                                     // vtable +0xf0
+    m_compositePoints->Clear();
 
-    setState(MS_closeable);                                                         // states |= 4
+    setState(MS_closeable);
 }
 
 SwgCuiCraftExperiment::~SwgCuiCraftExperiment()
@@ -122,7 +122,7 @@ SwgCuiCraftExperiment::~SwgCuiCraftExperiment()
     delete m_attribMediators;
     m_attribMediators = nullptr;
 
-    m_attribSample->Detach(nullptr);                                                // vtable +0x14
+    m_attribSample->Detach(nullptr);
     m_attribSample = nullptr;
 
     m_buttonNext = nullptr;
@@ -187,7 +187,7 @@ void SwgCuiCraftExperiment::performDeactivate()
 
     releaseMediators();
     m_mediatorInfo->deactivate();
-    m_compositeAttribs->Clear();                                                    // vtable +0xf0
+    m_compositeAttribs->Clear();
 }
 
 void SwgCuiCraftExperiment::OnButtonPressed(UIWidget *context)
@@ -292,9 +292,9 @@ void SwgCuiCraftExperiment::releaseMediators()
     m_attribMediators->clear();
 
     UIBaseObject::UIObjectList children;
-    m_compositeAttribs->GetChildren(children);                                      // vtable +0x50
+    m_compositeAttribs->GetChildren(children);
     for (UIBaseObject::UIObjectList::const_iterator it = children.begin(); it != children.end(); ++it)
-        m_compositeAttribs->RemoveChild(*it);                                       // vtable +0x44
+        m_compositeAttribs->RemoveChild(*it);
 }
 
 void SwgCuiCraftExperiment::updatePoints()
@@ -315,9 +315,9 @@ void SwgCuiCraftExperiment::updatePoints()
         const UIBaseObject::UIObjectList &children = m_compositePoints->GetChildrenRef();
         while (static_cast<int>(children.size()) < curPoints)
         {
-            UIBaseObject *const duplicate = m_samplePoint->DuplicateObject();       // vtable +0x6c
-            m_compositePoints->AddChild(duplicate);                                 // vtable +0x40
-            duplicate->Link();                                                      // vtable +0x68
+            UIBaseObject *const duplicate = m_samplePoint->DuplicateObject();
+            m_compositePoints->AddChild(duplicate);
+            duplicate->Link();
         }
 
         int count = 0;
@@ -326,14 +326,14 @@ void SwgCuiCraftExperiment::updatePoints()
             UIWidget *const widget = static_cast<UIWidget *>(*it);
             if (count < curPoints)
             {
-                widget->SetVisible(true);                                           // vtable +0xb4
+                widget->SetVisible(true);
                 widget->SetEnabled(count < m_remainingPoints);
             }
             else
                 widget->SetVisible(false);
         }
 
-        m_compositePoints->Pack();                                                  // vtable +0xec
+        m_compositePoints->Pack();
     }
 
     // ---- the risk: the worst attribute plus five percent for every further changed attribute -------------------------------------------------
@@ -353,7 +353,7 @@ void SwgCuiCraftExperiment::updatePoints()
         if (exp != 0)
         {
             ++numAttributesModified;
-            const int risk = ((exp * 5 - 0x32) * 2) / 2 - riskMod + 100;            // 100 - ((100 - exp * 10) / 2 + riskMod)
+            const int risk = ((exp * 5 - 50) * 2) / 2 - riskMod + 100;            // 100 - ((100 - exp * 10) / 2 + riskMod)
             maxAttributeRisk = std::max(maxAttributeRisk, risk);
         }
     }
@@ -412,14 +412,14 @@ SwgCuiCraftExperiment::Attrib *SwgCuiCraftExperiment::createAttribMediator(int a
 {
     // DuplicateObject needs a parent
     m_attribSample->SetParent(&getPage());
-    UIPage *const attribDuplicate = dynamic_cast<UIPage *>(m_attribSample->DuplicateObject());   // vtable +0x6c, __RTDynamicCast
+    UIPage *const attribDuplicate = dynamic_cast<UIPage *>(m_attribSample->DuplicateObject());   // __RTDynamicCast
     m_attribSample->SetParent(nullptr);
 
     attribDuplicate->SetVisible(true);
-    attribDuplicate->SetHeight(m_compositeAttribs->GetHeight());                    // vtable +0x80
+    attribDuplicate->SetHeight(m_compositeAttribs->GetHeight());
     attribDuplicate->SetLocation(0L, 0L, false);
-    m_compositeAttribs->AddChild(attribDuplicate);                                  // vtable +0x40
-    attribDuplicate->Link();                                                        // vtable +0x68
+    m_compositeAttribs->AddChild(attribDuplicate);
+    attribDuplicate->Link();
     attribDuplicate->ForcePackChildren();
 
     Attrib *const attribMediator = new Attrib(*attribDuplicate, *this);
@@ -442,7 +442,7 @@ void SwgCuiCraftExperiment::updateAttribs()
     for (AttribMediatorVector::iterator it = m_attribMediators->begin(); it != m_attribMediators->end(); ++it)
     {
         Attrib *const attribMediator = *it;
-        const int attribIndex = attribMediator->getIndex();                         // +0xf4
+        const int attribIndex = attribMediator->getIndex();
 
         StringId id;
         float minValue = 0.0f, maxValue = 0.0f, curValue = 0.0f, resourceMaxValue = 0.0f;
@@ -470,7 +470,7 @@ void SwgCuiCraftExperiment::updateComplexity()
     parent->GetPropertyRect(s_marginValue, margin);
     const long usableHeight = parentHeight - margin.bottom - margin.top;
 
-    m_pageComplexityCur->SetHeight((usableHeight * complexity) / 100);              // vtable +0x80
+    m_pageComplexityCur->SetHeight((usableHeight * complexity) / 100);
     m_pageComplexityCur->SetLocation(m_pageComplexityCur->GetLocation().x, parentHeight - m_pageComplexityCur->GetHeight() - margin.bottom, false);
 
     // the bar blends from cyan (empty) to violet (complex): UIColor::lerp(cyan, violet, complexity * 0.01f)

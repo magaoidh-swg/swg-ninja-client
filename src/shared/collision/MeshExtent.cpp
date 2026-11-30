@@ -4,6 +4,7 @@
 #include "CollisionIff.h"
 #include "Containment3d.h"
 #include "ExtentList.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -11,7 +12,7 @@ namespace
     const Tag TAG_0000 = TAG_STR("0000");
 }
 
-static_assert(sizeof(MeshExtent) == 0x38 || sizeof(void *) != 4, "MeshExtent is 0x38 bytes on the 32-bit client");
+SWG_ORIGINAL_LAYOUT(sizeof(MeshExtent) == 0x38, "MeshExtent is 0x38 bytes on the 32-bit client");
 
 void MeshExtent::install()
 {

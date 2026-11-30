@@ -1,10 +1,10 @@
 // CuiIoWin.h -- the IoWin that sits on top of the window stack and feeds every input event to the UI; owns the "pointer / keyboard / toggle input" state the
 // mediators claim, the dead zone and the screen center used by mouse look.
 //
-// Reconstructed: construction (the mouse cursor, the 10 message input queue and the InputMap "input/ui_inputmap.iff", the CuiM_Enter / CuiM_Escape key
+// Implemented: construction (the mouse cursor, the 10 message input queue and the InputMap "input/ui_inputmap.iff", the CuiM_Enter / CuiM_Escape key
 // lookup), the pointer / keyboard / toggle claims, requestPointer / requestKeyboard, the dead zone and screen center, the static dead-zone size and mouse look state, the
-// message names and the key classification, and, draw, parseMessage, processEvent, the mouse look state update and
-// resetInputMaps.  The collaborators of the other packages (the ground scene and its input map, CuiPreferences, the conversation manager, the away-from-keyboard
+// message names and the key classification, draw, parseMessage, processEvent, the mouse look state update and
+// resetInputMaps.  The collaborators in other libraries (the ground scene and its input map, CuiPreferences, the conversation manager, the away-from-keyboard
 // timer, the chat console) are reached through CuiIoWin::Services; a missing hook behaves as the neutral value and is logged once as UNIMPLEMENTED.
 //
 // Layout:  +0c bool pointerInputActive  +0d bool keyboardInputActive  +0e bool inputToggleActive  +10 MouseCursor *  +14 MessageQueue *  +18 InputMap *  +1c Timer *
@@ -48,12 +48,12 @@ public:
     struct Services
     {
         std::function<UISize()> getRenderTargetSize;                       // height, width of the current render target
-        std::function<UISize()> getUiRootSize;                             // UIManager root page size (UIManager +4 -> +0x34 / +0x38)
-        std::function<UIPoint()> getUiMouseLocation;                       // UIManager +0x28 / +0x2c
+        std::function<UISize()> getUiRootSize;                             // UIManager root page size
+        std::function<UIPoint()> getUiMouseLocation;                       // the UIManager's mouse location
         std::function<void(const UIPoint &)> uiReleaseMouseLock;           // UIPage mouse lock helper
         std::function<void()> uiClearMouseCapture;
         std::function<void(int, int)> mouseCursorSetPosition;
-        std::function<UIPoint()> mouseCursorGetPosition;                   // *(cursor + 0x14) / *(cursor + 0x18)
+        std::function<UIPoint()> mouseCursorGetPosition;                   // the mouse cursor's x / y
         std::function<void(int, int)> uiSendMouseMove;                     // UIManager::ProcessMessage of a type 0x12 message
         std::function<bool()> isGameSceneActive;
         std::function<bool()> isHudSceneTypeSpace;
@@ -61,17 +61,18 @@ public:
         std::function<bool()> getMouseModeDefault;                         // CuiPreferences
         std::function<void(bool)> uiSetDrawCursor;                         // UIManager::SetDrawCursor
         std::function<bool()> isScreenCenterFixed;                         // the scene wants the fixed center
-        std::function<void()> preSceneRender;                              // Bloom::preSceneRender before the windows below draw (binds it)
-        std::function<void()> postSceneRender;                             // Bloom::postSceneRender after them (binds it)
+        std::function<void()> preSceneRender;                              // Bloom::preSceneRender before the windows below draw
+        std::function<void()> postSceneRender;                             // Bloom::postSceneRender after them
 
-        std::function<InputMap *()> getGameInputMap;                       // the GroundScene's input map (+0x4c); null without a ground scene
+        // ---- input ---------------------------------------------------------------------------------------------------------------------------------------
+        std::function<InputMap *()> getGameInputMap;                       // the GroundScene's input map; null without a ground scene
         std::function<bool()> getModalChat;                                // CuiPreferences
         std::function<bool()> getUseSwgMouseMap;                           // CuiPreferences (picks the mouse button -> look state table)
         std::function<bool()> getPointerModeMouseCameraEnabled;            // CuiPreferences
         std::function<void()> touchAwayFromKeyboard;
         std::function<bool()> conversationStop;
         std::function<bool()> hasGroundScene;                              // dynamic_cast<GroundScene *>(Game::getScene()) != null
-        std::function<bool()> isFirstPerson;                               // the first person test of that scene
+        std::function<bool()> isFirstPerson;                               // on that scene
         std::function<bool()> getInvertMouseLook;
         std::function<void()> drawGroundSceneOverlays;                     // the scene's screen effects / overlays
         std::function<float()> getElapsedTime;                             // Game::getElapsedTime; the CuiMediatorHost one when missing
@@ -109,7 +110,7 @@ public:
     void setDeadZone(const UISize &size);
     void resetDeadZone();
     void getScreenCenter(UIPoint &screenCenter) const;
-    void setScreenCenter(const UIPoint &size, bool keepMouseOffset);
+    void setScreenCenter(const UIPoint &center, bool keepMouseOffset);
     void resetScreenCenter();
     void getScreenCenterDefault(UIPoint &screenCenter) const;
     void getScreenCenterOffset(UIPoint &screenCenter) const;
@@ -124,17 +125,17 @@ public:
     bool getRadialMenuActiveHack() const { return m_radialMenuActiveHack; }
     void setRadialMenuActiveHack(bool b) { m_radialMenuActiveHack = b; }
 
-    // input
+    // ---- input -------------------------------------------------------------------------------------------------------------------------------------
     // translates one message of the UI input map (CuiM_*) and its value into the UIMessage; false when the message is not for the UI right now
     bool parseMessage(int message, float value, UIMessage &msg);
     // a receiver of the events processEvent emits can call this to drop the message being processed
     void discardCurrentMessage() { m_discardCurrentMessage = true; }
     void resetInputMaps();
-    // with the modeless interface off nothing happens; else a mouse button event moves the mouse look state
+    // With the modeless interface off nothing happens; otherwise a mouse button event moves the mouse look state.
     void updateMouseLookState(int eventType, const UIMessage &msg);
-    // the callback of CuiM_Console (+0x60); the original keeps a Callback object the chat console connects to
+    // the callback of CuiM_Console (0x60); the original keeps a Callback object the chat console connects to
     void setConsoleCallback(const std::function<void()> &callback) { m_consoleCallback = callback; }
-    const std::function<void()> &getConsoleCallback() const { return m_consoleCallback; }
+    const std::function<void()> &getConsoleCallback() const { return m_consoleCallback; }      // +0x60
     MouseCursor &getMouseCursor() const { return *m_mouseCursor; }
     InputMap &getInputMap() const { return *m_inputMap; }
     MessageQueue &getMessageQueue() const { return *m_messageQueue; }
@@ -146,7 +147,7 @@ public:
     static int getDeadZoneSizeUsable();
     static void setDeadZoneSize(int xy);
     // ConfigClientUserInterface value read by the constructor (ClientUserInterface/reticleDeadZoneSizeX, default 200;
-    // the second value it returns is not used)
+    // the second value the config getter returns is not used)
     static void setConfiguredDeadZone(int size);
     static void flashDeadZoneInertia();
     static float getDeadZoneFlashTime();

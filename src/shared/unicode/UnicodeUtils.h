@@ -11,11 +11,9 @@
 //   isUnicode(String)
 //   appendStringField(String&, src, width, fa, pad, truncate)  (fa LEFT 0 / RIGHT 1 / CENTER 2)
 //   getTrim(String, white)  (instantiation used by tokenize; all-whitespace input is returned unchanged)
-//   utf8ToWide(UTF8String&, String&), utf8ToWide(UTF8String)  (both: UTF8ToUnicode(c_str()) -- stops at a NUL)
-//   wideToUTF8(String, UTF8String&), wideToUTF8(String), wideToNarrow(String), narrowToWide(NarrowString)
+//   utf8ToWide(UTF8String&, String&)  utf8ToWide(UTF8String)  (both: UTF8ToUnicode(c_str()) -- stops at a NUL)
+//   wideToUTF8(String, UTF8String&)  wideToUTF8(String)  wideToNarrow(String)  narrowToWide(NarrowString)
 //   Archive get/put of Unicode::String (see src/shared/network/archive/Archive.h)
-//   Other helpers: trim, skipWhitespace, getNthToken, toFloat,
-//             toBool, intToWide, utf8Size, truncateToUTF8Size, appendStringField(String, NarrowString), caseInsensitiveCompare
 #ifndef SWG_SHARED_UNICODE_UNICODEUTILS_H
 #define SWG_SHARED_UNICODE_UNICODEUTILS_H
 
@@ -38,8 +36,8 @@ namespace Unicode
     String &narrowToWide(const NarrowString &nstr, String &str);
     String &narrowToWide(const char *nstr, String &str);
     // wide -> narrow: each unit is truncated to 8 bits.
-    NarrowString wideToNarrow(const String &nstr);
-    NarrowString &wideToNarrow(const String &nstr, NarrowString &str);
+    NarrowString wideToNarrow(const String &str);
+    NarrowString &wideToNarrow(const String &str, NarrowString &nstr);
     String utf8ToWide(const UTF8String &nstr);
     String &utf8ToWide(const UTF8String &nstr, String &str);
     UTF8String wideToUTF8(const String &nstr);
@@ -69,7 +67,7 @@ namespace Unicode
 
     const String getTrim(const String &str, const unicode_char_t *white = whitespace);
     String &trim(String &str, const unicode_char_t *white = whitespace);
-    const NarrowString getTrim(const NarrowString &str, const char *white = ascii_whitespace);  // located and diff-tested by shared-game-data
+    const NarrowString getTrim(const NarrowString &str, const char *white = ascii_whitespace);
     NarrowString &trim(NarrowString &str, const char *white = ascii_whitespace);
     size_t skipWhitespace(const String &str, size_t pos, const unicode_char_t *white = whitespace);
     size_t skipWhitespace(const NarrowString &str, size_t pos, const char *white = ascii_whitespace);

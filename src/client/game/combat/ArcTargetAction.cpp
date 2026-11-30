@@ -79,11 +79,11 @@ Object *ArcTargetAction::createTarget(PlaybackScript &script) const
                      static_cast<float>(r(static_cast<double>(defenderCenter.z) - attackerCenter.z)));
     direction.normalize();
 
-    const Vector j = defender->getTransform_o2w().getLocalFrameJ_p();                     // (+4, +0x14, +0x24) through Vector's constructor
+    const Vector j = defender->getTransform_o2w().getLocalFrameJ_p();                     // through Vector's constructor
     Vector side(static_cast<float>(r(r(static_cast<double>(j.y) * direction.z) - r(static_cast<double>(j.z) * direction.y))),
                 static_cast<float>(r(r(static_cast<double>(j.z) * direction.x) - r(static_cast<double>(direction.z) * j.x))),
                 static_cast<float>(r(r(static_cast<double>(direction.y) * j.x) - r(static_cast<double>(j.y) * direction.x))));
-    if (Random::random() % 101 > 50)                                                       // cdq; idiv 0x65; cmp edx, 0x32
+    if (Random::random() % 101 > 50)
         side = Vector(-side.x, -side.y, -side.z);
 
     const float arcTime = getArcTime(script);
@@ -92,12 +92,12 @@ Object *ArcTargetAction::createTarget(PlaybackScript &script) const
     const Appearance *const appearance = defender->getAppearance();
     if (!appearance)
         return nullptr;
-    const Extent *const extent = appearance->getExtent();                                 // vtable slot 5
+    const Extent *const extent = appearance->getExtent();
     if (!extent)
         return nullptr;
-    const double radius = extent->getSphere().getRadius();                                 // +0x14
+    const double radius = extent->getSphere().getRadius();
 
-    const double sideDistance = r(getArcDistanceMultiple(script) * radius);                // fst dword: the float copy is used for the offset below
+    const double sideDistance = r(getArcDistanceMultiple(script) * radius);                // the float copy is used for the offset below
     const float sideDistanceFloat = static_cast<float>(sideDistance);
     const double speed = static_cast<float>(r(sideDistance / arcTime));
     const Vector velocity(static_cast<float>(r(side.x * speed)), static_cast<float>(r(side.y * speed)), static_cast<float>(r(side.z * speed)));

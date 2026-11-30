@@ -1,9 +1,10 @@
-// SpaceControlExternals.h -- the seams between the ship controllers / cockpit cameras / hyperspace stages / space targeting / space death
-// and the neighbouring packages that are NOT part of them (GroundScene, the user interface preferences and system messages, the nebula and projectile
+// SpaceControlExternals.h -- the seams between the ship controllers / cockpit cameras / hyperspace stages / space targeting / space death (this library)
+// and the neighbouring libraries that are NOT part of it (GroundScene, the user interface preferences and system messages, the nebula and projectile
 // managers, the audio and particle facades).
 //
+//
 // The CuiPreferences values that the controllers and cameras read are plain data (SpaceControlExternals::preferences()); their defaults are the initial values
-// of the original globals (registered with ConfigFile/CurrentUserOptionManager under [ClientUserInterface]).
+// of the original globals (registered with ConfigFile/CurrentUserOptionManager at under [ClientUserInterface]).
 #ifndef SWG_CLIENT_GAME_SPACECONTROL_SPACECONTROLEXTERNALS_H
 #define SWG_CLIENT_GAME_SPACECONTROL_SPACECONTROLEXTERNALS_H
 
@@ -25,7 +26,7 @@ class ShipObject;
 
 namespace SpaceControlExternals
 {
-    // The CuiPreferences state read by the controllers (all [ClientUserInterface] options).
+    // The CuiPreferences state read by the controllers (all [ClientUserInterface] options, registers them).
     struct Preferences
     {
         float joystickDeadZone;           // "joystickDeadZone", initial 0.1
@@ -62,8 +63,8 @@ namespace SpaceControlExternals
     float getJoystickSensitivity();
 
     // The user interface strings the controllers send as system messages.  The retail client sends them through
-    // CuiSystemMessageManager::sendFakeSystemMessage with a text; the original's text builder yields an EMPTY string (it does no
-    // table lookup).  The hook receives that string.
+    // CuiSystemMessageManager::sendFakeSystemMessage with a text; that builder yields an EMPTY string (no table lookup is
+    // present in the 2005 binary).  The hook receives that string.
     enum SystemMessage
     {
         SM_autopilotEngaged,
@@ -78,9 +79,9 @@ namespace SpaceControlExternals
         float (*configGetFloat)(const char *section, const char *key, float defaultValue);
 
         // ---- Game / GroundScene ---------------------------------------------------------------------------------------------------------------------
-        // The controller message queue of the GroundScene (dynamic_cast<GroundScene *>(Game::getScene)), which the input map fills each frame.  Default: NULL, logs UNIMPLEMENTED.
+        // dynamic_cast<GroundScene *>(Game::getScene) -> (the controller message queue the input map fills each frame).  Default: NULL, logs UNIMPLEMENTED.
         MessageQueue *(*getGameMessageQueue)();
-        // The current camera mode of the GroundScene (+0x9c); returns false when there is no GroundScene.  Default: false
+        // on the GroundScene (the current camera mode, +0x9c); returns false when there is no GroundScene.  Default: false
         bool (*getGroundSceneCameraMode)(int &mode);
         // GroundScene::setCurrentCamera(cameraId) -- used by the hyperspace stages and the player ship mount
         void (*setCurrentCamera)(int cameraId);
@@ -97,23 +98,24 @@ namespace SpaceControlExternals
         // The space dust of a camera (DustAppearance on a new Object, RenderWorld::addObjectNotifications, addChildObject_o): only built when
         // the terrain appearance is a SpaceTerrainAppearanceTemplate.  Returns the dust object attached to `parent` or NULL.  Default: NULL (UNIMPLEMENTED once).
         Object *(*createDust)(Object &parent, Object &target);
-        // removeFromWorld (vtable +0xc) and delete (vtable +0) of a dust object
+        // removeFromWorld and delete of a dust object
         void (*destroyDust)(Object *dust);
 
-        // ---- 0x3f5 ShipDamageMessage (PlayerShipController::handleMessage) -------------------------------------------------------------------------
+        // 0x3f5 ShipDamageMessage (PlayerShipController::handleMessage)
         // The message is relayed to the process wide transceivers and the damage log; both belong to the user interface.
         void (*shipDamageMessage)(const NetworkId &attacker, const void *messageData);
 
-        // ---- nebula manager (NebulaManagerClient) --------------------------------------------------------------------------------------------------
+        // ---- nebula manager (NebulaManagerClient, src/client/game/spaceVisuals) --------------------------------------------------------------------
         void (*nebulaHandleServerHit)(ClientObject &ship, uint16_t lightningId, int8_t side, float damage);
         void (*nebulaHandleServerEnvironmentalDamage)(ClientObject &ship, int nebulaId, int8_t side, float damage);
 
         // ---- collision --------------------------------------------------------------------------------------------------------------------------------
         // ClientWorld::collide of the turret camera boom (flags 0xcd): true and the hit point when the segment start..end is blocked
         bool (*collideCamera)(CellProperty *cell, const Vector &start_w, const Vector &end_w, Vector &hitPoint_w);
-        // A sphere sweep of the collision world (not a function of this package): the autopilot look-ahead test sweeps the ship's collision sphere from
-        // its position along (velocity * 10) and reports the first blocking object.  Arguments as the original: the ship, the sweep start (the ship's
-        // world position), the sweep end and the hit point out.  Returns true when the sweep is blocked.  Default: false (nothing blocks), logs UNIMPLEMENTED.
+        // A sphere sweep of the collision world (not part of this library): the autopilot look-ahead test
+        // sweeps the ship's collision sphere from its position along (velocity * 10) and reports the first blocking object.  Arguments as the original: the
+        // ship, the sweep start (the ship's world position), the sweep end and the hit point out.  Returns true when the sweep is blocked.
+        // Default: false (nothing blocks), logs UNIMPLEMENTED.
         bool (*collisionSweepBlocked)(Object &ship, const Vector &velocity_p, const Vector &end_w, Vector &blockedAt_w);
     };
 

@@ -23,7 +23,7 @@ namespace
         unimplemented("CellObject::endBaselines: Light objects of the portal cell are not created");
         return 0;
     }
-    bool defaultCellDebugLight() { return false; }   // the original flag is zero-initialised
+    bool defaultCellDebugLight() { return false; }   // the configuration flag is zero-initialised
     bool defaultGetCellFloor(CellObject &, CellFloorSource &out)
     {
         unimplemented("CellObject::endBaselines: floor mesh triangles / free edges of the cell (FloorMesh)");
@@ -149,6 +149,7 @@ namespace
         h.sendControllerMessage = &defaultSendControllerMessage;
         h.clientControllerMessage = &defaultClientControllerMessage;
         h.getCreatureGroundInfo = &defaultGetCreatureGroundInfo;
+        h.getCreatureGroundInfoReusing = nullptr;   // the improved path only: TerrainSeams binds it
         h.getMoodAnimationName = &defaultGetMoodAnimationName;
         h.getGroupLevel = &defaultGetGroupLevel;
         h.postIncapDeathPostureChangeLockout = &defaultPostIncapDeathPostureChangeLockout;

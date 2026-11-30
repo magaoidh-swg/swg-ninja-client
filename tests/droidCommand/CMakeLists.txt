@@ -1,7 +1,7 @@
-# Droid command screen tests; every test name starts with "w16_02_" (ctest -R ^w16_02_):
+# Droid command screen tests; every test name starts with "w16_02_" (ctest -R ^w16_02_)
 #   w16_02_droid_unit_test    the helper unit, the string constants and SwgCuiDroidCommand on a synthetic "/PDA.droidcommand" page (the real UIList / UIButton / UIText widgets), a scripted
 #                             SwgCuiDroidCommandHost and in-memory string tables; hand-derived expectations (no client install needed)
-#   w16_02_droid_host_test    the production host: the binding in ClientScreenHosts and the controller message over GameNetwork (a recording connection)
+#   w16_02_droid_host_test    the production host (src/client/cuiGame/hosts/DroidCommandScreenHost.cpp) over a recording connection
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/misc/droidCommand) and add_subdirectory(droidCommand) in tests/CMakeLists.txt.
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W1602_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

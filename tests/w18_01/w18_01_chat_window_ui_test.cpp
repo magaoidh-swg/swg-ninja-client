@@ -1,7 +1,7 @@
 // w18_01_chat_window_ui_test -- the widget side of the chat window driven like the game drives it.
 //
 //   * the tab drag through UIManager::ProcessMessage (mouse down on a tab button, the move past the drag threshold, the moves over the target, the release):
-//       - a tab dropped into the world (the HUD page): SwgCuiHud::OnMessage DragEnd -> its chat tab branch (SwgCuiHudServices readChatTabDrag /
+//       - a tab dropped into the world (the HUD page): SwgCuiHud::OnMessage DragEnd -> the chat tab branch of the world drop (SwgCuiHudServices readChatTabDrag /
 //         dropChatTabIntoWorld, bound by SwgCuiChatWindowBindings) -> SwgCuiChatWindow: a second (torn-off) window holds the tab;
 //       - the tab of the torn-off window dropped on the root window's output: OnMessage DragOver (0x1c: the drop flag is set only when the window does not hold the tab)
 //         and DragEnd (0x1a: a copy joins the window, the original leaves the other one, which deactivates without tabs);

@@ -14,338 +14,351 @@ namespace
     // 'RCCT' -- SharedResourceContainerObjectTemplate tag (Object::getObjectType)
     const uint32_t TAG_RCCT = 0x52434354;
 
-    // TangibleObject::Conditions bits tested by the decision tree (the numbers are the tested bit positions of TangibleObject +0x38c)
+    // TangibleObject::Conditions bits tested by the decision tree
     const uint32_t C_VENDOR = 0x2;                 // bit 1
     const uint32_t C_CONVERSABLE = 0x8;            // bit 3
     const uint32_t C_CONVERSE_WITH_BIT6 = 0x40;
                                                    // inverts the test; the 2005 code at adds CONVERSE_START up front when it IS set)
 
     // the combat entries of an attackable object
-    void setupCombatMenu(CuiMenuInfoHelper &helper, const ObjectFacts &f, const PlayerFacts &player, int got)
+    void setupCombatMenu(CuiMenuInfoHelper &helper, const ObjectFacts &facts, const PlayerFacts &player, int gameObjectType)
     {
         if (!player.exists)
             return;
         Type type = Cui::MenuInfoTypes::COMBAT_ATTACK;
         bool addType = true;
-        if (f.hasCreature && f.incapacitated)
+        if (facts.hasCreature && facts.incapacitated)
         {
             // an incapacitated creature can only be finished off when it is player flagged
-            if (!f.playerOrAttackerFlagged)
+            if (!facts.playerOrAttackerFlagged)
                 addType = false;
             else
                 type = Cui::MenuInfoTypes::COMBAT_DEATH_BLOW;
         }
         if (addType)
-            helper.addRootMenu(type, got, false);
+            helper.addRootMenu(type, gameObjectType, false);
         if (player.inCombat)
-            helper.addRootMenu(Cui::MenuInfoTypes::COMBAT_PEACE, got, false);
+            helper.addRootMenu(Cui::MenuInfoTypes::COMBAT_PEACE, gameObjectType, false);
     }
 }
 
 bool CuiRadialMenuManager::populateMenu(CuiMenuInfoHelper &helper, const Object &object, bool defaultOnly)
 {
     using namespace Cui::MenuInfoTypes;
-    const ObjectFacts f = describe(object);
-    if (!f.isClientObject && !(host().getAllowTargetAnything && host().getAllowTargetAnything()))
+    const ObjectFacts facts = describe(object);
+    if (!facts.isClientObject && !(host().getAllowTargetAnything && host().getAllowTargetAnything()))
         return false;
 
-    const PlayerFacts pf = playerFacts();
-    const int got = f.isClientObject ? f.gameObjectType : 0;
+    const PlayerFacts playerState = playerFacts();
+    const int gameObjectType = facts.isClientObject ? facts.gameObjectType : 0;
 
-    const bool isVendor = (f.isClientObject && got == 7) || (f.hasTangible && (f.condition & C_VENDOR) != 0);
-    const bool attackable = !isVendor && f.hasTangible && f.attackable && !(f.hasCreature && f.dead) && got != 1;
-    const bool isOnPlayer = f.hasTangible && (f.nestedInventory || f.nestedEquipped);
+    const bool isVendor = (facts.isClientObject && gameObjectType == 7) || (facts.hasTangible && (facts.condition & C_VENDOR) != 0);
+    const bool attackable = !isVendor && facts.hasTangible && facts.attackable && !(facts.hasCreature && facts.dead) && gameObjectType != GameObjectTypes::GOT_corpse;
+    const bool isOnPlayer = facts.hasTangible && (facts.nestedInventory || facts.nestedEquipped);
 
-    if (f.hasTangible && !canBeManipulated(&object))
+    if (facts.hasTangible && !canBeManipulated(&object))
     {
-        add(helper, EXAMINE, got);
+        add(helper, EXAMINE, gameObjectType);
         return true;
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------ creature
-    if (f.hasCreature)
+    if (facts.hasCreature)
     {
         if (isVendor)
         {
-            add(helper, isOnPlayer ? ITEM_DROP : TERMINAL_AUCTION_USE, got);
+            add(helper, isOnPlayer ? ITEM_DROP : TERMINAL_AUCTION_USE, gameObjectType);
             if (defaultOnly)
                 return true;
-            add(helper, EXAMINE, got);
+            add(helper, EXAMINE, gameObjectType);
             if (isOnPlayer)
-                add(helper, ITEM_DROP, got);
+                add(helper, ITEM_DROP, gameObjectType);
             return true;
         }
 
-        if (f.dead)
+        if (facts.dead)
         {
-            const int lootId = add(helper, LOOT_ALL, got);
+            const int lootId = add(helper, LOOT_ALL, gameObjectType);
             if (defaultOnly)
                 return true;
-            helper.addSubMenu(lootId, LOOT, got);
-            add(helper, EXAMINE, got);
+            helper.addSubMenu(lootId, LOOT, gameObjectType);
+            add(helper, EXAMINE, gameObjectType);
             return true;
         }
 
         // alive
-        bool needsConverse = (f.condition & C_CONVERSABLE) != 0;
-        if (needsConverse && (f.condition & C_CONVERSE_WITH_BIT6) != 0)
+        bool needsConverse = (facts.condition & C_CONVERSABLE) != 0;
+        if (needsConverse && (facts.condition & C_CONVERSE_WITH_BIT6) != 0)
         {
-            add(helper, CONVERSE_START, got);
+            add(helper, CONVERSE_START, gameObjectType);
             needsConverse = false;
         }
 
         if (attackable)
         {
-            setupCombatMenu(helper, f, pf, got);
-            if (f.playerOrAttackerFlagged)
-                add(helper, TRADE_START, got);
+            setupCombatMenu(helper, facts, playerState, gameObjectType);
+            if (facts.playerOrAttackerFlagged)
+                add(helper, TRADE_START, gameObjectType);
         }
-        else if (f.playerOrAttackerFlagged)
+        else if (facts.playerOrAttackerFlagged)
         {
-            add(helper, TRADE_START, got);
+            add(helper, TRADE_START, gameObjectType);
             if (defaultOnly)
                 return true;
-            add(helper, COMBAT_DUEL, got);
+            add(helper, COMBAT_DUEL, gameObjectType);
         }
         else if (isOnPlayer)
         {
-            add(helper, PET_CALL, got);
+            add(helper, PET_CALL, gameObjectType);
             if (defaultOnly)
                 return true;
         }
 
         if (needsConverse)
-            add(helper, CONVERSE_START, got);
-        add(helper, EXAMINE, got);
+            add(helper, CONVERSE_START, gameObjectType);
+        add(helper, EXAMINE, gameObjectType);
 
-        if (f.playerOrAttackerFlagged || (host().getTestImageDesignWithNpcs && host().getTestImageDesignWithNpcs()))
+        if (facts.playerOrAttackerFlagged || (host().getTestImageDesignWithNpcs && host().getTestImageDesignWithNpcs()))
         {
-            if (f.playerHasGroup && f.creatureInPlayersGroup && f.imageDesignSkillMods)
-                add(helper, IMAGEDESIGN, got);
+            if (facts.playerHasGroup && facts.creatureInPlayersGroup && facts.imageDesignSkillMods)
+                add(helper, IMAGEDESIGN, gameObjectType);
         }
 
-        if (f.playerOrAttackerFlagged || (host().getTestGroupWithNpcs && host().getTestGroupWithNpcs()))
+        if (facts.playerOrAttackerFlagged || (host().getTestGroupWithNpcs && host().getTestGroupWithNpcs()))
         {
-            if (!f.groupExists)
+            if (!facts.groupExists)
             {
-                if (f.groupInviterIsThis)
+                if (facts.groupInviterIsThis)
                 {
-                    add(helper, GROUP_JOIN, got);
-                    add(helper, GROUP_DECLINE, got);
+                    add(helper, GROUP_JOIN, gameObjectType);
+                    add(helper, GROUP_DECLINE, gameObjectType);
                 }
                 else
-                    add(helper, GROUP_INVITE, got);
+                    add(helper, GROUP_INVITE, gameObjectType);
             }
-            else if (!f.groupHasCreature)
-                add(helper, GROUP_INVITE, got);
-            else if (f.playerIsGroupLeader)
+            else if (!facts.groupHasCreature)
+                add(helper, GROUP_INVITE, gameObjectType);
+            else if (facts.playerIsGroupLeader)
             {
-                const int kickId = add(helper, GROUP_KICK, got);
-                helper.addSubMenu(kickId, GROUP_DISBAND, got);
+                const int kickId = add(helper, GROUP_KICK, gameObjectType);
+                helper.addSubMenu(kickId, GROUP_DISBAND, gameObjectType);
             }
             else
-                add(helper, GROUP_LEAVE, got);
+                add(helper, GROUP_LEAVE, gameObjectType);
         }
 
         if (singlePlayer())
         {
-            const int conversation = add(helper, CONVERSE_START, got);
-            helper.addSubMenu(conversation, CONVERSE_STOP, got);
+            const int conversation = add(helper, CONVERSE_START, gameObjectType);
+            helper.addSubMenu(conversation, CONVERSE_STOP, gameObjectType);
         }
 
-        if (f.autoFollowTargetIsThis)
+        if (facts.autoFollowTargetIsThis)
         {
-            add(helper, CREATURE_STOP_FOLLOW, got);
+            add(helper, CREATURE_STOP_FOLLOW, gameObjectType);
             return true;
         }
-        if (f.combatTargetIsThis || f.shareGroupForFollow)
-            add(helper, CREATURE_FOLLOW, got);
+        if (facts.combatTargetIsThis || facts.shareGroupForFollow)
+            add(helper, CREATURE_FOLLOW, gameObjectType);
         return true;
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------ not tangible
-    if (!f.hasTangible)
+    if (!facts.hasTangible)
     {
-        if (!f.isIntangible)
+        if (!facts.isIntangible)
         {
-            add(helper, EXAMINE, got);
+            add(helper, EXAMINE, gameObjectType);
             return true;
         }
 
-        if (got != 0x808 && got != 0x807 && got != 0x80b)
+        if (gameObjectType != GameObjectTypes::GOT_data_vehicle_control_device && gameObjectType != GameObjectTypes::GOT_data_pet_control_device &&
+            gameObjectType != GameObjectTypes::GOT_data_droid_control_device)
         {
-            if (f.isMission)
+            if (facts.isMission)
             {
-                add(helper, MISSION_DETAILS, got);
-                if (f.missionHasVisibleWaypoint)
-                    add(helper, f.missionWaypointActive ? ITEM_DEACTIVATE : ITEM_ACTIVATE, got);
-                add(helper, f.missionIsDuty ? MISSION_END_DUTY : MISSION_ABORT, got);
+                add(helper, MISSION_DETAILS, gameObjectType);
+                if (facts.missionHasVisibleWaypoint)
+                    add(helper, facts.missionWaypointActive ? ITEM_DEACTIVATE : ITEM_ACTIVATE, gameObjectType);
+                add(helper, facts.missionIsDuty ? MISSION_END_DUTY : MISSION_ABORT, gameObjectType);
                 return true;
             }
 
             bool unowned = false;
-            if (f.isWaypoint)
+            if (facts.isWaypoint)
             {
-                add(helper, f.waypointActive ? ITEM_DEACTIVATE : ITEM_ACTIVATE, got);
-                if (f.waypointOnCurrentPlanet && host().getPlayerPilotedShipId && host().getPlayerPilotedShipId().isValid())
-                    add(helper, WAYPOINT_AUTOPILOT, got);
+                add(helper, facts.waypointActive ? ITEM_DEACTIVATE : ITEM_ACTIVATE, gameObjectType);
+                if (facts.waypointOnCurrentPlanet && host().getPlayerPilotedShipId && host().getPlayerPilotedShipId().isValid())
+                    add(helper, WAYPOINT_AUTOPILOT, gameObjectType);
                 if (defaultOnly)
                     return true;
-                if (!f.waypointPoiOrGroup)
+                if (!facts.waypointPoiOrGroup)
                 {
-                    add(helper, SET_NAME, got);
+                    add(helper, SET_NAME, gameObjectType);
                     if (host().getCompositionWindowCount && host().getCompositionWindowCount() > 0)
-                        add(helper, ITEM_MAIL, got);
+                        add(helper, ITEM_MAIL, gameObjectType);
                 }
                 else
                     unowned = true;
             }
-            if (got == 0x80a)
+            if (gameObjectType == GameObjectTypes::GOT_data_ship_control_device)
             {
                 const bool space = host().isSpace && host().isSpace();
                 const bool admin = host().isAdmin && host().isAdmin();
                 if (!space || admin)
-                    add(helper, SHIP_MANAGE_COMPONENTS, got);
+                    add(helper, SHIP_MANAGE_COMPONENTS, gameObjectType);
             }
             if (unowned)
                 return true;
-            add(helper, EXAMINE, got);
-            add(helper, ITEM_DESTROY, got);
+            add(helper, EXAMINE, gameObjectType);
+            add(helper, ITEM_DESTROY, gameObjectType);
             return true;
         }
 
         // pet / vehicle / droid control devices
-        if (f.count == 0)
-            add(helper, got == 0x808 ? VEHICLE_GENERATE : PET_CALL, got, true);
-        else if (f.count == 1)
-            add(helper, got == 0x808 ? VEHICLE_STORE : PET_STORE, got, true);
-        add(helper, ITEM_DESTROY, got);
-        add(helper, EXAMINE, got);
-        if (got != 0x80b)
+        if (facts.count == 0)
+            add(helper, gameObjectType == GameObjectTypes::GOT_data_vehicle_control_device ? VEHICLE_GENERATE : PET_CALL, gameObjectType, true);
+        else if (facts.count == 1)
+            add(helper, gameObjectType == GameObjectTypes::GOT_data_vehicle_control_device ? VEHICLE_STORE : PET_STORE, gameObjectType, true);
+        add(helper, ITEM_DESTROY, gameObjectType);
+        add(helper, EXAMINE, gameObjectType);
+        if (gameObjectType != GameObjectTypes::GOT_data_droid_control_device)
             return true;
         if (!host().getGameFeatureBits || (host().getGameFeatureBits() & 0x10) == 0)
             return true;
         if (host().getPlayerPilotedShipId && host().getPlayerPilotedShipId().isValid())
             return true;
-        if (!f.isClientObject || !f.droidProgrammable)
+        if (!facts.isClientObject || !facts.droidProgrammable)
             return true;
-        add(helper, PROGRAM_DROID, got);
+        add(helper, PROGRAM_DROID, gameObjectType);
         return true;
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------ tangible
     bool pickupable;
-    if (!canPickUp(static_cast<unsigned int>(got)))
+    if (!canPickUp(static_cast<unsigned int>(gameObjectType)))
     {
         if (attackable)
-            setupCombatMenu(helper, f, pf, got);
+            setupCombatMenu(helper, facts, playerState, gameObjectType);
         pickupable = false;
     }
     else
         pickupable = !isOnPlayer;
 
-    if (got == 1)
+    if (gameObjectType == GameObjectTypes::GOT_corpse)
     {
-        const int lootId = add(helper, LOOT_ALL, got);
+        const int lootId = add(helper, LOOT_ALL, gameObjectType);
         if (defaultOnly)
             return true;
-        helper.addSubMenu(lootId, LOOT, got);
+        helper.addSubMenu(lootId, LOOT, gameObjectType);
     }
-    else if (got == 0x4002 || got == 7 || (f.condition & C_VENDOR) != 0)
+    else if (gameObjectType == GameObjectTypes::GOT_terminal_bazaar || gameObjectType == 7 || (facts.condition & C_VENDOR) != 0)
     {
         if (!isOnPlayer)
         {
-            add(helper, TERMINAL_AUCTION_USE, got);
+            add(helper, TERMINAL_AUCTION_USE, gameObjectType);
             if (defaultOnly)
                 return true;
         }
     }
-    else if ((got == 0x2005 || got == 0x2015 || got == 0x2027) && f.hasVolumeContainer)
+    else if ((gameObjectType == GameObjectTypes::GOT_misc_container || gameObjectType == GameObjectTypes::GOT_misc_container_wearable ||
+              gameObjectType == GameObjectTypes::GOT_misc_container_ship_loot) && facts.hasVolumeContainer)
     {
-        const int openId = add(helper, ITEM_OPEN, got);
+        const int openId = add(helper, ITEM_OPEN, gameObjectType);
         if (defaultOnly)
             return true;
         if (isOnPlayer)
-            helper.addSubMenu(openId, ITEM_OPEN_NEW_WINDOW, got);
+            helper.addSubMenu(openId, ITEM_OPEN_NEW_WINDOW, gameObjectType);
     }
 
-    const bool isInWorld = !f.hasContainedBy || f.containedByHasCell;
+    const bool isInWorld = !facts.hasContainedBy || facts.containedByHasCell;
     const bool allowPickups = host().getAllowRadialMenuPickup && host().getAllowRadialMenuPickup();
     if ((pickupable && !isInWorld) || allowPickups)
     {
-        add(helper, ITEM_PICKUP, got);
+        add(helper, ITEM_PICKUP, gameObjectType);
         if (defaultOnly)
             return true;
     }
 
-    if (f.objectType == TAG_RCCT && f.resourceQuantity > 1)
-        add(helper, SPLIT, got);
+    if (facts.objectType == TAG_RCCT && facts.resourceQuantity > 1)
+        add(helper, SPLIT, gameObjectType);
 
-    const unsigned int ugot = static_cast<unsigned int>(got);
-    const bool equippable = got == 0x2015 || got == 0x20006 || got == 0x20002 || got == 0x2000a || got == 0x2000b || got == 0x2000c || got == 0x20001 ||
-                            got == 0x20007 || got == 0x20008 || got == 0x20009 || GameObjectTypes::isTypeOf(ugot, 0x100) ||
-                            GameObjectTypes::isTypeOf(ugot, 0x1000000) || GameObjectTypes::isTypeOf(ugot, 0x200000) || got == 0x200c || got == 0x2016;
-    if (equippable && (isOnPlayer || singlePlayer()) && !pf.incapacitated && !pf.dead && f.hasArrangements && f.canPotentiallyEquip)
+    const unsigned int unsignedType = static_cast<unsigned int>(gameObjectType);
+    const bool equippable = gameObjectType == GameObjectTypes::GOT_misc_container_wearable || gameObjectType == GameObjectTypes::GOT_weapon_heavy_special ||
+                            gameObjectType == GameObjectTypes::GOT_weapon_ranged_misc || gameObjectType == GameObjectTypes::GOT_weapon_ranged_pistol ||
+                            gameObjectType == GameObjectTypes::GOT_weapon_ranged_carbine || gameObjectType == GameObjectTypes::GOT_weapon_ranged_rifle ||
+                            gameObjectType == GameObjectTypes::GOT_weapon_melee_misc || gameObjectType == GameObjectTypes::GOT_weapon_melee_1h ||
+                            gameObjectType == GameObjectTypes::GOT_weapon_melee_2h || gameObjectType == GameObjectTypes::GOT_weapon_melee_polearm ||
+                            GameObjectTypes::isTypeOf(unsignedType, GameObjectTypes::GOT_armor) || GameObjectTypes::isTypeOf(unsignedType, GameObjectTypes::GOT_clothing) ||   // the categories 0x100, 0x1000000
+                            GameObjectTypes::isTypeOf(unsignedType, GameObjectTypes::GOT_jewelry) || gameObjectType == GameObjectTypes::GOT_misc_instrument ||             // and 0x200000
+                            gameObjectType == GameObjectTypes::GOT_misc_fishing_pole;
+    if (equippable && (isOnPlayer || singlePlayer()) && !playerState.incapacitated && !playerState.dead && facts.hasArrangements && facts.canPotentiallyEquip)
     {
         if (isInWorld && !helper.getDefault())
-            add(helper, EXAMINE, got);
-        add(helper, f.itemIsEquipped ? ITEM_UNEQUIP : ITEM_EQUIP, got);
+            add(helper, EXAMINE, gameObjectType);
+        add(helper, facts.itemIsEquipped ? ITEM_UNEQUIP : ITEM_EQUIP, gameObjectType);
         if (defaultOnly)
             return true;
     }
 
     // the per-type entries: ITEM_USE for what the player carries (group A) or for what stands in front of them (group B)
-    const bool useIfCarried = isOnPlayer && !pf.incapacitated && !pf.dead;
-    const bool useIfAble = !pf.incapacitated && !pf.dead;
+    const bool useIfCarried = isOnPlayer && !playerState.incapacitated && !playerState.dead;
+    const bool useIfAble = !playerState.incapacitated && !playerState.dead;
     bool addUse = false;
-    if (got < 0x2022)
+    if (gameObjectType < GameObjectTypes::GOT_misc_droid_programming_chip)
     {
-        if (got == 0x2021)
+        if (gameObjectType == GameObjectTypes::GOT_misc_force_crystal)
         {
-            add(helper, ITEM_USE, got, true);
-            add(helper, EXAMINE, got);
-            add(helper, ITEM_DESTROY, got);
+            add(helper, ITEM_USE, gameObjectType, true);
+            add(helper, EXAMINE, gameObjectType);
+            add(helper, ITEM_DESTROY, gameObjectType);
         }
         else
         {
-            switch (got)
+            switch (gameObjectType)
             {
-            case 0x200a: case 0x200d: case 0x2012: case 0x2014: case 0x2018: case 0x2019: case 0x201a:
+            case GameObjectTypes::GOT_misc_food:
+            case GameObjectTypes::GOT_misc_pharmaceutical:
+            case GameObjectTypes::GOT_misc_ticket_travel:
+            case GameObjectTypes::GOT_misc_trap:
+            case GameObjectTypes::GOT_misc_drink:
+            case GameObjectTypes::GOT_misc_firework:
+            case GameObjectTypes::GOT_misc_item_usable:
                 addUse = useIfCarried;
                 break;
-            case 0x200b:
-                if (!isOnPlayer && f.canSitOn && f.playerClosestChairIsThis)
+            case GameObjectTypes::GOT_misc_furniture:
+                if (!isOnPlayer && facts.canSitOn && facts.playerClosestChairIsThis)
                 {
-                    add(helper, ITEM_SIT, got);
+                    add(helper, ITEM_SIT, gameObjectType);
                     if (defaultOnly)
                         return true;
                 }
                 break;
-            case 0x200c:
-                if (!isOnPlayer && !pf.incapacitated && !pf.dead && (!f.hasArrangements || !f.canPotentiallyEquip))
+            case GameObjectTypes::GOT_misc_instrument:
+                if (!isOnPlayer && !playerState.incapacitated && !playerState.dead && (!facts.hasArrangements || !facts.canPotentiallyEquip))
                     addUse = true;
                 break;
-            case 0x200f:
+            case GameObjectTypes::GOT_misc_sign:
                 addUse = useIfAble;
                 break;
-            case 0x2011:
+            case GameObjectTypes::GOT_misc_factory_crate:
                 if (isOnPlayer)
                 {
-                    add(helper, EXTRACT_OBJECT, got);
+                    add(helper, EXTRACT_OBJECT, gameObjectType);
                     if (defaultOnly)
                         return true;
-                    if (f.count > 1)
-                        add(helper, SPLIT, got);
+                    if (facts.count > 1)
+                        add(helper, SPLIT, gameObjectType);
                 }
                 break;
-            case 0x2016:
-                if (f.hasVolumeContainer)
+            case GameObjectTypes::GOT_misc_fishing_pole:
+                if (facts.hasVolumeContainer)
                 {
-                    const int openId = add(helper, ITEM_OPEN, got);
+                    const int openId = add(helper, ITEM_OPEN, gameObjectType);
                     if (defaultOnly)
                         return true;
                     if (isOnPlayer)
-                        helper.addSubMenu(openId, ITEM_OPEN_NEW_WINDOW, got);
+                        helper.addSubMenu(openId, ITEM_OPEN_NEW_WINDOW, gameObjectType);
                 }
                 break;
             default:
@@ -353,19 +366,27 @@ bool CuiRadialMenuManager::populateMenu(CuiMenuInfoHelper &helper, const Object 
             }
         }
     }
-    else if (got < 0x8001)
+    else if (gameObjectType < GameObjectTypes::GOT_tool_crafting)
     {
-        if (got != 0x8000)
+        if (gameObjectType != GameObjectTypes::GOT_tool)
         {
-            switch (got)
+            switch (gameObjectType)
             {
-            case 0x4001: case 0x4003: case 0x4004: case 0x4005: case 0x4007: case 0x4009: case 0x400a: case 0x400b: case 0x400c:
+            case GameObjectTypes::GOT_terminal_bank:
+            case GameObjectTypes::GOT_terminal_cloning:
+            case GameObjectTypes::GOT_terminal_insurance:
+            case GameObjectTypes::GOT_terminal_manage:
+            case GameObjectTypes::GOT_terminal_permissions:
+            case GameObjectTypes::GOT_terminal_shipping:
+            case GameObjectTypes::GOT_terminal_travel:
+            case GameObjectTypes::GOT_terminal_space:
+            case GameObjectTypes::GOT_terminal_misc:
                 addUse = useIfAble;
                 break;
-            case 0x4006:
+            case GameObjectTypes::GOT_terminal_mission:
                 if (useIfAble)
                 {
-                    add(helper, TERMINAL_MISSION_LIST, got);
+                    add(helper, TERMINAL_MISSION_LIST, gameObjectType);
                     if (defaultOnly)
                         return true;
                 }
@@ -377,54 +398,54 @@ bool CuiRadialMenuManager::populateMenu(CuiMenuInfoHelper &helper, const Object 
         else
             addUse = useIfCarried;
     }
-    else if (got < 0x20005)
+    else if (gameObjectType < GameObjectTypes::GOT_weapon_heavy_mine)
     {
-        if (got < 0x20003)
+        if (gameObjectType < GameObjectTypes::GOT_weapon_ranged_thrown)
         {
-            if (got == 0x8001)
+            if (gameObjectType == GameObjectTypes::GOT_tool_crafting)
             {
                 if (isOnPlayer)
                 {
-                    add(helper, CRAFT_START, got);
+                    add(helper, CRAFT_START, gameObjectType);
                     if (defaultOnly)
                         return true;
                 }
             }
-            else if (got > 0x8001 && got < 0x8005)
+            else if (gameObjectType > GameObjectTypes::GOT_tool_crafting && gameObjectType < GameObjectTypes::GOT_tool_ship_component_repair)
                 addUse = useIfCarried;
         }
         else
             addUse = useIfCarried;      // 0x20003 thrown weapon, 0x20004 heavy weapon
     }
-    else if (got >= 0x800000 && got <= 0x800002)
+    else if (gameObjectType >= GameObjectTypes::GOT_deed && gameObjectType <= GameObjectTypes::GOT_deed_installation)
         addUse = useIfCarried;          // deeds
 
     if (addUse)
     {
-        add(helper, ITEM_USE, got);
+        add(helper, ITEM_USE, gameObjectType);
         if (defaultOnly)
             return true;
     }
 
-    const int examineId = add(helper, EXAMINE, got);
+    const int examineId = add(helper, EXAMINE, gameObjectType);
     if (singlePlayer())
     {
-        helper.addSubMenu(examineId, PET_CALL, got);
-        helper.addSubMenu(examineId, CONVERSE_START, got);
+        helper.addSubMenu(examineId, PET_CALL, gameObjectType);
+        helper.addSubMenu(examineId, CONVERSE_START, gameObjectType);
     }
     if (defaultOnly)
         return true;
 
     if (!isOnPlayer)
     {
-        if (pf.exists && f.nestedInPlayerBank)
-            add(helper, ITEM_DESTROY, got);
+        if (playerState.exists && facts.nestedInPlayerBank)
+            add(helper, ITEM_DESTROY, gameObjectType);
     }
     else
     {
-        if (f.playerInInteriorCell)
-            add(helper, ITEM_DROP, got);
-        add(helper, ITEM_DESTROY, got);
+        if (facts.playerInInteriorCell)
+            add(helper, ITEM_DROP, gameObjectType);
+        add(helper, ITEM_DESTROY, gameObjectType);
     }
     return true;
 }

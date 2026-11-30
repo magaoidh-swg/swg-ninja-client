@@ -1,13 +1,14 @@
 // DataResourceList.h -- per-resource-type registry of creation bindings (Tag -> factory) and of loaded resources.
 //
-// Behaviour of the original (instantiation DataResourceList<ObjectTemplate>, statics ms_bindings and ms_loaded):
-//   install                            : allocates both maps and registers the ExitChain entry "DataResourceList::remove"
+// WHAT THE ORIGINAL'S FUNCTIONS DO (instantiation DataResourceList<ObjectTemplate>, statics ms_bindings, ms_loaded)
+//   install  : allocates both maps and registers "DataResourceList::remove" with the ExitChain (there is also a lazy
+//                                                  form of the same allocation)
 //   registerTemplate(Tag, createFunc)  : map[tag] = func (a duplicate tag builds a printable tag string
-//                                        for a diagnostic, then overwrites)
-//   assignBinding(Tag, createFunc)     : returns the previous func (0 if none), stores the new one
-//   removeBinding(Tag)                 : returns the previous func, erases the entry
-//   release(resource)                  : if ms_loaded && refCount==0: erase by name, delete resource
-//   fetch(crc) fetch(const char*) fetch(const std::string&) fetch(CrcString&)
+//                                                  for a diagnostic, then overwrites)
+//   assignBinding(Tag, createFunc)  : returns the previous func (0 if none), stores the new one
+//   removeBinding(Tag)  : returns the previous func, erases the entry
+//   release(resource)  : if ms_loaded && refCount==0: erase by name, delete resource
+//   fetch(crc), fetch(const char*), fetch(const std::string&), fetch(CrcString&)
 //     all four: normalise name -> look in ms_loaded (hit: ++ref, return) -> open file as Iff (fail: return 0) ->
 //     tag = first block name -> binding lookup (missing: diagnostic, return 0) -> create(name) -> loadFromIff(iff)
 //     -> addReference() -> insert into ms_loaded -> return.

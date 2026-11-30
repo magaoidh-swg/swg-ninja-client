@@ -47,7 +47,7 @@ namespace CollisionResolve
         Vector getDelta_b() const;
         Vector getDelta_a() const;
         Vector atParam(const CellProperty *relativeCell, float time) const;
-        double lengthSquared() const;
+        double lengthSquared() const;                                      // returned unrounded, as an x87 register value
     };
 
     // where the collider is after a bounce (sizeof 0x10)

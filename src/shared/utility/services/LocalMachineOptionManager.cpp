@@ -69,8 +69,8 @@ void CurrentUserOptionManager::install()
     s_userInstalled = true;
     s_userManager = new OptionManager();
     ExitChain::add(&removeUserAtExit, "CurrentUserOptionManager::remove");
-    // DebugFlags::registerFlag(&verbose, "sharedUtility/CurrentUserOptionManager", "verbose") -- the registry is not part of
-    // this package; the flag lives in s_userVerbose.
+    // The original also calls DebugFlags::registerFlag(&verbose, "sharedUtility/CurrentUserOptionManager", "verbose"); the flag
+    // is not registered here and lives in s_userVerbose only.
 }
 
 void CurrentUserOptionManager::remove()

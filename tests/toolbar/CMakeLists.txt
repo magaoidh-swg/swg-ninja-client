@@ -1,4 +1,4 @@
-# HUD toolbar package tests; every test name starts with "toolbar"
+# HUD toolbar tests; every test name starts with "toolbar"
 #   toolbar_unit_test   CuiModifierManager, the duration text, UIVolumePage, SwgCuiButtonBar, SwgCuiAttributeModifiers (hand-derived expectations)
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/toolbar) and add_subdirectory(tests/toolbar).
 get_filename_component(SWG_TOOLBAR_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

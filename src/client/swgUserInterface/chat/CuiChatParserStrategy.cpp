@@ -44,13 +44,13 @@ bool CuiChatParserStrategy::parse(const Unicode::String &line, Unicode::String &
             return true;
     }
     else
-        CuiChatExternals::unimplemented("CuiChatParserStrategy::parse: the socials / emoticon verb parser");
+        CuiChatExternals::unimplemented("CuiChatParserStrategy::parse: the socials / emoticon verb parser is not bound");
 
     if (line[0] == CuiChatParser::getCmdChar())
     {
         const Unicode::String command = line.substr(1);
-        // the three parse calls load their parser from [this+0xc], [this+4] and [this+8] in this order -- the commands from the
-        // command table first, then the default parser (built-ins, aliases), the socials last.  (Until the order was default, socials, commands: "/t" ran the social
+        // the three parse calls load their parser from +0xc, +4 and +8 of the strategy in this order -- the commands from the
+        // command table first, then the default parser (built-ins, aliases), the socials last.  (With the socials ahead of the commands, "/t" would run the social
         // "tmi" instead of the table's "t" = tell.)
         CommandParser *const parsers[3] = { m_commandsParser, m_defaultParser, m_socialsParser };
         for (int i = 0; i < 3; ++i)
@@ -72,7 +72,7 @@ bool CuiChatParserStrategy::parse(const Unicode::String &line, Unicode::String &
 
     result.clear();
     CuiChatParser::parse(line, result, m_chatRoomId, m_useChatRoom);            // its answer is not used
-    return true;                                                                // mov al, 1 on every path but the empty line
+    return true;                                                                // true on every path but the empty line
 }
 
 bool CuiChatParserStrategy::tabCompleteToken(const Unicode::String &line, size_t tokenPos, CommandParser::StringVector_t &results, size_t &tokenStart, size_t &tokenEnd)
@@ -84,7 +84,7 @@ bool CuiChatParserStrategy::tabCompleteToken(const Unicode::String &line, size_t
     const Unicode::String command = line.substr(1);
     const size_t pos = tokenPos + 1;
     bool completed[3] = { false, false, false };
-    // [this+0xc], [this+4], [this+8] -- the same order as parse; all three are asked, their matches are appended in this order
+    // the parsers at +0xc, +4, +8 of the strategy -- the same order as parse(); all three are asked, their matches are appended in this order
     CommandParser *const parsers[3] = { m_commandsParser, m_defaultParser, m_socialsParser };
     for (int i = 0; i < 3; ++i)
         completed[i] = parsers[i] && parsers[i]->tabCompleteToken(command, pos, results, tokenStart, tokenEnd);

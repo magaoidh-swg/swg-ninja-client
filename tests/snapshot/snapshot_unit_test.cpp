@@ -1,5 +1,5 @@
 // snapshot_unit_test -- behaviour of the clientGame WorldSnapshot (src/client/game/snapshot) with hand derived expectations, on synthetic snapshots and buildout tables,
-// driven through the recording engine (tests/snapshot/SnapshotTestSupport.h).  The expectations describe the behaviour of the original:
+// driven through the recording engine (tests/snapshot/SnapshotTestSupport.h).  The expectations are:
 //   * load: a scene that is loaded already is only reset; every root node of the .ws goes into the sphere tree; the preload stops after one second
 //   * buildout: ids are -30000 * (area row + 1) + n over the rows whose template exists, a CCLT row is a cell of the current SBOT building, an object in cell k is a
 //     child of the k-th cell, objects outside a cell are moved by the area offset (x1, z1)
@@ -403,7 +403,7 @@ static void testCreateObject()
     CHECK(WorldSnapshot::createObject(nodeOf(13), result) != nullptr);
     CHECK(WorldSnapshot::createObject(nodeOf(14), result) == nullptr && result == WorldSnapshot::CEC_tooCloseToOrigin);
 
-    // a template that does not load (the original dereferences the null; this implementation refuses and leaves the code alone)
+    // a template that does not load (the original dereferences the null; this implementation refuses and leaves the result code alone)
     result = WorldSnapshot::CEC_orphanedAtOrigin;
     CHECK(WorldSnapshot::createObject(nodeOf(19), result) == nullptr && result == WorldSnapshot::CEC_orphanedAtOrigin);
 

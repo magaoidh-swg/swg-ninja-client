@@ -66,7 +66,11 @@ public:
     int64_t getSourceNetworkId() const { return m_sourceNetworkId.get(); }
 
 private:
-    void init() { addVariable(m_playerName); addVariable(m_sourceNetworkId); }
+    void init()
+    {
+        addVariable(m_playerName);
+        addVariable(m_sourceNetworkId);
+    }
     Archive::AutoVariable<std::u16string> m_playerName;
     Archive::AutoVariable<int64_t> m_sourceNetworkId;
 };

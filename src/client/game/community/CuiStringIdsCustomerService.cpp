@@ -1,4 +1,4 @@
-// CuiStringIdsCustomerService.cpp -- see CuiStringIdsCustomerService.h (GENERATED).
+// CuiStringIdsCustomerService.cpp -- generated code (see CuiStringIdsCustomerService.h).
 #include "CuiStringIdsCustomerService.h"
 
 namespace CuiStringIdsCustomerService

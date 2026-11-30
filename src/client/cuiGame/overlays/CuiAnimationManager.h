@@ -1,4 +1,5 @@
 // CuiAnimationManager.h -- plays an emote animation on the source of a social.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUIANIMATIONMANAGER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUIANIMATIONMANAGER_H
 

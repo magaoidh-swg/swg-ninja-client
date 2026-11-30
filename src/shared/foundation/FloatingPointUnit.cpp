@@ -1,6 +1,10 @@
 // FloatingPointUnit.cpp -- see FloatingPointUnit.h.
 #include "FloatingPointUnit.h"
 #include "ConfigSharedFoundation.h"
+#include "X87ControlWordShadow.h"
+#if !defined(_M_IX86)
+#include "X87Precision.h"   // the software x87 control word of x64
+#endif
 
 namespace
 {
@@ -21,16 +25,26 @@ uint16_t FloatingPointUnit::getControlWord()
     __asm { fnstcw cw }
     return cw;
 #else
-    return 0x27f;
+    // x64 code has no x87 word it computes with; the calling thread's software word stands for it (X87Precision.h)
+    return X87::hardwareControlWord();
 #endif
 }
 
+// New code ([ClientImprovements] fastFpuControl, X87ControlWordShadow.h): an fldcw of the word already in force is left out, and the main thread's
+// shadow follows every set.  Off (the original's path): the fldcw is always made.
 void FloatingPointUnit::setHardwareControlWord(uint16_t controlWord)
 {
 #if defined(_M_IX86)
+    if (X87ControlWordShadow::skipRedundantSet(controlWord))
+        return;
     __asm { fldcw controlWord }
+    X87ControlWordShadow::noteSet();
 #else
-    (void)controlWord;
+    // x64: the software word of the calling thread, with the shadow's bookkeeping of the fldcw above (its statistics count the sets on x64 too)
+    if (X87ControlWordShadow::skipRedundantSet(controlWord))
+        return;
+    X87::setControlWord(controlWord);
+    X87ControlWordShadow::noteSet();
 #endif
 }
 

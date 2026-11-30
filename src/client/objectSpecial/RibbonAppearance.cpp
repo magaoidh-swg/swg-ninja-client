@@ -26,7 +26,7 @@ namespace
 
 void RibbonAppearance::LocalShaderPrimitive::install()
 {
-    s_primitivePool.install("RibbonAppearance::LocalShaderPrimitive memoryBlockManager", 0x5c);
+    s_primitivePool.install("RibbonAppearance::LocalShaderPrimitive memoryBlockManager", memoryBlockElementSize<RibbonAppearance::LocalShaderPrimitive>(0x5c));
     ExitChain::add(&RibbonAppearance::LocalShaderPrimitive::remove, "RibbonAppearance::LocalShaderPrimitive::remove", 0, false);
 }
 
@@ -212,7 +212,7 @@ void RibbonAppearance::LocalShaderPrimitive::setPointList(const PointList &point
 // pool, the primitive pool, ExitChain "RibbonAppearanceNamespace::remove"
 void RibbonAppearance::install()
 {
-    s_pool.install("RibbonAppearance memoryBlockManager", 0x5c);
+    s_pool.install("RibbonAppearance memoryBlockManager", memoryBlockElementSize<RibbonAppearance>(0x5c));
     LocalShaderPrimitive::install();
     ExitChain::add(&RibbonAppearance::remove, "RibbonAppearanceNamespace::remove", 0, false);
 }

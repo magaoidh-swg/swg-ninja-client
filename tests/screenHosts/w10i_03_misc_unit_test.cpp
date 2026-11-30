@@ -1,11 +1,13 @@
-// w10i_03_misc_unit_test.cpp -- SwgCuiNews and SwgCuiIMEIndicator with expectations written by hand:
+// w10i_03_misc_unit_test.cpp -- SwgCuiNews and SwgCuiIMEIndicator with hand-derived expectations:
 //   * SwgCuiNews looks up buttonBack, buttonNext, buttonIntro, text and image in the CodeData of its page (FATAL when one is missing); performActivate gives the three
 //     buttons the mediator as their callback, performDeactivate takes it away again;
 //   * SwgCuiIMEIndicator makes the window sticky visible and sizes it with its saved settings;
-//   * SwgCuiMiscSetup registers "News" -> "/News" and "WS_IMEIndicator" -> "/pda.ime" (a workspace window).
+//   * SwgCuiMiscSetup registers "News" -> "/News" and "WS_IMEIndicator" -> "/pda.ime" (a workspace window);
+//   * CuiIMEIndicator shows the window only for the Win32 IME's own enabled flag, not for the flag text boxes set in the UI's IME manager.
 #include "TestHarness.h"
 #include "../inventory/InventoryTestSupport.h"
 
+#include "CuiIMEIndicator.h"
 #include "CuiMediatorFactory.h"
 #include "Fatal.h"
 #include "PerThreadData.h"
@@ -13,7 +15,9 @@
 #include "SwgCuiMiscSetup.h"
 #include "SwgCuiNews.h"
 #include "UIButton.h"
+#include "UIIMEManager.h"
 #include "UIImage.h"
+#include "UIManager.h"
 #include "UIText.h"
 
 using namespace InventoryTest;
@@ -82,6 +86,31 @@ namespace
         CuiMediator::garbageCollect(true);
     }
 
+    // A former bug: the chat box enables the UI's IME manager (a UINullIMEManager on a non-"ja" client, CuiManager::install), and the indicator asked that
+    // manager, so every HUD rebuild after typing in chat opened /pda.ime with "[ui_ime_indicator_text:ime_indicator]".  The original asks the CuiIMEManager's own
+    // flag, which only the Win32 IME's SetEnabled sets.
+    void testIMEIndicatorFlag()
+    {
+        std::printf("-- CuiIMEIndicator: shown only for the Win32 IME's own flag, not for what a text box sets in the UI's IME manager\n");
+        CuiIMEIndicator::reset();
+        CHECK(!CuiIMEIndicator::isEnabled());
+        UIIMEManager &uiIme = UIManager::gUIManager().getUIIMEManager();
+        uiIme.SetEnabled(true);                                             // what a selected chat text box does
+        CHECK(uiIme.GetEnabled());
+        CHECK(!CuiIMEIndicator::isEnabled());                               // the indicator's GetEnabled does not follow it
+        CuiMediatorFactory::install();
+        CuiIMEIndicator::setIndicator("WS_IMEIndicator");
+        CuiIMEIndicator::activate(true);                                    // createHud's call: flag off -> deactivate, no window
+        CHECK(CuiIMEIndicator::getIndicatorName() == "WS_IMEIndicator");
+        CHECK(!CuiIMEIndicator::isEnabled());
+        CuiIMEIndicator::setEnabled(true);                                  // a Win32 IME ("ja" locale) would set it
+        CHECK(CuiIMEIndicator::isEnabled());
+        CuiIMEIndicator::reset();
+        CHECK(!CuiIMEIndicator::isEnabled() && CuiIMEIndicator::getIndicatorName().empty());
+        CuiMediatorFactory::remove();
+        uiIme.SetEnabled(false);
+    }
+
     void testRegistrations()
     {
         std::printf("-- SwgCuiMiscSetup: News -> /News, WS_IMEIndicator -> /pda.ime (workspace window) as registers them\n");
@@ -113,6 +142,7 @@ int main()
     testNews();
     testNewsMissingWidget();
     testIMEIndicator();
+    testIMEIndicatorFlag();
     testRegistrations();
     std::printf("%d checks, %d failures\n", TestHarness::checks(), TestHarness::failures());
     return TestHarness::failures() == 0 ? 0 : 1;

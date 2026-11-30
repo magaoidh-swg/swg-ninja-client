@@ -22,7 +22,7 @@ public:
         std::string customizationIdManagerFile;   // *(+0x18)
     };
 
-    // The slot / customization portion of (installSlots, then installCustomizationIdManager; hosts that need nothing in between).
+    // The slot / customization portion (installSlots, then installCustomizationIdManager; hosts that need nothing in between).
     static void installSlotsAndCustomization(const SlotData &data);
     // The two parts at their own places: runs the movement table step and AlterScheduler::install between them.
     static void installSlots(const SlotData &data);

@@ -136,7 +136,7 @@ namespace
         return value;
     }
 
-    // the static strings of the search paths (initialised once ...) -
+    // the static strings of the search paths (initialised once)
     bool s_gamePrefixInitialised = false;
     std::string s_gamePrefix;                  // lower(game + ".")
     bool s_shortGamePrefixInitialised = false;
@@ -173,11 +173,11 @@ namespace
         ERR_ADDRESSNOTROOM = 6,
         ERR_ADDRESSNOTAID = 7,
         ERR_ROOM_UNKNOWNFAILURE = 9,
-        ERR_ROOM_BANNEDAVATAR = 0xc,
-        ERR_ROOM_PRIVATEROOM = 0xd,
-        ERR_ROOM_NOPRIVILEGES = 0x10,
-        ERR_ROOMALREADYEXISTS = 0x18,
-        ERR_ROOM_ALREADYINROOM = 0x24
+        ERR_ROOM_BANNEDAVATAR = 12,
+        ERR_ROOM_PRIVATEROOM = 13,
+        ERR_ROOM_NOPRIVILEGES = 16,
+        ERR_ROOMALREADYEXISTS = 24,
+        ERR_ROOM_ALREADYINROOM = 36
     };
 }
 

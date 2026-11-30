@@ -38,8 +38,7 @@ bool StructureOutlineNotification::positionAndRotationChanged(Object &object, bo
 
 // every listed object whose +-128 m square (around its world position) overlaps the changed terrain extent resets its boundary.
 // The conditions are compared in the order of the machine code: px - 128 <= x1, x0 <= px + 128, pz - 128 <= y1, y0 <= pz + 128.  The x87 branches
-// (test ah,0x41 / je, test ah,0x41 / je, test ah,5 / jnp, test ah,0x41 / jp) let an unordered (NaN) compare PASS the first three tests and FAIL the last one;
-// the expressions below keep that.
+// let an unordered (NaN) compare PASS the first three tests and FAIL the last one; the expressions below keep that.
 void StructureOutlineNotification::terrainChangedImpl(const StructureOutlineNotification &notification, const Rectangle2d &extent, int &numberOfTerrainChanged,
                                                       int &numberOfBoundaryResets)
 {

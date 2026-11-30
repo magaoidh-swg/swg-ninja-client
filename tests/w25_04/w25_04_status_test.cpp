@@ -68,7 +68,7 @@ namespace
     }
 
     // ---- a Core3 style TANO3 baseline (the shared package of a vehicle) ----------------------------------------------------------------------------------------
-    // Strings are the Archive forms (an ascii string: u16 length + bytes; a unicode string: u32 length + UTF-16).  The bytes follow Core3's TangibleObjectMessage3 (11 operands).  The CREO3 tail (posture, faction rank, creature link,
+    // Strings are the Archive forms (an ascii string: u16 length + bytes; a unicode string: u32 length + UTF-16).  The CREO3 tail (posture, faction rank, creature link
     // height, shock wounds, state bitmask, wounds) follows for a creature, the 7 more operands of CreatureObjectMessage3.
     Archive::ByteStream vehicleBaseline3(int conditionDamage, int maxCondition, uint32_t optionsBitmask, uint64_t states)
     {
@@ -270,7 +270,7 @@ int main()
         CuiMediatorHost::reset();
         SwgCuiHudServices::reset();
         ConfigFile config;
-        config.loadString("[ClientGame]\n\tdisableMovementInventoryOverload=5\n\tdebugPrint=1\n\thudDisabled=0\n", ".", "<status test>");
+        config.loadString("[ClientGame]\n\tdisableMovementInventoryOverload=5\n\tdebugPrint=1\n\thudDisabled=0\n", ".", "<test>");
         GroundHudBindings::install(config);
 
         testBaseline();

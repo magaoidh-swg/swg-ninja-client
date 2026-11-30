@@ -8,6 +8,7 @@
 
 #include <string>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CrcString;
 class ShipComponentDescriptor;
@@ -54,8 +55,6 @@ private:
     bool m_targetable;                          // +0xc
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(ShipChassisSlot) == 0x10, "ShipChassisSlot is 0x10 bytes (vector element stride 0x10)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShipChassisSlot) == 0x10, "ShipChassisSlot is 0x10 bytes (vector element stride 0x10)");
 
 #endif

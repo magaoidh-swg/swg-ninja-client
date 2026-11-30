@@ -95,7 +95,7 @@ namespace SwgCuiAllTargetsSpaceNamespace
         return center;
     }
 
-    // the object the creature looks at (CreatureObject +0x598, CachedNetworkId::getObject)
+    // the object the creature looks at (CachedNetworkId::getObject)
     Object *lookAtObject(const CreatureObject &creature) { return creature.getLookAtTarget().getObject(); }
 }
 
@@ -110,14 +110,14 @@ SwgCuiAllTargetsSpace::DamageDirection::DamageDirection(float seconds, UIPage *a
   position_w(position)
 {
     if (page)
-        page->Attach(nullptr);                                                  // vtable +0x10
+        page->Attach(nullptr);
 }
 
 SwgCuiAllTargetsSpace::DamageDirection::~DamageDirection()
 {
     if (page)
     {
-        page->Detach(nullptr);                                                  // vtable +0x14
+        page->Detach(nullptr);
         page = nullptr;
     }
 }
@@ -144,9 +144,9 @@ SwgCuiAllTargetsSpace::SwgCuiAllTargetsSpace(UIPage &page)
 {
     // the page the waypoint indicators and the turret arrows live in: as large as the screen's page, below every other child each frame
     m_containerPage->SetName("ContainerPage");
-    getPage().AddChild(m_containerPage);                                        // vtable +0x40
+    getPage().AddChild(m_containerPage);
     m_containerPage->Attach(nullptr);
-    m_containerPage->SetSize(getPage().GetSize());                              // vtable +0x78 with the page's +0x34
+    m_containerPage->SetSize(getPage().GetSize());
 
     if (!s_flagsRegistered)
     {
@@ -156,12 +156,12 @@ SwgCuiAllTargetsSpace::SwgCuiAllTargetsSpace(UIPage &page)
     }
 
     getCodeDataObject(TUIPage, m_damageDirectionArrow, "DamageDirectionArrow", false);
-    m_damageDirectionArrow->SetRotation(0.0f);                                  // +0x4c
-    m_damageDirectionArrow->Pack();                                             // vtable +0xec
+    m_damageDirectionArrow->SetRotation(0.0f);
+    m_damageDirectionArrow->Pack();
     m_damageDirectionArrow->Center();
     m_damageDirectionArrow->SetVisible(false);
 
-    getCodeDataObject(TUIImage, m_virtualJoystick, "virtualJoystick", false);   // TUIImage is type 0x16; Fatal when missing
+    getCodeDataObject(TUIImage, m_virtualJoystick, "virtualJoystick", false);   // a UIImage (type 0x16); Fatal when missing
     m_virtualJoystick->SetVisible(false);
     createVirtualJoystickImages();
 
@@ -195,7 +195,7 @@ SwgCuiAllTargetsSpace::~SwgCuiAllTargetsSpace()
     while (!m_damageDirectionPool->empty())
     {
         UIPage *const arrow = m_damageDirectionPool->back();
-        getPage().RemoveChild(arrow);                                           // vtable +0x44 on the page
+        getPage().RemoveChild(arrow);
         arrow->Detach(nullptr);
         m_damageDirectionPool->pop_back();
     }
@@ -238,7 +238,7 @@ void SwgCuiAllTargetsSpace::update(float deltaTimeSecs)
             }
             entry->page->SetVisible(false);
             m_damageDirectionPool->push_back(entry->page);
-            delete entry;                                                       // operator delete
+            delete entry;
             it = m_damageDirections->erase(it);
         }
     }
@@ -254,7 +254,7 @@ void SwgCuiAllTargetsSpace::update(float deltaTimeSecs)
             updateTurretTargets(camera);
         }
     }
-    getPage().MoveChild(m_containerPage, UIBaseObject::Bottom);                 // vtable +100 with 3
+    getPage().MoveChild(m_containerPage, UIBaseObject::Bottom);
     SwgCuiAllTargets::update(deltaTimeSecs);
 }
 
@@ -265,7 +265,7 @@ bool SwgCuiAllTargetsSpace::worldToScreen(float cameraSpace[3], const CombatHud:
     const Camera *const camera = static_cast<const Camera *>(Game::getCamera());
     if (!camera)
         return false;
-    const Volume &volume = camera->getFrustumVolume();                          // +0x170
+    const Volume &volume = camera->getFrustumVolume();
     std::vector<SpaceAllTargetsMath::ClipPlane> planes(static_cast<size_t>(volume.getNumberOfPlanes()));
     for (int i = 0; i < volume.getNumberOfPlanes(); ++i)
     {
@@ -275,14 +275,14 @@ bool SwgCuiAllTargetsSpace::worldToScreen(float cameraSpace[3], const CombatHud:
         planes[static_cast<size_t>(i)].c = plane.getNormal().z;
         planes[static_cast<size_t>(i)].d = plane.getD();
     }
-    return SpaceAllTargetsMath::pullInsideFarPlaneAndTest(cameraSpace, camera->getFarPlane(), planes.empty() ? nullptr : &planes[0],    // +0xfc
+    return SpaceAllTargetsMath::pullInsideFarPlaneAndTest(cameraSpace, camera->getFarPlane(), planes.empty() ? nullptr : &planes[0],
                                                           static_cast<int>(planes.size()));
 }
 
 void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
 {
-    bool hideLeadIndicator = true;                                              // [ebp-0x15]
-    bool hideVirtualJoystick = true;                                            // [ebp-0x8c]
+    bool hideLeadIndicator = true;
+    bool hideVirtualJoystick = true;
     CuiIoWin *const ioWin = CuiManager::getIoWin();
 
     CreatureObject *const player = Game::getPlayerCreature();
@@ -299,9 +299,9 @@ void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
         const X87::Rounder q;
         // ---- where the guns point: the muzzle point and its forward vector, the range of the weapons --------------------------------------------------
         const Transform &shipTransform = ship->getTransform_o2w();
-        Vector forward = shipTransform.getLocalFrameK_p();                      // [ebp-0x7c]
-        Transform gun = shipTransform;                                          // [ebp-0xd4]
-        float maximumDistance = 128.0f;                                         // [ebp-0x28]
+        Vector forward = shipTransform.getLocalFrameK_p();
+        Transform gun = shipTransform;
+        float maximumDistance = 128.0f;
         if (weaponIndex != -1)
         {
             ShipObjectAttachments::TransformList hardpoints;
@@ -329,13 +329,13 @@ void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
             const float range = ship->getShipObjectAttachments().getAverageProjectileRange();
             maximumDistance = 128.0f < range ? range : 128.0f;
         }
-        float minimumDistance = 32.0f;                                          // [ebp-0x2c]
-        if (const Appearance *const appearance = ship->getAppearance())         // +0x28
-            if (const Sphere *const sphere = appearance->getSphere())           // vtable +8 (the original reads +0xc of the answer without a test)
+        float minimumDistance = 32.0f;
+        if (const Appearance *const appearance = ship->getAppearance())
+            if (const Sphere *const sphere = appearance->getSphere())           // the original uses the answer without a null test
                 minimumDistance = static_cast<float>(q(static_cast<double>(sphere->getRadius()) + 32.0));
 
         // ---- the gun convergence distance: towards the lead position of the look-at target, else towards the maximum ---------------------------------
-        Object *const lookAt = player ? lookAtObject(*player) : nullptr;        // [ebp-0x60]
+        Object *const lookAt = player ? lookAtObject(*player) : nullptr;
         Vector lead(0.0f, 0.0f, 0.0f);
         const bool haveLead = lookAt && ship->getTargetLeadPosition_w(lead, *lookAt);
         double leadDistance = 0.0;
@@ -350,7 +350,7 @@ void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
         const SpaceAllTargetsMath::ConvergenceResult convergence = SpaceAllTargetsMath::convergenceStep(s_convergenceDistance, haveLead, leadDistance, minimumDistance,
                                                                                                          maximumDistance, m_spaceDeltaTime);
         s_convergenceDistance = convergence.distance;
-        const bool leadOutOfRange = convergence.outOfRange;                     // [ebp-0xd]
+        const bool leadOutOfRange = convergence.outOfRange;
 
         // ---- the reticle: the convergence point on the screen is the new screen centre -----------------------------------------------------------------
         const float muzzle[3] = { gun.matrix[0][3], gun.matrix[1][3], gun.matrix[2][3] };
@@ -359,7 +359,7 @@ void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
         SpaceAllTargetsMath::reticlePoint(muzzle, forwardArray, s_convergenceDistance, reticle);
         const int height = Graphics::getCurrentRenderTargetHeight();
         const int width = Graphics::getCurrentRenderTargetWidth();
-        UIPoint center(width / 2, height / 2);                                  // [ebp-0x70]
+        UIPoint center(width / 2, height / 2);
         bool showReticle = false;
         if (!Game::isFreeCameraActive())
         {
@@ -382,13 +382,13 @@ void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
         if (ioWin)
         {
             ioWin->setScreenCenter(center, true);
-            ioWin->getScreenCenterOffset(offset);                               // [ebp-0x5c]
+            ioWin->getScreenCenterOffset(offset);
         }
 
         // ---- the virtual joystick trail (mouse flight without the pointer, in the cockpit view) ---------------------------------------------------------
         if (!CuiManager::getPointerToggledOn() && !Game::isViewFirstPerson())
         {
-            PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(ship->getController());     // the controller is +0x2c
+            PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(ship->getController());
             if (controller && controller->isVirtualJoystickActive())
             {
                 UIPoint cursor(0, 0);
@@ -439,7 +439,7 @@ void SwgCuiAllTargetsSpace::updateReticleAndScreenCenter(Camera &camera)
 
     setVirtualJoystickHidden(hideVirtualJoystick);
     if (m_targetLeadIndicator)
-        m_targetLeadIndicator->SetVisible(!hideLeadIndicator);                  // vtable +0xb4
+        m_targetLeadIndicator->SetVisible(!hideLeadIndicator);
 }
 
 void SwgCuiAllTargetsSpace::updateDamageDirections(Camera &camera)
@@ -473,7 +473,7 @@ void SwgCuiAllTargetsSpace::updateWaypointIndicators(Camera &camera)
             // (the original dereferences the slot without a test; a slot is only null while its waypoint was dead, which the guard keeps from crashing)
             if (UIPage *const indicator = m_waypointIndicators[i])
             {
-                m_containerPage->RemoveChild(indicator);                       // vtable +0x44
+                m_containerPage->RemoveChild(indicator);
                 indicator->Detach(nullptr);
             }
         }
@@ -486,14 +486,14 @@ void SwgCuiAllTargetsSpace::updateWaypointIndicators(Camera &camera)
         ClientWaypointObject *const waypoint = waypoints[i];
         if (!waypoint)
             continue;
-        const ClientWaypointObject *const worldObject = waypoint->getWorldObject();          // +0x394
+        const ClientWaypointObject *const worldObject = waypoint->getWorldObject();
         if (!m_waypointIndicators[i])
         {
-            UIPage *const indicator = static_cast<UIPage *>(m_waypointIndicator->DuplicateObject());     // vtable +0x6c
+            UIPage *const indicator = static_cast<UIPage *>(m_waypointIndicator->DuplicateObject());
             m_waypointIndicators[i] = indicator;
             indicator->Attach(nullptr);
-            m_containerPage->AddChild(indicator);                               // vtable +0x40
-            indicator->Link();                                                  // vtable +0x68
+            m_containerPage->AddChild(indicator);
+            indicator->Link();
             indicator->SetName("waypointIndicator");
             indicator->Center();
             indicator->SetVisible(false);
@@ -507,7 +507,7 @@ void SwgCuiAllTargetsSpace::updateWaypointIndicators(Camera &camera)
         const Vector &position = waypoint->getLocation();
         const Vector local = camera.getTransform_o2w().rotateTranslate_p2l(position);
         float cameraSpace[3] = { local.x, local.y, local.z };
-        const bool inView = worldToScreen(cameraSpace, CombatHud::CameraFrame(), worldObject->getAppearance() != nullptr);     // vtable +0x34 (third argument: +0x28)
+        const bool inView = worldToScreen(cameraSpace, CombatHud::CameraFrame(), worldObject->getAppearance() != nullptr);
         if (!inView)
             indicator->SetVisible(false);
         else
@@ -520,7 +520,7 @@ void SwgCuiAllTargetsSpace::updateWaypointIndicators(Camera &camera)
                 const int screenY = SpaceAllTargetsMath::ftol(y);              // __ftol, no rounding here
                 const int screenX = SpaceAllTargetsMath::ftol(x);
                 indicator->SetLocation(UIPoint(screenX - offset.x, screenY - offset.y), true);
-                // the distance from the ship (its position in the parent, +0x5c / +0x6c / +0x7c): z stored, y and x in the registers
+                // the distance from the ship (its position in the parent): z stored, y and x in the registers
                 const Vector shipPosition = ship->getPosition_p();
                 const float dz = static_cast<float>(q(static_cast<double>(shipPosition.z) - position.z));
                 const double dy = q(static_cast<double>(shipPosition.y) - position.y);
@@ -530,7 +530,7 @@ void SwgCuiAllTargetsSpace::updateWaypointIndicators(Camera &camera)
                 if (50 < distance)
                 {
                     std::snprintf(s_distanceText, 63, "%dm", distance);         // _snprintf, "%dm"
-                    UIBaseObject *const text = indicator->GetChild("textDistance");    // vtable +0x4c
+                    UIBaseObject *const text = indicator->GetChild("textDistance");
                     // the original calls on any non-null child without a type test; the IsA guard only differs for a page whose textDistance is not a text
                     if (text && text->IsA(TUIText))
                         static_cast<UIText *>(text)->SetLocalText(UIUnicode::narrowToWide(s_distanceText));
@@ -592,10 +592,10 @@ void SwgCuiAllTargetsSpace::updateTurretTargets(Camera &camera)
             continue;
         if (!m_turretTargetArrows[i])
         {
-            UIPage *const arrow = static_cast<UIPage *>(m_sampleArrow->DuplicateObject());     // vtable +0x6c
+            UIPage *const arrow = static_cast<UIPage *>(m_sampleArrow->DuplicateObject());
             m_turretTargetArrows[i] = arrow;
             arrow->SetColor(CuiGameColorManager::getColorForType(CuiGameColorManager::T_turretTarget), false);
-            arrow->SetSize(UISize(arrow->GetSize().y, arrow->GetSize().y));    // vtable +0x78: square, the height
+            arrow->SetSize(UISize(arrow->GetSize().y, arrow->GetSize().y));    // square, the height
             arrow->Attach(nullptr);
             m_containerPage->AddChild(arrow);
             arrow->Link();
@@ -648,9 +648,9 @@ void SwgCuiAllTargetsSpace::updateTargets()
         {
             const X87::Rounder q;
             const float angle = static_cast<float>(q(q(static_cast<double>(MissileManager::getTargetAcquisitionAngle(missileType)) * static_cast<double>(3.14159274101257324f)) *
-                                                     static_cast<double>(0.0055555557f)));          // * pi * (1 / 180)
+                                                     static_cast<double>(0.0055555557f)));          // degrees to radians: * pi * (1 / 180)
             const UIPoint center = screenCenter();
-            Transform frame = ship->getTransform_o2w();                         // [ebp-0x60]
+            Transform frame = ship->getTransform_o2w();
             const float k[3] = { frame.matrix[0][2], frame.matrix[1][2], frame.matrix[2][2] };
             const Transform &cameraTransform = camera.getTransform_o2w();
             const Transform &targetTransform = target->getTransform_o2w();
@@ -689,7 +689,7 @@ void SwgCuiAllTargetsSpace::updateTargets()
             if (projectWorld(camera, edge[0], ax0, ay0) && projectWorld(camera, edge[1], ax1, ay1))
             {
                 const int signedRadius = SpaceAllTargetsMath::ftol(q(q(static_cast<double>(ay0) - ay1) * 0.5));
-                const int radius = signedRadius < 0 ? static_cast<int>(0u - static_cast<uint32_t>(signedRadius)) : signedRadius;   // cdq; xor; sub
+                const int radius = signedRadius < 0 ? static_cast<int>(0u - static_cast<uint32_t>(signedRadius)) : signedRadius;
                 Graphics::setStaticShader(ShaderTemplateList::get2dVertexColorAStaticShader(), 0);
                 if (ship->hasMissileTargetAcquisition())                        // locked -- two green circles
                 {
@@ -715,7 +715,7 @@ void SwgCuiAllTargetsSpace::updateTargets()
     }
 }
 
-// The original executable has no reference to this function.
+// The original contains this handler, but nothing in the original refers to it.
 void SwgCuiAllTargetsSpace::onShipDamage(const ShipDamageMessage &message)
 {
     if (!m_damageDirections)
@@ -758,7 +758,7 @@ UIPage *SwgCuiAllTargetsSpace::getDamageDirectionArrow()
     UIPage *arrow = nullptr;
     if (m_damageDirectionPool->empty())
     {
-        arrow = static_cast<UIPage *>(m_damageDirectionArrow->DuplicateObject());     // vtable +0x6c
+        arrow = static_cast<UIPage *>(m_damageDirectionArrow->DuplicateObject());
         arrow->Attach(nullptr);
         getPage().AddChild(arrow);
         arrow->SetName("waypoint_space_damage");
@@ -813,7 +813,7 @@ void SwgCuiAllTargetsSpace::setVirtualJoystickHidden(bool hidden)
             continue;
         // the first image decides whether the trail snaps to the cursor next frame: when its visibility is about to change
         if (i == 0)
-            m_virtualJoystickSnap = image->IsVisible() == hidden;               // +0x7c bit 0
+            m_virtualJoystickSnap = image->IsVisible() == hidden;
         image->SetVisible(!hidden);
     }
 }
@@ -827,10 +827,10 @@ void SwgCuiAllTargetsSpace::placeVirtualJoystick(const UIPoint &cursor, const UI
         input[i].present = images[i] != nullptr;
         if (images[i])
         {
-            input[i].x = images[i]->GetLocation().x;                            // +0x2c
-            input[i].y = images[i]->GetLocation().y;                            // +0x30
-            input[i].width = images[i]->GetSize().x;                            // +0x34
-            input[i].height = images[i]->GetSize().y;                           // +0x38
+            input[i].x = images[i]->GetLocation().x;
+            input[i].y = images[i]->GetLocation().y;
+            input[i].width = images[i]->GetSize().x;
+            input[i].height = images[i]->GetSize().y;
         }
     }
     const int32_t cursorPoint[2] = { cursor.x, cursor.y };
@@ -844,7 +844,7 @@ void SwgCuiAllTargetsSpace::placeVirtualJoystick(const UIPoint &cursor, const UI
             continue;
         image->SetLocation(UIPoint(locations[i * 2], locations[i * 2 + 1]), false);
         image->SetVisible(true);
-        image->SetOpacity(s_virtualJoystickOpacity);                           // +0x1c
+        image->SetOpacity(s_virtualJoystickOpacity);
     }
     m_virtualJoystickSnap = false;
 }
@@ -863,7 +863,7 @@ void SwgCuiAllTargetsSpace::clearLastCircle() { s_lastCircle = CircleRecord(); }
 
 void SwgCuiAllTargetsSpace::registerHudMediator()
 {
-    SpaceHud::registerHudMediator("SwgCuiAllTargetsSpace", [](UIPage &page) -> CuiMediator * { return new SwgCuiAllTargetsSpace(page); });     // operator new(0x124)
+    SpaceHud::registerHudMediator("SwgCuiAllTargetsSpace", [](UIPage &page) -> CuiMediator * { return new SwgCuiAllTargetsSpace(page); });
 }
 
 void SwgCuiAllTargetsSpace::unregisterHudMediator() { SpaceHud::unregisterHudMediator("SwgCuiAllTargetsSpace"); }

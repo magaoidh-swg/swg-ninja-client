@@ -3,8 +3,8 @@
 
 namespace
 {
-    int  s_animationMaxValidReferenceCount = 0xf;
-    int  s_skipActionGenerationFrameCount = 0x1e;
+    int  s_animationMaxValidReferenceCount = 15;
+    int  s_skipActionGenerationFrameCount = 30;
     bool s_logStringSelectorAnimation = false;
     bool s_logActionGeneratorInfo = false;
     SkeletalAppearanceHooks s_hooks;

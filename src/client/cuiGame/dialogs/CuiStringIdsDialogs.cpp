@@ -1,4 +1,4 @@
-// CuiStringIdsDialogs.cpp -- see CuiStringIdsDialogs.h (GENERATED).
+// CuiStringIdsDialogs.cpp -- generated code (see CuiStringIdsDialogs.h).
 #include "CuiStringIdsDialogs.h"
 
 namespace CuiStringIdsDialogs

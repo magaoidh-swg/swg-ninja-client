@@ -11,49 +11,49 @@ namespace
     SwgCuiChatRoomsHost s_defaultHost;
     SwgCuiChatRoomsHost *s_host = nullptr;
 
-    // the UITreeView behind the room tree widget (the loader makes the real widget); null for any other widget
+    // the UITreeView behind the room tree widget; null for any other widget
     UITreeView *asTree(UIWidget &widget) { return widget.IsA(TUITreeView) ? static_cast<UITreeView *>(&widget) : nullptr; }
 }
 
 UIDataSourceContainer *SwgCuiChatRoomsHost::treeGetContainer(UIWidget &tree)
 {
-    UITreeView *const t = asTree(tree);
-    if (!t)
+    UITreeView *const treeView = asTree(tree);
+    if (!treeView)
     {
         CuiChatExternals::unimplemented("SwgCuiChatRooms: UITreeView data source container (the widget is not a UITreeView)");
         return nullptr;
     }
-    return t->GetDataSourceContainer();   // +0x120
+    return treeView->GetDataSourceContainer();
 }
 
 void SwgCuiChatRoomsHost::treeSetContainer(UIWidget &tree, UIDataSourceContainer *container, bool rebuild)
 {
-    if (UITreeView *const t = asTree(tree))
-        t->SetDataSourceContainer(container, rebuild);
+    if (UITreeView *const treeView = asTree(tree))
+        treeView->SetDataSourceContainer(container, rebuild);
     else
         CuiChatExternals::unimplemented("SwgCuiChatRooms: UITreeView::SetDataSourceContainer (the widget is not a UITreeView)");
 }
 
 int SwgCuiChatRoomsHost::treeGetSelectedRow(UIWidget &tree)
 {
-    UITreeView *const t = asTree(tree);
-    if (!t)
+    UITreeView *const treeView = asTree(tree);
+    if (!treeView)
     {
         CuiChatExternals::unimplemented("SwgCuiChatRooms: UITreeView::GetLastSelectedRow (the widget is not a UITreeView)");
         return -1;
     }
-    return static_cast<int>(t->GetLastSelectedRow());
+    return static_cast<int>(treeView->GetLastSelectedRow());
 }
 
 UIBaseObject *SwgCuiChatRoomsHost::treeGetNodeAt(UIWidget &tree, int row)
 {
-    UITreeView *const t = asTree(tree);
-    if (!t)
+    UITreeView *const treeView = asTree(tree);
+    if (!treeView)
     {
         CuiChatExternals::unimplemented("SwgCuiChatRooms: UITreeView::GetDataSourceContainerAtRow (the widget is not a UITreeView)");
         return nullptr;
     }
-    return t->GetDataSourceContainerAtRow(row);
+    return treeView->GetDataSourceContainerAtRow(row);
 }
 
 bool SwgCuiChatRoomsHost::performAction(const std::string &, const Unicode::String &)

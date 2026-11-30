@@ -1,5 +1,5 @@
-// CuiSettingsExternals.h -- the seams between CuiPreferences / CuiSettings / the options screens and the neighbours that are not part of this
-// library: the CuiActionManager, the UIManager tooltip delay, the Game singleton, the graphics resolution, the player path, the DirectInput joystick count.
+// CuiSettingsExternals.h -- the seams between CuiPreferences / CuiSettings / the options screens and their neighbours:
+// the CuiActionManager, the UIManager tooltip delay, the Game singleton, the graphics resolution, the player path, the DirectInput joystick count.
 //
 #ifndef SWG_CLIENT_CUIGAME_SETTINGS_CUISETTINGSEXTERNALS_H
 #define SWG_CLIENT_CUIGAME_SETTINGS_CUISETTINGSEXTERNALS_H

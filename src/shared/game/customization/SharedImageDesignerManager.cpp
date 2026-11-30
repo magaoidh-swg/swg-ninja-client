@@ -39,7 +39,7 @@ SharedImageDesignerManager::SkillMods::SkillMods()
 {
 }
 
-// this[0] = face (argument 2), this[1] = body (argument 1)
+// the first member is face (the second argument), the second member is body (the first argument)
 SharedImageDesignerManager::SkillMods::SkillMods(int body, int face, int markings, int hair)
     : faceSkillMod(face), bodySkillMod(body), markingsSkillMod(markings), hairSkillMod(hair)
 {
@@ -277,20 +277,20 @@ void SharedImageDesignerManager::populateChangeMessage(Session const &session, I
 }
 
 // the highest level any of the four skill mods reaches
-SharedImageDesignerManager::ImageDesignerPaletteLevel SharedImageDesignerManager::getAvailablePaletteLevels(SkillMods const &s)
+SharedImageDesignerManager::ImageDesignerPaletteLevel SharedImageDesignerManager::getAvailablePaletteLevels(SkillMods const &designerSkills)
 {
     ImageDesignerPaletteLevel level = IDPL_NOT_A_DESIGNER;
-    if (s.faceSkillMod >= 4 || s.bodySkillMod >= 1 || s.hairSkillMod >= 5 || s.markingsSkillMod >= 2)
+    if (designerSkills.faceSkillMod >= 4 || designerSkills.bodySkillMod >= 1 || designerSkills.hairSkillMod >= 5 || designerSkills.markingsSkillMod >= 2)
         level = IDPL_NOVICE;
-    if (s.faceSkillMod >= 5 || s.bodySkillMod >= 2 || s.hairSkillMod >= 6 || s.markingsSkillMod >= 2)
+    if (designerSkills.faceSkillMod >= 5 || designerSkills.bodySkillMod >= 2 || designerSkills.hairSkillMod >= 6 || designerSkills.markingsSkillMod >= 2)
         level = IDPL_LEVEL1;
-    if (s.faceSkillMod >= 6 || s.bodySkillMod >= 3 || s.hairSkillMod >= 8 || s.markingsSkillMod >= 3)
+    if (designerSkills.faceSkillMod >= 6 || designerSkills.bodySkillMod >= 3 || designerSkills.hairSkillMod >= 8 || designerSkills.markingsSkillMod >= 3)
         level = IDPL_LEVEL2;
-    if (s.faceSkillMod >= 8 || s.bodySkillMod >= 5 || s.hairSkillMod >= 10 || s.markingsSkillMod >= 5)
+    if (designerSkills.faceSkillMod >= 8 || designerSkills.bodySkillMod >= 5 || designerSkills.hairSkillMod >= 10 || designerSkills.markingsSkillMod >= 5)
         level = IDPL_LEVEL3;
-    if (s.faceSkillMod >= 10 || s.bodySkillMod >= 7 || s.hairSkillMod >= 12 || s.markingsSkillMod >= 7)
+    if (designerSkills.faceSkillMod >= 10 || designerSkills.bodySkillMod >= 7 || designerSkills.hairSkillMod >= 12 || designerSkills.markingsSkillMod >= 7)
         level = IDPL_LEVEL4;
-    if (s.faceSkillMod >= 12 || s.bodySkillMod >= 9 || s.hairSkillMod >= 13 || s.markingsSkillMod >= 9)
+    if (designerSkills.faceSkillMod >= 12 || designerSkills.bodySkillMod >= 9 || designerSkills.hairSkillMod >= 13 || designerSkills.markingsSkillMod >= 9)
         level = IDPL_MASTER;
     return level;
 }
@@ -301,7 +301,7 @@ SharedImageDesignerManager::PaletteValues SharedImageDesignerManager::getPalette
     return getPaletteValuesForPaletteAndLevel(palette, level);
 }
 
-// (0, 10000) without a palette or for an unknown level
+// returns (0, 10000) without a palette or for an unknown level
 SharedImageDesignerManager::PaletteValues SharedImageDesignerManager::getPaletteValuesForPaletteAndLevel(PaletteArgb const *palette, ImageDesignerPaletteLevel const &level)
 {
     if (!palette)
@@ -322,13 +322,34 @@ SharedImageDesignerManager::PaletteValues SharedImageDesignerManager::getPalette
     const CustomizationManager::PaletteColumns data = CustomizationManager::getPaletteColumnDataLongName(paletteName);
     switch (level)
     {
-    case IDPL_NOT_A_DESIGNER: values.columns = data.creationColumns; values.maxIndex = data.creationIndexes; break;
-    case IDPL_NOVICE: values.columns = data.noviceColumns; values.maxIndex = data.noviceIndexes; break;
-    case IDPL_LEVEL1: values.columns = data.level1Columns; values.maxIndex = data.level1Indexes; break;
-    case IDPL_LEVEL2: values.columns = data.level2Columns; values.maxIndex = data.level2Indexes; break;
-    case IDPL_LEVEL3: values.columns = data.level3Columns; values.maxIndex = data.level3Indexes; break;
-    case IDPL_LEVEL4: values.columns = data.level4Columns; values.maxIndex = data.level4Indexes; break;
-    case IDPL_MASTER: values.columns = data.masterColumns; values.maxIndex = data.masterIndexes; break;
+    case IDPL_NOT_A_DESIGNER:
+        values.columns = data.creationColumns;
+        values.maxIndex = data.creationIndexes;
+        break;
+    case IDPL_NOVICE:
+        values.columns = data.noviceColumns;
+        values.maxIndex = data.noviceIndexes;
+        break;
+    case IDPL_LEVEL1:
+        values.columns = data.level1Columns;
+        values.maxIndex = data.level1Indexes;
+        break;
+    case IDPL_LEVEL2:
+        values.columns = data.level2Columns;
+        values.maxIndex = data.level2Indexes;
+        break;
+    case IDPL_LEVEL3:
+        values.columns = data.level3Columns;
+        values.maxIndex = data.level3Indexes;
+        break;
+    case IDPL_LEVEL4:
+        values.columns = data.level4Columns;
+        values.maxIndex = data.level4Indexes;
+        break;
+    case IDPL_MASTER:
+        values.columns = data.masterColumns;
+        values.maxIndex = data.masterIndexes;
+        break;
     }
     return values;
 }

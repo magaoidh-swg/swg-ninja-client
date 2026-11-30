@@ -90,7 +90,7 @@ NetworkId PlayerCommandQueueHost::getPlayerNetworkId() const
 NetworkId PlayerCommandQueueHost::getPlayerIntendedTarget() const
 {
     CreatureObject *const creature = getPlayerCreature();
-    return creature ? creature->getLookAtTarget().getNetworkId() : NetworkId();   // the cached id at +0x598
+    return creature ? creature->getLookAtTarget().getNetworkId() : NetworkId();   // the cached id
 }
 
 // the object of that name around the player, unlimited range

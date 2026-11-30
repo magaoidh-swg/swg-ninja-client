@@ -30,7 +30,7 @@ void ClientClearCollidableFloraNotification::addToWorld(Object &object) const
         if (TerrainObject *const terrain = TerrainObject::getInstance())
         {
             const Transform &o2w = object.getTransform_o2w();
-            const Vector position_w(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);   // +0xc, +0x1c, +0x2c
+            const Vector position_w(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);
             terrain->addClearCollidableFloraObject(&object, position_w, radius);
         }
     }
@@ -42,7 +42,7 @@ void ClientClearCollidableFloraNotification::removeFromWorld(Object &object) con
         terrain->removeClearCollidableFloraObject(&object);
 }
 
-// the clearing follows the object: removeFromWorld (vtable +8) and addToWorld (vtable +4) with the same object, then true (`mov al, 1`, ret 0xc)
+// the clearing follows the object: removeFromWorld and addToWorld with the same object, then true
 bool ClientClearCollidableFloraNotification::positionChanged(Object &object, bool, const Vector &) const
 {
     removeFromWorld(object);

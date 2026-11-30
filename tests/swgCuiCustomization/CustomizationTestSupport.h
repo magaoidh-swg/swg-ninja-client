@@ -1,4 +1,4 @@
-// CustomizationTestSupport.h -- TEST-ONLY helpers of the customization tests: the scripted world behind SwgCuiCustomizationHost / SwgCuiCreationHost (creatures with real
+// CustomizationTestSupport.h -- TEST-ONLY helpers of the tests: the scripted world behind SwgCuiCustomizationHost / SwgCuiCreationHost (creatures with real
 // CustomizationData, viewers as stand-in widgets, a recording event log), synthetic customization data tables behind the real CustomizationManager, and the pages the
 // species / appearance screens are built on.
 #ifndef SWG_TESTS_SWGCUICUSTOMIZATION_SUPPORT_H

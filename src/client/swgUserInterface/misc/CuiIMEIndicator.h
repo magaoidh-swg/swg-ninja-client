@@ -7,9 +7,11 @@
 namespace CuiIMEIndicator
 {
     void setIndicator(const char *windowName);
-    void activate(bool activate);
+    void activate(bool activateIt);
     const std::string &getIndicatorName();              // the name stored at +4 (empty: none)
-    void reset();                                       // forgets the name (tests)
+    bool isEnabled();                                   // the Win32 IME's own enabled flag
+    void setEnabled(bool enabled);                      // the flag part (only a Win32 IME, "ja" locale, would call it)
+    void reset();                                       // forgets the name and the flag (tests)
 }
 
 #endif

@@ -8,6 +8,10 @@
 #include "SetupStrings.h"
 #include "SetupText.h"
 #include "resource.h"
+#ifdef SWG_SETUP_VULKAN_CHOICE
+#include "RendererChoice.h"
+#include "VisualQuality.h"
+#endif
 
 #include <commctrl.h>
 #include <cwchar>
@@ -67,6 +71,32 @@ namespace
         if (!save)
             SetDlgItemTextW(dialog, id, value.c_str());
     }
+
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    // x64 only: controls made at run time in dialog units (the templates are the original's and stay as they are)
+    RECT unitsToPixels(HWND dialog, int x, int y, int w, int h)
+    {
+        RECT r = { x, y, x + w, y + h };
+        MapDialogRect(dialog, &r);
+        return r;
+    }
+
+    HWND createChild(HWND dialog, int id, const wchar_t *windowClass, const wchar_t *text, DWORD style, int x, int y, int w, int h)
+    {
+        const RECT r = unitsToPixels(dialog, x, y, w, h);
+        const HWND control = CreateWindowExW(0, windowClass, text, WS_CHILD | WS_VISIBLE | style, r.left, r.top, r.right - r.left, r.bottom - r.top, dialog,
+                                             reinterpret_cast<HMENU>(static_cast<INT_PTR>(id)), GetModuleHandleW(nullptr), nullptr);
+        if (control)
+            SendMessageW(control, WM_SETFONT, SendMessageW(dialog, WM_GETFONT, 0, 0), FALSE);
+        return control;
+    }
+
+    void moveControl(HWND dialog, int id, int x, int y, int w, int h)
+    {
+        const RECT r = unitsToPixels(dialog, x, y, w, h);
+        SetWindowPos(GetDlgItem(dialog, id), nullptr, r.left, r.top, r.right - r.left, r.bottom - r.top, SWP_NOZORDER);
+    }
+#endif
 }
 
 bool SetupPage::createPage(HWND parent)
@@ -92,6 +122,17 @@ PageInformation::PageInformation() : SetupPage(IDD_PAGE_INFORMATION)
 
 BOOL PageInformation::onInitDialog()
 {
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    // x64 only: the Vulkan device, API and driver below the Direct3D 9 / system rows.  The Copy button moves up next to the DirectX / TrackIR rows
+    // (their values are short) to make room for the two rows; the page's other controls stay where the original put them.
+    moveControl(m_hwnd, IDC_STATIC_DIRECTX, 88, 140, 58, 8);
+    moveControl(m_hwnd, IDC_STATIC_TRACKIR, 88, 151, 58, 8);
+    moveControl(m_hwnd, IDC_BUTTON_COPY, 150, 143, 60, 14);
+    createChild(m_hwnd, IDC_LABEL_VULKAN_DEVICE, L"STATIC", L"Vulkan Driver", SS_RIGHT, 10, 165, 69, 8);
+    createChild(m_hwnd, IDC_STATIC_VULKAN_DEVICE, L"STATIC", L"", SS_LEFT | SS_ENDELLIPSIS, 88, 165, 120, 8);
+    createChild(m_hwnd, IDC_LABEL_VULKAN_VERSION, L"STATIC", L"DXVK Library", SS_RIGHT, 10, 176, 69, 8);
+    createChild(m_hwnd, IDC_STATIC_VULKAN_VERSION, L"STATIC", L"", SS_LEFT | SS_ENDELLIPSIS, 88, 176, 120, 8);
+#endif
     update();
     return TRUE;
 }
@@ -141,6 +182,10 @@ void PageInformation::update()
     ddxText(d, false, IDC_LBL_DIRECTXVERSION, load(63));
     ddxText(d, false, IDC_LBL_TRACKIRVERSION, load(65));
     ddxText(d, false, IDC_BUTTON_COPY, load(89));
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    ddxText(d, false, IDC_STATIC_VULKAN_DEVICE, RendererChoice::loaderRowText(RendererChoice::get()));
+    ddxText(d, false, IDC_STATIC_VULKAN_VERSION, RendererChoice::libraryRowText(RendererChoice::get()));
+#endif
 }
 
 bool PageInformation::onCommand(WORD id, WORD code, HWND control)
@@ -309,6 +354,25 @@ BOOL PageGraphics::onInitDialog()
     s_graphics.tearing = Options::getAllowTearing();
     s_graphics.fastCursor = Options::getDisableFastMouseCursor();
     s_graphics.safeRenderer = Options::getUseSafeRenderer();
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    {
+        // x64 only: the renderer choice in the free column right of the check boxes.  Vulkan is offered only when the loader and a device the renderer
+        // accepts exist (RendererChoice, no window); otherwise its radio button is greyed out and the label says why.  A "vulkan" read from options.cfg on a
+        // machine where it is not usable is dropped (Direct3D 9 is what the client would fall back to anyway).  dropped, not chosen -- the
+        // untouched default (Vulkan, key absent) must not turn into a written renderer=d3d9 just because the page was shown (Options::dropUnavailableVulkan).
+        const RendererChoice::Probe &vulkan = RendererChoice::get();
+        if (!vulkan.usable)
+            Options::dropUnavailableVulkan();
+        createChild(d, IDC_LABEL_RENDERER, L"STATIC", L"Renderer", SS_LEFT, 128, 42, 78, 8);
+        createChild(d, IDC_RADIO_RENDERER_D3D9, L"BUTTON", L"Direct3D 9", BS_AUTORADIOBUTTON | WS_GROUP | WS_TABSTOP, 128, 54, 78, 10);
+        createChild(d, IDC_RADIO_RENDERER_VULKAN, L"BUTTON", L"Vulkan (DXVK)", BS_AUTORADIOBUTTON, 128, 66, 78, 10);
+        createChild(d, IDC_STATIC_RENDERER_NOTE, L"STATIC", L"", SS_LEFT, 128, 80, 78, 60);
+        setCheck(d, Options::getUseVulkan() ? IDC_RADIO_RENDERER_VULKAN : IDC_RADIO_RENDERER_D3D9, true);
+        enable(d, IDC_RADIO_RENDERER_VULKAN, vulkan.usable);
+        SetDlgItemTextW(d, IDC_STATIC_RENDERER_NOTE,
+                        vulkan.usable ? L"Vulkan: the Direct3D 9 renderer on DXVK." : vulkan.reason.c_str());
+    }
+#endif
     if (HW::getPhysicalMemorySize() < 0x104)
     {
         Options::setDisableBumpMapping(true);
@@ -373,6 +437,10 @@ void PageGraphics::apply()
     Options::setAllowTearing(s_graphics.tearing == 1);
     Options::setDisableFastMouseCursor(s_graphics.fastCursor == 1);
     Options::setUseSafeRenderer(s_graphics.safeRenderer == 1);
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    if (GetDlgItem(d, IDC_RADIO_RENDERER_VULKAN))
+        Options::setUseVulkan(getCheck(d, IDC_RADIO_RENDERER_VULKAN) && IsWindowEnabled(GetDlgItem(d, IDC_RADIO_RENDERER_VULKAN)));
+#endif
 }
 
 bool PageGraphics::onCommand(WORD id, WORD code, HWND control)
@@ -397,6 +465,10 @@ bool PageGraphics::onCommand(WORD id, WORD code, HWND control)
     case IDC_CHECK_ALLOW_TEARING:
     case IDC_CHECK_DISABLE_FAST_CURSOR:
     case IDC_CHECK_SAFE_RENDERER:
+#ifdef SWG_SETUP_VULKAN_CHOICE
+    case IDC_RADIO_RENDERER_D3D9:
+    case IDC_RADIO_RENDERER_VULKAN:
+#endif
         if (code == BN_CLICKED)
         {
             apply();
@@ -408,6 +480,150 @@ bool PageGraphics::onCommand(WORD id, WORD code, HWND control)
     }
     return SetupPage::onCommand(id, code, control);
 }
+
+#ifdef SWG_SETUP_VULKAN_CHOICE
+// =======================================================================================================================================
+// PageVisualQuality (no original counterpart)
+
+namespace
+{
+    struct VisualControl
+    {
+        VisualQuality::Key key;
+        int control;   // a list, or the check box of a boolean key
+        int label;     // the list's label (0: the check box has its own text)
+    };
+
+    const VisualControl s_visualControls[] = {
+        { VisualQuality::K_anisotropicFiltering, IDC_COMBO_VQ_ANISOTROPIC, IDC_LABEL_VQ_ANISOTROPIC },
+        { VisualQuality::K_renderScale, IDC_COMBO_VQ_RENDER_SCALE, IDC_LABEL_VQ_RENDER_SCALE },
+        { VisualQuality::K_renderScaleFilter, IDC_COMBO_VQ_SCALE_FILTER, IDC_LABEL_VQ_SCALE_FILTER },
+        { VisualQuality::K_msaa, IDC_COMBO_VQ_MSAA, IDC_LABEL_VQ_MSAA },
+        { VisualQuality::K_smaa, IDC_CHECK_VQ_SMAA, 0 },
+        { VisualQuality::K_shadowSoftness, IDC_COMBO_VQ_SHADOWS, IDC_LABEL_VQ_SHADOWS },
+        { VisualQuality::K_hdr, IDC_CHECK_VQ_HDR, 0 },
+        { VisualQuality::K_hdrHighlights, IDC_CHECK_VQ_HDR_HIGHLIGHTS, 0 },
+        { VisualQuality::K_hdrPaperWhite, IDC_COMBO_VQ_PAPER_WHITE, IDC_LABEL_VQ_PAPER_WHITE },
+        { VisualQuality::K_hdrPeak, IDC_COMBO_VQ_PEAK, IDC_LABEL_VQ_PEAK },
+    };
+
+    // the renderer the client will start with: the Graphics page's choice (Options), and only where Vulkan (DXVK) can run (a "vulkan" on a machine without it means
+    // the Direct3D 9 fallback; the Graphics page drops it when it is shown).  Only the HDR keys depend on it; "usable" says whether DXVK is there at all
+    struct VisualQualityState
+    {
+        bool dxvk;          // DXVK chosen and usable
+        bool dxvkUsable;    // DXVK can run on this machine
+        bool improvementsOn;   // options.cfg does not say [ClientImprovements] enabled=0
+    };
+
+    VisualQualityState visualQualityState()
+    {
+        VisualQualityState st;
+        st.dxvkUsable = RendererChoice::get().usable;
+        st.dxvk = Options::getUseVulkan() && st.dxvkUsable;
+        st.improvementsOn = Options::getImprovementsEnabled();
+        return st;
+    }
+}
+
+PageVisualQuality::PageVisualQuality() : SetupPage(IDD_PAGE_VISUAL_QUALITY)
+{
+}
+
+BOOL PageVisualQuality::onInitDialog()
+{
+    SetDlgItemTextW(m_hwnd, IDC_STATIC_VQ_INTRO, VisualQuality::introText());
+    fill();
+    update();
+    return TRUE;
+}
+
+void PageVisualQuality::onSetActive()
+{
+    update();   // the renderer may have changed on the Graphics page
+}
+
+void PageVisualQuality::onKillActive()
+{
+    apply();
+}
+
+void PageVisualQuality::fill()
+{
+    const HWND d = m_hwnd;
+    const VisualQuality::Settings &s = Options::getVisualQuality();
+    for (const VisualControl &c : s_visualControls)
+    {
+        if (VisualQuality::isBoolean(c.key))
+        {
+            setCheck(d, c.control, s[c.key] != 0);
+            continue;
+        }
+        send(d, c.control, CB_RESETCONTENT);
+        const int current = VisualQuality::normalize(c.key, s[c.key]);
+        int selection = 0;
+        for (const VisualQuality::Choice &choice : VisualQuality::choices(c.key, current))
+        {
+            const int index = addString(d, c.control, choice.label.c_str());
+            send(d, c.control, CB_SETITEMDATA, static_cast<WPARAM>(index), static_cast<LPARAM>(choice.value));
+            if (choice.value == current)
+                selection = index;
+        }
+        setCurSel(d, c.control, selection);
+    }
+}
+
+void PageVisualQuality::apply()
+{
+    const HWND d = m_hwnd;
+    VisualQuality::Settings s = Options::getVisualQuality();
+    for (const VisualControl &c : s_visualControls)
+    {
+        if (VisualQuality::isBoolean(c.key))
+        {
+            s[c.key] = getCheck(d, c.control) ? 1 : 0;
+            continue;
+        }
+        const int index = getCurSel(d, c.control);
+        if (index != CB_ERR)
+            s[c.key] = static_cast<int>(send(d, c.control, CB_GETITEMDATA, static_cast<WPARAM>(index)));
+    }
+    Options::setVisualQuality(s);   // normalised by Options: nothing outside the plugin's ranges is stored
+}
+
+void PageVisualQuality::update()
+{
+    const HWND d = m_hwnd;
+    const VisualQualityState st = visualQualityState();
+    SetDlgItemTextW(d, IDC_STATIC_VQ_RENDERER, VisualQuality::rendererText(st.dxvk, st.dxvkUsable, st.improvementsOn).c_str());
+    const VisualQuality::Settings &s = Options::getVisualQuality();
+    for (const VisualControl &c : s_visualControls)
+    {
+        const bool usable = VisualQuality::enabled(c.key, s, st.dxvk, st.improvementsOn);
+        enable(d, c.control, usable);
+        if (c.label)
+            enable(d, c.label, usable);
+    }
+}
+
+bool PageVisualQuality::onCommand(WORD id, WORD code, HWND control)
+{
+    for (const VisualControl &c : s_visualControls)
+    {
+        if (c.control != id)
+            continue;
+        const bool boolean = VisualQuality::isBoolean(c.key);
+        if ((boolean && code == BN_CLICKED) || (!boolean && code == CBN_SELCHANGE))
+        {
+            apply();
+            update();
+            return true;
+        }
+        break;
+    }
+    return SetupPage::onCommand(id, code, control);
+}
+#endif
 
 // =======================================================================================================================================
 // PageSound
@@ -763,7 +979,7 @@ void PageAdvanced::update()
     s_advanced.textureBaking = Options::getDisableTextureBaking();
     s_advanced.fileCaching = Options::getDisableFileCaching();
     s_advanced.asyncLoader = Options::getDisableAsynchronousLoader();
-    s_gameMemory = format(L"%i MB", Options::getGameMemorySize() / (1024 * 1024));
+    s_gameMemory = format(L"%I64d MB", Options::getGameMemorySizeMb());
     if (HardwareInfo::getPhysicalMemorySize() < 0x104)
     {
         Options::setLowDetailMeshes(true);

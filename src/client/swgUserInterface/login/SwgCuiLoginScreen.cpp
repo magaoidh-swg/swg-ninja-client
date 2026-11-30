@@ -182,7 +182,7 @@ void SwgCuiLoginScreen::ok()
     }
 
     m_connectBox = SwgCuiLoginHost::createCancelBox(SwgCuiLoginUtil::uiText("server_connecting_login"));
-    SwgCuiLoginHost::setBoxButtonsEnabled(m_connectBox, true);
+    SwgCuiLoginHost::setBoxRunner(m_connectBox, true);
     SwgCuiLoginHost::connectBoxMessages(m_connectBox, m_receiver);
 
     {
@@ -254,7 +254,7 @@ void SwgCuiLoginScreen::receiveMessage(const MessageDispatch::Emitter &source, c
             else if (m_connectBox)
             {
                 SwgCuiLoginHost::setBoxText(m_connectBox, SwgCuiLoginUtil::uiText("server_login_cxn_failed"));
-                SwgCuiLoginHost::setBoxButtonsEnabled(m_connectBox, false);
+                SwgCuiLoginHost::setBoxRunner(m_connectBox, false);
                 m_connecting = false;
                 return;
             }

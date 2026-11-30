@@ -4,6 +4,7 @@
 #include "ConfigClientSkeletalAnimation.h"
 #include "DebugFlags.h"
 #include "ExitChain.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "Os.h"
 #include <algorithm>
@@ -12,12 +13,11 @@
 namespace
 {
     // the float constants of the original (x87 products stored to float)
-    const float kPi = 3.1415927410125732f;
-    const float kTwoPi = kPi + kPi;
-    const float kPiOver180 = static_cast<float>(static_cast<double>(kPi) * static_cast<double>(0.0055555556900799274f));
-    const float kWrapAroundHalfAngle = static_cast<float>(static_cast<double>(kPiOver180) * 20.0);
-    const float kWrapRightMax = static_cast<float>(static_cast<double>(kWrapAroundHalfAngle) + static_cast<double>(kPi));
-    const float kWrapLeftMin = static_cast<float>(-static_cast<double>(kPi) - static_cast<double>(kWrapAroundHalfAngle));
+    // pi (the float) is SharedMath::PI; pi * (1/180), the float the client keeps, is SharedMath::PI_OVER_180
+    const float kTwoPi = SharedMath::PI + SharedMath::PI;
+    const float kWrapAroundHalfAngle = static_cast<float>(static_cast<double>(SharedMath::PI_OVER_180) * 20.0);
+    const float kWrapRightMax = static_cast<float>(static_cast<double>(kWrapAroundHalfAngle) + static_cast<double>(SharedMath::PI));
+    const float kWrapLeftMin = static_cast<float>(-static_cast<double>(SharedMath::PI) - static_cast<double>(kWrapAroundHalfAngle));
     const float kMasterFraction = 0.4f;
     const float kSlaveFraction = 0.6f;
 
@@ -33,11 +33,11 @@ namespace
 void LookAtTransformModifier::install()
 {
     const double yawClampDegrees = static_cast<double>(ConfigClientSkeletalAnimation::getLookAtYawClampDegrees());
-    s_yawClampMax = static_cast<float>(yawClampDegrees * static_cast<double>(kPiOver180));
-    s_yawClampMin = static_cast<float>(-(yawClampDegrees * static_cast<double>(kPiOver180)));
+    s_yawClampMax = static_cast<float>(yawClampDegrees * static_cast<double>(SharedMath::PI_OVER_180));
+    s_yawClampMin = static_cast<float>(-(yawClampDegrees * static_cast<double>(SharedMath::PI_OVER_180)));
     if (s_yawClampMax < s_yawClampMin)
         std::swap(s_yawClampMax, s_yawClampMin);
-    s_maxHeadTurnSpeed = static_cast<float>(static_cast<double>(ConfigClientSkeletalAnimation::getMaxHeadTurnSpeed()) * static_cast<double>(kPiOver180));
+    s_maxHeadTurnSpeed = static_cast<float>(static_cast<double>(ConfigClientSkeletalAnimation::getMaxHeadTurnSpeed()) * static_cast<double>(SharedMath::PI_OVER_180));
     DebugFlags::registerFlag(s_disableModifier, "ClientSkeletalAnimation/LookAtModifier", "disableModifier");
     s_installed = true;
     ExitChain::add(LookAtTransformModifier::remove, "LookAtTransformModifier");
@@ -76,7 +76,7 @@ bool LookAtTransformModifier::modifyTransform(float elapsedTime, const Skeleton 
         {
             const double newYawCorrection = calculateTotalYawCorrection(elapsedTime, skeleton, transform_l2o);
             m_totalYawCorrection = static_cast<float>(newYawCorrection);
-            yawAngle = newYawCorrection * static_cast<double>(kMasterFraction);       // the unrounded x87 value of times 0.4
+            yawAngle = newYawCorrection * static_cast<double>(kMasterFraction);       // the unrounded x87 value times 0.4
             m_evaluateFrameNumber = currentFrameNumber;
         }
     }

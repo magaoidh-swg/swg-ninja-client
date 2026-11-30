@@ -15,7 +15,7 @@ namespace
 
     std::vector<std::string> &chatterList()
     {
-        static std::vector<std::string> s_list;               // the vector is built by once, at the manager install
+        static std::vector<std::string> s_list;               // the vector is built once, at the manager install
         return s_list;
     }
     bool s_chatterLoaded = false;

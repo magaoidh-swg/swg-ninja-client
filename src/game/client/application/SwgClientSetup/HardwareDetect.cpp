@@ -12,6 +12,7 @@
 #include <d3d9.h>
 #include <ddraw.h>
 #include <dinput.h>
+#include <dxgi.h>
 #include <dxdiag.h>
 #include <intrin.h>
 #include <oleauto.h>
@@ -272,7 +273,10 @@ std::wstring getMilesVersion()
 {
     wchar_t buffer[0x104];
     buffer[0] = 0;
-    const HMODULE miles = LoadLibraryW(L"MSS32.DLL");
+    HMODULE miles = LoadLibraryW(L"MSS32.DLL");
+    // the install's MSS32.DLL is a 32-bit image (ERROR_BAD_EXE_FORMAT here): its version string is a resource, readable without executing it
+    if (!miles && GetLastError() == ERROR_BAD_EXE_FORMAT)
+        miles = LoadLibraryExW(L"MSS32.DLL", nullptr, LOAD_LIBRARY_AS_DATAFILE);
     if (reinterpret_cast<ULONG_PTR>(miles) <= 0x20)
         return std::wstring();
     LoadStringW(miles, 1, buffer, 0x104);
@@ -280,14 +284,52 @@ std::wstring getMilesVersion()
     return std::wstring(buffer);
 }
 
+// the physical memory in MB.  x86: GlobalMemoryStatus as the original (dwTotalPhys is capped at 4 GB); x64: GlobalMemoryStatusEx, no cap
+int detectPhysicalMemoryMb()
+{
+    MEMORYSTATUSEX memory;
+    std::memset(&memory, 0, sizeof(memory));
+    memory.dwLength = sizeof(memory);
+    if (GlobalMemoryStatusEx(&memory))
+    {
+        const unsigned long long mb = memory.ullTotalPhys >> 20;
+        return mb > 0x7fffffffull ? 0x7fffffff : static_cast<int>(mb);
+    }
+    MEMORYSTATUS legacy;
+    std::memset(&legacy, 0, sizeof(legacy));
+    GlobalMemoryStatus(&legacy);
+    return static_cast<int>(legacy.dwTotalPhys >> 20);
+}
+
+// x64 only (0 on x86 and when DXGI fails): DedicatedVideoMemory of the first adapter, in MB
+int detectDedicatedVideoMemoryMb()
+{
+    int result = 0;
+    IDXGIFactory *factory = nullptr;
+    if (SUCCEEDED(CreateDXGIFactory(__uuidof(IDXGIFactory), reinterpret_cast<void **>(&factory))) && factory)
+    {
+        IDXGIAdapter *adapter = nullptr;
+        if (SUCCEEDED(factory->EnumAdapters(0, &adapter)) && adapter)
+        {
+            DXGI_ADAPTER_DESC desc;
+            std::memset(&desc, 0, sizeof(desc));
+            if (SUCCEEDED(adapter->GetDesc(&desc)))
+            {
+                const unsigned long long mb = static_cast<unsigned long long>(desc.DedicatedVideoMemory) >> 20;
+                result = mb > 0x7fffffffull ? 0x7fffffff : static_cast<int>(mb);
+            }
+            adapter->Release();
+        }
+        factory->Release();
+    }
+    return result;
+}
+
 void detect()
 {
     Data &d = data();
 
-    MEMORYSTATUS memory;
-    std::memset(&memory, 0, sizeof(memory));
-    GlobalMemoryStatus(&memory);
-    d.physicalMemoryMb = static_cast<int>(memory.dwTotalPhys >> 20);
+    d.physicalMemoryMb = detectPhysicalMemoryMb();
 
     uint8_t logicalPerPackage = 0;
     uint8_t processors = 0;
@@ -364,6 +406,13 @@ void detect()
         if (SUCCEEDED(directDraw->GetCaps(&caps, nullptr)))
             d.videoMemoryMb = static_cast<int>(caps.dwVidMemTotal >> 20);
         directDraw->Release();
+    }
+
+    {
+        // x64 only: DirectDraw's dwVidMemTotal is a DWORD (4095 MB at most); the adapter's real dedicated memory comes from DXGI
+        const int dedicated = detectDedicatedVideoMemoryMb();
+        if (dedicated > 0)
+            d.videoMemoryMb = dedicated;
     }
 
     IDirect3D9 *direct3d = Direct3DCreate9(31);   // D3D_SDK_VERSION of the DirectX 9.0c SDK the original was built with
@@ -508,7 +557,7 @@ void detect()
         if (RegQueryValueExW(trackIR, L"Path", nullptr, &type, reinterpret_cast<BYTE *>(path), &size) == ERROR_SUCCESS && (type == REG_SZ || type == REG_EXPAND_SZ))
         {
             path[511] = 0;
-            wcscat_s(path, L"\\NPClient.dll");
+            wcscat_s(path, L"\\NPClient64.dll");   // NaturalPoint ships the 64-bit client library under this name
             const HMODULE client = LoadLibraryW(path);
             if (client)
             {

@@ -1,9 +1,9 @@
-// SpaceNavigationBindings.cpp -- the links of the space navigation package to the rest of the client.
+// SpaceNavigationBindings.cpp -- the links of the space navigation code to the rest of the client.
 //   * the ten space command functions of CommandCppFuncs (SpaceCommandHandlers, bound under their original addresses);
-//   * the "nebula" console parser below the default command parser (SwgCuiCommandParserDefault adds it beside the ship and chat room parsers);
+//   * the "nebula" console parser below the default command parser (SwgCuiCommandParserDefault adds beside the ship and chat room parsers)
 //   * after the HUD bound its router (ClientScreenHosts::installAfterGame) the zone map branches of SwgCuiHudAction::performAction: "planetMap" while the player is in a ship and
 //     "spaceZoneMap" (SwgCuiSpaceNavigationSetup::routeAction).
-// Installed by ClientScreenHosts::installAll beside the host list (the host count of the tests stays 16) and installAfterGame.
+// Installed by ClientScreenHosts::installAll beside the host list (the host count the tests check stays 16) and installAfterGame.
 #include "ScreenHostsInternal.h"
 
 #include "CommandParser.h"

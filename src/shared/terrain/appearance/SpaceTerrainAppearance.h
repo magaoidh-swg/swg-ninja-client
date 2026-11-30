@@ -5,6 +5,7 @@
 #define SWG_SHARED_TERRAIN_APPEARANCE_SPACETERRAINAPPEARANCE_H
 
 #include "TerrainAppearance.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SpaceTerrainAppearanceTemplate;
 
@@ -38,9 +39,7 @@ private:
     ServerSpaceTerrainAppearance &operator=(const ServerSpaceTerrainAppearance &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SpaceTerrainAppearance) == 0x58, "SpaceTerrainAppearance is TerrainAppearance (0x58) with no members of its own");
-static_assert(sizeof(ServerSpaceTerrainAppearance) == 0x58, "ServerSpaceTerrainAppearance is 0x58 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SpaceTerrainAppearance) == 0x58, "SpaceTerrainAppearance is TerrainAppearance (0x58) with no members of its own");
+SWG_ORIGINAL_LAYOUT(sizeof(ServerSpaceTerrainAppearance) == 0x58, "ServerSpaceTerrainAppearance is 0x58 bytes (operator new)");
 
 #endif

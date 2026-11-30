@@ -10,7 +10,7 @@ class Random
 {
 public:
     static void    install(uint32_t newSeed);
-    // frees the generator; install() registers it on the ExitChain
+    // called from the ExitChain; frees the generator
     static void    remove();
     static bool    isInstalled() { return ms_installed; }
 
@@ -23,7 +23,7 @@ public:
     static int32_t getSeed();
     static void    setSeed(uint32_t newSeed);
 
-    // Direct access to the global generator, used by RandomGenerator() and the differential tests.
+    // Direct access to the global generator, used by RandomGenerator() and the tests.
     static RandomGenerator *generator() { return ms_generator; }
 
 private:

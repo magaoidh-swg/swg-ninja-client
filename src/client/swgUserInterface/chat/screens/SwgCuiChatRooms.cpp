@@ -75,14 +75,14 @@ void SwgCuiChatRooms::setupDataSourceObject(UIDataSourceBase &obj, const CuiChat
         str.append(1, static_cast<Unicode::unicode_char_t>(' '));
         str.append(roomNode.data.title);
     }
-    obj.SetProperty(propLocalText(), str);                                                 // vtable +0x2c
+    obj.SetProperty(propLocalText(), str);
 
     if (!roomNode.data.roomId)
         obj.SetPropertyInteger(propColorIndex(), 2);
     else if (CuiChatRoomAvatar::equals(roomNode.data.owner, s_selfId) || CuiChatRoomAvatar::equals(roomNode.data.creator, s_selfId))
         obj.SetPropertyInteger(propColorIndex(), 1);
     else
-        obj.RemoveProperty(propColorIndex());                                              // vtable +0x24
+        obj.RemoveProperty(propColorIndex());
 
     if (CuiChatRoomManager::isRoomEntered(roomNode.data.roomId))
         obj.SetProperty(propIcon(), iconJoinPath);
@@ -97,9 +97,9 @@ void SwgCuiChatRooms::populateDataSource(UIDataSourceContainer &container, const
     UIBaseObject::UIObjectList containerChildrenCopy;
     container.GetChildren(containerChildrenCopy);
     for (UIBaseObject::UIObjectList::iterator it = containerChildrenCopy.begin(); it != containerChildrenCopy.end(); ++it)
-        (*it)->Attach(nullptr);                                                            // vtable +0x10
+        (*it)->Attach(nullptr);
 
-    container.Clear();                                                                     // vtable +0x74
+    container.Clear();
 
     const CuiChatRoomDataNode::NodeVector &roomChildren = room.getChildren();
     for (CuiChatRoomDataNode::NodeVector::const_iterator it = roomChildren.begin(); it != roomChildren.end(); ++it)
@@ -115,12 +115,12 @@ void SwgCuiChatRooms::populateDataSource(UIDataSourceContainer &container, const
         UIDataSourceContainer *subcontainer = dynamic_cast<UIDataSourceContainer *>(findObjectByLowerName(containerChildrenCopy, childRoom->getLowerName()));
         if (!subcontainer)
             subcontainer = new UIDataSourceContainer;
-        container.AddChild(subcontainer);                                                  // vtable +0x40
+        container.AddChild(subcontainer);
         populateDataSource(*subcontainer, *childRoom, iconJoinPath);
     }
 
     for (UIBaseObject::UIObjectList::iterator it = containerChildrenCopy.begin(); it != containerChildrenCopy.end(); ++it)
-        (*it)->Detach(nullptr);                                                            // vtable +0x14
+        (*it)->Detach(nullptr);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -174,7 +174,7 @@ SwgCuiChatRooms::SwgCuiChatRooms(UIPage &page) :
     setState(MS_closeDeactivates);
 
     if (UIDataSourceContainer *const container = SwgCuiChatRoomsHost::get().treeGetContainer(*m_tree))
-        container->Clear();                                                                 // vtable +0x74
+        container->Clear();
 
     registerMediatorObject(*m_buttonJoin, true);
     registerMediatorObject(*m_buttonLeave, true);
@@ -338,7 +338,7 @@ void SwgCuiChatRooms::updateButtons()
                                   || SwgCuiChatRoomsNodeQueries::isModerator(*roomNode, CuiChatRoomAvatar::getFullName(selfId));
     const bool isRoomEntered = CuiChatRoomManager::isRoomEntered(roomNode->data.roomId);
 
-    m_buttonLeave->SetEnabled(isRoomEntered);                                               // vtable +0xb4's neighbour: the enabled flag
+    m_buttonLeave->SetEnabled(isRoomEntered);
     m_buttonJoin->SetEnabled(!isRoomEntered);
     m_buttonDelete->SetEnabled(playerIsOperator);
     m_buttonCreate->SetEnabled(true);

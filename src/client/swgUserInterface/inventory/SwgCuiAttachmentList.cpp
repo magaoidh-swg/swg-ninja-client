@@ -48,7 +48,7 @@ SwgCuiAttachmentList::Renderable::Renderable()
 SwgCuiAttachmentList::Renderable::~Renderable()
 {
     delete attachmentData;   // free
-    delete object;           // virtual destructor, slot 0
+    delete object;
     attachmentData = nullptr;
     object = nullptr;
 }
@@ -64,14 +64,14 @@ UIWidget *SwgCuiAttachmentList::Renderable::fetchIcon(bool doRegister, CuiIconMa
     viewer->setDrawName(true);
     viewer->widget().SetContextCapable(false, false);
 
-    CuiDragInfo cdi;
-    cdi.set(*attachmentData);
-    cdi.setWidget(viewer->widget());
-    // UIWidget::GetCustomDragWidget (slot 54, through the viewer's): the custom drag widget, or the viewer itself when none is set
+    CuiDragInfo dragInfo;
+    dragInfo.set(*attachmentData);
+    dragInfo.setWidget(viewer->widget());
+    // UIWidget::GetCustomDragWidget (through the viewer's override): the custom drag widget, or the viewer itself when none is set
     UIBaseObject *const customDragWidget = viewer->widget().GetCustomDragWidget();
     UIBaseObject *const dragWidget = customDragWidget ? customDragWidget : static_cast<UIBaseObject *>(&viewer->widget());
     if (dragWidget)
-        cdi.setWidget(*dragWidget);
+        dragInfo.setWidget(*dragWidget);
 
     if (doRegister)
         CuiIconManager::registerObjectIcon(*viewer, callback, false);   // the argument as passed: no fallback for an explicit NULL
@@ -123,26 +123,26 @@ void SwgCuiAttachmentList::set(const Attachments &attachments)
 
 SwgCuiAttachmentList::Renderable *SwgCuiAttachmentList::push_back(const AttachmentData &ad)
 {
-    Renderable *const r = new Renderable;
-    *r->attachmentData = ad;
+    Renderable *const renderable = new Renderable;
+    *renderable->attachmentData = ad;
 
     if (ad.getType() == AttachmentData::T_waypoint)
     {
-        const WaypointDataBase *const wd = ad.getWaypointData();
-        if (wd)
+        const WaypointDataBase *const waypointData = ad.getWaypointData();
+        if (waypointData)
         {
-            Waypoint wp(ClientObject::getNextFakeNetworkId());
-            wp.set(*wd);
+            Waypoint tempWaypoint(ClientObject::getNextFakeNetworkId());
+            tempWaypoint.set(*waypointData);
             ObjectSocialExternals::Hooks &hooks = ObjectSocialExternals::hooks();
             if (hooks.createClientWaypoint)
-                r->object = hooks.createClientWaypoint(wp);                         // ClientWaypointObject::createClientWaypoint
+                renderable->object = hooks.createClientWaypoint(tempWaypoint);                         // ClientWaypointObject::createClientWaypoint
             else
                 ObjectSocialExternals::unimplemented("SwgCuiAttachmentList::push_back: ClientWaypointObject::createClientWaypoint is not installed");
         }
     }
 
-    m_rv->push_back(r);
-    return r;
+    m_rv->push_back(renderable);
+    return renderable;
 }
 
 void SwgCuiAttachmentList::clear()

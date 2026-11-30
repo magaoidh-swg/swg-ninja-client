@@ -1,0 +1,159 @@
+# Regen-SoftShadowShaders.ps1 -- compile src\client\graphics\Direct3d9\Direct3d9SoftShadows.hlsl with the Windows SDK's fxc into the
+# checked-in header src\client\graphics\Direct3d9\Direct3d9SoftShadowsShaders.h (the bytecode of the soft shadows' 20 programs, vs_3_0 / ps_3_0).
+#
+#   scripts\build\Regen-SoftShadowShaders.ps1 [-Fxc <path of fxc.exe>] [-Check]
+#
+# Run it after any change of Direct3d9SoftShadows.hlsl, and commit the header with the change.  The header records the SHA-256 of the source (CRLF read
+# as LF): the test dxv_ss2_shaders fails while the header is stale, and compiles the same source through the system's D3DCompiler_47 to cross-check it.
+#   -Check  write nothing: exit 1 when the header this run would write differs from the checked-in one, 0 when it is equal, 77 when no fxc is found or the
+#           one found is of another SDK than the header's (the test dxv_ss2_regen runs this).
+# fxc: -Fxc, else the toolchain's (tools\bin\msvc\Windows Kits\10\bin\<version>\x64\fxc.exe of this checkout or, in a worktree, of the main checkout), else
+# the newest installed Windows 10/11 SDK's.  Flags: fxc's defaults (/O1) and the variant's /D, nothing else.  The listings and objects go to a scratch folder
+# of this checkout's build directory named after the process, so two runs never share one.
+param([string]$Fxc = '', [switch]$Check)
+$ErrorActionPreference = 'Stop'
+$root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
+$dir = Join-Path $root 'src\client\graphics\Direct3d9'
+$source = Join-Path $dir 'Direct3d9SoftShadows.hlsl'
+$header = Join-Path $dir 'Direct3d9SoftShadowsShaders.h'
+
+function Find-Fxc {
+    $bins = @(Join-Path $root 'tools\bin')
+    try {
+        $common = git -C $root rev-parse --path-format=absolute --git-common-dir 2>$null
+        if ($LASTEXITCODE -eq 0 -and $common) { $bins += Join-Path (Split-Path ("$common".Trim() -replace '/', '\') -Parent) 'tools\bin' }
+    } catch { }
+    foreach ($b in $bins) {
+        $kits = Join-Path $b 'msvc\Windows Kits\10\bin'
+        if (Test-Path $kits) {
+            $f = Get-ChildItem $kits -Directory | Sort-Object { try { [version]$_.Name } catch { [version]'0.0' } } -Descending |
+                 ForEach-Object { Join-Path $_.FullName 'x64\fxc.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+            if ($f) { return $f }
+        }
+    }
+    $sdk = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+    if (Test-Path $sdk) {
+        $f = Get-ChildItem $sdk -Directory | Sort-Object { try { [version]$_.Name } catch { [version]'0.0' } } -Descending |
+             ForEach-Object { Join-Path $_.FullName 'x64\fxc.exe' } | Where-Object { Test-Path $_ } | Select-Object -First 1
+        if ($f) { return $f }
+    }
+    throw 'fxc.exe not found: give -Fxc <path>'
+}
+if ($Check) {
+    try { if (-not $Fxc) { $Fxc = Find-Fxc } } catch { Write-Host "SKIP: $($_.Exception.Message)"; exit 77 }
+    if (-not (Test-Path $Fxc)) { Write-Host "SKIP: fxc.exe not found at $Fxc"; exit 77 }
+    $checkedIn = if (Test-Path $header) { [IO.File]::ReadAllText($header) } else { '' }
+    $wanted = Split-Path (Split-Path (Split-Path $Fxc -Parent) -Parent) -Leaf
+    if ($checkedIn -match 'fxc\.exe, Windows SDK ([0-9.]+),' -and $Matches[1] -ne $wanted) {
+        Write-Host "SKIP: the header was made by the fxc of SDK $($Matches[1]); the one found is SDK $wanted ($Fxc)"
+        exit 77
+    }
+}
+if (-not $Fxc) { $Fxc = Find-Fxc }
+if (-not (Test-Path $Fxc)) { throw "fxc.exe not found at $Fxc" }
+$sdkVersion = Split-Path (Split-Path (Split-Path $Fxc -Parent) -Parent) -Leaf
+
+# the source's hash: CRLF read as LF (tests\dxvk_visuals\ss2\dxv_ss2_shaders_test.cpp computes the same)
+$text = [IO.File]::ReadAllText($source) -replace "`r`n", "`n"
+$sha = [Security.Cryptography.SHA256]::Create()
+$hash = -join ($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($text)) | ForEach-Object { $_.ToString('x2') })
+
+$programs = New-Object System.Collections.ArrayList
+[void]$programs.Add(@{ Entry = 'softVs'; Profile = 'vs_3_0'; Name = 'kVertex'; Defines = @() })
+[void]$programs.Add(@{ Entry = 'softMaskPs'; Profile = 'ps_3_0'; Name = 'kMask'; Defines = @() })
+[void]$programs.Add(@{ Entry = 'softCompositeInsidePs'; Profile = 'ps_3_0'; Name = 'kCompositeInside'; Defines = @() })
+[void]$programs.Add(@{ Entry = 'softCompositeOutsidePs'; Profile = 'ps_3_0'; Name = 'kCompositeOutside'; Defines = @() })
+foreach ($axis in 0, 1) {
+    foreach ($radius in 1..8) {
+        $axisName = @('X', 'Y')[$axis]
+        [void]$programs.Add(@{ Entry = 'softBlurPs'; Profile = 'ps_3_0'; Name = "kBlur$axisName$radius"; Defines = @("SOFT_AXIS=$axis", "SOFT_RADIUS=$radius");
+                               Axis = $axis; Radius = $radius })
+    }
+}
+
+$work = Join-Path $root "build\regen-soft-shadow-shaders-$PID"
+New-Item -ItemType Directory -Force $work | Out-Null
+$nl = "`n"
+$out = New-Object Text.StringBuilder
+[void]$out.Append([string](@"
+// no original counterpart: GENERATED by scripts/build/Regen-SoftShadowShaders.ps1 from
+// Direct3d9SoftShadows.hlsl.  Do not edit: change the source and run the script again (the test dxv_ss2_shaders fails while this file is stale).
+// Direct3d9SoftShadowsShaders.h
+//
+// The bytecode of the soft shadows' programs (see Direct3d9SoftShadows.hlsl) as the Windows SDK's fxc compiles them,
+// with the disassembly fxc listed for each.
+//
+// Compiler: fxc.exe of Windows SDK $sdkVersion (x64), default flags (/O1).
+#ifndef SWG_CLIENT_GRAPHICS_DIRECT3D9_DIRECT3D9SOFTSHADOWSSHADERS_H
+#define SWG_CLIENT_GRAPHICS_DIRECT3D9_DIRECT3D9SOFTSHADOWSSHADERS_H
+
+#include <cstddef>
+#include <cstdint>
+
+namespace Direct3d9
+{
+namespace SoftShadowShaders
+{
+    // SHA-256 of Direct3d9SoftShadows.hlsl (CRLF read as LF) when this file was made
+    constexpr char kSourceSha256[] = "$hash";
+    constexpr char kCompiler[] = "fxc.exe, Windows SDK $sdkVersion, /O1";
+
+"@ -replace "`r`n", "`n"))
+foreach ($p in $programs) {
+    $cso = Join-Path $work "$($p.Name).cso"
+    $asm = Join-Path $work "$($p.Name).asm"
+    Remove-Item $cso, $asm -ErrorAction SilentlyContinue
+    $fxcArgs = @('/nologo', '/T', $p.Profile, '/E', $p.Entry)
+    foreach ($d in $p.Defines) { $fxcArgs += @("/D", $d) }
+    $fxcArgs += @("/Fo", $cso, '/Fc', $asm, $source)
+    & $Fxc @fxcArgs | Out-Null
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path $cso)) { throw "fxc failed for $($p.Name) ($LASTEXITCODE)" }
+    $bytes = [IO.File]::ReadAllBytes($cso)
+    if ($bytes.Length % 4) { throw "$($p.Name): $($bytes.Length) bytes is not a whole number of tokens" }
+    $words = for ($k = 0; $k -lt $bytes.Length; $k += 4) { '0x{0:x8}' -f [BitConverter]::ToUInt32($bytes, $k) }
+    $defineText = if ($p.Defines.Count) { ' /D ' + ($p.Defines -join ' /D ') } else { '' }
+    [void]$out.Append("    // $($p.Name): $($p.Entry) ($($p.Profile)$defineText), $($bytes.Length) bytes.  fxc's listing:$nl")
+    foreach ($line in (Get-Content $asm)) {
+        $l = $line.TrimEnd()
+        if ($l -eq '') { [void]$out.Append("    //$nl") } else { [void]$out.Append("    //   $l$nl") }
+    }
+    [void]$out.Append("    constexpr uint32_t $($p.Name)[] = {$nl")
+    for ($k = 0; $k -lt $words.Count; $k += 8) {
+        $last = [Math]::Min($k + 7, $words.Count - 1)
+        [void]$out.Append('        ' + (($words[$k..$last]) -join ', ') + ",$nl")
+    }
+    [void]$out.Append("    };$nl$nl")
+}
+[void]$out.Append([string](@"
+    struct Program
+    {
+        const char *name;
+        const char *entry;
+        const char *profile;
+        const char *defines;     // fxc's /D of the variant ("" for none; "A=1 B=2")
+        const uint32_t *words;   // the bytecode (Direct3D 9 token stream), for CreateVertexShader / CreatePixelShader
+        size_t bytes;
+    };
+    // the vertex program, the mask, the composite inside / outside, then the blur: x radius 1 .. 8, y radius 1 .. 8
+"@ -replace "`r`n", "`n"))
+[void]$out.Append("$nl    constexpr Program kPrograms[] = {$nl")
+foreach ($p in $programs) {
+    [void]$out.Append("        { `"$($p.Name)`", `"$($p.Entry)`", `"$($p.Profile)`", `"$($p.Defines -join ' ')`", $($p.Name), sizeof($($p.Name)) },$nl")
+}
+[void]$out.Append("    };$nl")
+[void]$out.Append("    constexpr int kProgramCount = $($programs.Count);$nl")
+[void]$out.Append("    enum { P_vertex = 0, P_mask = 1, P_compositeInside = 2, P_compositeOutside = 3, P_blurFirst = 4 };$nl")
+[void]$out.Append("    // the blur program of an axis (0 = x, 1 = y) and a radius (1 .. 8)$nl")
+[void]$out.Append("    constexpr int blurProgram(int axis, int radius) { return P_blurFirst + axis * 8 + (radius - 1); }$nl")
+[void]$out.Append("}$nl}$nl$nl#endif$nl")
+
+Remove-Item -Recurse -Force $work -ErrorAction SilentlyContinue
+$new = $out.ToString()
+if ($Check) {
+    $old = if (Test-Path $header) { [IO.File]::ReadAllText($header) -replace "`r`n", "`n" } else { '' }
+    if ($old -ne $new) { Write-Host "Direct3d9SoftShadowsShaders.h differs from what $Fxc makes of the source"; exit 1 }
+    Write-Host "Direct3d9SoftShadowsShaders.h is current ($hash)"
+    exit 0
+}
+[IO.File]::WriteAllText($header, $new, (New-Object Text.UTF8Encoding($false)))
+Write-Host "wrote $header (source $hash, $Fxc)"

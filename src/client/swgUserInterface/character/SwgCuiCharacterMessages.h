@@ -1,10 +1,10 @@
-// SwgCuiCharacterMessages.h -- the PlayerObject / PlayerCreatureController message tags the screens of this library listen to, and the entry points that emit them.
+// SwgCuiCharacterMessages.h -- the PlayerObject / PlayerCreatureController message tags the character screens listen to, and the entry points that emit them.
 //
 // The original declares these as nested types of PlayerObject (PlayerObject::Messages::ExperienceChanged, JediStateChanged: the experience map and the jedi state
 // variable callbacks installed for the local player by PlayerObject::setPlayerSpecificCallbacks) and of PlayerCreatureController
-// (PlayerCreatureController::Messages::BiographyRetrieved).  The reconstructed PlayerObject / PlayerCreatureController have no change callbacks yet (PlayerObject.h:
-// "UNIMPLEMENTED: the change callbacks of the variables"), so the tags live here; the screens connect to them exactly as they connect to the original tags, and whatever
-// observes the change (the PlayerObject glue of the executable, a test) calls the matching emit function.  The payloads are the ones of the OwnedTransceiver RTTI names
+// (PlayerCreatureController::Messages::BiographyRetrieved).  The reconstructed PlayerObject / PlayerCreatureController sit in a library below the screens and report
+// changes through hooks, so the tags live here; the screens connect to them exactly as they connect to the original tags, and whatever
+// observes the change (the PlayerObject hooks the executable binds, a test) calls the matching emit function.  The payloads are the ones of the OwnedTransceiver RTTI names
 // in the image: ExperienceChanged / JediStateChanged -> `const PlayerObject &`, BiographyRetrieved -> `const std::pair<NetworkId, const PlayerObject *> &`.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERMESSAGES_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERMESSAGES_H

@@ -50,13 +50,13 @@ namespace ClientDataFileExternals
         void (*releaseShaderTemplate)(const ShaderTemplate *shaderTemplate);
 
         // ---- audio --------------------------------------------------------------------------------------------------------------------
-        // Audio::attachSound(name, object, NULL) (the Object -> AudioObject adapter is an integration piece).  Default: UNIMPLEMENTED log
+        // Audio::attachSound(name, object, NULL) (AudioBindings installs it with the Object -> AudioObject adapter).  Default: UNIMPLEMENTED log
         // returns the invalid SoundId.
         SoundId (*attachSound)(const char *soundTemplateName, Object &object);
         // Audio::stopSound(soundId, fadeOutTime).  Default: UNIMPLEMENTED log.
         void (*stopSound)(const SoundId &soundId, float fadeOutTime);
 
-        // ---- classes of neighbouring packages that are not reconstructed -------------------------------------------------------------
+        // ---- classes of other libraries -----------------------------------------------------------------------------------------------
         // new SunTrackingObject(yawMaximumRadiansPerSecond) (the object has a 0xb8 byte layout of its own); NULL = not available
         Object *(*createSunTrackingObject)(float yawMaximumRadiansPerSecond);
         // SunTrackingObject::setBarrel(barrel, pitchMin, pitchMax, pitchMaxPerSecond)

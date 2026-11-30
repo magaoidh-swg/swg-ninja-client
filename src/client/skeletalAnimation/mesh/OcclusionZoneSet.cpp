@@ -43,8 +43,10 @@ void OcclusionZoneSet::remove()
 {
     if (!s_installed)
         return;
-    delete s_zonesByName;  s_zonesByName = nullptr;
-    delete s_zonesById;    s_zonesById = nullptr;
+    delete s_zonesByName;
+    s_zonesByName = nullptr;
+    delete s_zonesById;
+    s_zonesById = nullptr;
     s_installed = false;
 }
 

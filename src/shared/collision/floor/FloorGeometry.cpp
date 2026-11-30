@@ -1,6 +1,10 @@
-// FloorGeometry.cpp -- see FloorGeometry.h.  Each routine stores a float at the same points as the original.
+// FloorGeometry.cpp -- see FloorGeometry.h.
+// Each routine stores a float exactly where the original's x87 code stores one.
+// The x87 sequences follow the precision control (X87::Rounder / X87::Ext: one rounding per fadd / fsub / fmul / fdiv / fsqrt
+// at 24 bits, identity at 53): the retail client runs them at 24 bits inside CollisionWorld::update (see FloorGeometry.h).
 #include "FloorGeometry.h"
 
+#include "BoxTree.h"
 #include "Intersect3d.h"
 #include "Containment3d.h"
 #include "X87Precision.h"
@@ -14,7 +18,9 @@ namespace FloorGeometry
 {
     namespace
     {
+        typedef X87::Ext E;
         inline float f(double v) { return static_cast<float>(v); }
+        inline float f(const E &v) { return static_cast<float>(v.v); }   // fstp dword
         inline double d(float v) { return static_cast<double>(v); }
         const float kRealMax = FLT_MAX;
 
@@ -38,7 +44,7 @@ namespace FloorGeometry
         // writes nothing the "result" is the pointer's bit pattern read as a float.
         inline float pointerBitsAsFloat(const void *p)
         {
-            const uint32_t bits = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p));
+            const uint32_t bits = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)) & 0x007fffffu;   // x64: the x86 reading of a stack address
             float result;
             std::memcpy(&result, &bits, sizeof(result));
             return result;
@@ -46,12 +52,14 @@ namespace FloorGeometry
     }
 
     // ---- Ribbon3d ----------------------------------------------------------------------------------------------------
-    // plane through pointA with the normal (B - A) x dir, normalised; the differences stay unrounded
+    // plane through pointA with the normal (B - A) x dir, normalised (Vector::normalize).  The three
+    // differences stay in registers, each cross product term is two products and their difference in the register precision, stored as a float
     Plane3d Ribbon3d::getPlane() const
     {
-        const double ex = d(m_pointB.x) - m_pointA.x;
-        const double ey = d(m_pointB.y) - m_pointA.y;
-        const double ez = d(m_pointB.z) - m_pointA.z;
+        const X87::Rounder q;
+        const E ex = q.e(m_pointB.x) - m_pointA.x;
+        const E ey = q.e(m_pointB.y) - m_pointA.y;
+        const E ez = q.e(m_pointB.z) - m_pointA.z;
         Plane3d plane;
         plane.point = m_pointA;
         plane.normal.x = f(ey * m_dir.z - ez * m_dir.y);
@@ -86,7 +94,7 @@ namespace FloorGeometry
     namespace Collision2d
     {
         // component of v along n in the X-Z plane, scaled by 1 / |n|^2 (0 for a degenerate n)
-        // (the x87 precision control followed through X87::Ext; asm: (n.z n.z + n.x n.x), (v.z n.z + n.x v.x))
+        // (the x87 precision control is followed through X87::Ext; (n.z n.z + n.x n.x), (v.z n.z + n.x v.x))
         double ComponentAlong(const Vector &v, const Vector &n)
         {
             const X87::Rounder q;
@@ -100,20 +108,27 @@ namespace FloorGeometry
     // ---- Distance2d --------------------------------------------------------------------------------------------------
     namespace Distance2d
     {
-        // parameter of the point on the line closest to v in the X-Z plane (false for a vertical line)
+        // parameter of the point on the line closest to v in the X-Z plane (false for a vertical line).
+        // len2 = nz*nz + nx*nx is stored as a float but the register value is compared with zero (only an
+        // ordered len2 > 0 goes on); the numerator (v.z - p.z)*nz + (v.x - p.x)*nx stays in registers and is divided by the stored float
         bool ClosestParamLine(const Vector &v, const Line3d &line, double &outParam)
         {
+            const X87::Rounder q;
             const float nx = line.getNormal().x;
             const float nz = line.getNormal().z;
-            const float len2 = f(d(nz) * nz + d(nx) * nx);
-            if (len2 > 0.0f)
+            const E len2 = q.e(nz) * nz + q.e(nx) * nx;
+            if (len2 > 0.0)
             {
-                outParam = static_cast<double>(f(((d(v.z) - line.getPoint().z) * nz + (d(v.x) - line.getPoint().x) * nx) / d(len2)));
+                const E dx = q.e(v.x) - line.getPoint().x;
+                const E dz = q.e(v.z) - line.getPoint().z;
+                outParam = static_cast<double>(f((dz * nz + dx * nx) / d(f(len2))));
                 return true;
             }
             return false;
         }
 
+        // the three differences in registers, dz stored as a float; dx * c and dy * c stored as
+        // floats before the begin point is added, c * dz (the stored float) added to begin.z in registers
         Vector ClosestPointSeg(const Vector &v, const Segment3d &seg)
         {
             const Line3d line = segmentLine(seg);
@@ -123,16 +138,16 @@ namespace FloorGeometry
             const float c = clampUnit(static_cast<float>(t));
             const Vector &b = seg.getBegin();
             const Vector &e = seg.getEnd();
-            // the x87 stack spills: x and y products are stored as floats, z uses the stored float delta
-            const double dx = d(e.x) - b.x;
-            const double dy = d(e.y) - b.y;
-            const float dzf = f(d(e.z) - b.z);
+            const X87::Rounder q;
+            const E dx = q.e(e.x) - b.x;
+            const E dy = q.e(e.y) - b.y;
+            const float dzf = f(q.e(e.z) - b.z);
             const float px = f(dx * c);
             const float py = f(dy * c);
-            return Vector(f(d(px) + b.x), f(d(py) + b.y), f(d(c) * dzf + b.z));
+            return Vector(f(q.e(px) + b.x), f(q.e(py) + b.y), f(q.e(c) * dzf + b.z));
         }
 
-        // rounded to the x87 precision control of the caller -- 24 bits in the retail client -- through X87::Ext; the
+        // rounded to the x87 precision control of the caller (24 bits in the retail client) through X87::Ext; the
         // Containment2d circle tests call it
         double DistancePointPoint(const Vector &a, const Vector &b)
         {
@@ -142,11 +157,13 @@ namespace FloorGeometry
             return q.sqrt(dz * dz + dx * dx).v;
         }
 
+        // dz*dz + dx*dx, returned as an x87 register value (the sequence of DistancePointPoint without the fsqrt)
         double Distance2PointPoint(const Vector &a, const Vector &b)
         {
-            const double dx = d(b.x) - a.x;
-            const double dz = d(b.z) - a.z;
-            return dz * dz + dx * dx;
+            const X87::Rounder q;
+            const E dx = q.e(b.x) - a.x;
+            const E dz = q.e(b.z) - a.z;
+            return (dz * dz + dx * dx).v;
         }
 
         double DistancePointSeg(const Vector &v, const Segment3d &seg)
@@ -168,47 +185,54 @@ namespace FloorGeometry
             return Collision2d::ComponentAlong(offset, line.getNormal());
         }
 
+        // radius / fsqrt(nz*nz + nx*nx) in registers, stored as a float; the projected centre (the register
+        // value) minus and plus that float, each stored as a float
         Range ProjectAxis(const Line3d &line, const Circle &circle)
         {
+            const X87::Rounder q;
             const float n = line.getNormal().x, m = line.getNormal().z;
-            const float radiusPerLength = f(d(circle.getRadius()) / std::sqrt(d(m) * m + d(n) * n));
-            const double c = ProjectAxis(line, circle.getCenter());
-            return Range(f(c - d(radiusPerLength)), f(c + d(radiusPerLength)));
+            const float radiusPerLength = f(q.e(circle.getRadius()) / q.sqrt(q.e(m) * m + q.e(n) * n));
+            const E c = q.e(ProjectAxis(line, circle.getCenter()));
+            return Range(f(c - radiusPerLength), f(c + radiusPerLength));
         }
     }
 
     // ---- Distance3d --------------------------------------------------------------------------------------------------
     namespace Distance3d
     {
-        // signed distance of v from the plane {point, normal} (extended precision, not normalised again)
+        // signed distance of v from the plane {point, normal} (the x87 register value, not normalised again)
         double DistancePointPlane(const Vector &v, const Plane3d &plane)
         {
-            // asm: z and y terms are summed first, the x term is added last
-            return ((d(v.z) - plane.point.z) * plane.normal.z + (d(v.y) - plane.point.y) * plane.normal.y) +
-                   (d(v.x) - plane.point.x) * plane.normal.x;
+            // the three differences, then the z and y terms summed first and the x term added last
+            const X87::Rounder q;
+            return (((q.e(v.z) - plane.point.z) * plane.normal.z + (q.e(v.y) - plane.point.y) * plane.normal.y) +
+                    (q.e(v.x) - plane.point.x) * plane.normal.x).v;
         }
 
         Vector ClosestPointSeg(const Vector &v, const Segment3d &seg)
         {
-            // asm: dx and dz are stored as floats, dy stays an unrounded register value; the numerator sums the z term
+            // dx and dz are stored as floats, dy stays a register value; the numerator sums the z term
             // adds the y term, then the x term; the parameter t is never rounded to a float, and a NaN t passes the clamp unchanged
             const Vector &b = seg.getBegin();
             const Vector &e = seg.getEnd();
-            const float dx = f(d(e.x) - b.x);
-            const double dy = d(e.y) - b.y;
-            const float dz = f(d(e.z) - b.z);
-            const double numerator = ((d(v.z) - b.z) * dz + (d(v.y) - b.y) * dy) + (d(v.x) - b.x) * dx;
-            const double denominator = (d(dz) * dz + d(dx) * dx) + dy * dy;
-            double t = numerator / denominator;
+            const X87::Rounder q;
+            const float dx = f(q.e(e.x) - b.x);
+            const E dy = q.e(e.y) - b.y;
+            const float dz = f(q.e(e.z) - b.z);
+            const E numerator = ((q.e(v.z) - b.z) * dz + (q.e(v.y) - b.y) * dy) + (q.e(v.x) - b.x) * dx;
+            const E denominator = (q.e(dz) * dz + q.e(dx) * dx) + dy * dy;
+            E t = numerator / denominator;
             if (t < 0.0)
-                t = 0.0;
+                t = q.e(0.0);
             else if (t > 1.0)
-                t = 1.0;
+                t = q.e(1.0);
             const float py = f(dy * t);
-            const float pz = f(d(dz) * t);
-            return Vector(f(d(dx) * t + b.x), f(d(py) + b.y), f(d(pz) + b.z));
+            const float pz = f(q.e(dz) * t);
+            return Vector(f(q.e(dx) * t + b.x), f(q.e(py) + b.y), f(q.e(pz) + b.z));
         }
 
+        // no arithmetic of its own; the line {v, plane normal} against the plane through IntersectLinePlane (TriangleTests.cpp
+        // modelled at the precision control)
         Vector ClosestPointPlane(const Vector &v, const Plane3d &plane)
         {
             const Line3d line(v, plane.normal);
@@ -222,39 +246,36 @@ namespace FloorGeometry
         // whichever of a and b is closer to the reference point
         Vector CloserPoint(const Vector &reference, const Vector &a, const Vector &b)
         {
-            // asm: both sums add the z term, then y, then x; only b's z difference is stored as a float
-            const double ax = d(reference.x) - a.x, ay = d(reference.y) - a.y, az = d(reference.z) - a.z;
-            const double bx = d(reference.x) - b.x, by = d(reference.y) - b.y;
-            const float bz = f(d(reference.z) - b.z);
-            const double da = (az * az + ay * ay) + ax * ax;
-            const double db = (d(bz) * bz + by * by) + bx * bx;
-            return (da < db) ? a : b;
+            // both sums add the z term, then y, then x; only b's z difference is stored as a float; the two
+            // register sums are compared: a only when b's sum is (ordered) greater, b on a tie or a NaN -- near ties are decided by the
+            // rounding of every step
+            const X87::Rounder q;
+            const E ax = q.e(reference.x) - a.x, ay = q.e(reference.y) - a.y, az = q.e(reference.z) - a.z;
+            const E bx = q.e(reference.x) - b.x, by = q.e(reference.y) - b.y;
+            const float bz = f(q.e(reference.z) - b.z);
+            const E da = (az * az + ay * ay) + ax * ax;
+            const E db = (q.e(bz) * bz + by * by) + bx * bx;
+            return (db > da) ? a : b;
         }
 
-        // z term first, then x, then y; extended precision result
+        // z term first, then x, then y; the x87 register value is returned
         double Distance2PointPoint(const Vector &a, const Vector &b)
         {
-            const double dx = d(b.x) - a.x, dy = d(b.y) - a.y, dz = d(b.z) - a.z;
-            return (dz * dz + dx * dx) + dy * dy;
+            const X87::Rounder q;
+            const E dx = q.e(b.x) - a.x, dy = q.e(b.y) - a.y, dz = q.e(b.z) - a.z;
+            return ((dz * dz + dx * dx) + dy * dy).v;
         }
 
-        // per axis, the minimum when the point is below it, the maximum when above, the point otherwise.  an unordered compare (a NaN
-        // coordinate) keeps the point: asm fcomp min / test ah, 5 / jp takes the max branch for C3 = C2 = C0 = 1, and fcomp max
-        // test ah, 0x41 / jne then keeps the point (the former reading gave the minimum)
-        Vector ClosestPointABox(const Vector &v, const AxialBox &box)
-        {
-            const Vector &lo = box.getMin();
-            const Vector &hi = box.getMax();
-            const float x = (v.x < lo.x) ? lo.x : ((v.x > hi.x) ? hi.x : v.x);
-            const float y = (v.y < lo.y) ? lo.y : ((v.y > hi.y) ? hi.y : v.y);
-            const float z = (v.z < lo.z) ? lo.z : ((v.z > hi.z) ? hi.z : v.z);
-            return Vector(x, y, z);
-        }
+        // per axis, the minimum when the point is below it, the maximum when above, the point otherwise; a NaN coordinate keeps the point.
+        // The one copy lives in BoxTree (sharedCollision, which this library builds on)
+        Vector ClosestPointABox(const Vector &v, const AxialBox &box) { return BoxTree::closestPointBox(v, box); }
 
-        double Distance2PointABox(const Vector &v, const AxialBox &box) { return Distance2PointPoint(v, ClosestPointABox(v, box)); }
+        // Distance2PointPoint of the point and, z term first (BoxTree's copy)
+        double Distance2PointABox(const Vector &v, const AxialBox &box) { return BoxTree::distanceSquaredPointBox(v, box); }
 
         // a point that projects (along the triangle normal) into the triangle is its own closest point, otherwise the
-        // closest of the three edge points
+        // closest of the three edge points.  No arithmetic of its own: IntersectLineTriUnsided (-> TestLineTri, IntersectLinePlane)
+        // then ClosestPointSeg per edge and CloserPoint twice
         Vector ClosestPointTri(const Vector &v, const Triangle3d &tri)
         {
             Vector onTri;
@@ -267,9 +288,9 @@ namespace FloorGeometry
             return CloserPoint(v, CloserPoint(v, p0, p1), p2);
         }
 
-        // closest approach parameters of two (3d) lines; false when they are parallel.  the sums in the order of the machine code
-        // (asm: every dot product as (z + y) + x), the x87 precision control followed (X87::Ext), and the determinant test as
-        // compiled (fcompp 1e-6 against |det|, test ah,0x41 / je: only an ordered 1e-6 > |det| fails, a NaN determinant goes on)
+        // closest approach parameters of two (3d) lines; false when they are parallel.  The sums are in the original's order
+        // (every dot product as (z + y) + x), the x87 precision control is followed (X87::Ext), and the determinant test is the
+        // original's (1e-6 against |det|: only an ordered 1e-6 > |det| fails, a NaN determinant goes on)
         bool ClosestParamsLineLine(const Line3d &a, const Line3d &b, float &outParamA, float &outParamB)
         {
             typedef X87::Ext E;
@@ -306,17 +327,21 @@ namespace FloorGeometry
             float s = pointerBitsAsFloat(&seg), t = 0.0f;
             ClosestParamsLineLine(segLine, yLine, s, t);
             float c = s;
-            if (c < 0.0f)   // asm: a NaN passes the clamp unchanged
+            if (c < 0.0f)   // a NaN passes the clamp unchanged
                 c = 0.0f;
             else if (c > 1.0f)
                 c = 1.0f;
             const Vector &b = seg.getBegin();
             const Vector &e = seg.getEnd();
-            // asm: the x and y products are stored as floats, the z delta is stored first
-            const float dzf = f(d(e.z) - b.z);
-            const float px = f((d(e.x) - b.x) * c);
-            const float py = f((d(e.y) - b.y) * c);
-            return Vector(f(d(px) + b.x), f(d(py) + b.y), f(d(c) * dzf + b.z));
+            // the sequence of Distance2d::ClosestPointSeg: the three differences in registers, the z delta stored
+            // as a float first, the x and y products stored as floats before the begin point is added
+            const X87::Rounder q;
+            const E dx = q.e(e.x) - b.x;
+            const E dy = q.e(e.y) - b.y;
+            const float dzf = f(q.e(e.z) - b.z);
+            const float px = f(dx * c);
+            const float py = f(dy * c);
+            return Vector(f(q.e(px) + b.x), f(q.e(py) + b.y), f(q.e(c) * dzf + b.z));
         }
 
         Vector ClosestPointPoly(const Vector &v, const std::vector<Vector> &poly)
@@ -341,36 +366,40 @@ namespace FloorGeometry
     // ---- Intersect2d -------------------------------------------------------------------------------------------------
     namespace Intersect2d
     {
+        // the matrix entries and the point differences are stored as floats, the determinant
+        // m11*m00 - m10*m01 stays in a register and is compared with 1e-6f against |det|: only an ordered
+        // 1e-6 > |det| fails (a NaN determinant goes on); 1 / det, the products with it and the two sums in registers, q0 and q1 stored as floats
         bool IntersectLineLine(const Line3d &a, const Line3d &b, float &outParamA, float &outParamB)
         {
+            const X87::Rounder q;
             const float m00 = a.getNormal().x;
             const float m10 = a.getNormal().z;
-            const float m01 = f(-d(b.getNormal().x));
-            const float m11 = f(-d(b.getNormal().z));
-            const float dx = f(d(b.getPoint().x) - a.getPoint().x);
-            const float dz = f(d(b.getPoint().z) - a.getPoint().z);
-            const double det = d(m11) * m00 - d(m10) * m01;
-            if (1e-06f <= std::fabs(det))
-            {
-                const double inv = 1.0f / det;
-                const float q0 = f(-(d(m10) * inv));
-                const float q1 = f(inv * m00);
-                outParamA = f((-(d(m01) * inv) * dz) + ((d(m11) * inv) * dx));
-                outParamB = f(d(q1) * dz + d(q0) * dx);
-                return true;
-            }
-            return false;
+            const float m01 = -b.getNormal().x;   // fchs: exact
+            const float m11 = -b.getNormal().z;
+            const float dx = f(q.e(b.getPoint().x) - a.getPoint().x);
+            const float dz = f(q.e(b.getPoint().z) - a.getPoint().z);
+            const E det = q.e(m11) * m00 - q.e(m10) * m01;
+            if (static_cast<double>(1e-06f) > std::fabs(det.v))
+                return false;
+            const E inv = 1.0 / det;   // fdivr dword 1.0f
+            const float q0 = f(-(q.e(m10) * inv));
+            const float q1 = f(inv * m00);
+            outParamA = f((-(q.e(m01) * inv)) * dz + (q.e(m11) * inv) * dx);
+            outParamB = f(q.e(q1) * dz + q.e(q0) * dx);
+            return true;
         }
 
         // the segment parameter must lie in [0, 1]
         bool IntersectLineSeg(const Line3d &line, const Segment3d &seg, float &outParamA, float &outParamB)
         {
             const Line3d segLine = segmentLine(seg);
-            // asm: the temporaries are the argument slots (pointers to the line and the segment); parallel lines write
+            // the temporaries are the argument slots (pointers to the line and the segment); parallel lines write
             // nothing, so the caller receives the pointer bit patterns (denormal floats inside [0, 1]) and a true result
             float tempA = pointerBitsAsFloat(&line), tempB = pointerBitsAsFloat(&seg);
             IntersectLineLine(line, segLine, tempA, tempB);
-            if (tempB >= 0.0f && tempB <= 1.0f)
+            // the test fails only for an ordered tempB < 0 or an
+            // ordered tempB > 1 (a NaN parameter is accepted)
+            if (!(tempB < 0.0f) && !(tempB > 1.0f))
             {
                 outParamA = tempA;
                 outParamB = tempB;
@@ -381,11 +410,30 @@ namespace FloorGeometry
 
         namespace
         {
-            // Intersect1d::IntersectRangeFloat(range, v, 0): the times t at which range.min <= t * v <= range.max
-            Range rangeFloat(const Range &r, float v)
+            // Intersect1d::IntersectRangeFloat(range, v, 0) as the original inlines it: the times t at which -t * v lies
+            // in the range.  The first zero test reads the register value of v (only an
+            // ordered equal takes the zero path), the second the stored float: they differ for a
+            // register value that underflows to 0 as a float.  The divisions and the sign tests read the stored float; the two half lines are
+            // intersected
+            Range rangeFloat(const Range &r, double vRegister)
             {
-                const Range first = ::Intersect3d::HalfLineAtLeast(f(-d(r.getMin())), v, 0.0f);
-                const Range second = ::Intersect3d::HalfLineAtMost(f(-d(r.getMax())), v, 0.0f);
+                const X87::Rounder q;
+                const float v = f(vRegister);
+                Range first, second;
+                if (vRegister == 0.0)
+                    first = (0.0f > r.getMin()) ? RangeConstants::inf() : RangeConstants::empty();
+                else
+                {
+                    const float t = f(q.e(r.getMin()) / v);
+                    first = (v > 0.0f) ? Range(t, kRealMax) : Range(-kRealMax, t);
+                }
+                if (v == 0.0f)
+                    second = (0.0f < r.getMax()) ? RangeConstants::inf() : RangeConstants::empty();
+                else
+                {
+                    const float t = f(q.e(r.getMax()) / v);
+                    second = (v < 0.0f) ? Range(t, kRealMax) : Range(-kRealMax, t);
+                }
                 return ::Intersect3d::IntersectRanges(first, second);
             }
         }
@@ -394,14 +442,13 @@ namespace FloorGeometry
         {
             // a line perpendicular to the given one through its point: D = (-n.z, 0, n.x)
             const Vector n = line.getNormal();
-            const Vector dir(f(-d(n.z)), 0.0f, n.x);
+            const Vector dir(-n.z, 0.0f, n.x);   // fchs: exact
             const Line3d perpendicular(line.getPoint(), dir);
             const Range r = Distance2d::ProjectAxis(perpendicular, circle);
-            const float negv = f(-Collision2d::ComponentAlong(v, dir));
-            return rangeFloat(r, negv);
+            return rangeFloat(r, -Collision2d::ComponentAlong(v, dir));
         }
 
-        // circle versus point == point versus circle with the velocity negated (the one body in sharedCollision's Intersect3d)
+        // circle versus point == point versus circle with the velocity negated (the one body is in sharedCollision's Intersect3d)
         Range IntersectCirclePoint(const Circle &circle, const Vector &v, const Vector &p)
         {
             return ::Intersect3d::IntersectCirclePoint(Sphere(circle.getCenter(), circle.getRadius()), v, p);
@@ -411,21 +458,54 @@ namespace FloorGeometry
         {
             const Vector &b = seg.getBegin();
             const Vector &e = seg.getEnd();
+            // the delta is built as a float Vector, its y replaced by zero in the line's direction
             const Vector n(f(d(e.x) - b.x), 0.0f, f(d(e.z) - b.z));
             const Line3d line(b, n);
             const float c = f(Distance2d::ProjectAxis(line, circle.getCenter()));
-            const float vAlong = f(Collision2d::ComponentAlong(v, line.getNormal()));
-            const Range slabLow = ::Intersect3d::HalfLineAtLeast(c, vAlong, 0.0f);
+            // the "p + t*d >= 0" half line is inlined; its zero test reads ComponentAlong's register value
+            // the division (-c / v) and the sign test the stored float.  The "<= 1" half line is the.
+            const double vAlongRegister = Collision2d::ComponentAlong(v, line.getNormal());
+            const float vAlong = f(vAlongRegister);
+            Range slabLow;
+            if (vAlongRegister == 0.0)
+                slabLow = (c > 0.0f) ? RangeConstants::inf() : RangeConstants::empty();
+            else
+            {
+                const X87::Rounder q;
+                const float t = f((-q.e(c)) / vAlong);
+                slabLow = (vAlong > 0.0f) ? Range(t, kRealMax) : Range(-kRealMax, t);
+            }
             const Range slabHigh = ::Intersect3d::HalfLineAtMost(c, vAlong, 1.0f);
             const Range slab = ::Intersect3d::IntersectRanges(slabLow, slabHigh);
             const Range tube = IntersectCircleLine(circle, v, line);
-            // inner = tube & slab with the comparison directions of the machine code
-            const float innerMax = (tube.getMax() <= slab.getMax()) ? tube.getMax() : slab.getMax();
-            const float innerMin = (slab.getMin() <= tube.getMin()) ? tube.getMin() : slab.getMin();
+            // inner = tube & slab with the comparison directions of the original (an
+            // unordered compare picks the tube's end)
+            const float innerMax = (slab.getMax() < tube.getMax()) ? slab.getMax() : tube.getMax();
+            const float innerMin = (tube.getMin() < slab.getMin()) ? slab.getMin() : tube.getMin();
             const Range inner(innerMin, innerMax);
             const Range beginRange = IntersectCirclePoint(circle, v, b);
             const Range endRange = IntersectCirclePoint(circle, v, e);
             return ::Intersect3d::EncloseRanges(::Intersect3d::EncloseRanges(beginRange, inner), endRange);
+        }
+    }
+
+    // ---- the point of a segment at a given height ----------------------------------------------------------------------
+    namespace
+    {
+        // The x87 sequence both "below the circle" tests inline (IntersectCircleSeg_Below, Overlap3d::TestSegCircle_Below
+        // dy = b.y - a.y stays in a register and is the divisor of param = (height - a.y) / dy; the x difference stays
+        // in a register, the z difference is stored as a float; dx * param and dy * param are stored as floats before a.x / a.y are added,
+        // dz * param is added to a.z in registers.
+        Vector pointAtHeight(const Vector &a, const Vector &b, float height)
+        {
+            const X87::Rounder q;
+            const E dy = q.e(b.y) - a.y;
+            const E param = (q.e(height) - a.y) / dy;
+            const E dx = q.e(b.x) - a.x;
+            const float dzf = f(q.e(b.z) - a.z);
+            const float px = f(dx * param);
+            const float py = f(dy * param);
+            return Vector(f(q.e(px) + a.x), f(q.e(py) + a.y), f(q.e(dzf) * param + a.z));
         }
     }
 
@@ -438,41 +518,37 @@ namespace FloorGeometry
             const Vector flatV(v.x, 0.0f, v.z);
             Vector a = seg.getBegin();
             Vector b = seg.getEnd();
-            if (b.y < a.y)
+            if (b.y < a.y)   // swapped only for an ordered a.y > b.y
             {
                 const Vector tmp = a;
                 a = b;
                 b = tmp;
             }
-            Segment3d useSeg = seg;
-            if (circle.getCenter().y <= b.y)
-            {
-                if (a.y <= circle.getCenter().y && a.y != b.y)
-                {
-                    // asm: the x and y products are stored as floats before the begin point is added
-                    const double param = (d(circle.getCenter().y) - a.y) / (d(b.y) - a.y);
-                    const float cx = f(d(f((d(b.x) - a.x) * param)) + a.x);
-                    const float cy = f(d(f((d(b.y) - a.y) * param)) + a.y);
-                    const float dz = f(d(b.z) - a.z);   // stored as a float before the multiplication
-                    const float cz = f(d(dz) * param + a.z);
-                    useSeg = Segment3d(Vector(cx, cy, cz), b);
-                }
-                return Intersect2d::IntersectCircleSeg(circle, flatV, useSeg);
-            }
-            return RangeConstants::empty();
+            const float cy = circle.getCenter().y;
+            // empty only for an ordered cy > b.y; the clip is skipped for an ordered cy < a.y or a.y == b.y, where the
+            // call gets the caller's segment (not the swapped one)
+            if (cy > b.y)
+                return RangeConstants::empty();
+            if (cy < a.y || a.y == b.y)
+                return Intersect2d::IntersectCircleSeg(circle, flatV, seg);
+            return Intersect2d::IntersectCircleSeg(circle, flatV, Segment3d(pointAtHeight(a, b, cy), b));
         }
     }
 
     // ---- Overlap2d / Containment2d ------------------------------------------------------------------------------------
     namespace Overlap2d
     {
-        // which side of the directed edge a -> b the point is on (Containment1d::TestFloatAbove of the 2d cross product)
+        // which side of the directed edge a -> b the point is on (Containment1d::TestFloatAbove of the 2d cross product).
+        // -((p.z - a.z) * (b.x - a.x)) + (b.z - a.z) * (p.x - a.x) in registers, stored as a float: near the edge the
+        // sign is decided by the rounding of every step (TestPointTri answers differently at 24 and at 53 bits)
         int TestPointSeg(const Vector &p, const Vector &a, const Vector &b)
         {
-            const double cross = (d(p.x) - a.x) * (d(b.z) - a.z) + -((d(b.x) - a.x) * (d(p.z) - a.z));
+            const X87::Rounder q;
+            const E cross = -((q.e(p.z) - a.z) * (q.e(b.x) - a.x)) + (q.e(b.z) - a.z) * (q.e(p.x) - a.x);
             return Containment1d::TestFloatAbove(f(cross), 0.0f);
         }
 
+        // its third test is the tail: no arithmetic of its own
         bool TestPointTri(const Vector &p, const Triangle3d &tri)
         {
             const Vector &a = tri.getCorner(0);
@@ -485,12 +561,14 @@ namespace FloorGeometry
             return TestPointSeg(p, c, a) != 0;
         }
 
-        // squared distance from the circle's centre to the segment (X-Z plane) <= radius^2
+        // squared distance from the circle's centre to the segment (X-Z plane) <= radius^2.  Radius * radius
+        // is stored as a float and the register value of the squared distance is compared with it (below or equal)
         bool TestSegCircle(const Segment3d &seg, const Circle &circle)
         {
+            const X87::Rounder q;
+            const float r2 = f(q.e(circle.getRadius()) * circle.getRadius());
             const double dist2 = Distance2d::Distance2PointSeg(circle.getCenter(), seg);
-            const double r2 = d(circle.getRadius()) * circle.getRadius();
-            return dist2 <= r2;
+            return dist2 <= d(r2);
         }
     }
 
@@ -541,9 +619,9 @@ namespace FloorGeometry
                 return false;
             if (cy < a.y || a.y == b.y)
                 return Overlap2d::TestSegCircle(seg, circle);
-            const float param = f((d(cy) - a.y) / (d(b.y) - a.y));
-            const Vector hit(f((d(b.x) - a.x) * param + a.x), f((d(b.y) - a.y) * param + a.y), f((d(b.z) - a.z) * param + a.z));
-            return Overlap2d::TestSegCircle(Segment3d(hit, b), circle);
+            // the clip of IntersectCircleSeg_Below (the parameter stays in a register and the x / y products are
+            // stored as floats)
+            return Overlap2d::TestSegCircle(Segment3d(pointAtHeight(a, b, cy), b), circle);
         }
     }
 
@@ -570,18 +648,23 @@ namespace FloorGeometry
             return (Overlap3d::TestSegRibbon(Segment3d(tri.getCorner(2), tri.getCorner(0)), ribbon) != HR_HitFront) ? -1 : 2;
         }
 
-        // push the point at least desiredDist inside each edge plane of the triangle
+        // push the point at least desiredDist inside each edge plane of the triangle.  The edge is stored
+        // as floats; each term of normal x edge is two products and their difference in registers, stored as a float, then normalised;
+        // the plane {corner, that normal normalised once more} gives DistancePointPlane's register value, compared with desiredDist
+        // (only an ordered dist < desiredDist pushes); push = desiredDist - dist stays in a register, the y and z offsets are
+        // stored as floats, the x offset is added to out.x in registers -- with the once-normalised normal, not the plane's
         Vector MoveIntoTriangle(const Vector &point, const Triangle3d &tri, float desiredDist)
         {
+            const X87::Rounder q;
             Vector out = point;
             for (int i = 0; i < 3; ++i)
             {
                 const Vector &corner = tri.getCorner(i);
                 const Vector &next = tri.getCorner(i + 1);
-                const Vector edge(f(d(next.x) - corner.x), f(d(next.y) - corner.y), f(d(next.z) - corner.z));
+                const Vector edge(f(q.e(next.x) - corner.x), f(q.e(next.y) - corner.y), f(q.e(next.z) - corner.z));
                 const Vector normal = tri.getNormal();
-                Vector planeNormal(f(d(normal.y) * edge.z - d(normal.z) * edge.y), f(d(normal.z) * edge.x - d(edge.z) * normal.x),
-                                   f(d(normal.x) * edge.y - d(normal.y) * edge.x));
+                Vector planeNormal(f(q.e(normal.y) * edge.z - q.e(normal.z) * edge.y), f(q.e(normal.z) * edge.x - q.e(edge.z) * normal.x),
+                                   f(q.e(normal.x) * edge.y - q.e(normal.y) * edge.x));
                 planeNormal.normalize();
                 Plane3d plane;
                 plane.point = corner;
@@ -590,12 +673,13 @@ namespace FloorGeometry
                 const double dist = Distance3d::DistancePointPlane(out, plane);
                 if (dist < d(desiredDist))
                 {
-                    const double push = d(desiredDist) - dist;
-                    const float ny = f(d(planeNormal.y) * push);
-                    const float nz = f(d(planeNormal.z) * push);
-                    out.x = f(d(planeNormal.x) * push + d(out.x));
-                    out.y = f(d(out.y) + ny);
-                    out.z = f(d(out.z) + nz);
+                    const E push = q.e(desiredDist) - dist;
+                    const E px = q.e(planeNormal.x) * push;
+                    const float ny = f(q.e(planeNormal.y) * push);
+                    const float nz = f(q.e(planeNormal.z) * push);
+                    out.x = f(px + out.x);
+                    out.y = f(q.e(out.y) + ny);
+                    out.z = f(q.e(out.z) + nz);
                 }
             }
             return out;

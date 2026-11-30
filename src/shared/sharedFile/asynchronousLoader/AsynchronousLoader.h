@@ -37,7 +37,7 @@ public:
 
     struct FileSystem
     {
-        // Iff::open(fileName, true) and the reads of (enterForm ASYN / 0001, the NAME / EXTN / LOAD chunks).  false: the file
+        // Iff::open(fileName, true) and the reads (enterForm ASYN / 0001, the NAME / EXTN / LOAD chunks).  false: the file
         // does not exist (the loader stays uninstalled).
         bool (*readDataFile)(const char *fileName, DataFile &dataFile);
         // the worker thread: TreeFile::open(fileName, PriorityLow, true); a zlib compressed file is kept as it is, any
@@ -68,6 +68,13 @@ public:
     static void add(const char *fileName, Callback callback, void *data);
     static void remove(Callback callback, void *data);
     static void processCallbacks();
+    // New code, no counterpart in the original ([ClientImprovements] smoothPlay): processCallbacks stops after the callback that took it past
+    // `milliseconds` (at least one callback a frame runs); the rest wait, in their order, for the next frame -- the same as the original's own
+    // [SharedFile] asynchronousLoaderCallbacksPerFrame count limit, by time.  0 (the default): no time limit, the original's behaviour.  The game sets it
+    // for the frames of play only (Game::runGameLoopOnce); a loading screen keeps the original's behaviour.
+    static void setCallbackTimeBudget(double milliseconds);
+    static double getCallbackTimeBudget();
+    static int  getNumberOfBudgetStops();                                 // diagnostics: the frames processCallbacks left callbacks for the next one (budget)
     static void shutdown();                                               // the exit chain entry; callable directly
 
     // reconstruction-only diagnostics (tests, the replay report)
@@ -84,7 +91,7 @@ public:
     static int  getNumberOfFilesRead();                                   // files the worker thread read ahead since install
     static int  getEnabledCounter();
     // the Win32 priority of the worker thread for a [SharedFile] asynchronousLoaderPriority value: the switch of maps it to a
-    // Thread::ePriority, Thread::setPriority to the table at = { -15, -2, 0, 2, 15 }
+    // Thread::ePriority; Thread::setPriority maps it through the table { -15, -2, 0, 2, 15 }
     static int  getThreadPriorityForConfigValue(int configPriority);
 };
 

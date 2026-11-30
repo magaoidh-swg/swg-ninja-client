@@ -45,7 +45,7 @@ public:
 
     static const int c_pageSize = 100;                                  // the paging buttons add +-100
 
-    // the names of the popup menu items (the std::string statics, initialised by with the item names)
+    // the names of the popup menu items (the std::string statics, initialised with the item names)
     struct PopupData
     {
         static const char *const details;          // "details"
@@ -68,7 +68,7 @@ public:
 
     // what SwgCuiAuctionHost::createListPane returns: the pane behind the SwgCuiAuctionPaneLink interface of the list window (fetch, release, activate, deactivate)
     static SwgCuiAuctionPaneLink *createLink(const char *debugName, UIPage &page, int type, SwgCuiAuctionListBase &listRoot, bool disableBuyInDetails);
-    // the pane behind the link the list window holds (the link adapter is private to the translation unit); null for any other link.  Test / host access.
+    // the pane behind the link the list window holds (the link adapter is private to the translation unit); null for any other link.  For tests and the host.
     static SwgCuiAuctionListPane *getPaneOfLink(SwgCuiAuctionPaneLink *link);
 
     virtual void OnButtonPressed(UIWidget *context);                    // UIEventCallback

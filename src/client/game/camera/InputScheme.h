@@ -42,8 +42,8 @@ public:
         int  (*getSceneType)();                         // 0 ground, 1 space, 2 (valid, no scheme data)
         void (*inputMapLoaded)(InputMap *map);          // CuiPreferences / command table registration
         void (*schemeSelected)(const Data &data);       // the Game option setters (flags -> options)
-        // additions (zero initialised by hooks):
-        // for a request with apply == false: the yes / no box "input_scheme_confirm_reset_prose" (client table) naming the scheme (getSchemeDisplayName); its result handler is
+        // the hooks below are zero initialised by hooks():
+        // selecting a scheme with apply == false: the yes / no box "input_scheme_confirm_reset_prose" (client table) naming the scheme (getSchemeDisplayName); its result handler is
         // InputScheme::onSchemeChangeConfirmed.  Null: the request is refused with an UNIMPLEMENTED log.
         void (*confirmSchemeChange)(const std::string &schemeName);
         // CuiPreferences::signalKeybindingsChanged, sent at the end of a successful resetFromType
@@ -58,6 +58,7 @@ public:
     static bool isInstalled();
     static void remove();                                        // test support: forgets the tables, the held map and the use count
 
+    // ---- scheme selection --------------------------------------------------------------------------------------------------------------------------------
     // the scheme names of the current scene type (std::map order); an invalid scene type logs "InputScheme invalid scene type" and delivers nothing
     static void getSchemeNames(std::vector<std::string> &names);
     // apply == false: remember the scheme and ask for the confirmation box; apply == true: base file of the held map := the scheme's file, reload
@@ -91,7 +92,7 @@ public:
     // NOT in the original: loads the base file of a scheme straight into an InputMap that writes into `queue` (no player profile, no custom file).  SwgClient
     // uses it until the Game / player classes exist; the call logs UNIMPLEMENTED once.  Null when the scheme is unknown or the file cannot be read.
     // `reportMissingProfile` false: the caller is one of the original's own base-file-only maps (GroundScene's free, portal and placement camera maps are made
-    // from the base file alone), so nothing is missing and nothing is logged.
+    // with the base file alone), so nothing is missing and nothing is logged.
     static InputMap *loadSchemeWithoutProfile(const std::string &schemeName, MessageQueue *queue, bool reportMissingProfile = true);
 
 private:

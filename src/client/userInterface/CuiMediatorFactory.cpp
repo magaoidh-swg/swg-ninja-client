@@ -3,6 +3,7 @@
 
 #include "CuiManager.h"
 #include "CuiMessageBox.h"
+#include "FrameStutter.h"
 
 #include <cstring>
 #include <map>
@@ -51,7 +52,7 @@ void CuiMediatorFactory::deleteMediators()
     s_deleting = true;
     for (MediatorMap::const_iterator it = s_mediators->begin(); it != s_mediators->end(); ++it)
         if (it->second)
-            it->second->detachMediator();                                             // vtable +0x14
+            it->second->detachMediator();
     s_deleting = false;
 }
 
@@ -61,7 +62,7 @@ void CuiMediatorFactory::remove()
         return;                                                                       // (not installed: the original is never called in this state)
     deleteMediators();
     for (MediatorMap::iterator it = s_mediators->begin(); it != s_mediators->end(); ++it)
-        delete it->second;                                                            // vtable +0x10 (deleting destructor)
+        delete it->second;
     delete s_mediators;
     s_mediators = nullptr;
     delete s_mediatorActivatedThisFrame;
@@ -102,6 +103,7 @@ bool CuiMediatorFactory::isValidName(const char *namePtr)
 
 CuiMediator *CuiMediatorFactory::activate(const char *namePtr, const char *previousMediatorNamePtr, bool create)
 {
+    FrameStutter::Scope stutterScope("uiActivate", namePtr);                         // diagnostics (no original counterpart): a window opened in a long frame, by name
     ConstructorBase *const ctor = findConstructor(namePtr);
     if (ctor && ctor->isDuplicateOnly())
         return activateInWorkspace(namePtr, false, true);
@@ -300,9 +302,9 @@ UIPage *CuiMediatorFactory::duplicateInto(UIPage &parent, const char *path)
         Warning("UIPage::DuplicateInto - Can't find the page at %s.", path);
         return nullptr;
     }
-    UIBaseObject *const copy = original->DuplicateObject();                          // vtable +0x6c
-    parent.AddChild(copy);                                                           // vtable +0x40
-    parent.MoveChild(copy, UIBaseObject::Top);                                       // vtable +100, direction 2
-    copy->Link();                                                                    // vtable +0x68
+    UIBaseObject *const copy = original->DuplicateObject();
+    parent.AddChild(copy);
+    parent.MoveChild(copy, UIBaseObject::Top);                                       // direction 2
+    copy->Link();
     return dynamic_cast<UIPage *>(copy);
 }

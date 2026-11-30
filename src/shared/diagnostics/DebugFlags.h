@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ConfigFile;
 
@@ -30,11 +31,11 @@ public:
     static void unregisterFlag(bool &variable);
 
     static bool       *findFlag(const char *section, const char *name);
-    static int         getNumberOfFlags();                                // the original keeps one record of 0x1c bytes per flag
+    static int         getNumberOfFlags();
     static const char *getFlagSection(int index);
     static const char *getFlagName(int index);
 
-    // not in the original
+    // reconstruction-only
     static void setConfigFile(const ConfigFile *config);                  // nullptr == "ConfigFile not installed"
     static int  getNumberOfReportRoutines();                              // size of the by-priority vector
     static const Flag *getFlagByName(int index);                          // entry of the by-name vector
@@ -47,6 +48,6 @@ private:
     static const Flag *getFlag(const char *section, const char *name);
 };
 
-static_assert(sizeof(DebugFlags::Flag) == 0x1c || sizeof(void *) != 4, "Flag is 0x1c bytes on x86");
+SWG_ORIGINAL_LAYOUT(sizeof(DebugFlags::Flag) == 0x1c, "Flag is 0x1c bytes on x86");
 
 #endif

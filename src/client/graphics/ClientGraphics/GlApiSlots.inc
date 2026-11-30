@@ -1,7 +1,7 @@
 // GlApiSlots.inc -- the Gl_api slot table of the 2005 client and its graphics plugins (s205_r.dll, s206_r.dll, s207_r.dll).
 //
-// X-macro, single source of truth for the Gl_api struct (GraphicsApi.h) and the per-slot "UNIMPLEMENTED" stubs in the
-// plugin DLL.
+// X-macro, single source of truth for: the Gl_api struct (GraphicsApi.h), the per-slot "UNIMPLEMENTED" stubs in the
+// plugin DLL, the generated expectations of tests/graphics (parses THIS file).
 //
 //   GL_API_SLOT(index, returnType, name, (args), evidence)
 //
@@ -9,7 +9,6 @@
 // name     the Gl_api member name; the table has 104 slots.
 // evidence V = verified: the body in s207_r.dll does what the name says (D3D9 vtable index / render state id / trivial
 //              getter / draw primitive type) AND the exe wrapper's argument count matches;
-//          O = order + argument count only (body is a thin forwarder into non-D3D plugin code);
 //          S = verified no-op stub in the original (a bare "ret");
 //          N = the original leaves the slot NULL (it is never set by install); the exe wrapper exists but the call would crash.
 // Opaque engine types are forward-declared.

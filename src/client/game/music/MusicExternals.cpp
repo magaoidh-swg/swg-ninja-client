@@ -67,8 +67,8 @@ namespace
         const SoundTemplate *soundTemplate = SoundTemplateList::fetch(soundTemplateName, nullptr, nullptr);
         if (!soundTemplate)
             return false;
-        const bool infiniteLooping = soundTemplate->isInfiniteLooping();                     // vtable +0x20
-        const int attenuation = static_cast<int>(soundTemplate->getAttenuationMethod());      // vtable +0x90
+        const bool infiniteLooping = soundTemplate->isInfiniteLooping();
+        const int attenuation = static_cast<int>(soundTemplate->getAttenuationMethod());
         SoundTemplateList::release(soundTemplate);
         if (infiniteLooping)
             return false;

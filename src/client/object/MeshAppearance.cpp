@@ -12,6 +12,7 @@
 #include "ShaderPrimitiveSet.h"
 #include "ShaderPrimitiveSetTemplate.h"
 #include "clientGraphics/Texture.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // the breakdown (measurement only)
 
 namespace
 {
@@ -70,7 +71,7 @@ MeshAppearance::~MeshAppearance()
     }
     if (m_textureSetPending && m_texture)
     {
-        m_texture->release();                                                             // Texture::release
+        m_texture->release();
         m_texture = nullptr;
     }
     appearanceTemplate->decrementDataReference();
@@ -89,7 +90,7 @@ void MeshAppearance::initializeShaderPrimitiveSet()
     {
         m_shaderPrimitiveSet = shaderPrimitiveSetTemplate->createShaderPrimitiveSet(this);
         ClientObjectDpvs::setTestModel(m_dpvsObject, appearanceTemplate->getTestModel());
-        setExtent(ObjectExternals::hooks().extentFetch(appearanceTemplate->getExtent()));               // Appearance slot 6
+        setExtent(ObjectExternals::hooks().extentFetch(appearanceTemplate->getExtent()));
         m_shaderPrimitiveSet->setCustomizationData(m_customizationData);
     }
 }
@@ -189,7 +190,8 @@ void MeshAppearance::render() const
         m_shaderPrimitiveSet->render();
         if (m_shaderPrimitiveSet->getNumberOfLocalShaderPrimitives() != 0 && getOwner())
         {
-            const bool usesVertexShader = m_shaderPrimitiveSet->getShader(0)->usesVertexShader();      // Shader slot 6
+            const RenderCpuStatistics::PartScope part("mesh.prepareShadowVolume");
+            const bool usesVertexShader = m_shaderPrimitiveSet->getShader(0)->usesVertexShader();
             const_cast<MeshAppearanceTemplate *>(getMeshAppearanceTemplate())->prepareShadowVolume(const_cast<MeshAppearance *>(this), usesVertexShader);
         }
     }
@@ -198,6 +200,7 @@ void MeshAppearance::render() const
 
     if (getShadowBlobAllowed())
     {
+        const RenderCpuStatistics::PartScope part("mesh.shadowBlob");
         const ClientObjectHost &host = ClientObjectHost::get();
         MeshAppearance *const self = const_cast<MeshAppearance *>(this);
         if (host.shadowRenderShadows() && host.shadowManagerFlag() && host.shadowSkeletalShadowsIsOne())
@@ -217,7 +220,7 @@ void MeshAppearance::render() const
 void MeshAppearance::setCustomizationData(CustomizationData *customizationData)
 {
     if (customizationData)
-        ObjectExternals::hooks().customizationDataFetch(customizationData);               // ++*(int *)customizationData
+        ObjectExternals::hooks().customizationDataFetch(customizationData);               // adds a reference
     if (m_customizationData)
         ObjectExternals::hooks().releaseCustomizationData(m_customizationData);
     m_customizationData = customizationData;
@@ -281,7 +284,7 @@ AxialBox MeshAppearance::getTangibleExtent() const
     {
         const Extent *const extent = getExtent();
         if (extent)
-            return extent->getBoundingBox();                                               // Extent vtable slot 12
+            return extent->getBoundingBox();
     }
     return AxialBox();
 }

@@ -1,5 +1,5 @@
-// w9_18_service_unit_test.cpp -- the knowledge base manager, the customer service listener and the category archive on synthetic data.  Every expectation is derived by hand,
-// not from running the code under test.
+// w9_18_service_unit_test.cpp -- the knowledge base manager, the customer service listener and the category archive on synthetic data.  Every expectation is derived by hand
+// and not by running the code under test.
 #include "TestSupport.h"
 
 #include "CuiKnowledgeBaseManager.h"
@@ -266,7 +266,7 @@ namespace
         CS_CHECK(CustomerServiceCategoryArchive::decodeList(extra, withExtra) && withExtra.size() == 2 && withExtra[0].m_categoryName == W("Hi") &&
                      withExtra[1].m_categoryId == 8,
                  "a trailing byte is ignored (the list decodes as without it)");
-        // the sub category count is signed: 0x80000000 reads no sub category, the two flags follow at once
+        // the sub category count is signed (the original tests it with test eax,eax / jle): 0x80000000 reads no sub category, the two flags follow at once
         {
             bytes.clear();
             u32(1);                                                               // one category

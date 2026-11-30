@@ -1,5 +1,4 @@
 // DirectionSkeletalAnimation.h -- plays up to 16 directional animations in sync and blends the two that bracket the angle to the "tgt_dir" environment vector.
-//
 #ifndef SWG_CLIENT_SKELETALANIMATION_DIRECTIONSKELETALANIMATION_H
 #define SWG_CLIENT_SKELETALANIMATION_DIRECTIONSKELETALANIMATION_H
 
@@ -14,7 +13,7 @@ class DirectionSkeletalAnimation : public SkeletalAnimation
 public:
     enum { ANIMATION_COUNT = 16 };
 
-    static float getMaxRotationVelocity();                                                  // 4 pi
+    static float getMaxRotationVelocity();                                                  // 4 pi radians per second
     static float getNegativeWrapAroundThreshold();                                          // -165 degrees
 
     DirectionSkeletalAnimation(const DirectionSkeletalAnimationTemplate &animationTemplate, AnimationEnvironment &animationEnvironment, const TransformNameMap &transformNameMap);

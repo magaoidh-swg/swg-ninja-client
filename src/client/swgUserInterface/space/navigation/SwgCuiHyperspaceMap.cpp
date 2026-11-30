@@ -4,6 +4,7 @@
 #include "ClientCommandQueue.h"
 #include "CreatureObject.h"
 #include "CuiManager.h"
+#include "CuiTextUtils.h"
 #include "Game.h"
 #include "NetworkId.h"
 #include "StringId.h"
@@ -26,7 +27,7 @@ const char *const SwgCuiHyperspaceMap::PagePath = "/space.hyperspace";
 
 namespace
 {
-    // the buttons of the constructor and the scene id strings of OnButtonPressed, in the order of the layout (+0x90 .. +0xb4)
+    // the buttons of the constructor and the scene id strings of OnButtonPressed, in the order of the layout
     const SwgCuiHyperspaceMap::SystemButton kSystemButtons[] = {
         { "buttonCorellia", "space_corellia" },
         { "buttonDantooine", "space_dantooine" },
@@ -41,21 +42,15 @@ namespace
     };
     const int kSystemButtonCount = static_cast<int>(sizeof(kSystemButtons) / sizeof(kSystemButtons[0]));
 
-    const char *const cs_light1 = "space_light1";             // the button at +0xb8 is never created
-    const char *const cs_heavy1 = "space_heavy1";             // the button at +0xbc is never created
+    const char *const cs_light1 = "space_light1";             // m_buttonLight1 is never created
+    const char *const cs_heavy1 = "space_heavy1";             // m_buttonHeavy1 is never created
     const char *const cs_commandHyperspace = "hyperspace";
     const char *const cs_tableHyperspaceName = "hyperspace_points_n";
     const char *const cs_tableHyperspaceDescription = "hyperspace_points_d";
     const char *const cs_tablePlanetName = "planet_n";
 
     // a pre-localized text clears its local text, any other its text
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     // UIWidget::FindPopupStyle: the popup style of the widget or of its nearest parent widget that names one
     UIPopupMenuStyle *findPopupStyle(const UIWidget &widget)
@@ -165,12 +160,12 @@ void SwgCuiHyperspaceMap::OnButtonPressed(UIWidget *context)
             return;
         }
     }
-    if (context == m_buttonLight1)                                                                              // +0xb8: null for ever, so only a null context gets here
+    if (context == m_buttonLight1)                                                                              // null for ever, so only a null context gets here
     {
         createContextMenu(cs_light1);
         return;
     }
-    if (context == m_buttonHeavy1)                                                                              // +0xbc
+    if (context == m_buttonHeavy1)
     {
         createContextMenu(cs_heavy1);
         return;
@@ -179,6 +174,7 @@ void SwgCuiHyperspaceMap::OnButtonPressed(UIWidget *context)
     {
         if (m_selectedHyperspacePoint.empty())
             return;
+        // the command "hyperspace" with no target and the selected point's name as its parameter
         ClientCommandQueue::enqueueCommand(std::string(cs_commandHyperspace), NetworkId::cms_invalid, Unicode::narrowToWide(m_selectedHyperspacePoint));
         closeThroughWorkspace();
         return;
@@ -205,9 +201,9 @@ void SwgCuiHyperspaceMap::createContextMenu(const std::string &starSystem)
         if (i->requiredCommand.empty() || player->hasCommand(i->requiredCommand))
             popup->AddItem(i->name, StringId(cs_tableHyperspaceName, i->name).localize());
     }
-    popup->SetVisible(true);                                                                                    // vtable +0xb4
+    popup->SetVisible(true);
     popup->AddCallback(this);
-    popup->SetLocation(UIManager::gUIManager().GetLastMouseCoord());                                            // the last mouse coordinate, UIManager + 0x28
+    popup->SetLocation(UIManager::gUIManager().GetLastMouseCoord());
     UIMenuContext::PushContextWidget(popup, 0, true);                                                           // the manager owns the popup now
 }
 
@@ -217,7 +213,7 @@ void SwgCuiHyperspaceMap::OnPopupMenuSelection(UIWidget *context)
     if (!popup)
         return;
 
-    m_selectedHyperspacePoint = popup->GetSelectedName();                                                       // string assign from popup + 0x13c
+    m_selectedHyperspacePoint = popup->GetSelectedName();
     if (m_selectedHyperspacePoint.empty())
         return;
 

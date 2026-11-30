@@ -15,8 +15,6 @@ const UILowerString UIPopupMenuStyle::PropertyName::ItemHeight("ItemHeight");
 const UILowerString UIPopupMenuStyle::PropertyName::BackgroundOpacity("BackgroundOpacity");
 const UILowerString UIPopupMenuStyle::PropertyName::IconSubmenu("IconSubmenu");
 
-typedef UIPopupMenuStyle::PropertyName PN;
-
 UIPopupMenuStyle::UIPopupMenuStyle() : UIWidgetStyle(), mButtonStyle(nullptr), mButtonStyleLabel(nullptr), mItemHeight(16), mBackgroundOpacity(1.0f), mIconSubmenu(nullptr) {}
 
 UIPopupMenuStyle::~UIPopupMenuStyle()
@@ -32,26 +30,26 @@ UIBaseObject *UIPopupMenuStyle::Clone() const { return new UIPopupMenuStyle; }
 
 void UIPopupMenuStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::ButtonStyle);
-    out.push_back(PN::ButtonStyleLabel);
-    out.push_back(PN::IconSubmenu);
+    out.push_back(UIPopupMenuStyle::PropertyName::ButtonStyle);
+    out.push_back(UIPopupMenuStyle::PropertyName::ButtonStyleLabel);
+    out.push_back(UIPopupMenuStyle::PropertyName::IconSubmenu);
     UIWidgetStyle::GetLinkPropertyNames(out);
 }
 
 void UIPopupMenuStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::ButtonStyle);
-    out.push_back(PN::ButtonStyleLabel);
-    out.push_back(PN::ItemHeight);
-    out.push_back(PN::BackgroundOpacity);
-    out.push_back(PN::IconSubmenu);
+    out.push_back(UIPopupMenuStyle::PropertyName::ButtonStyle);
+    out.push_back(UIPopupMenuStyle::PropertyName::ButtonStyleLabel);
+    out.push_back(UIPopupMenuStyle::PropertyName::ItemHeight);
+    out.push_back(UIPopupMenuStyle::PropertyName::BackgroundOpacity);
+    out.push_back(UIPopupMenuStyle::PropertyName::IconSubmenu);
     UIWidgetStyle::GetPropertyNames(out, forCopy);
 }
 
 // a link that resolves (or is empty) is applied and its raw string property dropped (vtable slot 9 = RemoveProperty)
 bool UIPopupMenuStyle::SetProperty(const UILowerString &name, const UIString &value)
 {
-    if (name == PN::ButtonStyle)
+    if (name == UIPopupMenuStyle::PropertyName::ButtonStyle)
     {
         UIButtonStyle *const style = static_cast<UIButtonStyle *>(GetObjectFromPath(value, TUIButtonStyle));
         if (style || value.empty())
@@ -61,7 +59,7 @@ bool UIPopupMenuStyle::SetProperty(const UILowerString &name, const UIString &va
             return true;
         }
     }
-    else if (name == PN::ButtonStyleLabel)
+    else if (name == UIPopupMenuStyle::PropertyName::ButtonStyleLabel)
     {
         UIButtonStyle *const style = static_cast<UIButtonStyle *>(GetObjectFromPath(value, TUIButtonStyle));
         if (style || value.empty())
@@ -71,11 +69,11 @@ bool UIPopupMenuStyle::SetProperty(const UILowerString &name, const UIString &va
             return true;
         }
     }
-    else if (name == PN::ItemHeight)
+    else if (name == UIPopupMenuStyle::PropertyName::ItemHeight)
         return UIUtils::ParseLong(value, mItemHeight);
-    else if (name == PN::BackgroundOpacity)
+    else if (name == UIPopupMenuStyle::PropertyName::BackgroundOpacity)
         return UIUtils::ParseFloat(value, mBackgroundOpacity);
-    else if (name == PN::IconSubmenu)
+    else if (name == UIPopupMenuStyle::PropertyName::IconSubmenu)
     {
         UIImageStyle *const style = static_cast<UIImageStyle *>(GetObjectFromPath(value, TUIImageStyle));
         if (style || value.empty())
@@ -90,7 +88,7 @@ bool UIPopupMenuStyle::SetProperty(const UILowerString &name, const UIString &va
 
 bool UIPopupMenuStyle::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::ButtonStyle)
+    if (name == UIPopupMenuStyle::PropertyName::ButtonStyle)
     {
         if (mButtonStyle)
         {
@@ -98,7 +96,7 @@ bool UIPopupMenuStyle::GetProperty(const UILowerString &name, UIString &value) c
             return true;
         }
     }
-    else if (name == PN::ButtonStyleLabel)
+    else if (name == UIPopupMenuStyle::PropertyName::ButtonStyleLabel)
     {
         if (mButtonStyleLabel)
         {
@@ -106,11 +104,11 @@ bool UIPopupMenuStyle::GetProperty(const UILowerString &name, UIString &value) c
             return true;
         }
     }
-    else if (name == PN::ItemHeight)
+    else if (name == UIPopupMenuStyle::PropertyName::ItemHeight)
         return UIUtils::FormatLong(value, mItemHeight);
-    else if (name == PN::BackgroundOpacity)
+    else if (name == UIPopupMenuStyle::PropertyName::BackgroundOpacity)
         return UIUtils::FormatFloat(value, mBackgroundOpacity);
-    else if (name == PN::IconSubmenu)
+    else if (name == UIPopupMenuStyle::PropertyName::IconSubmenu)
     {
         if (mIconSubmenu)
         {

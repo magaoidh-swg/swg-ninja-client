@@ -9,6 +9,7 @@
 #include "Colors.h"
 #include "Vector.h"
 #include "clientGraphics/ShaderPrimitive.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Shader;
 
@@ -70,9 +71,7 @@ private:
     DPVS::Object         *m_dpvsObject;              // +0x7c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ShaderAppearance) == 0x80, "ShaderAppearance is 0x80 bytes");
-static_assert(sizeof(ShaderAppearance::LocalShaderPrimitive) == 8, "ShaderAppearance::LocalShaderPrimitive is 8 bytes (operator new 8)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderAppearance) == 0x80, "ShaderAppearance is 0x80 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderAppearance::LocalShaderPrimitive) == 8, "ShaderAppearance::LocalShaderPrimitive is 8 bytes (operator new 8)");
 
 #endif

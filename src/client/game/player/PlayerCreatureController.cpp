@@ -1,5 +1,5 @@
 // PlayerCreatureController.cpp -- see PlayerCreatureController.h.  The
-// floating point expressions follow the original's x87 evaluation (53 bit precision control: intermediate results are doubles, every store to a float member rounds;
+// floating point expressions follow the original (x87, 53 bit precision control: intermediate results are doubles, every store to a float member rounds;
 // the association order of the sums is the original's).
 #include "PlayerCreatureController.h"
 
@@ -11,6 +11,7 @@
 #include "CreatureBuildingExternals.h"
 #include "CreatureObject.h"
 #include "LocalMachineOptionManager.h"
+#include "MathCommon.h"
 #include "MessageQueueDataTransform.h"
 #include "ObjectExternals.h"
 #include "PlayerControlExternals.h"
@@ -30,7 +31,7 @@ namespace
     inline double d(float v) { return static_cast<double>(v); }
     inline float f(double v) { return static_cast<float>(v); }
 
-    PlayerControlExternals::Hooks &ph() { return PlayerControlExternals::hooks(); }
+    PlayerControlExternals::Hooks &playerHooks() { return PlayerControlExternals::hooks(); }
 
     // the statics of the module
     bool s_installed = false;
@@ -50,20 +51,20 @@ namespace
     float s_periodicTimer = 0.0f;
 
     // the float constants of the image
-    const float k_pi = 3.1415927f;
+    // pi is SharedMath::PI (the client reads its own copy of the float)
     const float k_degreesToRadians = 0.0055555557f;
     const float k_half = 0.5f;
-    const float k_quarter = 0.25f;
+    const float k_octagonSmallest = 0.25f;
     const float k_octagonMiddle = 0.34375f;
     const float k_one = 1.0f;
-    const float k_tenth = 0.1f;
+    const float k_lightHeightMargin = 0.1f;
     const float k_unitDistanceFar = 6.0f;
     const float k_unitDistanceNear = 1.5f;
     const float k_thresholdFar = 3.0f;
     const float k_thresholdNear = 0.5f;
     const float k_approachScaleNear = 0.3f;
     const float k_approachDistanceFactor = 0.8f;
-    const float k_ninety = 90.0f;
+    const float k_rightAngleDegrees = 90.0f;
     const float k_minusOne = -1.0f;
     const float k_cameraYawEpsilon = 0.001f;
     const float k_inputThreshold = 1e-05f;
@@ -71,8 +72,8 @@ namespace
     const float k_maxInputIdle = 2.0f;
     const float k_lightRangeRider = 16.0f;
     const float k_lightRangeWalker = 8.0f;
-    const float k_lightField104Rider = 0.05f;
-    const float k_lightField104Walker = 0.1f;
+    const float k_lightLinearAttenuationRider = 0.05f;
+    const float k_lightLinearAttenuationWalker = 0.1f;
     const float k_transformEpsilon = 0.001f;       // the two tolerances of the Transform comparison
 
     // compiled copy: the product of the rows of the transform with the vector
@@ -208,14 +209,16 @@ PlayerCreatureController::PlayerCreatureController(Object *newOwner)
       m_unusedTransform(Transform::identity),
       m_targetName(),
       m_inputActiveTime(0.0f),
-      m_unscaledSpeed(0.0f)
+      m_unscaledSpeed(0.0f),
+      m_transformFrames(),
+      m_transformSendFrame(false)
 {
 }
 
 PlayerCreatureController::~PlayerCreatureController()
 {
     if (m_light)
-        ph().destroyPlayerLight(m_light, false);   // the deleting destructor of the light (vtable +0)
+        playerHooks().destroyPlayerLight(m_light, false);   // the deleting destructor of the light
     m_light = 0;
 }
 
@@ -284,7 +287,7 @@ void PlayerCreatureController::sendCommandQueueRemove(uint32_t sequenceId)
 // the server moved the player (or its mount): take the transform over and acknowledge the movement counter
 void PlayerCreatureController::handleNetUpdateTransform(const MessageQueueDataTransform &message)
 {
-    m_unusedWord = static_cast<int>(message.getSyncStamp());   // +0x58
+    m_unusedWord = static_cast<int>(message.getSyncStamp());
     Object *const owner = getOwner();
     if (owner)
     {
@@ -296,7 +299,6 @@ void PlayerCreatureController::handleNetUpdateTransform(const MessageQueueDataTr
             Object *const mount = creature->getMountedCreature();
             if (mount && mount->getController())
             {
-                // __RTDynamicCast from Controller to CreatureController
                 if (CreatureController *const mountController = dynamic_cast<CreatureController *>(mount->getController()))
                 {
                     applied = mount;
@@ -307,7 +309,7 @@ void PlayerCreatureController::handleNetUpdateTransform(const MessageQueueDataTr
         if (applied->isInitialized() && static_cast<int>(message.getSyncStamp()) >= 0)
         {
             controller->ClientController::handleNetUpdateTransform(message);   // not the virtual override
-            ph().serverTransformApplied(applied);
+            playerHooks().serverTransformApplied(applied);
         }
     }
     sendTeleportAck(static_cast<int>(message.getSyncStamp()));
@@ -337,7 +339,7 @@ void PlayerCreatureController::handleNetUpdateTransformWithParent(const MessageQ
         if (applied->isInitialized() && static_cast<int>(message.getSyncStamp()) >= 0)
         {
             controller->ClientController::handleNetUpdateTransformWithParent(message);
-            ph().serverTransformApplied(applied);
+            playerHooks().serverTransformApplied(applied);
         }
     }
     sendTeleportAck(static_cast<int>(message.getSyncStamp()));
@@ -352,7 +354,7 @@ void PlayerCreatureController::setTarget(Object *target)
 {
     Object *const oldTarget = m_target.getPointer();
     if (oldTarget != target && !m_targetName.empty())
-        ph().targetMessage(0, m_targetName);   // the previous target was lost
+        playerHooks().targetMessage(0, m_targetName);   // the previous target was lost
 
     if (oldTarget != target)
         m_target = target;   // drops the watch of the old object and watches the new one
@@ -370,7 +372,7 @@ void PlayerCreatureController::setTarget(Object *target)
             m_targetName = clientObject->getLocalizedName();
         else
             m_targetName.clear();
-        ph().targetMessage(1, m_targetName);   // a target was acquired
+        playerHooks().targetMessage(1, m_targetName);   // a target was acquired
     }
     else
         m_targetName.clear();
@@ -383,25 +385,25 @@ void PlayerCreatureController::createLight()
 {
     if (m_light)
         return;
-    m_light = ph().createPlayerLight();   // operator new(0x128) + Light constructor(type 3, colour)
+    m_light = playerHooks().createPlayerLight();   // a Light (sizeof 0x128) of type 3 with the player light colour
     if (!m_light)
         return;
-    ph().setPlayerLightParameters(m_light, k_lightRangeWalker, k_lightField104Walker);   // range 8.0, +0x104 = 0.1
-    m_light->addToWorld();   // vtable +8
+    playerHooks().setPlayerLightParameters(m_light, k_lightRangeWalker, k_lightLinearAttenuationWalker);   // range 8.0, linear attenuation 0.1
+    m_light->addToWorld();
 }
 
 // the light block of realAlter
 void PlayerCreatureController::updateLight(Object *owner, bool mounted)
 {
     const float radius = owner->getAppearanceSphereRadius();
-    const Vector local(0.0f, f(d(radius) + d(radius) + d(k_tenth)), k_one);
+    const Vector local(0.0f, f(d(radius) + d(radius) + d(k_lightHeightMargin)), k_one);
     const Vector world = owner->getTransform_o2w().rotateTranslate_l2p(local);
-    m_light->setParentCell(owner->getParentCell());   // vtable +0x34
-    m_light->setPosition_w(world);                    // ends with a call of vtable +0x50
+    m_light->setParentCell(owner->getParentCell());
+    m_light->setPosition_w(world);
     if (!mounted)
-        ph().setPlayerLightParameters(m_light, k_lightRangeWalker, k_lightField104Walker);
+        playerHooks().setPlayerLightParameters(m_light, k_lightRangeWalker, k_lightLinearAttenuationWalker);
     else
-        ph().setPlayerLightParameters(m_light, k_lightRangeRider, k_lightField104Rider);
+        playerHooks().setPlayerLightParameters(m_light, k_lightRangeRider, k_lightLinearAttenuationRider);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -414,7 +416,7 @@ void PlayerCreatureController::periodicCheck(float time)
     if (sum > 1.0)
     {
         s_periodicTimer = 0.0f;
-        ph().periodicPlayerUpdate(getOwner());
+        playerHooks().periodicPlayerUpdate(getOwner());
     }
 }
 
@@ -426,16 +428,16 @@ double PlayerCreatureController::getSlopeSpeedFactor(Object *object)
     if (!object)
         return 0.0;
     CreatureObject *const creature = creatureOf(object);
-    const bool onFloor = ph().objectIsOnFloor(object);   // [object + 0x8c] -> +0xe4
+    const bool onFloor = playerHooks().objectIsOnFloor(object);
     if (!object->isInWorldCell() || onFloor || !creature)
         return 1.0;
     const Transform &o2w = object->getTransform_o2w();
     const Vector position(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);
     float height = 0.0f;
     Vector normal(0.0f, 0.0f, 0.0f);
-    if (!ph().getTerrainHeightAndNormal(position, height, normal))
+    if (!playerHooks().getTerrainHeightAndNormal(position, height, normal))
         return 1.0;
-    const float threshold = f(-std::cos((d(k_ninety) - d(creature->getSlopeModAngle())) * d(k_pi) * d(k_degreesToRadians)));
+    const float threshold = f(-std::cos((d(k_rightAngleDegrees) - d(creature->getSlopeModAngle())) * d(SharedMath::PI) * d(k_degreesToRadians)));
     const float percent = creature->getSlopeModPercent();
     const Transform &t = object->getTransform_o2w();
     const double dot = (d(normal.z) * d(t.matrix[2][2]) + d(normal.y) * d(t.matrix[1][2])) + d(normal.x) * d(t.matrix[0][2]);
@@ -472,8 +474,8 @@ void PlayerCreatureController::computeTargetApproach(float yaw, Object *owner, O
     const double dxd = d(approachedPosition.x) - d(ownerPosition.x);
     const double dyd = d(approachedPosition.y) - d(ownerPosition.y);
     const double dzd = d(approachedPosition.z) - d(ownerPosition.z);
-    const float dzf = f(dzd);                       // fstp
-    const float dxf = f(dxd - d(frame.matrix[0][3]));   // fstp
+    const float dzf = f(dzd);                       // stored as a float
+    const float dxf = f(dxd - d(frame.matrix[0][3]));   // stored as a float
     const double dy = dyd - d(frame.matrix[1][3]);
     const double dz = d(dzf) - d(frame.matrix[2][3]);
     const Transform &m = frame;
@@ -482,28 +484,28 @@ void PlayerCreatureController::computeTargetApproach(float yaw, Object *owner, O
                        f((d(m.matrix[2][2]) * dz + d(m.matrix[1][2]) * dy) + d(m.matrix[0][2]) * d(dxf)));
 
     // the octagonal distance approximation: sorted absolute components, smallest * 0.25 + middle * 0.34375 + largest
-    float a = std::fabs(local.x);
-    float b = std::fabs(local.y);
-    double c = std::fabs(d(local.z));
-    if (b < a)
+    float smallest = std::fabs(local.x);
+    float middle = std::fabs(local.y);
+    double largest = std::fabs(d(local.z));
+    if (middle < smallest)
     {
-        const float swap = a;
-        a = b;
-        b = swap;
+        const float swap = smallest;
+        smallest = middle;
+        middle = swap;
     }
-    if (c < d(a))
+    if (largest < d(smallest))
     {
-        const double swap = c;
-        c = d(a);
-        a = f(swap);
+        const double swap = largest;
+        largest = d(smallest);
+        smallest = f(swap);
     }
-    if (c < d(b))
+    if (largest < d(middle))
     {
-        const double swap = c;
-        c = d(b);
-        b = f(swap);
+        const double swap = largest;
+        largest = d(middle);
+        middle = f(swap);
     }
-    const float distanceApprox = f((d(b) * d(k_octagonMiddle) + d(a) * d(k_quarter)) + c);
+    const float distanceApprox = f((d(middle) * d(k_octagonMiddle) + d(smallest) * d(k_octagonSmallest)) + largest);
     const double distanceToSurface = d(distanceApprox) - d(approached->getAppearanceSphereRadius());
     const float distance = f(distanceToSurface);
     if (!(distanceToSurface > d(threshold)) && !std::isnan(distanceToSurface))
@@ -540,11 +542,11 @@ void PlayerCreatureController::computeTargetApproach(float yaw, Object *owner, O
 void PlayerCreatureController::clampToWorld(Object *mover)
 {
     float width = 0.0f;
-    if (!ph().getTerrainMapWidth(width))
+    if (!playerHooks().getTerrainMapWidth(width))
         return;
     const double half = d(width) * d(k_half);
-    const float lowest = f(d(k_worldEdgeMargin) - half);      // [ebp-0x14]
-    const float highest = f(half - d(k_worldEdgeMargin));     // [ebp-0x10]
+    const float lowest = f(d(k_worldEdgeMargin) - half);
+    const float highest = f(half - d(k_worldEdgeMargin));
     const Transform &o2w = mover->getTransform_o2w();
     float x = o2w.matrix[0][3];
     const float y = o2w.matrix[1][3];
@@ -579,6 +581,7 @@ void PlayerCreatureController::clampToWorld(Object *mover)
 
 void PlayerCreatureController::sendTransformUpdate(const Transform &transform, bool reliable, Object *cell)
 {
+    HighFrameRate::noteEvent(HighFrameRate::E_transformSent);   // the frame probe counts the send (nothing else)
     const NetworkId parentId = cell ? cell->getNetworkId() : NetworkId();
     sendNetUpdateTransform(transform, parentId, reliable);
 }
@@ -595,6 +598,22 @@ void PlayerCreatureController::conclude()
     const NetworkId &ownerId = owner->getNetworkId();
     if (ownerId.getValue() == 0)
         return;   // returns without the base conclude
+
+    // New code, no counterpart in the original: while the original's 30 frames a second are emulated, a DataTransform leaves
+    // only on a frame in which realAlter's timers counted a frame of the original's pacing.  The original sends at most one a frame, so never two closer than its
+    // frame of 1/30 s; above 30 frames a second a send that became due on its own (the first moving frame after the player stood with a timer due, a reliable one
+    // that delayed the unreliable one) would otherwise follow the previous one a real frame later (8 ms at 120).  What is due stays due until such a frame; with
+    // the pacing off the flag is never read
+    if (HighFrameRate::isActive())
+    {
+        const bool sendFrame = m_transformSendFrame;
+        m_transformSendFrame = false;
+        if (!sendFrame)
+        {
+            NetworkController::conclude();
+            return;
+        }
+    }
 
     bool reliableSend;
     if (!m_reliableDue && !s_forceSend)
@@ -653,24 +672,24 @@ void PlayerCreatureController::conclude()
 
 float PlayerCreatureController::realAlter(float time)
 {
-    Object *const owner = getOwner();   // this + 8
+    Object *const owner = getOwner();
     CreatureObject *const ownerCreature = creatureOf(owner);
     if (!owner || !ownerCreature)
         return CreatureController::realAlter(time);
 
-    ph().refreshLookAtFlags(owner);
+    playerHooks().refreshLookAtFlags(owner);
     periodicCheck(time);
 
-    // ship seats (ShipObject and turrets are not part of this build): the seat object that receives the input messages
+    // ship seats (the ship and its turrets are found through the hooks): the seat object that receives the input messages
     Object *seatObject = 0;
     const int seatType = ownerCreature->getSeatType();
     if (seatType != 0)
     {
-        if (Object *const ship = ph().getShipOfPlayer())
+        if (Object *const ship = playerHooks().getShipOfPlayer())
         {
             seatObject = ship;
             if (seatType >= 4 && seatType <= 11)
-                seatObject = ph().findShipSeatObject(ship, seatType - 4);
+                seatObject = playerHooks().findShipSeatObject(ship, seatType - 4);
         }
     }
 
@@ -684,12 +703,12 @@ float PlayerCreatureController::realAlter(float time)
         uint32_t flags = 0;
         queue->getMessage(i, &message, &value, &data, &flags);
         if (seatObject)
-            ph().dispatchSeatMessage(message, seatObject, owner);
+            playerHooks().dispatchSeatMessage(message, seatObject, owner);
         if (message == MSG_toggleLight)
         {
             if (m_light)
             {
-                ph().destroyPlayerLight(m_light, true);   // vtable +0xc then the deleting destructor
+                playerHooks().destroyPlayerLight(m_light, true);   // removed from the world, then the deleting destructor
                 m_light = 0;
             }
             else
@@ -711,7 +730,7 @@ float PlayerCreatureController::realAlter(float time)
     {
         if (m_target.getPointer())
         {
-            const uint8_t targetPosture = creatureOf(m_target.getPointer()) ? creatureOf(m_target.getPointer())->getVisualPosture() : 0;   // byte at +0x3d4
+            const uint8_t targetPosture = creatureOf(m_target.getPointer()) ? creatureOf(m_target.getPointer())->getVisualPosture() : 0;
             if (targetPosture == CreatureObject::P_incapacitated || targetPosture == CreatureObject::P_dead)
                 setTarget(0);
             else
@@ -721,12 +740,12 @@ float PlayerCreatureController::realAlter(float time)
         float inputX = 0.0f;   // strafe
         float inputY = 0.0f;
         float inputZ = 0.0f;   // forward
-        bool run = s_runWhenMoving;   // [ebp-0x1b]
-        float turnInput = 0.0f;       // [ebp-0x18]
+        bool run = s_runWhenMoving;
+        float turnInput = 0.0f;
         if (m_autoRun)
             inputZ = 1.0f;
-        const bool mouseLook = CameraExternals::hooks().gameIsMouseLookActive();
-        const bool sceneSteersPlayer = ph().groundSceneCameraSteersPlayer();
+        const bool mouseLook = CameraExternals::hooks().preferencesIsTurnStrafe();
+        const bool sceneSteersPlayer = playerHooks().groundSceneCameraSteersPlayer();
 
         for (int i = 0; i < queue->getNumberOfMessages(); ++i)
         {
@@ -748,7 +767,7 @@ float PlayerCreatureController::realAlter(float time)
                 inputX = f(d(inputX) + d(axes->getStrafe()));
                 inputZ = f(d(inputZ) + d(axes->getForward()));
                 clearMessageAndData(i);
-                delete data;              // vtable slot 0 (deleting)
+                delete data;
                 break;
             }
             case MSG_strafeLeft:
@@ -786,14 +805,14 @@ float PlayerCreatureController::realAlter(float time)
             case MSG_moveForwardAlt:
                 if (m_mouseControlState == 2)
                 {
-                    if (!ph().gameCursorVisible())
+                    if (!playerHooks().gameCursorVisible())
                         m_mouseControlState = 1;
                     int cursorX = 0;
                     int cursorY = 0;
-                    ph().getCursorPosition(cursorX, cursorY);
+                    playerHooks().getCursorPosition(cursorX, cursorY);
                     uint32_t width = 0;
                     uint32_t height = 0;
-                    ph().getScreenSize(width, height);
+                    playerHooks().getScreenSize(width, height);
                     // the width / 2 is an unsigned 64 bit value in the original (fild qword)
                     const double offsetX = static_cast<double>(static_cast<int64_t>(cursorX)) - static_cast<double>(static_cast<uint64_t>(width >> 1));
                     const double offsetZ = static_cast<double>(static_cast<uint64_t>(height >> 1)) - static_cast<double>(static_cast<int64_t>(cursorY));
@@ -802,7 +821,7 @@ float PlayerCreatureController::realAlter(float time)
                 }
                 else if (m_mouseControlState == 1)
                 {
-                    if (ph().gameCursorVisible())
+                    if (playerHooks().gameCursorVisible())
                         m_mouseControlState = 2;
                     inputZ = f(d(inputZ) + d(k_one));
                 }
@@ -835,9 +854,9 @@ float PlayerCreatureController::realAlter(float time)
             case 7:
             case 8:
             case 9:
-            case 0xc:
-            case 0xd:
-            case 0xe:
+            case 12:
+            case 13:
+            case 14:
                 m_autoRun = false;
                 m_currentSpeed = 0.0f;
                 inputX = 0.0f;
@@ -851,7 +870,7 @@ float PlayerCreatureController::realAlter(float time)
 
         // the turn
         const double turnRate = moverCreature ? moverCreature->getTurnRateExact(m_currentSpeed, false) : 0.0;
-        const float maxTurn = f(d(k_pi) * turnRate * d(time) * d(k_degreesToRadians));
+        const float maxTurn = f(d(SharedMath::PI) * turnRate * d(time) * d(k_degreesToRadians));
         const double scaledTurn = turnRate * d(turnInput);
         float turn = f(scaledTurn);
         const float negativeMax = -maxTurn;
@@ -896,7 +915,7 @@ float PlayerCreatureController::realAlter(float time)
         const double wantedBase = (run && 0.0f < runSpeed) ? d(runSpeed) : d(walkSpeed);
         const double length = std::sqrt((d(inputY) * d(inputY) + d(inputX) * d(inputX)) + d(inputZ) * d(inputZ));
         const double unscaled = length * wantedBase;
-        m_unscaledSpeed = f(unscaled);   // fst [ebx + 0x154]
+        m_unscaledSpeed = f(unscaled);
         const float targetSpeed = f(unscaled * slope);
 
         // accelerate / decelerate
@@ -925,7 +944,7 @@ float PlayerCreatureController::realAlter(float time)
         case 4:
         case 8:
         case 9:
-        case 0xc:
+        case 12:
             if (savedX != 0.0f || savedZ != 0.0f)
                 updatePostureRequest();
             break;
@@ -965,9 +984,9 @@ float PlayerCreatureController::realAlter(float time)
             if (std::sqrt(lengthSquared) > d(k_inputThreshold))
             {
                 Transform frame;
-                if (!ph().getShipOfObject(mover))
+                if (!playerHooks().getShipOfObject(mover))
                     frame.yaw_l(m_cameraYaw);
-                else if (Object *const camera = ph().getGameCamera())
+                else if (Object *const camera = playerHooks().getGameCamera())
                     frame = camera->getTransform_o2w();
                 // the walk direction in the world (the sums as the original associates them)
                 const double ix = d(inputX), iy = d(inputY), iz = d(inputZ);
@@ -996,16 +1015,16 @@ float PlayerCreatureController::realAlter(float time)
             mover->yaw_o(turn);
 
         // an overfull inventory stops the player
-        if (!ph().inventoryOverloadFlag())
+        if (!playerHooks().inventoryOverloadFlag())
         {
             if (const ClientObject *const inventory = ownerCreature->getInventory())
             {
                 if (const Property *const property = inventory->getVolumeContainerProperty())
                 {
                     const VolumeContainer *const container = static_cast<const VolumeContainer *>(property);
-                    const int current = container->getCurrentVolume();    // +0x20
-                    const int capacity = container->getTotalVolume();     // +0x24
-                    if (current >= capacity + ph().inventoryOverloadMargin())
+                    const int current = container->getCurrentVolume();
+                    const int capacity = container->getTotalVolume();
+                    if (current >= capacity + playerHooks().inventoryOverloadMargin())
                         m_currentSpeed = 0.0f;
                 }
             }
@@ -1013,7 +1032,7 @@ float PlayerCreatureController::realAlter(float time)
 
         // the appearance learns the speed (the walk animation) (SkeletalAppearance2::setDesiredVelocity) with speed * the unit z axis
         if (mover->getAppearance())
-            ph().setAppearanceDesiredVelocity(mover, Vector(f(d(m_currentSpeed) * 0.0), f(d(m_currentSpeed) * 0.0), f(d(m_currentSpeed) * 1.0)));
+            playerHooks().setAppearanceDesiredVelocity(mover, Vector(f(d(m_currentSpeed) * 0.0), f(d(m_currentSpeed) * 0.0), f(d(m_currentSpeed) * 1.0)));
     }
 
     CreatureController::realAlter(time);   // the result is dropped
@@ -1040,15 +1059,21 @@ float PlayerCreatureController::realAlter(float time)
             }
         }
 
-        // the timers of the DataTransform updates
-        const double unreliableSum = d(time) + d(m_unreliableTimer);
+        // the timers of the DataTransform updates.  New code: they are fed with the frames of the original's 30 frames a second pacing (HighFrameRate.h; 0 on a
+        // frame that ends none of them) -- the four timers are cleared, not reduced, when they fire, so their period is a whole number of frames.  The frames are
+        // counted as the scheduler's milliseconds count them -- the original's alter time of a 1/30 s frame is 0.033 s, so the 0.2 s timer fires every 7 frames
+        // (0.231 s) and the 4 s one every 122; 120 frames a second would make that 25 frames of 8 ms (0.208 s of real time).  [ClientImprovements] off: `time`
+        bool originalFrameEnded = true;
+        const float timerTime = m_transformFrames.step(time, originalFrameEnded);
+        m_transformSendFrame = originalFrameEnded;   // the frame conclude may send in (read only while the pacing is on)
+        const double unreliableSum = d(timerTime) + d(m_unreliableTimer);
         m_unreliableTimer = f(unreliableSum);
         if (unreliableSum >= d(m_unreliableInterval))
         {
             m_unreliableTimer = 0.0f;
             m_unreliableDue = true;
         }
-        const double idleSum = d(s_idleResendTimer) + d(time);
+        const double idleSum = d(s_idleResendTimer) + d(timerTime);
         s_idleResendTimer = f(idleSum);
         if (idleSum >= d(s_idleResendInterval))
         {
@@ -1057,7 +1082,7 @@ float PlayerCreatureController::realAlter(float time)
             s_forceSend = true;
             m_reliableDue = true;
         }
-        const double reliableSum = d(time) + d(m_reliableTimer);
+        const double reliableSum = d(timerTime) + d(m_reliableTimer);
         m_reliableTimer = f(reliableSum);
         if (reliableSum >= d(m_reliableInterval))
         {
@@ -1068,7 +1093,7 @@ float PlayerCreatureController::realAlter(float time)
         {
             if (m_unreliableDue || m_reliableDue)
                 s_forceSend = true;
-            const double burstSum = d(s_burstResendTimer) + d(time);
+            const double burstSum = d(s_burstResendTimer) + d(timerTime);
             s_burstResendTimer = f(burstSum);
             if (burstSum >= d(s_burstResendInterval))
             {

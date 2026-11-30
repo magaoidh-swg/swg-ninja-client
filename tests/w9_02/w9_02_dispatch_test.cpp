@@ -1,10 +1,10 @@
 // w9_02_dispatch_test.cpp -- PlayerCreatureController::handleMessage, the server message dispatcher of the local player.
 //
-// Expectations are hand derived values, not taken from the implementation:
-//   * the case table: the original's dispatcher has 40 cases; the number of message ids the dispatcher reacts to must be the same
-//     (every id 0..0x600 is dispatched with a payload of the id's own class and a hook counter),
-//   * each case's arguments: values written in the test (offsets of the MessageQueue classes: 0xdd id +8 and crc +0x20, 0x167 sequence +4 and
-//     command hash +8, 0x117 the four getters, 0x23a the id/id/string order and the "none" ...)
+// Expectations are hand derived values, not values taken from the code under test:
+//   * the case table: every id 0..0x600 is dispatched with a payload of the id's own class and a hook counter; the dispatcher must react to exactly the 40 ids
+//     that have a case,
+//   * each case's arguments: values written in the test from the original's layout (offsets of the MessageQueue classes: 0xdd id +8 and crc +0x20, 0x167 sequence +4
+//     and command hash +8, 0x117 the four getters, 0x23a the id/id/string order and the "none" ...),
 //   * the controller wire bridge (ControllerWireBridge::makeQueueData) gives the dispatcher the payload of the id.
 #include "TestHarness.h"
 
@@ -250,7 +250,8 @@ namespace
                 reacts.insert(0x23a);
             ClientObjectExternals::resetHooks();
         }
-        // 0x1db needs a creature with a player object (checked in testBiography); the original's dispatcher has 40 cases, 0x1db included
+        // 0x1db needs a creature with a player object (testBiography of w9_02_controller_test checks it); it is the one case not counted here.
+        // The dispatcher has 40 cases.
         CHECK_EQ(reacts.size() + 1, static_cast<size_t>(40));
         // ids without a case do not touch any hook
         installRecordingHooks();
@@ -400,7 +401,7 @@ namespace
             dispatch(0x239, std::shared_ptr<ControllerMessageData>(new ImageDesignChangeData(x)));
             CHECK(only() == "designerCancel 5 6");
         }
-        {   // 0x23a: the player is 31337.  Designer (or both): the action "imageDesignerDesigner" with "<recipient> <terminal> <data or none>" (the case uses the string
+        {   // 0x23a: the player is 31337.  Designer (or both): the action "imageDesignerDesigner" with "<recipient> <terminal> <data or none>" (the original uses the string
             // built first from the id at +0x10); recipient only: "imageDesignerRecipient" with "<designer> <terminal> <data or none>"; any other player: nothing
             ClientObjectExternals::hooks().getPlayer = &getTestPlayer;
             ImageDesignStartData d;

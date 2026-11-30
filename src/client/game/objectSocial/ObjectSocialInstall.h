@@ -31,7 +31,7 @@ namespace ObjectSocialInstall
         ClientObjectFactory::setCreateFunction(ClientObjectFactory::K_Group, &createGroup);
         ClientObjectFactory::setCreateFunction(ClientObjectFactory::K_Guild, &createGuild);
         ClientObjectFactory::setCreateFunction(ClientObjectFactory::K_Mission, &createMission);
-        CreatureBuildingExternals::hooks().getGroupLevel = &getGroupLevel;        // without it the UNIMPLEMENTED default answers while grouped
+        CreatureBuildingExternals::hooks().getGroupLevel = &getGroupLevel;        // a grouped creature answers its group's level
     }
 }
 

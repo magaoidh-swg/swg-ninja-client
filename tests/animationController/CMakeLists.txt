@@ -1,10 +1,8 @@
-# Tests of the animation controllers (src/client/skeletalAnimation/controller). Standalone:
-#   cmake -S tests/animationController -B build/controller -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
-#   cmake --build build/controller && ctest --test-dir build/controller --output-on-failure
+# Tests of the animation controllers (src/client/skeletalAnimation/controller).
 # As part of the top-level build: add_subdirectory(src/client/skeletalAnimation/controller) and add_subdirectory(tests/animationController).
 #
 # Tests
-#   controller_unit_test    the controller classes on test doubles (cycle animations) and synthetic .ash / .lat / mapper files: tracks, queue, ids, idle hooks and the
+#   controller_unit_test    the controller classes on test doubles (cycle animations) and SYNTHETIC .ash / .lat / mapper files: tracks, queue, ids, idle hooks and the
 #                           track mapping, add / action combiners, same track trumping, notifications and message callbacks, the state hierarchy traversal, deferred loop,
 #                           actions, the mappers, the resolver, the transform modifiers and the playback actions
 cmake_minimum_required(VERSION 3.16)

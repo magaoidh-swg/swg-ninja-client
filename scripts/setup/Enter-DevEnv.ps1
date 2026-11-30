@@ -1,11 +1,13 @@
-# Dot-source: . .\scripts\setup\Enter-DevEnv.ps1
-# Sets up an x86 (Win32) MSVC environment with CMake and Ninja for this session.  The tools come from tools\bin (filled by
-# scripts\setup\Install-Toolchain.ps1); without a portable MSVC there, an installed Visual Studio with the x86 C++ tools is used.
+# Dot-source: . .\scripts\setup\Enter-DevEnv.ps1 [-Arch x86|x64]
+# Sets up the MSVC environment for this session and puts CMake, Ninja and the Python environment of tools\bin on PATH.  -Arch picks the
+# target architecture of the compiler: x64 (the default: the client and the tests, presets x64-*) or x86 (presets x86-*, for hlslHelper.exe only).
+# The tools come from tools\bin (scripts\setup\Install-Toolchain.ps1 fills it); a Visual Studio installation with the C++ tools and a
+# CMake / Ninja on PATH work as well.
+param([ValidateSet('x86', 'x64')][string]$Arch = 'x64')
 $script:Root = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path
 $script:Bin  = Join-Path $Root 'tools\bin'
-# A git worktree (git worktree add) has no tools\bin of its own: the directory is gitignored and links into it are not allowed.  Without this
-# fallback cmake / ctest / ninja never reach PATH there, and Build.ps1 / Test.ps1 fail with "cmake is not recognized" or "cannot find ctest".
-# Use the main checkout's tools\bin instead; its root is the parent of the shared git directory (git rev-parse --git-common-dir).
+# A git worktree (git worktree add) has no tools\bin of its own, because the directory is not tracked.  Use the tools\bin of the main
+# working tree instead; its root is the parent of the shared git directory (git rev-parse --git-common-dir).
 if (-not (Test-Path (Join-Path $Bin 'cmake\bin'))) {
     try {
         $common = git -C $Root rev-parse --path-format=absolute --git-common-dir 2>$null
@@ -16,7 +18,14 @@ if (-not (Test-Path (Join-Path $Bin 'cmake\bin'))) {
     } catch { }
 }
 
-$env:SWG_ROOT    = $Root
+# Entering the other architecture in the same PowerShell process (Build-HlslHelper.ps1, then Build.ps1) starts again from the PATH this
+# process had before its first Enter-DevEnv, so the compiler directories of the two architectures never mix.  (INCLUDE and LIB are
+# replaced by the setup batch files anyway.)
+if ($null -eq $global:SwgDevEnvBasePath) { $global:SwgDevEnvBasePath = $env:PATH }
+elseif ($global:SwgDevEnvArch -and $global:SwgDevEnvArch -ne $Arch) { $env:PATH = $global:SwgDevEnvBasePath }
+$global:SwgDevEnvArch = $Arch
+
+$env:SWG_ROOT = $Root
 
 # Runs a batch file (with its arguments) in cmd and copies the environment it leaves into this session.  The two commands go through a
 # small .cmd file, so that the quoting of a path with spaces does not depend on how PowerShell passes arguments to cmd.
@@ -28,23 +37,23 @@ function script:Import-CmdEnv([string]$batch, [string]$batchArgs = '') {
     Remove-Item $tmp, $cmdFile -Force
 }
 
-# MSVC: prefer portable install (tools\bin\msvc), else a VS install with x86 tools via vswhere.
-$portable = Join-Path $Bin 'msvc\setup_x86.bat'
+# MSVC: prefer the portable install (tools\bin\msvc: setup_x86.bat / setup_x64.bat), else a Visual Studio install with the x86/x64 tools via vswhere.
+$portable = Join-Path $Bin "msvc\setup_$Arch.bat"
 if (Test-Path $portable) {
     Import-CmdEnv $portable
 } else {
     $vsw = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
     $vs = if (Test-Path $vsw) { & $vsw -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath } else { $null }
-    if ($vs) { Import-CmdEnv "$vs\VC\Auxiliary\Build\vcvarsall.bat" 'x86' }
-    else { Write-Warning 'No x86 MSVC found. Run scripts\setup\Install-Toolchain.ps1' }
+    if ($vs) { Import-CmdEnv "$vs\VC\Auxiliary\Build\vcvarsall.bat" $Arch }
+    else { Write-Warning "No $Arch MSVC found. Run scripts\setup\Install-Toolchain.ps1 -AcceptMsvcLicense, or install Visual Studio with the C++ tools." }
 }
 
-$extra = @((Join-Path $Bin 'cmake\bin'), (Join-Path $Bin 'ninja'))
+$extra = @((Join-Path $Bin 'cmake\bin'), (Join-Path $Bin 'ninja'), (Join-Path $Bin 'venv\Scripts'))
 $env:PATH = (($extra | Where-Object { Test-Path $_ }) -join ';') + ';' + $env:PATH
-if (-not (Get-Command ctest -ErrorAction SilentlyContinue)) { Write-Warning "cmake / ctest not found under $Bin or on PATH. Run scripts\setup\Install-Toolchain.ps1 in the main checkout." }
-# Compiler cache (sccache, optional): the settings (one server on a fixed port, one cache directory, path-stable keys and why) are in
-# Sccache-Env.ps1.  The launcher of this checkout is its own tools\bin\sccache\sccache.exe if present, else the main checkout's.
-# Build.ps1 starts the server (Start-SccacheServer.ps1).
+if (-not (Get-Command ctest -ErrorAction SilentlyContinue)) { Write-Warning "cmake / ctest not found under $Bin or on PATH. Run scripts\setup\Install-Toolchain.ps1, or install CMake and Ninja." }
+# Compiler cache (sccache, optional): the settings live in Sccache-Env.ps1.  The launcher is tools\bin\sccache\sccache.exe of this checkout
+# if present, else the one under $Bin.  Build.ps1 starts the server (Start-SccacheServer.ps1).  The x86 and x64 compilers are different
+# executables, so their cache entries never mix.
 $env:SWG_BIN = $Bin
 . (Join-Path $PSScriptRoot 'Sccache-Env.ps1')
 $env:SCCACHE_C_CUSTOM_CACHE_BUSTER = "swg-checkout=$($Root.ToLowerInvariant())"   # path-stable cache keys: see Sccache-Env.ps1
@@ -52,4 +61,4 @@ if (Get-SwgSccache $Root $Bin) {
     New-Item -ItemType Directory -Force $env:SCCACHE_DIR | Out-Null
     $env:PATH = (Split-Path (Get-SwgSccache $Root $Bin) -Parent) + ';' + $env:PATH
 }
-Write-Host "Dev env ready (x86). Tools: $Bin"
+Write-Host "Dev env ready ($Arch)."

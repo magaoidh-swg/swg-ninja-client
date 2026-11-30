@@ -1,4 +1,4 @@
-// EnvironmentExternals.h -- the seams between clientTerrain's environment classes (this package) and neighbouring packages that are NOT part of it.
+// EnvironmentExternals.h -- the seams between clientTerrain's environment classes (this library) and the neighbouring libraries they call.
 //
 #ifndef SWG_CLIENT_ENVIRONMENT_ENVIRONMENTEXTERNALS_H
 #define SWG_CLIENT_ENVIRONMENT_ENVIRONMENTEXTERNALS_H
@@ -29,16 +29,16 @@ namespace EnvironmentExternals
         void (*releaseTexture)(const Texture *texture);
         // RenderWorld::addObjectNotifications -- clientGraphics render pipeline; the default logs UNIMPLEMENTED
         void (*addObjectNotifications)(Object &object);
-        // RenderWorld::removeObjectNotifications (GroundEnvironment destructor)
-        void (*removeObjectNotifications)(Object &object);
+        // RenderWorld::removePreSceneObject (GroundEnvironment destructor): takes a sky object out of the lists that are drawn before the scene
+        void (*removePreSceneObject)(Object &object);
         // ShaderTemplateList::fetchShader(char const *) / Shader::release -- the default calls the reconstructed shader system
         const Shader *(*fetchShader)(const char *fileName);
         void (*releaseShader)(const Shader *shader);
-        // CelestialAppearance::CelestialAppearance(width, height, rotation, shaderTemplateName, color) (0x5c bytes, clientTerrain render)
+        // CelestialAppearance::CelestialAppearance(width, height, rotation, shaderTemplateName, color) (0x5c bytes; sky/CelestialAppearance)
         Appearance *(*createCelestialAppearance)(float width, float height, float rotation, const char *shaderTemplateName, const VectorArgb &color);
-        // CelestialAppearance::setColor (forwarded to the shader primitive's setColor, vtable +8)
+        // CelestialAppearance::setColor (forwarded to the shader primitive's setColor)
         void (*setCelestialAppearanceColor)(Appearance *appearance, const VectorArgb &color);
-        // PlanetAppearanceTemplate::createAppearance: new PlanetAppearance(this) (0xf0 bytes, clientTerrain render)
+        // PlanetAppearanceTemplate::createAppearance: new PlanetAppearance(this) (0xf0 bytes; sky/PlanetAppearance)
         Appearance *(*createPlanetAppearance)(const PlanetAppearanceTemplate *planetAppearanceTemplate);
     };
 

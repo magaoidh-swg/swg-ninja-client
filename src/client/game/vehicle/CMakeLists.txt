@@ -2,7 +2,7 @@
 #   VehicleHoverDynamicsClient (engine sounds, thruster particles, ground effects, rider lean)
 #   VehicleHoverProbes         (the terrain probes of VehicleHoverDynamics::alter)
 #   VehicleHoverBinding        (binds VehicleHoverDynamics::externals() and SaddleExternals::createVehicleHoverDynamicsClient)
-#   TangibleNameDecoration     (binds ClientObjectExternals::tangibleDecorateName -- the vehicle destroyed / disabled and corpse names, through the prose formatter)
+#   TangibleNameDecoration     (binds ClientObjectExternals::tangibleDecorateName -- the vehicle destroyed / disabled and corpse names, prose formatter)
 #
 # Top-level integration (after src/client/game/mount, game/clientDataFile, game/player, particle/runtime, shared/terrain/appearance, shared/collision):
 #     add_subdirectory(src/client/game/vehicle)

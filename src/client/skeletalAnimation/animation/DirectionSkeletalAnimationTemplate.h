@@ -1,5 +1,4 @@
 // DirectionSkeletalAnimationTemplate.h -- DRAT: up to 16 directional locomotion animation templates, selected by the angle to the target.
-//
 #ifndef SWG_CLIENT_SKELETALANIMATION_DIRECTIONSKELETALANIMATIONTEMPLATE_H
 #define SWG_CLIENT_SKELETALANIMATION_DIRECTIONSKELETALANIMATIONTEMPLATE_H
 

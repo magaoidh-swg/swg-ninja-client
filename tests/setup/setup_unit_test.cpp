@@ -1,7 +1,8 @@
 // setup_unit_test.cpp -- logic-layer tests of SwgClientSetup (no windows).
 //
-// The expected values follow the behaviour of the original setup program and fixed external facts (CRC-32/BZIP2 check value, the MFC
-// CStringT argument clamping). Registry tests run inside SetupTest::RegistrySandbox (RegOverridePredefKey), and the
+// The expected values come from the behaviour of the original setup program and from fixed
+// external facts (CRC-32/BZIP2 check value, the MFC CStringT argument clamping).
+// Registry tests run inside SetupTest::RegistrySandbox (RegOverridePredefKey), and the
 // test checks that the user's real SwgClient key is unchanged afterwards.
 #include "ClientRegistry.h"
 #include "CommandLine.h"

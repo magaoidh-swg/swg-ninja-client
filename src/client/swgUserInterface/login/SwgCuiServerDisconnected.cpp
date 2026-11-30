@@ -9,7 +9,7 @@ const char *const SwgCuiServerDisconnected::MediatorName = "ServerDisconnected";
 SwgCuiServerDisconnected::SwgCuiServerDisconnected(UIPage &page)
 : CuiMediator("SwgCuiServerDisconnected", page)
 {
-    if (const UIBaseObject *const parent = page.GetParent())              // *(page + 0x14)
+    if (const UIBaseObject *const parent = page.GetParent())
         SwgCuiPageGroup::registerMember(parent->GetName(), MediatorName);
 }
 

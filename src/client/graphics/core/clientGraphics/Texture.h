@@ -1,4 +1,5 @@
-// Texture.h -- a reference-counted GPU texture (0x30 bytes; the plugin s207_r.dll reads the layout). Named textures live in TextureList (keyed by CrcString); anonymous ones (1x1 colour,
+// Texture (0x30 bytes; the plugin s207_r.dll reads its fields by offset)
+// Texture.h -- a reference-counted GPU texture. Named textures live in TextureList (keyed by CrcString); anonymous ones (1x1 colour,
 // from pixel data, render targets / cube maps) are owned by their creator. The pixel storage is the plugin's TextureGraphicsData.
 //
 // TextureFormat has 14 values. m_renderTarget lives at +0x14, m_cube at +0x15, m_cursorHack at +0x16.
@@ -12,6 +13,8 @@
 #include <atomic>
 #include <cstddef>
 #include <cstdint>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
 class MemoryBlockManager;
 class TextureFileReader;
@@ -21,7 +24,7 @@ class Graphics;
 class TextureGraphicsData
 {
 public:
-    // The lock descriptor passed to the plugin. 0x2c bytes (verified: Texture::lock stores readOnly at +0x1d).
+    // The lock descriptor passed to the plugin. 0x2c bytes (Texture::lock stores readOnly at +0x1d).
     class LockData
     {
         friend class Texture;
@@ -72,9 +75,7 @@ public:
     virtual void          unlock(LockData &lockData) = 0;// vtable +0xc
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(TextureGraphicsData::LockData) == 0x2c, "LockData is 0x2c bytes in the exe");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TextureGraphicsData::LockData) == 0x2c, "LockData is 0x2c bytes in the exe");
 
 class Texture
 {
@@ -85,18 +86,18 @@ public:
     typedef TextureGraphicsData::LockData LockData;
 
     static void install();
-    static void remove();                                                       // LAB, ExitChain "Texture::remove"
+    static void remove();                                                       // ExitChain "Texture::remove"
     static void *operator new(size_t size);
     static void  operator delete(void *pointer);
 
-    void fetch() const;
-    // The last release removes the texture from TextureList and frees it.  A documented deviation (the same as
-    // MeshGeneratorTemplate::release): the original decrements the count WITHOUT TextureList's critical section (`mov ecx, [esi]; dec ecx;
-    // mov [esi], ecx`), while the asynchronous loader's worker pins ".dds" textures under it (asynchronousLoaderFetchNoCreate -> create).  A
-    // lost update frees a texture under a holder; a worker that finds the texture between the last decrement and removeFromList pins a texture that is then deleted.
+    void fetch() const;                                                         // increments the reference count (atomic here, see release)
+    // last release removes the texture from TextureList and frees it.  A deliberate deviation (the same as MeshGeneratorTemplate::release):
+    // the original decrements the count WITHOUT TextureList's critical section (the plain load / decrement / store), while
+    // the asynchronous loader's worker pins ".dds" textures under it (asynchronousLoaderFetchNoCreate -> create).  A lost update frees a
+    // texture under a holder; a worker that finds the texture between the last decrement and removeFromList pins a texture that is then deleted.
     // Here the count is atomic and a NAMED texture's decrement and removeFromList happen under the list's section (TextureList::releaseReference); the texture is
-    // deleted after the section is left, as before.  Unnamed textures are not in the list (no other thread can find them): an atomic decrement.
-    // tests/w22_final/w22_final_texture_race_test.
+    // deleted after the section is left, as in the original.  Unnamed textures are not in the list (no other thread can find them): an atomic decrement.
+    // Test: tests/w22_final/w22_final_texture_race_test.
     void release() const;
 
     const CrcString &getCrcString() const { return m_crcString; }
@@ -119,10 +120,10 @@ public:
     // the DDS loader (a name that does not open / has an unsupported pixel format loads the default texture instead)
     void load(const char *fileName);
 
-    // static helpers exposed for tests/diagnostics: the per-format runtime fallback lists built by install (exe)
+    // static helpers exposed for tests/diagnostics: the per-format runtime fallback lists built by install
     static int getRuntimeFormatCount(TextureFormat format);
     static const TextureFormat *getRuntimeFormats(TextureFormat format);        // 6 entries per format, first getRuntimeFormatCount valid
-    // discard-level settings latched by install (exe)
+    // discard-level settings latched by install
     static int getDiscardHighestMipMapLevels();
     static int getDiscardHighestNormalMipMapLevels();
 
@@ -138,7 +139,7 @@ private:
     void loadSurface(TextureFormat format, CubeFace face, TextureFileReader &file, int numberOfHighestMipmapLevelsToDiscard, int numberOfLowestMipmapLevelsToDiscard);
     PackedArgb computeRepresentativeColor() const;
 
-    mutable std::atomic<int> m_referenceCount;             // 0x00 (an int in the original; atomic, the same 4 bytes -- see release)
+    mutable std::atomic<int> m_referenceCount;             // +0x00 (an int in the original; atomic here, the same 4 bytes -- see release)
     PersistentCrcString  m_crcString;                      // +0x04 (0x10 bytes)
     bool                 m_renderTarget;                   // +0x14
     bool                 m_cube;                           // +0x15
@@ -153,15 +154,28 @@ private:
 #if defined(_M_IX86) || defined(__i386__)
     static void layoutChecks()
     {
-        static_assert(offsetof(Texture, m_renderTarget) == 0x14 && offsetof(Texture, m_cube) == 0x15 && offsetof(Texture, m_width) == 0x18 &&
-                      offsetof(Texture, m_graphicsData) == 0x24 && offsetof(Texture, m_representativeColor) == 0x2c, "Texture layout");
+        SWG_ORIGINAL_LAYOUT(offsetof(Texture, m_renderTarget) == 0x14 && offsetof(Texture, m_cube) == 0x15 && offsetof(Texture, m_width) == 0x18 &&
+                            offsetof(Texture, m_graphicsData) == 0x24 && offsetof(Texture, m_representativeColor) == 0x2c, "Texture layout");
     }
 #endif
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(Texture, m_renderTarget) == EngineObjectLayout::Texture::renderTarget && offsetof(Texture, m_cube) == EngineObjectLayout::Texture::cube &&
+                            offsetof(Texture, m_width) == EngineObjectLayout::Texture::width && offsetof(Texture, m_height) == EngineObjectLayout::Texture::height &&
+                            offsetof(Texture, m_mipmapLevelCount) == EngineObjectLayout::Texture::mipmapLevelCount &&
+                            offsetof(Texture, m_graphicsData) == EngineObjectLayout::Texture::graphicsData, "Texture: the fields the plugin reads");
+        // the lock descriptor the plugin fills (Direct3d9::TextureLockData asserts the same values)
+        SWG_PORTABLE_LAYOUT(sizeof(LockData) == EngineObjectLayout::TextureLockData::size && offsetof(LockData, m_height) == EngineObjectLayout::TextureLockData::height &&
+                            offsetof(LockData, m_discardContents) == EngineObjectLayout::TextureLockData::discardContents &&
+                            offsetof(LockData, m_readOnly) == EngineObjectLayout::TextureLockData::readOnly &&
+                            offsetof(LockData, m_pitch) == EngineObjectLayout::TextureLockData::pitch &&
+                            offsetof(LockData, m_pixelData) == EngineObjectLayout::TextureLockData::pixelData &&
+                            offsetof(LockData, m_reserved) == EngineObjectLayout::TextureLockData::reserved, "Texture::LockData: the fields the plugin reads and fills");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(std::atomic<int>) == sizeof(int), "the reference count keeps the original's 4 bytes at +0x00");
-static_assert(sizeof(Texture) == 0x30, "Texture is 0x30 bytes (MemoryBlockManager element size)");
-#endif
+SWG_PORTABLE_LAYOUT(sizeof(std::atomic<int>) == sizeof(int), "the reference count keeps the original's 4 bytes at +0x00");
+SWG_ORIGINAL_LAYOUT(sizeof(Texture) == 0x30, "Texture is 0x30 bytes (MemoryBlockManager element size)");
 
 #endif

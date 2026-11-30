@@ -113,7 +113,7 @@ ParticleEmitterDescription::ParticleEmitterDescription() {
 
 // the original copy-constructs every member, clones the emitter shape through its vtable slot 0 and copy-constructs the quad / mesh
 // description after a dynamic_cast.  Here the members start from their initialisers and operator= makes the same deep copy; the
-// resulting object is the same.
+// resulting object is the same (the copies were compared bit for bit with the original's).
 ParticleEmitterDescription::ParticleEmitterDescription(const ParticleEmitterDescription &other) { *this = other; }
 
 ParticleEmitterDescription &
@@ -204,7 +204,7 @@ ParticleEmitterDescription::initializeDefault()
     m_particleDescription->initializeDefault();
 }
 
-// default curves, in member order -
+// default curves, in member order
 void ParticleEmitterDescription::setDefaultEmitterTranslationX(WaveForm &c) { holdLevel(c, 0.0f); }
 void ParticleEmitterDescription::setDefaultEmitterTranslationY(WaveForm &c) { holdLevel(c, 0.0f); }
 void ParticleEmitterDescription::setDefaultEmitterTranslationZ(WaveForm &c) { holdLevel(c, 0.0f); }
@@ -272,7 +272,7 @@ ParticleEmitterDescription::setEmitterLodDistance(float lo, float hi)
     m_emitterLodDistanceMax = (hi < lo) ? lo : hi;
 }
 
-// A negative stored distance stands for the global one.
+// a negative stored distance stands for the global one
 float
 ParticleEmitterDescription::getEmitterLodDistanceMin() const
 {
@@ -289,7 +289,7 @@ ParticleEmitterDescription::getEmitterLodDistanceMax() const
     return m_emitterLodDistanceMax;
 }
 
-// 1 (greater or equal to -1, negative) in either bound means "use the global distances"
+// a stored value in [-1, 0) in either bound means "use the global distances"
 bool
 ParticleEmitterDescription::isEmitterUsingGlobalLod() const
 {

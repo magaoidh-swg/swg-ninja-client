@@ -18,14 +18,13 @@
 
 namespace
 {
-    typedef AuctionManagerClient AMC;
-    typedef AMC::DataVector DataVector;
-    typedef AMC::AuctionHeaderVector AuctionHeaderVector;
-    typedef AMC::Data Data;
+    typedef AuctionManagerClient::DataVector DataVector;
+    typedef AuctionManagerClient::AuctionHeaderVector AuctionHeaderVector;
+    typedef AuctionManagerClient::Data Data;
 
-    AMC::Host *s_host = nullptr;
+    AuctionManagerClient::Host *s_host = nullptr;
 
-    AMC::Host &host()
+    AuctionManagerClient::Host &host()
     {
         if (!s_host)
             Fatal("AuctionManagerClient: no Host installed (AuctionManagerClient::setHost)");
@@ -40,11 +39,11 @@ namespace
 
     float s_timeSinceDecrementAuctionTimes = 0.0f;
 
-    DataVector s_dataVectors[AMC::T_numTypes];
-    int s_currentIndices[AMC::T_numTypes];
-    bool s_hasMoreAuctions[AMC::T_numTypes];
+    DataVector s_dataVectors[AuctionManagerClient::T_numTypes];
+    int s_currentIndices[AuctionManagerClient::T_numTypes];
+    bool s_hasMoreAuctions[AuctionManagerClient::T_numTypes];
 
-    typedef std::map<NetworkId, AMC::Details> DetailsMap;
+    typedef std::map<NetworkId, AuctionManagerClient::Details> DetailsMap;
     DetailsMap s_details;
 
     typedef std::map<NetworkId, ClientObject *> ObjectMap;
@@ -56,11 +55,11 @@ namespace
 
     std::string ms_marketRegionName;
 
-    // The pre-CU client's maximum bid
+    // The pre-CU client's maximum bid (the getter returns the immediate 20000).
     const int s_maxBid = 20000;
     const int s_createCost = 5;
 
-    AMC::ItemTypeList s_itemTypeList;
+    AuctionManagerClient::ItemTypeList s_itemTypeList;
     std::string s_itemTypeListVersion;
 
     CachedNetworkId ms_marketObjectId;
@@ -71,8 +70,8 @@ namespace
     bool ms_atCommodityMarket = false;
     bool ms_atVendor = false;
     bool ms_playerOwnsVendor = false;
-    bool s_listRequestOutstanding[AMC::T_numTypes];
-    bool s_listValid[AMC::T_numTypes];
+    bool s_listRequestOutstanding[AuctionManagerClient::T_numTypes];
+    bool s_listValid[AuctionManagerClient::T_numTypes];
 
     // the function-local request sequence numbers (requestAuctions .. requestLocations)
     unsigned char s_sequenceAll = 0, s_sequenceSales = 0, s_sequenceBids = 0, s_sequenceAvailable = 0;
@@ -88,33 +87,32 @@ namespace
 
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const AMC::Messages::ListAllChanged::Payload &, AMC::Messages::ListAllChanged> listAllChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListSalesChanged::Payload &, AMC::Messages::ListSalesChanged> listSalesChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListBidsChanged::Payload &, AMC::Messages::ListBidsChanged> listBidsChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListAvailableChanged::Payload &, AMC::Messages::ListAvailableChanged> listAvailableChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListVendorSellingChanged::Payload &, AMC::Messages::ListVendorSellingChanged> listVendorSellingChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListVendorOffersChanged::Payload &, AMC::Messages::ListVendorOffersChanged> listVendorOffersChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListVendorStockroomChanged::Payload &, AMC::Messages::ListVendorStockroomChanged> listVendorStockroomChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::ListVendorLocationChanged::Payload &, AMC::Messages::ListVendorLocationChanged> listVendorLocationChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::DetailsReceived::Payload &, AMC::Messages::DetailsReceived> detailsReceived;
-        MessageDispatch::Transceiver<const AMC::Messages::CreateAuctionResponse::Payload &, AMC::Messages::CreateAuctionResponse> createAuctionResponse;
-        MessageDispatch::Transceiver<const AMC::Messages::BidResponse::Payload &, AMC::Messages::BidResponse> bidResponse;
-        MessageDispatch::Transceiver<const AMC::Messages::CancelLiveAuctionResponse::Payload &, AMC::Messages::CancelLiveAuctionResponse> cancelLiveAuctionResponse;
-        MessageDispatch::Transceiver<const AMC::Messages::AuctionToViewChanged::Payload &, AMC::Messages::AuctionToViewChanged> auctionToViewChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::AuctionToBidOnChanged::Payload &, AMC::Messages::AuctionToBidOnChanged> auctionToBidOnChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::TraverseAuctionToView::Payload &, AMC::Messages::TraverseAuctionToView> traverseAuctionToView;
-        MessageDispatch::Transceiver<const AMC::Messages::Retrieved::Payload &, AMC::Messages::Retrieved> retrieved;
-        MessageDispatch::Transceiver<const AMC::Messages::RetrieveRequested::Payload &, AMC::Messages::RetrieveRequested> retrieveRequested;
-        MessageDispatch::Transceiver<const AMC::Messages::WithdrawRequested::Payload &, AMC::Messages::WithdrawRequested> withdrawRequested;
-        MessageDispatch::Transceiver<const AMC::Messages::AcceptBidResponse::Payload &, AMC::Messages::AcceptBidResponse> acceptBid;
-        MessageDispatch::Transceiver<const AMC::Messages::AuctionToSetPriceOnChanged::Payload &, AMC::Messages::AuctionToSetPriceOnChanged> auctionToSetPriceOnChanged;
-        MessageDispatch::Transceiver<const AMC::Messages::VendorOwnerResponse::Payload &, AMC::Messages::VendorOwnerResponse> vendorOwnerResponse;
-        MessageDispatch::Transceiver<const AMC::Messages::ItemTypeListChanged::Payload &, AMC::Messages::ItemTypeListChanged> itemTypeListChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListAllChanged::Payload &, AuctionManagerClient::Messages::ListAllChanged> listAllChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListSalesChanged::Payload &, AuctionManagerClient::Messages::ListSalesChanged> listSalesChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListBidsChanged::Payload &, AuctionManagerClient::Messages::ListBidsChanged> listBidsChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListAvailableChanged::Payload &, AuctionManagerClient::Messages::ListAvailableChanged> listAvailableChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListVendorSellingChanged::Payload &, AuctionManagerClient::Messages::ListVendorSellingChanged> listVendorSellingChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListVendorOffersChanged::Payload &, AuctionManagerClient::Messages::ListVendorOffersChanged> listVendorOffersChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListVendorStockroomChanged::Payload &, AuctionManagerClient::Messages::ListVendorStockroomChanged> listVendorStockroomChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ListVendorLocationChanged::Payload &, AuctionManagerClient::Messages::ListVendorLocationChanged> listVendorLocationChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::DetailsReceived::Payload &, AuctionManagerClient::Messages::DetailsReceived> detailsReceived;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::CreateAuctionResponse::Payload &, AuctionManagerClient::Messages::CreateAuctionResponse> createAuctionResponse;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::BidResponse::Payload &, AuctionManagerClient::Messages::BidResponse> bidResponse;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::CancelLiveAuctionResponse::Payload &, AuctionManagerClient::Messages::CancelLiveAuctionResponse> cancelLiveAuctionResponse;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::AuctionToViewChanged::Payload &, AuctionManagerClient::Messages::AuctionToViewChanged> auctionToViewChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::AuctionToBidOnChanged::Payload &, AuctionManagerClient::Messages::AuctionToBidOnChanged> auctionToBidOnChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::TraverseAuctionToView::Payload &, AuctionManagerClient::Messages::TraverseAuctionToView> traverseAuctionToView;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::Retrieved::Payload &, AuctionManagerClient::Messages::Retrieved> retrieved;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::RetrieveRequested::Payload &, AuctionManagerClient::Messages::RetrieveRequested> retrieveRequested;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::WithdrawRequested::Payload &, AuctionManagerClient::Messages::WithdrawRequested> withdrawRequested;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::AcceptBidResponse::Payload &, AuctionManagerClient::Messages::AcceptBidResponse> acceptBid;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::AuctionToSetPriceOnChanged::Payload &, AuctionManagerClient::Messages::AuctionToSetPriceOnChanged> auctionToSetPriceOnChanged;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::VendorOwnerResponse::Payload &, AuctionManagerClient::Messages::VendorOwnerResponse> vendorOwnerResponse;
+        MessageDispatch::Transceiver<const AuctionManagerClient::Messages::ItemTypeListChanged::Payload &, AuctionManagerClient::Messages::ItemTypeListChanged> itemTypeListChanged;
     }
 
-    // simulateHeaders (single player only).
-    // The loop draws a random number per list entry until it is not divisible by four (the entry is only passed over then; the original's loop does
-    // not advance on a "skip" draw), copies the entries of the list that are not instant sales with a 1-in-6
+    // simulateHeaders (single player only)
+    // The loop draws a random number per list entry until it is not divisible by four (the entry is only passed over then; the original's loop does not advance on a "skip" draw), copies the entries of the list that are not instant sales with a 1-in-6
     // chance, then adds random() % 6 made-up headers.  Every draw is the original's, in the original's order.
     void simulateHeaders(int type, AuctionHeaderVector &ahv, bool selfOwner, bool zeroTimer, int startingIndex)
     {
@@ -133,7 +131,7 @@ namespace
 
             if (it->header.byte20 == 0 && Random::random() % 6 == 0)
             {
-                AMC::Header header = it->header;
+                AuctionManagerClient::Header header = it->header;
                 if (zeroTimer)
                     header.timer = 0;
                 if (selfOwner)
@@ -921,7 +919,7 @@ unsigned char AuctionManagerClient::requestDetails(const NetworkId &itemId)
     return 0;
 }
 
-// The five query functions share the message building; each keeps its own request sequence, search type and
+// The five query functions share the message building; each keeps its own request sequence (one per type), search type and
 // "my vendors only" flag.
 namespace
 {
@@ -1238,18 +1236,18 @@ bool AuctionManagerClient::isAtVendor(bool &playerOwns)
     return ms_atVendor;
 }
 
-void AuctionManagerClient::setIsAtCommodityMarket(bool b)
+void AuctionManagerClient::setIsAtCommodityMarket(bool atMarket)
 {
-    ms_atCommodityMarket = b;
-    if (b)
+    ms_atCommodityMarket = atMarket;
+    if (atMarket)
         setIsAtVendor(false, false);
 }
 
-void AuctionManagerClient::setIsAtVendor(bool b, bool playerOwns)
+void AuctionManagerClient::setIsAtVendor(bool atVendor, bool playerOwns)
 {
     ms_playerOwnsVendor = playerOwns;
-    ms_atVendor = b;
-    if (b)
+    ms_atVendor = atVendor;
+    if (atVendor)
         setIsAtCommodityMarket(false);
 }
 
@@ -1327,7 +1325,7 @@ bool AuctionManagerClient::localizeLocation(const std::string &location, Unicode
     }
     else
     {
-        static const Unicode::String contrast = Unicode::narrowToWide("\\#pcontrast1 ");
+        static const Unicode::String contrast = Unicode::narrowToWide("\\#pcontrast1 ");   // "\\#pcontrast1 "
         static const Unicode::String indent = Unicode::narrowToWide(": \\>128");
         static const Unicode::String endl = Unicode::narrowToWide("\\>000\\#.\n");
         result += CuiStringIdsAuction::loc_planet().localize() + indent + contrast + planet + endl;

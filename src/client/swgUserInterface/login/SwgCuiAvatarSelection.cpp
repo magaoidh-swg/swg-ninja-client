@@ -7,6 +7,7 @@
 #include "CuiManager.h"
 #include "CuiMediatorFactory.h"
 #include "CuiMediatorHost.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "LoginMessages.h"
 #include "Message.h"
@@ -53,13 +54,7 @@ namespace
     void infoBox(const char *uiTextId) { SwgCuiLoginHost::createInfoBox(SwgCuiLoginUtil::uiText(uiTextId)); }
 
     // UIText::Clear -> the (pre-localized) text becomes empty
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     bool iequals(const std::string &a, const std::string &b)
     {
@@ -208,8 +203,8 @@ void SwgCuiAvatarSelection::performActivate()
     if (m_viewer->GetPropertyFloat(defaultViewerYawProperty, value) && host().viewerSetCameraYaw)
         host().viewerSetCameraYaw(*m_viewer, value);
     m_buttonCreate->SetEnabled(true);
-    if (host().viewerSetDisabled)
-        host().viewerSetDisabled(*m_viewer, false);
+    if (host().viewerSetPaused)
+        host().viewerSetPaused(*m_viewer, false);
     clearTableAndViewer();
     refresh(false);
     m_table->SetEnabled(true);
@@ -241,8 +236,8 @@ void SwgCuiAvatarSelection::performDeactivate()
     m_box0 = nullptr;
     m_box1 = nullptr;
     m_box2 = nullptr;
-    if (host().viewerSetDisabled)
-        host().viewerSetDisabled(*m_viewer, true);
+    if (host().viewerSetPaused)
+        host().viewerSetPaused(*m_viewer, true);
     m_receiver.disconnectAll();
     m_buttonNext->RemoveCallback(this);
     m_buttonPrev->RemoveCallback(this);
@@ -371,7 +366,7 @@ void SwgCuiAvatarSelection::refresh(bool fixSelection)
             break;
     }
     if (host().tableLink)
-        host().tableLink(*m_table);                                          // vtable +0x68 (UIBaseObject::Link)
+        host().tableLink(*m_table);                                          // UIBaseObject::Link
     if ((fixSelection || getLastSelectedRow(*m_table) < 0) && !isAutoSelect())
     {
         int row = 0;
@@ -450,7 +445,7 @@ void SwgCuiAvatarSelection::onSelectionChanged()
     if (row < 0 || !data)
         return;
     UIString name;
-    data->GetProperty(UITableModelDefault::DataProperties::Value, name);     // vtable +0x34
+    data->GetProperty(UITableModelDefault::DataProperties::Value, name);
     if (name.empty())
         Warning("Empty selection name");
     m_textName->SetLocalText(name);
@@ -483,18 +478,18 @@ void SwgCuiAvatarSelection::onSelectionChanged()
                                             SwgCuiLoginUtil::toUIString(StringId("planet_n", info->planet).localize()));
             }
         }
-        if (host().viewerSetObject)
+        if (host().viewerAddObject)
         {
-            host().viewerSetObject(*m_viewer, creature);
-            if (host().viewerSetPaused)
-                host().viewerSetPaused(*m_viewer, true);
-            if (host().viewerUpdateOnce)
-                host().viewerUpdateOnce(*m_viewer);
-            if (host().viewerSetPaused)
-                host().viewerSetPaused(*m_viewer, false);
+            host().viewerAddObject(*m_viewer, creature);
+            if (host().viewerSetCameraForceTarget)
+                host().viewerSetCameraForceTarget(*m_viewer, true);
+            if (host().viewerRecomputeZoom)
+                host().viewerRecomputeZoom(*m_viewer);
+            if (host().viewerSetCameraForceTarget)
+                host().viewerSetCameraForceTarget(*m_viewer, false);
         }
         else
-            SwgCuiLoginHost::reportUnimplemented("CuiWidget3dObjectListViewer::setObject (hook not installed)");
+            SwgCuiLoginHost::reportUnimplemented("CuiWidget3dObjectListViewer::addObject (hook not installed)");
     }
 }
 
@@ -505,7 +500,7 @@ bool SwgCuiAvatarSelection::prepareSelection(bool checkCluster)
         return false;
     const int row = getLastSelectedRow(*m_table);
     UIString name;
-    if (m_model->GetValueAtText(row, COL_NAME, name) && !name.empty())       // vtable +0x74
+    if (m_model->GetValueAtText(row, COL_NAME, name) && !name.empty())
     {
         UIData *const data = m_model->GetCellDataVisual(row, COL_NAME);
         if (!data)
@@ -600,7 +595,7 @@ void SwgCuiAvatarSelection::requestNext()
     if (m_box0)
         SwgCuiLoginHost::killBox(m_box0);
     m_box0 = SwgCuiLoginHost::createPlainBox(SwgCuiLoginUtil::uiText("server_connecting_central"));
-    SwgCuiLoginHost::setBoxButtonsEnabled(m_box0, true);
+    SwgCuiLoginHost::setBoxRunner(m_box0, true);
     SwgCuiLoginHost::connectBoxMessages(m_box0, m_receiver);
     m_waitingForClusterConnection = true;
     m_requestedClusterId = cluster->id;
@@ -648,10 +643,10 @@ void SwgCuiAvatarSelection::sendDelete()
     if (m_box1)
         SwgCuiLoginHost::killBox(m_box1);
     m_box1 = SwgCuiLoginHost::createPlainBox(SwgCuiLoginUtil::uiText("server_wait_avatar_delete"));
-    SwgCuiLoginHost::setBoxButtonsEnabled(m_box1, true);
+    SwgCuiLoginHost::setBoxRunner(m_box1, true);
     SwgCuiLoginHost::connectBoxMessages(m_box1, m_receiver);
     m_deleteInFlight = true;
-    m_deleteTarget = m_selectedAvatar;                                       // copied from +0xc8 into +0xd0
+    m_deleteTarget = m_selectedAvatar;
     m_buttonDelete->SetEnabled(false);
     s_deleteAvatar.clear();
 }
@@ -675,7 +670,7 @@ void SwgCuiAvatarSelection::promptReconnect(bool forDelete)
     else
         SwgCuiLoginHost::reportUnimplemented("GameNetwork::connectLoginServer (hook not installed)");
     m_box2 = SwgCuiLoginHost::createPlainBox(SwgCuiLoginUtil::uiText("server_connecting_login"));
-    SwgCuiLoginHost::setBoxButtonsEnabled(m_box2, true);
+    SwgCuiLoginHost::setBoxRunner(m_box2, true);
     SwgCuiLoginHost::connectBoxMessages(m_box2, m_receiver);
     m_deletePendingAfterReconnect = forDelete;
     m_loginConnectionWanted = !forDelete;

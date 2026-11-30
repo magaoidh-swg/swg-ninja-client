@@ -1,4 +1,4 @@
-// MbmRegistrationTable.inc -- GENERATED; do not edit.
+// MbmRegistrationTable.inc -- generated table; do not edit.
 // ControllerMessageFactory::register(id, packFn, unpackFn, clientSends) calls of the install wrappers, in MbmClassTable.inc order.
 // { owning class, message id, pack function, unpack function, clientSends }
     { "MessageQueueSitOnObject", 0x13b, 0x00ace2e0, 0x00ace300, false },

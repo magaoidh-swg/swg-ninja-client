@@ -3,6 +3,7 @@
 
 #include "CommandParserHistory.h"
 #include "CuiChatExternals.h"
+#include "CuiTextUtils.h"
 #include "UIMessage.h"
 #include "UIPage.h"
 #include "UIText.h"
@@ -56,7 +57,7 @@ namespace
             unimplemented("CuiConsoleHelper: CuiSoundManager::play");
     }
 
-    String_t wide(const char *s) { return Unicode::narrowToWide(s); }
+    using CuiTextUtils::wide;
 
     // tolower of the C runtime: ASCII only
     UChar lower(UChar c) { return (c >= 'A' && c <= 'Z') ? static_cast<UChar>(c + ('a' - 'A')) : c; }
@@ -116,7 +117,7 @@ CuiConsoleHelper::CuiConsoleHelper(UIPage &containerPage, UIText &text, UITextbo
     textbox.SetLocalText(Unicode::String());
     m_aliasHandler = new AliasHandler(*this);
     m_outputText.SetMaxLines(3000);
-    m_outputText.SetMaxLength(0x8000);
+    m_outputText.SetMaxLength(32768);
 }
 
 CuiConsoleHelper::~CuiConsoleHelper()
@@ -519,8 +520,8 @@ bool CuiConsoleHelper::OnMessage(UIWidget *, const UIMessage &msg)
         m_inputTextbox.SetFocus();
         UISize pageSize, lineSize, extent;
         UIPoint location = m_outputText.GetScrollLocation();
-        m_outputText.GetScrollSizes(pageSize, lineSize);                                 // vtable +0x90
-        m_outputText.GetScrollExtent(extent);                                            // vtable +0x8c
+        m_outputText.GetScrollSizes(pageSize, lineSize);
+        m_outputText.GetScrollExtent(extent);
         const long minY = extent.y - pageSize.y;
         if (location.y == minY)
             playSound("negative");
@@ -544,7 +545,7 @@ bool CuiConsoleHelper::OnMessage(UIWidget *, const UIMessage &msg)
             m_outputText.GetScrollSizes(pageSize, lineSize);
             location.y -= pageSize.y;
             location.y = std::max(static_cast<long>(0), static_cast<long>(location.y));
-            m_outputText.SetScrollLocation(location);                                    // vtable +0x84
+            m_outputText.SetScrollLocation(location);
         }
         return false;
     }

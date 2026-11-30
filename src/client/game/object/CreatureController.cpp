@@ -29,8 +29,8 @@
 namespace
 {
     using ObjectExternals::unimplemented;
-    CreatureBuildingExternals::Hooks &cbHooks() { return CreatureBuildingExternals::hooks(); }
-    ClientObjectExternals::Hooks &coHooks() { return ClientObjectExternals::hooks(); }
+    CreatureBuildingExternals::Hooks &creatureBuildingHooks() { return CreatureBuildingExternals::hooks(); }
+    ClientObjectExternals::Hooks &clientObjectHooks() { return ClientObjectExternals::hooks(); }
 
     // x87 with the 53 bit precision control: double arithmetic, floats are stored with a rounding
     inline double d(float v) { return static_cast<double>(v); }
@@ -51,7 +51,7 @@ namespace
     {
         // ClientCommandQueue::enqueueCommand(crc, invalid target, params)
         Unicode::String params(text.begin(), text.end());
-        coHooks().enqueueCommand(commandCrc, NetworkId(), params);
+        clientObjectHooks().enqueueCommand(commandCrc, NetworkId(), params);
     }
 }
 
@@ -65,7 +65,7 @@ void CreatureController::install()
     s_commandAttitudeEvasive = Crc::normalizeAndCalculate("combatAttitudeEvasive");
     s_commandAttitudeNeutral = Crc::normalizeAndCalculate("combatAttitudeNeutral");
     s_commandAttitudeAggressive = Crc::normalizeAndCalculate("combatAttitudeAggressive");
-    LookAtTransformModifier::setAllowLookAtTargetFunction(&CreatureController::allowLookAtTarget);   // Game::install
+    LookAtTransformModifier::setAllowLookAtTargetFunction(&CreatureController::allowLookAtTarget);   // the original sets it in Game::install
     installAnimationNames();   // the rest: the animation state names, the locomotion priority and the two debug flags
     installSkeletalAppearanceHooks();   // the idle actions of the action generators reach the appearance's resolver (CreatureAnimation.cpp)
     if (!ClientGameAppearanceEvents::isInstalled())
@@ -104,10 +104,10 @@ CreatureController::CreatureController(Object *newOwner)
 // the watchers and the two state paths are released
 CreatureController::~CreatureController()
 {
-    delete m_transitionWatcher;       // +0x4c
+    delete m_transitionWatcher;
     delete m_lookAtOverrideWatcher;   // +0x28 (NULL unless a look-at override was set)
-    delete m_currentStatePath;        // +0x18
-    delete m_previousStatePath;       // +0x1c
+    delete m_currentStatePath;
+    delete m_previousStatePath;
 }
 
 CreatureObject *CreatureController::getCreatureOwner() const
@@ -175,7 +175,7 @@ void CreatureController::requestAttitude(int8_t attitude)
     enqueueRequest(crc, std::string());
 }
 
-// the mood id as the decimal text parameter of "setMoodInternal" (itoa(value, buffer, 10) in the original)
+// the mood id as the decimal text parameter of "setMoodInternal" (itoa)
 void CreatureController::requestMood(unsigned mood)
 {
     char buffer[32];
@@ -219,7 +219,7 @@ void CreatureController::handleMessage(int message, float value, const MessageQu
         if (data)
             if (CreatureObject *const creature = getCreatureOwner())
                 if (const MessageQueueDataInt *const flourish = dynamic_cast<const MessageQueueDataInt *>(data))
-                    cbHooks().queueFlourish(*creature, flourish->getValue());
+                    creatureBuildingHooks().queueFlourish(*creature, flourish->getValue());
         return;
     case 0xf2:
         // the animation action request: TransformAnimationResolver::playAction(action name, id, isAdd, no notification) of the owner's skeletal appearance
@@ -250,10 +250,10 @@ void CreatureController::handleMessage(int message, float value, const MessageQu
             if (CreatureObject *const creature = getCreatureOwner())
                 if (const MessageQueueDataSitOnObject *const sit = dynamic_cast<const MessageQueueDataSitOnObject *>(data))
                 {
-                    if (Object *const chair = cbHooks().findClosestChair(sit->getCell(), sit->getPosition()))
+                    if (Object *const chair = creatureBuildingHooks().findClosestChair(sit->getCell(), sit->getPosition()))
                     {
                         creature->setSittingOnChairAnimation(true);
-                        cbHooks().sitCreatureOnChair(*creature, *chair);
+                        creatureBuildingHooks().sitCreatureOnChair(*creature, *chair);
                     }
                     else
                         creature->setVisualPosture(CreatureObject::P_sitting);
@@ -262,12 +262,12 @@ void CreatureController::handleMessage(int message, float value, const MessageQu
     case 0x229:   // CuiModifierManager::addModifier(id +4, duration +8)
         if (data)
             if (const MessageQueueDataAddBuff *const buff = dynamic_cast<const MessageQueueDataAddBuff *>(data))
-                cbHooks().addModifier(buff->getModifierId(), buff->getDuration());
+                creatureBuildingHooks().addModifier(buff->getModifierId(), buff->getDuration());
         return;
     case 0x22a:   // CuiModifierManager::removeModifier(id +4)
         if (data)
             if (const MessageQueueDataRemoveBuff *const buff = dynamic_cast<const MessageQueueDataRemoveBuff *>(data))
-                cbHooks().removeModifier(buff->getModifierId());
+                creatureBuildingHooks().removeModifier(buff->getModifierId());
         return;
     default:
         ClientController::handleMessage(message, value, data, flags);
@@ -315,7 +315,14 @@ bool CreatureController::getGroundInfo(bool &onTerrain, float &height, bool &swi
     info.normal = Vector::unitY;
     info.height = 0.0f;
     info.waterHeight = 0.0f;
-    if (!cbHooks().getCreatureGroundInfo(*creature, info))
+    FastAlters::countWork(FastAlters::WC_groundQueries);   // measurement: a count with SWG_W35_01_COUNTS, nothing else
+    // improvement ([ClientImprovements] fastObjectWork): the same query with this controller's record of the chunk's last answer (the same answer, TerrainSeams.cpp)
+    if (FastAlters::isObjectWorkOnHere() && creatureBuildingHooks().getCreatureGroundInfoReusing)
+    {
+        if (!creatureBuildingHooks().getCreatureGroundInfoReusing(*creature, info, m_groundReuse))
+            return false;
+    }
+    else if (!creatureBuildingHooks().getCreatureGroundInfo(*creature, info))
         return false;
     onTerrain = info.onTerrain;
     swimming = info.swimming;
@@ -354,7 +361,7 @@ float CreatureController::realAlter(float time)
             m_hasTurnTarget = false;
         else
         {
-            // the extended precision result of goes straight into the product (no store before the fmul chain)
+            // the extended precision result of getTurnRateExact goes straight into the product (no store before the fmul chain)
             const double turnRate = moverCreature ? moverCreature->getTurnRateExact(0.0f, false) : 0.0;
             const float maxTurn = f(d(3.1415927f) * turnRate * d(time) * d(0.0055555557f));
             const float yaw = f(angle);
@@ -363,7 +370,7 @@ float CreatureController::realAlter(float time)
             if (!(yaw < -maxTurn))
                 turn = yaw > maxTurn ? maxTurn : yaw;
             if (turn != 0.0f)
-                mover->yaw_o(turn);   // rotation counter + reorthonormalize every 255 + vtable +0x54
+                mover->yaw_o(turn);   // rotation counter + reorthonormalize every 255
         }
     }
 
@@ -386,7 +393,7 @@ float CreatureController::realAlter(float time)
         updateCombatVisuals(aimed);   // OnEquippedEnteredCombat / OnEquippedExitedCombat to the attachments and wearables
         m_previousAimFlag = aimed;
     }
-    if (isMoving())                   // vtable slot 14 (+0x38)
+    if (isMoving())
         applyAnimationLocomotion(time);   // the root motion of the animation moves / turns the owner
     releaseLookAtOverride();          // the one-frame override of the player controller is consumed
 
@@ -399,7 +406,7 @@ float CreatureController::realAlter(float time)
     bool swimming = false;
     const bool haveGround = getGroundInfo(onTerrain, heightUnused, swimming, height1, height2, normal);
     m_groundFlag = swimming;
-    const bool isCreatureType = GameObjectTypes::isTypeOf(owner->asClientObject()->getGameObjectType(), 0x10000);
+    const bool isCreatureType = GameObjectTypes::isTypeOf(owner->asClientObject()->getGameObjectType(), GameObjectTypes::GOT_vehicle);
 
     if (isCreatureType && haveGround)
     {
@@ -415,7 +422,7 @@ float CreatureController::realAlter(float time)
         const SharedCreatureObjectTemplate *const creatureTemplate = dynamic_cast<const SharedCreatureObjectTemplate *>(owner->getObjectTemplate());
         if (creatureTemplate)
         {
-            Transform current = owner->getTransform_o2p();   // local_8c: copy of +0x50 .. +0x7c
+            Transform current = owner->getTransform_o2p();
             Vector up = Vector::unitY;
             if (!m_groundFlag && ((!isCreatureType && creature->hasState(CreatureObject::S_mountedCreature)) ||
                                   (onTerrain && creatureTemplate->getPostureAlignToTerrain(creature->getVisualPosture()))))
@@ -432,12 +439,12 @@ float CreatureController::realAlter(float time)
                 {
                     owner->setTransform_o2p(target);   // the target differs from the current transform by less than 0.005: use it as it is
                     updateTurnState(time);
-                    m_turnLogicDisabled = false;       // *(param_1 + 0x48) = 0
+                    m_turnLogicDisabled = false;
                     return 0.0f;
                 }
-                // otherwise a quarter of the way: slerp(current, target, 0.25).  The blend builds a rotation without translation; the original then
-                // copies the owner's current translation (+0x5c / +0x6c / +0x7c) into m03 / m13 / m23 of the blended transform ([ebp-0xe4] / [ebp-0xd4] /
-                // [ebp-0xc4]) before the 12 floats are copied into +0x50, so the creature keeps its position.
+                // otherwise a quarter of the way: slerp(current, target, 0.25).  The slerp builds a rotation without translation; the original then
+                // copies the owner's current translation (+0x5c / +0x6c / +0x7c) into m03 / m13 / m23 of the blended transform
+                // before the 12 floats are copied into +0x50, so the creature keeps its position.
                 const Quaternion from(current);
                 const Quaternion to(target);
                 const Quaternion step = from.slerp(to, 0.25f);
@@ -447,7 +454,7 @@ float CreatureController::realAlter(float time)
                 blended.matrix[0][3] = oldPosition.x;
                 blended.matrix[1][3] = oldPosition.y;
                 blended.matrix[2][3] = oldPosition.z;
-                owner->setTransform_o2p(blended);                // vtable +0x58 with the old position
+                owner->setTransform_o2p(blended);
             }
         }
         updateTurnState(time);
@@ -459,7 +466,7 @@ float CreatureController::realAlter(float time)
     if (CollisionProperty *const collision = owner->getCollisionProperty())   // [owner + 0x8c]
         collision->updateExtents();
     if (owner->getTransform_o2p() != Transform::identity && creature->getMountedCreature())
-        owner->setTransform_o2p(Transform::identity);    // copied as a whole (the translation too), vtable +0x58 with the old position
+        owner->setTransform_o2p(Transform::identity);    // copied as a whole (the translation too)
     m_turnLogicDisabled = false;
     return 0.0f;
 }

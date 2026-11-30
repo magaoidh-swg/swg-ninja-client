@@ -6,6 +6,7 @@
 #include "CuiManagersHost.h"
 #include "CuiMediatorFactory.h"
 #include "GameMessages.h"
+#include "Log.h"
 #include "Message.h"
 #include "SwgCuiCharacterHost.h"
 #include "SwgCuiCharacterStringIds.h"
@@ -22,18 +23,42 @@
 #include "UIWidget.h"
 #include "Unicode.h"
 #include "UnicodeUtils.h"
+#include <chrono>
 
 #include <cstdio>
 #include <cstring>
 
 namespace
 {
-    // the shared state of the original's statics: whether the sheet may be shown, the seconds until it may (initially 2.0f) and
-    // the force power values the text shows
+    // the shared state of the original's statics: whether the sheet may be shown, the seconds until it may (initially 2.0f) and the force power values the text shows
     bool s_enabled = false;
     float s_enableTimer = 2.0f;
     int s_shownForceCurrent = 0;
     int s_shownForceMax = 0;
+    // new code, no counterpart in the original: [ClientImprovements] fastCharacterSheet (setShowOnAnswer)
+    bool s_showOnAnswer = false;
+
+    // diagnostics (new code, both paths): the timings of the session's first opening for its "SwgCuiCharacterSheet: first opening" log lines -- the page's
+    // build (createInto: the duplicate of the page and the constructor), its activation and the wait until the page is shown
+    typedef std::chrono::steady_clock DiagnosticClock;
+    double s_firstBuildMs = -1.0;
+    bool s_firstOpeningTimed = false;
+    DiagnosticClock::time_point s_firstActivation;
+
+    double millisecondsSince(const DiagnosticClock::time_point &start)
+    {
+        return std::chrono::duration<double, std::milli>(DiagnosticClock::now() - start).count();
+    }
+
+    // the hidden first opening is shown (update's 2 s timer, or fastCharacterSheet's answer); `reason` goes into the log line
+    void showFirstOpening(UIPage &page, const char *reason)
+    {
+        s_enabled = true;
+        page.SetVisible(true);
+        if (s_firstOpeningTimed)
+            Log::write("SwgCuiCharacterSheet: first opening shown %.0f ms after its activation (%s)", millisecondsSince(s_firstActivation), reason);
+    }
+
 
     const char *const cs_factionNamesTable = "faction/faction_names";
     const char *const cs_planetTable = "planet_n";
@@ -49,12 +74,12 @@ namespace
     // the "%g,%g,%g" text of a vector (the floats are passed to sprintf as doubles)
     Unicode::String formatVector(const NetworkVector &v)
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), "%g,%g,%g", static_cast<double>(v.x), static_cast<double>(v.y), static_cast<double>(v.z));
         return widenString(buffer);
     }
 
-    // StringId(table = "planet_n", text = planet).localize
+    // StringId(table = "planet_n", text = planet).localize()
     Unicode::String localizePlanet(const std::string &planet)
     {
         return StringId(cs_planetTable, planet).localize();
@@ -80,7 +105,13 @@ void SwgCuiCharacterSheet::resetEnabledTimerForTest()
     s_enableTimer = 2.0f;
     s_shownForceCurrent = 0;
     s_shownForceMax = 0;
+    s_firstBuildMs = -1.0;
+    s_firstOpeningTimed = false;
 }
+void SwgCuiCharacterSheet::setShowOnAnswer(bool on) { s_showOnAnswer = on; }
+
+bool SwgCuiCharacterSheet::isShowOnAnswer() { return s_showOnAnswer; }
+
 
 SwgCuiCharacterSheet::SwgCuiCharacterSheet(UIPage &page)
 : CuiMediator("SwgCuiCharacterSheet", page),
@@ -183,7 +214,7 @@ SwgCuiCharacterSheet::SwgCuiCharacterSheet(UIPage &page)
     SwgCuiCharacterUtil::clearText(*m_title2);
     SwgCuiCharacterUtil::clearText(*m_badges);
     m_badges->SetPreLocalized(true);
-    m_forcePowerBar->SetVisible(false);                                                     // vtable +0xb4
+    m_forcePowerBar->SetVisible(false);
     m_forcePowerText->SetPreLocalized(true);
     SwgCuiCharacterUtil::clearText(*m_forcePowerText);
 
@@ -202,7 +233,7 @@ SwgCuiCharacterSheet::SwgCuiCharacterSheet(UIPage &page)
     m_tabs->SetActiveTab(-1);                                                               // force a change notification
     m_tabs->SetActiveTab(0);
     updateFactions();
-    m_imageFoodBar->SetWidth(0);                                                            // vtable +0x7c
+    m_imageFoodBar->SetWidth(0);
     m_imageDrinkBar->SetWidth(0);
 }
 
@@ -211,16 +242,20 @@ SwgCuiCharacterSheet::~SwgCuiCharacterSheet()
     if (m_attributeTable)
         m_attributeTable->release();
     m_attributeTable = nullptr;
-    delete m_callback;                                                                      // virtual destructor, slot 0
+    delete m_callback;
     m_callback = nullptr;
 }
 
 SwgCuiCharacterSheet *SwgCuiCharacterSheet::createInto(UIPage &parent)
 {
+    const DiagnosticClock::time_point start = DiagnosticClock::now();                       // diagnostics (see s_firstBuildMs)
     UIPage *const page = CuiMediatorFactory::duplicateInto(parent, cs_pageName);
     if (!page)
         return nullptr;
-    return new SwgCuiCharacterSheet(*page);
+    SwgCuiCharacterSheet *const sheet = new SwgCuiCharacterSheet(*page);
+    if (s_firstBuildMs < 0.0)
+        s_firstBuildMs = millisecondsSince(start);
+    return sheet;
 }
 
 void SwgCuiCharacterSheet::performActivate()
@@ -228,8 +263,17 @@ void SwgCuiCharacterSheet::performActivate()
     SwgCuiCharacterHost &host = SwgCuiCharacterHost::get();
     CuiManagersHost &game = CuiManagersHost::get();
 
-    if (!game.isOfflineMode() && !s_enabled)
-        getPage().SetVisible(false);                                                        // page vtable +0xb4
+    const bool hidden = !game.isOfflineMode() && !s_enabled;
+    if (hidden)
+        getPage().SetVisible(false);
+    // diagnostics (new code): the session's first hidden opening is timed from here
+    const bool timeThisOpening = hidden && !s_firstOpeningTimed;
+    const DiagnosticClock::time_point activationStart = DiagnosticClock::now();
+    if (timeThisOpening)
+    {
+        s_firstOpeningTimed = true;
+        s_firstActivation = activationStart;
+    }
     CuiManager::requestPointer(true);
 
     SwgCuiCharacterCreatureInfo creature;
@@ -237,7 +281,7 @@ void SwgCuiCharacterSheet::performActivate()
     if (!hasCreature)
     {
         m_textCharacterName->SetLocalText(Unicode::String());
-        m_rank->SetLocalText(Unicode::String());                                            // the empty string
+        m_rank->SetLocalText(Unicode::String());                                            // the empty string global
     }
     else
     {
@@ -285,7 +329,12 @@ void SwgCuiCharacterSheet::performActivate()
     updateFactions();
     updateForcePower();
     updateBars();
-    m_buttonStatMigration->AddCallback(this);                                               // the UIEventCallback subobject at +0x84
+    m_buttonStatMigration->AddCallback(this);
+
+    if (timeThisOpening)
+        Log::write("SwgCuiCharacterSheet: first opening: the page built in %.1f ms, activated in %.1f ms; hidden until %s", s_firstBuildMs,
+                   millisecondsSince(activationStart),
+                   s_showOnAnswer ? "the server's character sheet answer, at most 2 s ([ClientImprovements] fastCharacterSheet)" : "2 s have passed (v1.0)");
 }
 
 void SwgCuiCharacterSheet::performDeactivate()
@@ -312,18 +361,15 @@ void SwgCuiCharacterSheet::update(float deltaTimeSecs)
     {
         if (m_attributeTable)
             host.updateAttributeTable(*m_attributeTable);
-        m_textShockWounds->SetPropertyInteger(UIText::PropertyName::LocalText, creature.shockWounds);   // creature +0x4f0
+        m_textShockWounds->SetPropertyInteger(UIText::PropertyName::LocalText, creature.shockWounds);
     }
 
     if (!CuiManagersHost::get().isOfflineMode() && !s_enabled)
     {
-        // fld [timer]; fsub dt; fst [timer]; fcomp 0: the sheet is shown once the timer is spent
+        // the timer runs down by dt; the sheet is shown once it is spent (a NaN timer never shows it)
         s_enableTimer = s_enableTimer - deltaTimeSecs;
         if (!(s_enableTimer > 0.0f) && !(s_enableTimer != s_enableTimer))
-        {
-            s_enabled = true;
-            getPage().SetVisible(true);                                                     // page vtable +0xb4
-        }
+            showFirstOpening(getPage(), "the 2 s timer ran out");
     }
 
     updateForcePower();
@@ -335,8 +381,8 @@ void SwgCuiCharacterSheet::updateForcePower()
     SwgCuiCharacterGhostInfo ghost;
     if (SwgCuiCharacterHost::get().getPlayerGhostInfo(ghost) && ghost.maxForcePower > 0)
     {
-        const int maxPower = ghost.maxForcePower;                                           // +0x36c
-        const int power = ghost.forcePower;                                                 // +0x380
+        const int maxPower = ghost.maxForcePower;
+        const int power = ghost.forcePower;
         if (s_shownForceCurrent != power || s_shownForceMax != maxPower)
         {
             m_forcePowerText->SetLocalText(SwgCuiCharacterUtil::formatInt("%d/%d", power, maxPower));
@@ -345,8 +391,8 @@ void SwgCuiCharacterSheet::updateForcePower()
         s_shownForceCurrent = power;
         m_forcePowerBar->SetVisible(true);
         const UIWidget *const parent = m_forcePowerBar->GetParentWidget();
-        const int parentWidth = parent ? parent->GetSize().x : 0;                           // +0x34
-        m_forcePowerBar->SetWidth(SwgCuiCharacterUtil::ftolDivMul(power, maxPower, parentWidth));   // fild power; fidiv max; fimul width; __ftol
+        const int parentWidth = parent ? parent->GetSize().x : 0;
+        m_forcePowerBar->SetWidth(SwgCuiCharacterUtil::ftolDivMul(power, maxPower, parentWidth));   // trunc(power / max * width)
         return;
     }
     m_forcePowerBar->SetVisible(false);
@@ -357,7 +403,7 @@ void SwgCuiCharacterSheet::updateBars()
     SwgCuiCharacterGhostInfo ghost;
     if (!SwgCuiCharacterHost::get().getPlayerGhostInfo(ghost))
         return;
-    // fild filling; fidiv max; clamp to [0, 1] (the compares leave a NaN alone); fild width of the back image; fmul; __ftol
+    // filling / max, clamped to [0, 1] (the compares leave a NaN alone), times the width of the back image, truncated
     const UIWidget *const foodBack = m_imageFoodBarBack;
     m_imageFoodBar->SetWidth(SwgCuiCharacterUtil::ftolFractionOfWidth(ghost.food, ghost.foodMax, foodBack->GetSize().x));
     const UIWidget *const drinkBack = m_imageDrinkBarBack;
@@ -373,7 +419,7 @@ void SwgCuiCharacterSheet::updateGuild(const std::string &guildName, const std::
             m_textCharacterName->SetLocalText(creature.name);
         else
         {
-            // "<name> <guild>" with the abbreviation in square brackets when there is one: " <", ">", ""
+            // "<name> <guild>" with the abbreviation in square brackets when there is one: the string globals " <", ">", ""
             Unicode::String text = creature.name;
             text += widenString(" <");
             text += SwgCuiCharacterUtil::widen(guildName);
@@ -388,12 +434,12 @@ void SwgCuiCharacterSheet::updateGuild(const std::string &guildName, const std::
         }
     }
     m_guild->SetLocalText(SwgCuiCharacterUtil::widen(guildName));
-    m_title2->SetLocalText(SwgCuiCharacterUtil::widen(guildAbbreviation));                  // +0xf0: the original writes the second "title" widget, not "guildAbbreviation" (+0xec)
+    m_title2->SetLocalText(SwgCuiCharacterUtil::widen(guildAbbreviation));                  // the original writes the second "title" widget, not "guildAbbreviation"
 }
 
 void SwgCuiCharacterSheet::updateFactions()
 {
-    UITableModelDefault *const model = SwgCuiCharacterTable::begin(*m_tableFactions);       // vtable +0x10
+    UITableModelDefault *const model = SwgCuiCharacterTable::begin(*m_tableFactions);
     if (!model)
         return;
     for (std::map<std::string, int>::const_iterator i = m_factions.begin(); i != m_factions.end(); ++i)
@@ -404,7 +450,7 @@ void SwgCuiCharacterSheet::updateFactions()
         SwgCuiCharacterTable::appendCell(*model, 0, key.c_str(), name);
         SwgCuiCharacterTable::appendCell(*model, 1, nullptr, SwgCuiCharacterUtil::formatInt("%d", i->second));
     }
-    SwgCuiCharacterTable::end(*m_tableFactions, model, false);                              // vtable +0x14 (no sort)
+    SwgCuiCharacterTable::end(*m_tableFactions, model, false);                              // no sort
 }
 
 void SwgCuiCharacterSheet::updateBadges()
@@ -484,7 +530,7 @@ void SwgCuiCharacterSheet::sendRequests()
     game.sendNetworkMessage(StomachRequestMessage(), true);
     game.sendNetworkMessage(PlayerMoneyRequest(), true);
     if (game.hasPlayer())
-        game.sendNetworkMessage(GuildRequestMessage(game.getPlayerNetworkId().getValue()), true);   // the id is Game::getPlayer()->getNetworkId()
+        game.sendNetworkMessage(GuildRequestMessage(game.getPlayerNetworkId().getValue()), true);   // with Game::getPlayer()->getNetworkId()
     game.enqueueCommand(std::string(cs_requestCharacterSheetInfo), NetworkId::cms_invalid, Unicode::String());
 }
 
@@ -521,15 +567,15 @@ void SwgCuiCharacterSheet::receiveMessage(const MessageDispatch::Emitter &, cons
         if (!payloadOf(message, ri))
             return;
         const FactionResponseMessage response(ri);
-        m_factionRebelText->SetLocalText(SwgCuiCharacterUtil::formatInt("%d", response.getStanding0()));      // +0x4c -> factionRebelText
-        m_factionImperialText->SetLocalText(SwgCuiCharacterUtil::formatInt("%d", response.getStanding1()));   // +0x54 -> factionImperialText
-        const std::vector<std::string> &names = response.getNames();                        // +0x64
-        const std::vector<float> &values = response.getValues();                            // +0x74
+        m_factionRebelText->SetLocalText(SwgCuiCharacterUtil::formatInt("%d", response.getStanding0()));
+        m_factionImperialText->SetLocalText(SwgCuiCharacterUtil::formatInt("%d", response.getStanding1()));
+        const std::vector<std::string> &names = response.getNames();
+        const std::vector<float> &values = response.getValues();
         if (names.size() == values.size())
         {
             m_factions.clear();
             for (size_t i = 0; i < names.size(); ++i)
-                m_factions[names[i]] = SwgCuiCharacterUtil::ftolTruncate(static_cast<double>(values[i]));   // fld dword; __ftol (the low dword)
+                m_factions[names[i]] = SwgCuiCharacterUtil::ftolTruncate(static_cast<double>(values[i]));   // the float truncated (the low dword)
         }
         updateFactions();
         return;
@@ -558,7 +604,7 @@ void SwgCuiCharacterSheet::receiveMessage(const MessageDispatch::Emitter &, cons
         const BadgesResponseMessage response(ri);
         if (game.hasPlayerCreature() && game.getPlayerNetworkId().getValue() == response.getPlayerId())
         {
-            m_badgeWords = response.getBitmasks();                                          // vector<uint> assignment at +0x88 of the receiver
+            m_badgeWords = response.getBitmasks();
             updateBadges();
         }
         return;
@@ -582,7 +628,7 @@ void SwgCuiCharacterSheet::receiveMessage(const MessageDispatch::Emitter &, cons
             m_bindLocation->SetLocalText(text);
         }
 
-        // bank: the planet only.  The original writes "unknown" for an empty / invalid planet into the BIND widget (this+0x58) and not into the bank widget (this+0x54)
+        // bank: the planet only.  The original writes "unknown" for an empty / invalid planet into the BIND widget and not into the bank widget
         const std::string &bankPlanet = response.bankPlanet();
         if (bankPlanet.empty() || bankPlanet == cs_invalidBankLocation)
             m_bindLocation->SetLocalText(SwgCuiCharacterStringIds::charsheet_unknown().localize());
@@ -626,6 +672,11 @@ void SwgCuiCharacterSheet::receiveMessage(const MessageDispatch::Emitter &, cons
             m_married->SetLocalText(SwgCuiCharacterStringIds::charsheet_unmarried().localize());
         else
             m_married->SetLocalText(Unicode::String(response.spouse().begin(), response.spouse().end()));
+
+        // new code, [ClientImprovements] fastCharacterSheet: the hidden first opening is shown now that the server's answer has filled it (v1.0: only the
+        // 2 s timer of update shows it)
+        if (s_showOnAnswer && !s_enabled && !game.isOfflineMode())
+            showFirstOpening(getPage(), "the server's character sheet answer arrived, [ClientImprovements] fastCharacterSheet");
         return;
     }
 }

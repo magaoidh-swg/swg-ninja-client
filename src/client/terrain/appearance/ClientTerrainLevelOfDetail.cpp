@@ -21,7 +21,7 @@ namespace
     float s_threshold;
     float s_forceHighThreshold;
     bool  s_useHeightBias;
-    float s_maxDistanceFactor = 0.0f;       // (float)sqrt(2.0), set by the static initialiser
+    float s_maxDistanceFactor = 0.0f;       // (float)sqrt(2.0), set by the static initialiser below
     bool  s_optionsInitialised;
 
     struct FactorInit
@@ -184,7 +184,7 @@ void LOD::pruneSubNodes(Node *node)
 // the decisions
 // =====================================================================================================================================
 
-// the x87 stack of the original carries the "distance beyond the force high distance" across the height bias block
+// in the original the x87 stack carries the "distance beyond the force high distance" across the height bias block
 int LOD::getDesiredSize(Node *node, float &remaining) const
 {
     const X87::Rounder rd;
@@ -194,7 +194,7 @@ int LOD::getDesiredSize(Node *node, float &remaining) const
     remaining = static_cast<float>(left);
     if (left < 0.0)
     {
-        node->setOutsideBuildRange(true);                                                   // byte +7 |= 1
+        node->setOutsideBuildRange(true);
         return node->getSize();
     }
 
@@ -342,15 +342,15 @@ bool LOD::update()
                 Node *child = node->getSubNode(quadrant);
                 if (!child)
                     continue;
-                const int a = kQuadrantDirections[quadrant * 2];
-                const int b = kQuadrantDirections[quadrant * 2 + 1];
-                if (!neighborSelected[a] && !neighborSelected[b])
+                const int firstDirection = kQuadrantDirections[quadrant * 2];
+                const int secondDirection = kQuadrantDirections[quadrant * 2 + 1];
+                if (!neighborSelected[firstDirection] && !neighborSelected[secondDirection])
                 {
                     m_next.push_back(child);
                     continue;
                 }
-                child->setHasLargerNeighbor(a, neighborSelected[a]);
-                child->setHasLargerNeighbor(b, neighborSelected[b]);
+                child->setHasLargerNeighbor(firstDirection, neighborSelected[firstDirection]);
+                child->setHasLargerNeighbor(secondDirection, neighborSelected[secondDirection]);
                 updateChunkMask(child);
                 selectNode(child);
                 deselectChildren(child);
@@ -367,7 +367,7 @@ bool LOD::update()
 bool LOD::update(const Object *player, const Volume *frustum, Node *topNode)
 {
     const X87::Rounder rd;
-    // every node starts the pass unselected, without larger neighbours and inside the build range (flags &= 0xfe07)
+    // every node starts the pass unselected, without larger neighbours and inside the build range
     {
         TerrainQuadTree::Iterator it(topNode);
         for (Node *node = it.getCurNode(); node; node = it.descend())

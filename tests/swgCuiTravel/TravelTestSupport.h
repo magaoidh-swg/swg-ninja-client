@@ -1,4 +1,4 @@
-// TravelTestSupport.h -- TEST-ONLY helpers shared by the travel tests: a page loader that knows the widgets the travel terminal and popup help pages use, a synthetic
+// TravelTestSupport.h -- TEST-ONLY helpers shared by the tests: a page loader that knows the widgets the travel terminal and popup help pages use, a synthetic
 // datatables/travel/travel.iff for TravelManager, and the recording hosts (CuiManagersHost, SwgCuiTravelHost).
 #ifndef SWG_TESTS_SWGCUITRAVEL_SUPPORT_H
 #define SWG_TESTS_SWGCUITRAVEL_SUPPORT_H
@@ -197,7 +197,7 @@ namespace TravelTest
         return root ? dynamic_cast<UIPage *>(pageName ? root->GetObjectFromPath(pageName) : root) : nullptr;
     }
 
-    // the ticket page of the unit test: every widget the constructor asks for; the planet buttons are direct children of the page
+    // the ticket page of the tests: every widget the constructor asks for; the planet buttons are direct children of the page
     const char *const kTicketDoc =
         "<Page Name='top' Size='800,600'><Page Name='ticket' Size='400,300'><Data Name='CodeData'/>"
         "<ComboBox Name='comboArrivePlanet'/><ComboBox Name='comboArriveLocation'/>"

@@ -21,13 +21,13 @@ namespace
     // L" \n\r\t": the separators of the typed line
     const Unicode::unicode_char_t kSeparators[] = { ' ', '\n', '\r', '\t', 0 };
 
-    // the sub parser of one command: CommandParser(name, 0, "", "", root) -- the
+    // the sub parser of one command, a CommandParser constructed with (name, 0, "", "", root) -- the
     // root parser is the node's DELEGATE (CommandParser +0x30), so the leaf's parse hands the node to the root's performParsing -- and the Command at +0x3c
     class CommandNode : public CommandParser
     {
     public:
         CommandNode(const Command &command, CommandParser *root)
-        : CommandParser(Unicode::narrowToWide(command.m_commandName), 0, Unicode::String(), Unicode::String(), root),
+        : CommandParser(Unicode::narrowToWide(command.m_commandName), 0, Unicode::String(), Unicode::String(), root),    // the wide form of the name, delegate = root
           m_command(command)
         {
         }

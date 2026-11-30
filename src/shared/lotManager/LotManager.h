@@ -2,7 +2,7 @@
 //
 //
 // Terrain: canPlace asks the terrain object for water, chunk coordinates and chunk extents (TerrainObject, which forward
-// to virtual slots 0xcc / 0xf4 / 0xf8 / 0x100 / 0x104 of the terrain appearance).  Those live in the terrain package, so they come in through TerrainQueries
+// to virtual slots 0xcc / 0xf4 / 0xf8 / 0x100 / 0x104 of the terrain appearance).  Those live in the terrain library, so they come in through TerrainQueries
 // a LotManager without one answers canPlace with false: the original does the same when TerrainObject::getInstance is NULL.
 #ifndef SWG_SHARED_LOTMANAGER_LOTMANAGER_H
 #define SWG_SHARED_LOTMANAGER_LOTMANAGER_H

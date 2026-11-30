@@ -63,7 +63,7 @@ private:
     bool m_geometryWindingClockwise;
     const IndexedTriangleList *m_portalGeometry;   // owned by the PortalPropertyTemplate
     std::string m_doorStyle;
-    mutable std::vector<const AppearanceTemplate *> *m_preloadManager;   // +0x50; Portal::preloadDoorStyle fills it, garbageCollect releases it
+    mutable std::vector<const AppearanceTemplate *> *m_preloadManager;   // +0x50 (Portal::preloadDoorStyle fills it)
     bool m_hasDoorHardpoint;
     Transform m_doorHardpoint;
     Plane m_plane;

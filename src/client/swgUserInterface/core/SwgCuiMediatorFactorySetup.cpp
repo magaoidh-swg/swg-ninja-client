@@ -48,7 +48,7 @@ namespace
     std::vector<SwgCuiMediatorFactorySetup::Registrar> s_registrars;
     std::vector<std::string> s_reportedPending;
 
-    // the seams of the screens that need this library (the message queue manager and the game's input map)
+    // the seams of the command browser and controls menu screens that need this library (the message queue manager and the game's input map)
     void wireCommandScreens()
     {
         if (!CommandHost::services().findInputMapCommandText)
@@ -77,13 +77,13 @@ const SwgCuiMediatorFactorySetup::Registration *SwgCuiMediatorFactorySetup::find
 
 void SwgCuiMediatorFactorySetup::install()
 {
-    // the screens of this package: "GameMenu" -> "/GameMenu" (Constructor<SwgCuiGameMenu>) and "HudGround" -> "/GroundHUD"
+    // the screens of this library: "GameMenu" -> "/GameMenu" (Constructor<SwgCuiGameMenu>, vtable) and "HudGround" -> "/GroundHUD"
     add<SwgCuiGameMenu>("GameMenu");
     add<SwgCuiCredits>("Credits");                              // Constructor<SwgCuiCredits> (the game menu's credits button)
     add<SwgCuiHudGround>("HudGround");
     SwgCuiSpaceHudSetup::installMediators();                    // WS_ShipTargetInfo, WS_ShipSelfInfo, HudSpace -> "/HudSpace"
 
-    // the screens of the other libraries: each one makes its own addConstructor calls
+    // the screens of the other libraries: each library makes its own addConstructor calls
     CuiDialogsSetup::installMediators();                        // Backdrop, ColorPicker, Keypad, HueObject, Transfer, Transition, InputBox, SetName, Notepad
     SwgCuiCharacterSetup::installMediators();                   // DeleteSkillConfirmation, WS_ExpMonitorBox, WS_Skills2
     CombatHudSetup::registerMediators();                        // WS_NetStatus
@@ -95,8 +95,8 @@ void SwgCuiMediatorFactorySetup::install()
     SwgCuiMissionSetup::installMediators();                     // MissionBrowser, MissionDetails
     SwgCuiTravelSetup::installMediators();                      // PopupHelp, WS_TicketPurchase
     SocialSetup::installMediators();                            // WS_PersistentMessageBrowser, WS_PersistentMessageComposer
-    // Their windows open with the default hosts (SwgCuiTradeHost, CraftingHost,
-    // CraftResultHost, SwgCuiOptExternals), whose unbound seams (CuiCraftManager, the 3D viewers, ...) log UNIMPLEMENTED.
+    // The next four reach the game through their hosts (SwgCuiTradeHost, CraftingHost, CraftResultHost, SwgCuiOptExternals); a default host that is
+    // left in place logs UNIMPLEMENTED for what it cannot do.
     SwgCuiTradeSetup::installMediators();                       // WS_Trade, ResourceSplitter
     CraftingSetup::registerMediators();                         // WS_CraftAssembly, WS_CraftDraft
     CraftingResultSetup::registerMediators();                   // WS_CraftCustomize, WS_CraftExperiment, WS_CraftOption, WS_CraftSummary

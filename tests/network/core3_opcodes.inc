@@ -1,5 +1,5 @@
-// Generated from the Core3 sources; do not edit by hand.
-// { name, constant as written in Core3, source:line, name string present in SwgClient_r.exe }
+// Message-type constants copied from the Core3 server sources.
+// { name, constant as written in Core3, source:line, name string present in the original client }
 { "AbortTradeMessage", 0x9CA80F98U, "zone/packets/trade/AbortTradeMessage.h:12", true },
 { "AcceptAuctionResponseMessage", 0xC58A446EU, "zone/packets/auction/AcceptAuctionResponseMessage.h:17", true },
 { "AcceptTransactionMessage", 0xB131CA17U, "zone/packets/trade/AcceptTransactionMessage.h:12", true },

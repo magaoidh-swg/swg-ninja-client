@@ -13,10 +13,12 @@ namespace
     MemoryBlockManager *s_memoryBlockManager = nullptr;
 }
 
-// creates the memory block manager and adds remove() to the exit chain
 void ParticleEmitterGroup::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("ParticleEmitterGroup memoryBlockManager", true, 0x5c, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("ParticleEmitterGroup memoryBlockManager", true, memoryBlockElementSize<ParticleEmitterGroup>(0x5c), 0, 0, 0);
+#if !defined(_DEBUG)
+    SWG_ORIGINAL_LAYOUT(sizeof(ParticleEmitterGroup) <= 0x5c, "pool element 0x5c holds a ParticleEmitterGroup");
+#endif
     ExitChain::add(&ParticleEmitterGroup::remove, "ParticleEmitterGroup::remove");
 }
 
@@ -111,7 +113,7 @@ void ParticleEmitterGroup::alter(float deltaTime)
         newBoxExtent.setNegative();
         newBoxExtent.updateMinAndMax(position);
     }
-    m_extent_w.setBoxKeepSphere(newBoxExtent.getBox());   // the six box floats are stored raw, the sphere is left alone (was setBox)
+    m_extent_w.setBoxKeepSphere(newBoxExtent.getBox());   // the six box floats are stored raw, the sphere is left alone
 }
 
 void ParticleEmitterGroup::restart()

@@ -38,7 +38,7 @@ void TerrainSorterPrimitive::prepareToDraw() const
         s_indexBuffer = new DynamicIndexBuffer;
 
     VertexBufferFormat format;
-    format.setFlags(m_node.format);                                                     // node +0x08
+    format.setFlags(m_node.format);
     DynamicVertexBuffer vertexBuffer(format);
     vertexBuffer.lock(m_node.vertexCount);
     s_indexBuffer->lock(m_node.indexCount);

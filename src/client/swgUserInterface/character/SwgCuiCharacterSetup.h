@@ -1,4 +1,4 @@
-// SwgCuiCharacterSetup.h -- the mediator factory registrations of this library, in the order SwgCuiMediatorFactorySetup::install makes them.
+// SwgCuiCharacterSetup.h -- the mediator factory registrations of the character screens, in the order SwgCuiMediatorFactorySetup::install makes them.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERSETUP_H
 

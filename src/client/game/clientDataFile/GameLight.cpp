@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -32,18 +33,16 @@ namespace
 
 void GameLight::verifyLayout()
 {
-#if defined(_M_IX86) || defined(__i386__)
-    static_assert(offsetof(GameLight, m_minColor) == OffsetMinColor, "minColor");
-    static_assert(offsetof(GameLight, m_maxColor) == OffsetMaxColor, "maxColor");
-    static_assert(offsetof(GameLight, m_minRange) == OffsetMinRange, "minRange");
-    static_assert(offsetof(GameLight, m_maxRange) == OffsetMaxRange, "maxRange");
-    static_assert(offsetof(GameLight, m_minTime) == OffsetMinTime, "minTime");
-    static_assert(offsetof(GameLight, m_maxTime) == OffsetMaxTime, "maxTime");
-    static_assert(offsetof(GameLight, m_timerExpireTime) == OffsetTimerExpireTime, "timer expire");
-    static_assert(offsetof(GameLight, m_timerTime) == OffsetTimerTime, "timer time");
-    static_assert(offsetof(GameLight, m_flicker) == OffsetFlicker, "flicker");
-    static_assert(offsetof(GameLight, m_dayNightAware) == OffsetDayNightAware, "dayNightAware");
-#endif
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_minColor) == OffsetMinColor, "minColor");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_maxColor) == OffsetMaxColor, "maxColor");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_minRange) == OffsetMinRange, "minRange");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_maxRange) == OffsetMaxRange, "maxRange");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_minTime) == OffsetMinTime, "minTime");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_maxTime) == OffsetMaxTime, "maxTime");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_timerExpireTime) == OffsetTimerExpireTime, "timer expire");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_timerTime) == OffsetTimerTime, "timer time");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_flicker) == OffsetFlicker, "flicker");
+    SWG_ORIGINAL_LAYOUT(offsetof(GameLight, m_dayNightAware) == OffsetDayNightAware, "dayNightAware");
 }
 
 void GameLight::setNight(bool night)
@@ -84,7 +83,7 @@ float GameLight::alter(float elapsedTime)
         if (s_night)
         {
             if (!isActive())
-                setActive(true);                // vtable slot 12
+                setActive(true);
         }
         else if (isActive())
             setActive(false);
@@ -92,7 +91,7 @@ float GameLight::alter(float elapsedTime)
 
     if (m_flicker && m_maxTime != 0.0f)
     {
-        // Timer::updateZero: fld elapsed; fadd [time]; fst [time]; fcomp [expireTime]; test ah,1; jne -> not expired.
+        // Timer::updateZero adds the elapsed time to the timer and compares the sum with the expire time.
         // The sum is stored to the float member, but the compare uses the UNROUNDED sum still on the x87 stack, and an unordered compare (NaN) sets C0
         // and does not expire: expired exactly when sum >= expireTime.
         const double timerSum = static_cast<double>(elapsedTime) + static_cast<double>(m_timerTime);

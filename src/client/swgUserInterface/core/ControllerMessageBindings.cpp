@@ -31,10 +31,12 @@ namespace
                     ControllerMessageBindings::applyWeaponRanges(*ranges);
                 return;
             case 0x22b:
+                // the owner's network id
                 if (const Object *const owner = controller.getOwner())
                     CuiRadialMenuManager::setObjectMenuDirty(owner->getNetworkId());
                 return;
             case 0x22c:
+                // the owner's network id
                 if (const Object *const owner = controller.getOwner())
                     ObjectAttributeManager::setObjectAttributesDirty(owner->getNetworkId());
                 return;
@@ -56,7 +58,7 @@ bool ControllerMessageBindings::applyWeaponRanges(const WeaponRangesData &ranges
     WeaponObject *const weapon = dynamic_cast<WeaponObject *>(object);
     if (!weapon)
         return false;
-    // +0x3c8 / +0x3cc / +0x3d0 / +0x3d4 / +0x3d8 := the words at data + 0x10 .. + 0x20
+    // the five range values of the weapon are the words at data + 0x10 .. + 0x20
     weapon->setRangeTable(ranges.idealRange, ranges.maxRange, ranges.pointBlankAccuracy, ranges.idealAccuracy, ranges.maxRangeAccuracy);
     return true;
 }

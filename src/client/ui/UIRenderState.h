@@ -10,9 +10,9 @@ namespace UIRenderState
     void SetTextOpacityRelativeMin(float value);
     bool GetTextEnabled();
     void SetTextEnabled(bool enabled);
-    bool GetDropShadowsEnabled();                 // the global byte at (initialised 1; CuiManager::render sets it from the "textDropShadow" debug flag, default 1)
+    bool GetDropShadowsEnabled();                 // the global byte (initialised 1; CuiManager::render sets it from the "textDropShadow" debug flag, default 1)
     void SetDropShadowsEnabled(bool enabled);
-    bool GetBrightTextShadows();                  // the global byte at (clear until the game option sets it): bright text always gets a shadow
+    bool GetBrightTextShadows();                  // the global byte (clear until the game option sets it): bright text always gets a shadow
     void SetBrightTextShadows(bool enabled);
     UIPoint GetShadowOffset();                    // the globals (initialised from UIPoint::one)
     void SetShadowOffset(const UIPoint &offset);

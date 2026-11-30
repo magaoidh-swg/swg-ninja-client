@@ -24,7 +24,7 @@
 
 namespace
 {
-    // the "ui" table StringIds the editor shows (macro_badcommand1 0x...: macro_badcommand2, macro_nospaces, macro_selecticon)
+    // the "ui" table StringIds the editor shows (macro_badcommand1, macro_badcommand2, macro_nospaces, macro_selecticon)
     Unicode::String uiText(const char *text) { return StringId("ui", text).localize(); }
 
     typedef SwgCuiNewMacro::IconKey IconKey;
@@ -34,7 +34,7 @@ namespace
         bool operator()(const IconKey &a, const IconKey &b) const { return SwgCuiNewMacro::iconKeyLess(a, b); }
     };
 
-    // UIImageStyle::GetSourceCanvas / GetSourceRect (not part of the UIImageStyle header): the style's own fragment when it is ready to render, else the
+    // UIImageStyle::GetSourceCanvas / GetSourceRect: the style's own fragment when it is ready to render, else the
     // fragment of the first animation frame; nothing -> canvas 0 and the empty rectangle (the statics)
     const UIImageFragment *sourceFragment(const UIImageStyle &style)
     {
@@ -71,13 +71,13 @@ namespace
 
     void showInfoBox(const Unicode::String &text) { CuiMessageBox::createInfoBox(text, nullptr, true); }
 
-    // the CRT tolower as the original calls it: the whole value (a wide character is passed unmasked, a narrow one sign extended), C locale: only 'A'..'Z'
+    // CRT tolower as the original calls it: the whole value (a wide character is passed unmasked, a narrow one sign extended), C locale: only 'A'..'Z'
     // change; the caller keeps the low byte
     char crtToLowerByte(int c) { return static_cast<char>((c > 0x40 && c < 0x5b) ? c + 0x20 : c); }
 }
 
 const char *const SwgCuiNewMacro::PagePath = "/skill.newmacro";
-const char *const SwgCuiNewMacro::IconStyleProperty = "ImageStyleName";    // the UILowerString (string)
+const char *const SwgCuiNewMacro::IconStyleProperty = "ImageStyleName";
 
 // the 5 words (canvas, left, top, right, bottom) are compared canvas first (unsigned), then left, right, top, bottom
 bool SwgCuiNewMacro::iconKeyLess(const IconKey &a, const IconKey &b)
@@ -111,13 +111,13 @@ SwgCuiNewMacro::SwgCuiNewMacro(UIPage &page)
     // "/styles.icon." + { command, social, state, mood, posture, music, ui, faction }; the constructor rebuilds the vector each time
     const char *const prefix = "/styles.icon.";
     const char *const kinds[] = { "command", "social", "state", "mood", "posture", "music", "ui", "faction" };
-    iconSources().clear();                                                // 0xfb60a? (erase of the whole range)
+    iconSources().clear();                                                // erase of the whole range
     for (size_t i = 0; i < sizeof(kinds) / sizeof(kinds[0]); ++i)
         iconSources().push_back(std::string(prefix) + kinds[i]);
 
-    setState(MS_closeable);                                               // states |= 4
-    setState(MS_closeDeactivates);                                        // states |= 0x4000
-    removeState(MS_iconifiable);                                          // states &= ~1
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
+    removeState(MS_iconifiable);
 
     getCodeDataObject(TUIButton, m_buttonOk, "buttonok", false);
     getCodeDataObject(TUIButton, m_buttonCancel, "buttoncancel", false);
@@ -131,8 +131,8 @@ SwgCuiNewMacro::SwgCuiNewMacro(UIPage &page)
 
     fillIconVolume();
 
-    m_volumeIcon->Link();                                                 // vtable +0x68
-    m_volumeIcon->Pack();                                                 // vtable +0xec
+    m_volumeIcon->Link();
+    m_volumeIcon->Pack();
     CuiDialogsUtil::clearText(*m_textName);
     CuiDialogsUtil::clearText(*m_textText);
     m_volumeIcon->SetSelectionIndex(-1);
@@ -140,7 +140,7 @@ SwgCuiNewMacro::SwgCuiNewMacro(UIPage &page)
 
 void SwgCuiNewMacro::fillIconVolume()
 {
-    m_volumeIcon->Clear();                                                // vtable +0xf0 (UIVolumePage::Clear)
+    m_volumeIcon->Clear();                                                // UIVolumePage::Clear
     UIPage *const root = UIManager::gUIManager().GetRootPage();
     if (!root)
         return;
@@ -153,21 +153,21 @@ void SwgCuiNewMacro::fillIconVolume()
         if (!directory)
             continue;
         UINamespace *const names = dynamic_cast<UINamespace *>(directory);
-        const unsigned long count = directory->GetChildCount();                       // vtable +0x54
+        const unsigned long count = directory->GetChildCount();
         for (unsigned long i = 0; i < count; ++i)
         {
-            UIBaseObject *const child = names ? names->GetChildByPositionLinear(static_cast<int>(i)) : nullptr;   // vtable +0x74 (UINamespace)
+            UIBaseObject *const child = names ? names->GetChildByPositionLinear(static_cast<int>(i)) : nullptr;   // UINamespace
             UIImageStyle *const style = dynamic_cast<UIImageStyle *>(child);
             if (!style)
                 continue;
             if (!seen.insert(keyOf(*style)).second)                                    // the same canvas rectangle was added already
                 continue;
-            UIImage *const icon = static_cast<UIImage *>(m_sampleIcon->DuplicateObject());   // vtable +0x6c
-            icon->SetVisible(true);                                                   // vtable +0xb4
+            UIImage *const icon = static_cast<UIImage *>(m_sampleIcon->DuplicateObject());
+            icon->SetVisible(true);
             icon->SetStyle(style);
-            // the debug flag (never set in the original) would name the cell: tooltip := directory + "." + style name (SetTooltip)
-            icon->SetProperty(UILowerString(IconStyleProperty), Unicode::narrowToWide(style->GetName()));   // vtable +0x2c
-            m_volumeIcon->AddChild(icon);                                             // vtable +0x40
+            // the debug flag (never set in the image) would name the cell: tooltip := directory + "." + style name (SetTooltip)
+            icon->SetProperty(UILowerString(IconStyleProperty), Unicode::narrowToWide(style->GetName()));
+            m_volumeIcon->AddChild(icon);
         }
     }
 }
@@ -214,7 +214,7 @@ void SwgCuiNewMacro::setMacro(const Unicode::String &macro)
     size_t pos = 0;
     for (int i = 0; i < 4; ++i)
     {
-        // the separators are L" \n\r\t": the original passes the same variable as the start and the end position, so a token that ends the string leaves npos
+        // the separators are L" \n\r\t"; the original passes the same variable as the start and the end position, so a token that ends the string leaves npos
         // in it (no text follows); a failed search leaves it unchanged
         size_t end = pos;
         const bool found = Unicode::getFirstToken(macro, pos, end, tokens[i], Unicode::whitespace);
@@ -237,7 +237,7 @@ void SwgCuiNewMacro::setMacro(const Unicode::String &macro)
         if (!cell)
             continue;
         UIString styleName;
-        cell->GetProperty(UILowerString(IconStyleProperty), styleName);            // vtable +0x34
+        cell->GetProperty(UILowerString(IconStyleProperty), styleName);
         if (styleName == tokens[2])                                                 // wide string equality
         {
             m_volumeIcon->SetSelectionIndex(static_cast<int>(i));
@@ -256,7 +256,7 @@ void SwgCuiNewMacro::OnButtonPressed(UIWidget *context)
         return;
     }
 
-    Unicode::String name = m_textName->GetLocalText();                    // +0x114/+0x118 of the UIText
+    Unicode::String name = m_textName->GetLocalText();
     const Unicode::String text = m_textText->GetLocalText();
     const Unicode::NarrowString textUtf8 = Unicode::wideToUTF8(text);
 
@@ -266,10 +266,10 @@ void SwgCuiNewMacro::OnButtonPressed(UIWidget *context)
     {
         std::string lowerText;
         for (Unicode::String::const_iterator t = text.begin(); t != text.end(); ++t)
-            lowerText.push_back(crtToLowerByte(static_cast<int>(*t)));                            // movzx of the wide character
+            lowerText.push_back(crtToLowerByte(static_cast<int>(*t)));                            // on the zero-extended wide character
         std::string lowerCommand;
         for (std::string::const_iterator d = c->begin(); d != c->end(); ++d)
-            lowerCommand.push_back(crtToLowerByte(static_cast<int>(static_cast<signed char>(*d))));   // movsx
+            lowerCommand.push_back(crtToLowerByte(static_cast<int>(static_cast<signed char>(*d))));   // the narrow character is sign-extended, as in the original
         if (lowerText.find(lowerCommand) != std::string::npos)
         {
             Unicode::String message = uiText("macro_badcommand1");
@@ -294,16 +294,16 @@ void SwgCuiNewMacro::OnButtonPressed(UIWidget *context)
         return;
     }
 
-    UIImage *const selected = m_volumeIcon->GetLastSelectedChild() ? dynamic_cast<UIImage *>(m_volumeIcon->GetLastSelectedChild()) : nullptr;   // volume +0x158
+    UIImage *const selected = m_volumeIcon->GetLastSelectedChild() ? dynamic_cast<UIImage *>(m_volumeIcon->GetLastSelectedChild()) : nullptr;
     if (!selected)
     {
         showInfoBox(uiText("macro_selecticon"));
         return;
     }
-    const UIImageStyle *const style = selected->GetImageStyle();           // UIImage +0x104
+    const UIImageStyle *const style = selected->GetImageStyle();
     if (style)
     {
-        const std::string &icon = style->GetName();                        // UIBaseObject +8
+        const std::string &icon = style->GetName();
         if (m_macroName.empty())
             ClientMacroManager::createNewMacroData(Unicode::wideToUTF8(name), textUtf8, icon, true);
         else

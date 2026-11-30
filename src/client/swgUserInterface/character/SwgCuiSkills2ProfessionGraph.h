@@ -37,7 +37,7 @@ public:
 
     // the layout tables; `type` outside 1 .. 5 answers 0
     static int getRowCount(int type);
-    static int getBoxCount(int type, int row);                         // the table entry type * 4 + row
+    static int getBoxCount(int type, int row);                         // table entry type * 4 + row
     static int getPrevTextCount(int type);
     static int getNextTextCount(int type);
 

@@ -1,12 +1,12 @@
 # swg_client_swgcui_resource -- survey, sampling and harvesters:
 #   SwgCuiSurvey (the survey window), CuiSurveyManager (the survey / core sample requests), SwgCuiResourceExtraction
-#   with its Hopper, Quantity and SetResource pages, their table models
-#   (hopper, set resource), CuiResourceManager (the harvester state the pages share), the harvester string ids
+#   with its Hopper, Quantity and SetResource pages, the three table models,
+#   CuiResourceManager (the harvester state the pages share), the harvester string ids
 #   (SwgCuiResourceStringIds) and the factory registrations / HUD hooks (SwgCuiResourceSetup).
 # Top-level integration (after src/client/swgUserInterface/crafting + craftingResult, cuiWidgets3d, cuiWidgets/groundRadar, swgUserInterface/toolbar + hud, cuiGame/managers +
 # dialogs + icons, game/structure + resource + crafting + command, shared/network/messages/commerce + controller):
 #     add_subdirectory(src/client/swgUserInterface/resource)
-# The neighbours outside this library (the resource tree widget UITreeView, the controller message of the empty hopper request) are reached through SwgCuiResourceHost;
+# The neighbours (the resource tree widget UITreeView, the controller message of the empty hopper request) are reached through SwgCuiResourceHost;
 # the strobe widgets (UIRunner) through CraftWidgets / CraftResultHost of swg_client_crafting_result.
 cmake_minimum_required(VERSION 3.16)
 

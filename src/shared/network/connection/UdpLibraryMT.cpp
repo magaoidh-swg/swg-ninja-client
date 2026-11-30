@@ -24,7 +24,7 @@ bool UdpLibraryMT::ms_useNetworkThread;
 
 namespace
 {
-    // registry: the set iterated by networkThreadUpdate plus the reference count the original kept inside UdpManager
+    // registry: the set iterated by networkThreadUpdate (header) plus the reference count the original kept inside UdpManager
     std::set<UdpManager *> s_udpManagers;
     std::map<UdpManager *, int> s_udpManagerRefs;
     std::vector<UdpManager *> s_udpManagerPendingRemoves;
@@ -34,9 +34,9 @@ namespace
     std::thread s_thread;
     std::atomic<int> s_threadPriorityObserved(THREAD_PRIORITY_ERROR_RETURN);   // test seam: GetThreadPriority after the set
 
-    // Thread::setPriority maps its argument through a 5-entry table:
+    // Thread::setPriority maps its argument through the 5-entry table (read from the image)
     // { -15 IDLE, -2 LOWEST, 0 NORMAL, 2 HIGHEST, 15 TIME_CRITICAL }.  The original indexes it unchecked; the dwords after the
-    // table are either not valid priorities (SetThreadPriority fails, nothing changes) or 0 (NORMAL,
+    // table (0, 0x56413F2E) are either not valid priorities (SetThreadPriority fails, nothing changes) or 0 (NORMAL
     // which a new thread already has), so an out-of-range index leaves the priority unchanged here as well.
     const int s_threadPriorityTable[5] = { THREAD_PRIORITY_IDLE, THREAD_PRIORITY_LOWEST, THREAD_PRIORITY_NORMAL, THREAD_PRIORITY_HIGHEST,
                                            THREAD_PRIORITY_TIME_CRITICAL };
@@ -114,7 +114,7 @@ void UdpLibraryMT::unregisterUdpManager(UdpManager *udpManager)
 {
     if (s_updating)
     {
-        ++s_udpManagerRefs[udpManager];                 // *(mgr + 0x2A0)++
+        ++s_udpManagerRefs[udpManager];                 // the original increments the reference count inside the UdpManager
         s_udpManagerPendingRemoves.push_back(udpManager);
     }
     else

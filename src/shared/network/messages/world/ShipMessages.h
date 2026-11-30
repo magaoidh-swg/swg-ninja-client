@@ -1,15 +1,15 @@
 // ShipMessages.h -- space / ship / missile / projectile server->client messages.
 //
 // Every class is a GameNetworkMessage: wire = u16 memberCount (incl. the type member), u32 type (Crc of the message name),
-// the members in addVariable order.  Member offsets are inside the original object (type member at +0x30/+0x34,
-// first real member at +0x38).
+// the members in addVariable order. Each class has a value constructor and a ReadIterator constructor (which calls
+// AutoByteStream::unpack). Member offsets are inside the original object (type member at +0x30/+0x34,
+// first real member at +0x38). Offsets, order and widths are those of the original.
 //
 //   DestroyShipMessage  +0x38 NetworkId shipId, +0x48 float severity
 //   DestroyShipComponentMessage  NetworkId shipId, int32 chassisSlot (+0x48), float severity (+0x50)
 //   CreateNebulaLightningMessage  NebulaLightningData (+0x38)
 //   HyperspaceMessage  NetworkId ownerId
-//   ShipUpdateTransformCollisionMessage
-//                            NetworkId (+0x38), Transform (+0x48), Vector velocity (+0x7C), uint32 syncStampLong (+0x8C)
+//   ShipUpdateTransformCollisionMessage  NetworkId (+0x38), Transform (+0x48), Vector velocity (+0x7C), uint32 syncStampLong (+0x8C)
 //   ShipUpdateTransformMessage  uint16 shipId (+0x38),
 //                            PackedTransform (+0x40), PackedVelocity (+0x50), 3 x int8 yaw/pitch/roll rate (+0x58/+0x60/+0x68), uint32 syncStampLong (+0x70)
 //   UpdateMissileMessage  int32 missileId, NetworkId shipId, int32 countermeasureType, int32 updateType
@@ -38,7 +38,11 @@ public:
     float getSeverity() const { return m_severity.get(); }
 
 private:
-    void init() { addVariable(m_shipId); addVariable(m_severity); }
+    void init()
+    {
+        addVariable(m_shipId);
+        addVariable(m_severity);
+    }
     Archive::AutoVariable<int64_t> m_shipId;
     Archive::AutoVariable<float> m_severity;
 };
@@ -54,7 +58,12 @@ public:
     float getSeverity() const { return m_severity.get(); }
 
 private:
-    void init() { addVariable(m_shipId); addVariable(m_chassisSlot); addVariable(m_severity); }
+    void init()
+    {
+        addVariable(m_shipId);
+        addVariable(m_chassisSlot);
+        addVariable(m_severity);
+    }
     Archive::AutoVariable<int64_t> m_shipId;
     Archive::AutoVariable<int32_t> m_chassisSlot;
     Archive::AutoVariable<float> m_severity;
@@ -100,7 +109,13 @@ public:
     uint32_t getSyncStampLong() const { return m_syncStampLong.get(); }
 
 private:
-    void init() { addVariable(m_networkId); addVariable(m_transform); addVariable(m_velocity); addVariable(m_syncStampLong); }
+    void init()
+    {
+        addVariable(m_networkId);
+        addVariable(m_transform);
+        addVariable(m_velocity);
+        addVariable(m_syncStampLong);
+    }
     Archive::AutoVariable<int64_t> m_networkId;
     Archive::AutoVariable<WireTransform> m_transform;
     Archive::AutoVariable<NetworkVector> m_velocity;
@@ -162,7 +177,13 @@ public:
     int32_t getUpdateType() const { return m_updateType.get(); }
 
 private:
-    void init() { addVariable(m_missileId); addVariable(m_shipId); addVariable(m_countermeasureType); addVariable(m_updateType); }
+    void init()
+    {
+        addVariable(m_missileId);
+        addVariable(m_shipId);
+        addVariable(m_countermeasureType);
+        addVariable(m_updateType);
+    }
     Archive::AutoVariable<int32_t> m_missileId;
     Archive::AutoVariable<int64_t> m_shipId;
     Archive::AutoVariable<int32_t> m_countermeasureType;
@@ -193,8 +214,15 @@ public:
 private:
     void init()
     {
-        addVariable(m_missileId); addVariable(m_source); addVariable(m_target); addVariable(m_sourceLocation); addVariable(m_targetLocation);
-        addVariable(m_impactTime); addVariable(m_missileTypeId); addVariable(m_weaponId); addVariable(m_targetComponent);
+        addVariable(m_missileId);
+        addVariable(m_source);
+        addVariable(m_target);
+        addVariable(m_sourceLocation);
+        addVariable(m_targetLocation);
+        addVariable(m_impactTime);
+        addVariable(m_missileTypeId);
+        addVariable(m_weaponId);
+        addVariable(m_targetComponent);
     }
     Archive::AutoVariable<int32_t> m_missileId;
     Archive::AutoVariable<int64_t> m_source;

@@ -241,7 +241,7 @@ void ShipObject::resetAfterDestruction()
     {
         Object *const child = getChildObject(i);
         if (child && child != Game::getPlayer())
-            child->kill();   // vtable slot 6
+            child->kill();
     }
 
     ClientObject *const self = this;
@@ -352,9 +352,9 @@ float ShipObject::alter(float elapsedTime)
             }
             if (status.turretOrientationSet)
             {
-                const float f = static_cast<float>(r(static_cast<double>(elapsedTime) * 0.5));
-                const float blend = clamp01(f);
-                // fld desired; fsub yaw; fmul blend; fadd yaw; fstp -- every operation is rounded by the precision control
+                const float unclampedBlend = static_cast<float>(r(static_cast<double>(elapsedTime) * 0.5));
+                const float blend = clamp01(unclampedBlend);
+                // (desired - yaw) * blend + yaw -- every operation is rounded by the precision control
                 desiredYaw = static_cast<float>(r(r(r(static_cast<double>(desiredYaw) - static_cast<double>(status.turretYaw)) * static_cast<double>(blend)) + static_cast<double>(status.turretYaw)));
                 desiredPitch = static_cast<float>(r(r(r(static_cast<double>(desiredPitch) - static_cast<double>(status.turretPitch)) * static_cast<double>(blend)) + static_cast<double>(status.turretPitch)));
             }
@@ -378,7 +378,7 @@ float ShipObject::alter(float elapsedTime)
         const double dy = r(static_cast<double>(serverPosition.y) - static_cast<double>(m_lastPositionAtDestruction_w.y));
         const double dz = r(static_cast<double>(serverPosition.z) - static_cast<double>(m_lastPositionAtDestruction_w.z));
         const double distanceSquared = r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx));
-        if (static_cast<double>(0.01f) < distanceSquared || m_timerPostDestruction.updateNoReset(elapsedTime))   // fcomp dword = 0.01f
+        if (static_cast<double>(0.01f) < distanceSquared || m_timerPostDestruction.updateNoReset(elapsedTime))   // the float constant = 0.01f
         {
             m_timerPostDestruction.setExpireTime(-1.0f);
             setObjectAndChildrenActive(*this, true);

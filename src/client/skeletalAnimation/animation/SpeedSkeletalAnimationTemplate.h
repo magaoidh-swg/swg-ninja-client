@@ -13,7 +13,7 @@ public:
     static void remove();
     static bool isInstalled();
     static SkeletalAnimationTemplate *create(const CrcLowerString &name, Iff &iff);
-    static void setUiFactory(SkeletalAnimationTemplateUiFactory *uiFactory);        // deletes the previous one; the factory is owned from now on
+    static void setUiFactory(SkeletalAnimationTemplateUiFactory *uiFactory);        // deletes the previous factory and takes ownership of the new one
 
     SpeedSkeletalAnimationTemplate(const CrcString &name, Iff &iff);
     SpeedSkeletalAnimationTemplate();

@@ -1,8 +1,9 @@
 // SharedObjectTemplateInterface.h -- pure-virtual bridge that lets shared code ask the (client or server) game object
 // layer questions about a SharedObjectTemplate.
 //
-// The vtable is [0] the destructor followed by the four pure virtual functions [1..4]: getSharedTemplate(Object const *),
-// isShipObject(Object const *), getShipChassisType(Object const *) and getShipComponentCrc(Object const *, int chassisSlot).
+// The vtable of the original is { [0] deleting destructor, [1..4] pure virtual }.  The four pure slots are
+// getSharedTemplate(Object const *), isShipObject(Object const *), getShipChassisType(Object const *) and
+// getShipComponentCrc(Object const *, int chassisSlot); ClientSharedObjectTemplateInterface implements them.
 #ifndef SWG_SHARED_GAME_SHAREDOBJECTTEMPLATEINTERFACE_H
 #define SWG_SHARED_GAME_SHAREDOBJECTTEMPLATEINTERFACE_H
 

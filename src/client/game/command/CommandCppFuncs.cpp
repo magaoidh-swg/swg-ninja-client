@@ -1,5 +1,5 @@
-// CommandCppFuncs.cpp -- see CommandCppFuncs.h.  The floating point expressions follow the original's x87 arithmetic (53 bit precision control:
-// doubles, every store to a float rounds).
+// CommandCppFuncs.cpp -- see CommandCppFuncs.h.  The floating point
+// expressions follow the original's x87 evaluation (53 bit precision control: doubles, every store to a float rounds).
 #include "CommandCppFuncs.h"
 
 #include "Appearance.h"
@@ -39,7 +39,7 @@ namespace
     std::map<uint32_t, CommandCppFuncs::Func> s_handlers;
     std::set<std::string> s_logged;
 
-    // the squared sit distance (2.0 * 2.0)
+    // the empty parameter string and the squared sit distance (2.0 * 2.0)
     const float k_sitDistanceSquared = 4.0f;
 
     const char *nameOfFunction(uint32_t address);
@@ -298,7 +298,7 @@ namespace CommandCppFuncs
             return s;
         }
 
-        // the StringIds of the sit messages (table "ui")
+        // the StringIds of the sit messages (static initialisers: table "ui")
         const StringId &chairOutOfRange()
         {
             static const StringId id("ui", "chair_out_of_range");
@@ -320,8 +320,8 @@ namespace CommandCppFuncs
 
     }
 
-    // the CRT atol of the original; atoi is the same function: leading white space (ctype _SPACE: ' ', '\t' .. '\r'), an optional sign, then decimal digits
-    // accumulated in 32 bits (wrapping, no saturation); the first other character ends the number.  It is public because the map location and shownetworkids parameters
+    // the CRT atol of the image; atoi is the same function: leading white space (ctype _SPACE: ' ', '\t' .. '\r'), an optional sign, then decimal digits
+    // accumulated in 32 bits (wrapping, no saturation); the first other character ends the number.  Public: the map location and shownetworkids parameters
     // (nextIntParm) use it too.
     int32_t imageAtol(const std::string &text)
     {
@@ -342,9 +342,9 @@ namespace CommandCppFuncs
     Services &services() { return storage(); }
     void resetServices() { storage() = makeDefaults(); }
 
-    // the "@<number>" parameter names a client object by its UNIQUE ID (ClientObject +0x280, the key of the map that the
+    // the "@<number>" parameter names a client object by its UNIQUE ID (the key of the map that the
     // ClientObject constructor fills and the destructor empties), not by its network id: params.substr(1), narrowed
-    // atol (a 32 bit result in eax), ClientObject::findClientObjectByUniqueId
+    // atol (a 32 bit result), ClientObject::findClientObjectByUniqueId
     Object *objectOfAtParameter(const Unicode::String &params)
     {
         if (params.empty() || params[0] != static_cast<Unicode::unicode_char_t>('@'))
@@ -396,7 +396,7 @@ namespace CommandCppFuncs
         return s_name;
     }
 
-    // the appearance has the hardpoint "foot" (appearance->vtable[0x38](&hardpoint "foot", transform))
+    // an object is a chair when its appearance has a "foot" hardpoint
     bool isChair(const Object &object)
     {
         const Appearance *const appearance = object.getAppearance();
@@ -410,7 +410,7 @@ namespace CommandCppFuncs
     Unicode::String chairParameterText(const Object &chair)
     {
         const Transform &local = chair.getTransform_o2p();
-        // the position members of the object: +0x5c / +0x6c / +0x7c are the translation of the object to parent transform
+        // the position is the translation of the object to parent transform
         const float x = local.matrix[0][3];
         const float y = local.matrix[1][3];
         const float z = local.matrix[2][3];
@@ -512,22 +512,22 @@ namespace CommandCppFuncs
 
     void __cdecl sitClient(const Command &, const NetworkId &actor, const NetworkId &target, const Unicode::String &params)
     {
-        Services &s = services();
-        CreatureObject *const creature = dynamic_cast<CreatureObject *>(s.getObjectById(actor));
+        Services &hooks = services();
+        CreatureObject *const creature = dynamic_cast<CreatureObject *>(hooks.getObjectById(actor));
         if (!creature)
             return;
 
         TangibleObject *chair = 0;
         if (target.getValue() != 0)
-            chair = dynamic_cast<TangibleObject *>(s.getObjectById(target));
+            chair = dynamic_cast<TangibleObject *>(hooks.getObjectById(target));
         else if (!params.empty())
             chair = dynamic_cast<TangibleObject *>(objectOfAtParameter(params));
 
         NetworkId chairId;
-        bool decided = false;   // stands in for a goto of the original
+        bool decided = false;   // true when there is no chair candidate: the chair checks are skipped
         if (!chair)
         {
-            // the look-at target of the creature (the id at +0x598)
+            // the look-at target of the creature
             chair = dynamic_cast<TangibleObject *>(creature->getLookAtTarget().getObject());
             if (!chair)
                 decided = true;
@@ -538,7 +538,7 @@ namespace CommandCppFuncs
                 chair = 0;
             else
             {
-                if (chair != s.getChairAtCreature(creature))
+                if (chair != hooks.getChairAtCreature(creature))
                 {
                     sendLocalizedSystemMessage(chairOutOfRange());
                     return;
@@ -563,14 +563,14 @@ namespace CommandCppFuncs
         if (chairId.getValue() == 0)
         {
             // no chair: sitting in the water is not allowed
-            const bool onFloor = s.isOnFloor(creature);
+            const bool onFloor = hooks.isOnFloor(creature);
             if (!onFloor && creature->isInWorldCell())
             {
                 const Transform &t = creature->getTransform_o2w();
                 const Vector position(t.matrix[0][3], t.matrix[1][3], t.matrix[2][3]);
                 float height = 0.0f;
                 float water = 0.0f;
-                if (s.getTerrainHeightAndWater(position, height, water) && water > height)
+                if (hooks.getTerrainHeightAndWater(position, height, water) && water > height)
                 {
                     sendLocalizedSystemMessage(noSittingInWater());
                     return;
@@ -582,7 +582,7 @@ namespace CommandCppFuncs
         if (chairId == actor && chair)
         {
             if (PlayerObject *const player = creature->getPlayerObject())
-                s.setPlayerChairUniqueId(player, chair->getUniqueId());
+                hooks.setPlayerChairUniqueId(player, chair->getUniqueId());
         }
         if (!haveChair)
             ClientCommandQueue::enqueueCommand(sitServerCommand(), NetworkId::cms_invalid, Unicode::String());
@@ -600,22 +600,21 @@ namespace CommandCppFuncs
             sendLocalizedSystemMessage(ClientStringIds::you_cannot_log_out_while_in_combat());
             return;
         }
-        if (!creature->isSittingOnChairAnimation())   // byte at +0x8d9
+        if (!creature->isSittingOnChairAnimation())
             sitClient(command, actor, target, params);
         ClientCommandQueue::enqueueCommand(logoutServerCommand(), NetworkId::cms_invalid, Unicode::String());
     }
 
     namespace
     {
-        // the creature of the actor: NetworkIdManager::getObjectById, a dynamic_cast to ClientObject, ClientObject vtable +0x60
-        // (asCreatureObject)
+        // the creature of the actor: NetworkIdManager::getObjectById, a dynamic_cast to ClientObject, then asCreatureObject
         CreatureObject *actorCreature(const NetworkId &actor)
         {
             ClientObject *const clientObject = dynamic_cast<ClientObject *>(services().getObjectById(actor));
             return clientObject ? clientObject->asCreatureObject() : 0;
         }
 
-        // the ship the creature pilots (seat type 1 at +0x990), NULL otherwise
+        // the ship the creature pilots (seat type 1, then), NULL otherwise
         Object *pilotedShip(CreatureObject &creature)
         {
             if (creature.getSeatType() != 1)
@@ -623,7 +622,7 @@ namespace CommandCppFuncs
             return PlayerControlExternals::hooks().getShipOfObject(&creature);
         }
 
-        // the creature's controller (+0x2c) as a PlayerCreatureController
+        // dynamic_cast of the creature's controller (Controller -> PlayerCreatureController)
         PlayerCreatureController *playerCreatureController(CreatureObject &creature)
         {
             Controller *const controller = creature.getController();
@@ -649,7 +648,7 @@ namespace CommandCppFuncs
         }
         else
         {
-            // a pilot: the ship target (a dynamic_cast to ShipObject) goes to the ship's PlayerShipController
+            // a pilot: the original hands the ship target (a dynamic_cast to ShipObject) to the ship's PlayerShipController
             unimplemented("CommandCppFuncs::follow: the ship branch (PlayerShipController) is not reconstructed: the ship does not follow");
         }
     }

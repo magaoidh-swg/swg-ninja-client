@@ -31,7 +31,6 @@ namespace
     // the property of a data source node that a tree row displays
     const UILowerString &localTextProperty() { static const UILowerString name("LocalText"); return name; }
 
-    typedef CuiKnowledgeBaseManager KB;
     const char *const cs_hiddenNodeName = "Test";                    // a node of this name is never listed in the tree
     const char *const cs_executeKnowledgeBaseMessage = "executeKnowledgeBaseMessage";
 
@@ -85,7 +84,7 @@ SwgCuiHolocron::SwgCuiHolocron(UIPage &page)
     m_buttonServices = button;
     getCodeDataObject(TUIButton, button, "buttonreload", false);
     m_buttonReload = button;
-    // looks the tree up as a UITreeView (type 0x25); the UI library has no such class, so it is a widget here (see the header)
+    // looks the tree up as a UITreeView; it is a plain widget here, driven through SwgCuiServiceTreeView (see the header)
     getCodeDataObject(TUIWidget, m_treeTopics, "treeTopics", false);
     getCodeDataObject(TUIComposite, m_entryComposite, "entrycomp", false);
     getCodeDataObject(TUIText, m_textSample, "textsample", false);
@@ -101,10 +100,10 @@ SwgCuiHolocron::SwgCuiHolocron(UIPage &page)
     if (m_entryTitle)
         ServiceUiUtil::clearText(*m_entryTitle);
     if (m_buttonReload)
-        m_buttonReload->SetVisible(false);                           // vtable +0xb4
+        m_buttonReload->SetVisible(false);
 
-    setState(MS_closeable);                                          // states |= 4
-    setState(MS_closeDeactivates);                                   // states |= 0x4000
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
     populateTree(CuiKnowledgeBaseManager::getRoot());
     s_treeFirstRowSelected = false;
 }
@@ -181,7 +180,7 @@ void SwgCuiHolocron::performDeactivate()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
-void SwgCuiHolocron::populateTree(const KB::BaseKBNode *root)
+void SwgCuiHolocron::populateTree(const CuiKnowledgeBaseManager::BaseKBNode *root)
 {
     if (!root || !m_tree)
         return;
@@ -190,15 +189,15 @@ void SwgCuiHolocron::populateTree(const KB::BaseKBNode *root)
     UIDataSourceContainer *const container = m_tree->getContainer();
     if (!container)
         return;
-    container->Attach(&getPage());                                   // vtable +0x10 (the page)
+    container->Attach(&getPage());
     m_tree->setContainer(nullptr, true);
-    for (std::vector<KB::BaseKBNode *>::const_iterator it = root->m_children.begin(); it != root->m_children.end(); ++it)
+    for (std::vector<CuiKnowledgeBaseManager::BaseKBNode *>::const_iterator it = root->m_children.begin(); it != root->m_children.end(); ++it)
         addTreeNode(*it, container);
     m_tree->setContainer(container, true);
-    container->Detach(&getPage());                                   // vtable +0x14
+    container->Detach(&getPage());
 }
 
-void SwgCuiHolocron::addTreeNode(const KB::BaseKBNode *node, UIDataSourceContainer *parent)
+void SwgCuiHolocron::addTreeNode(const CuiKnowledgeBaseManager::BaseKBNode *node, UIDataSourceContainer *parent)
 {
     if (!node)
         return;
@@ -206,16 +205,16 @@ void SwgCuiHolocron::addTreeNode(const KB::BaseKBNode *node, UIDataSourceContain
         return;
     if (!parent)
         return;
-    if (node->m_type != KB::s_pageType)                              // only pages are listed
+    if (node->m_type != CuiKnowledgeBaseManager::s_pageType)                              // only pages are listed
         return;
 
     UIDataSourceContainer *const data = new UIDataSourceContainer;
     data->SetName(node->m_name);
-    const Unicode::String title = static_cast<const KB::PageKBNode *>(node)->m_string.localize();
-    data->SetProperty(localTextProperty(), title);                   // vtable +0x2c
-    parent->AddChild(data);                                          // vtable +0x40
+    const Unicode::String title = static_cast<const CuiKnowledgeBaseManager::PageKBNode *>(node)->m_string.localize();
+    data->SetProperty(localTextProperty(), title);
+    parent->AddChild(data);
     m_nodeMap[node->m_name] = data;                                  // the node's map entry
-    for (std::vector<KB::BaseKBNode *>::const_iterator it = node->m_children.begin(); it != node->m_children.end(); ++it)
+    for (std::vector<CuiKnowledgeBaseManager::BaseKBNode *>::const_iterator it = node->m_children.begin(); it != node->m_children.end(); ++it)
         addTreeNode(*it, data);
 }
 
@@ -285,7 +284,7 @@ void SwgCuiHolocron::pushForwardHistory(const std::string &name)
     m_forwardHistory.push_back(name);
 }
 
-void SwgCuiHolocron::setPendingPage(const std::string &name)         // an assignment of the string at +0x140
+void SwgCuiHolocron::setPendingPage(const std::string &name)
 {
     m_pendingPage = name;
 }
@@ -313,10 +312,10 @@ void SwgCuiHolocron::showPage(const std::string &requestedName, bool fromHistory
     const std::string name = requestedName;                          // the argument may be the page's own string
     if (name == m_currentPage)
         return;
-    const KB::BaseKBNode *const node = KB::findNode(name);
+    const CuiKnowledgeBaseManager::BaseKBNode *const node = CuiKnowledgeBaseManager::findNode(name);
     if (!node)
         return;
-    if (node->m_type != KB::s_pageType)
+    if (node->m_type != CuiKnowledgeBaseManager::s_pageType)
         return;
 
     if (!fromHistory)
@@ -328,63 +327,63 @@ void SwgCuiHolocron::showPage(const std::string &requestedName, bool fromHistory
     showNode(*node);
     m_currentPage = name;
     if (m_entryTitle)
-        m_entryTitle->SetLocalText(static_cast<const KB::PageKBNode *>(node)->m_string.localize());   // the node's string is +0x2c
+        m_entryTitle->SetLocalText(static_cast<const CuiKnowledgeBaseManager::PageKBNode *>(node)->m_string.localize());
 }
 
-void SwgCuiHolocron::showNode(const KB::BaseKBNode &page)
+void SwgCuiHolocron::showNode(const CuiKnowledgeBaseManager::BaseKBNode &page)
 {
     removeDynamicButtonCallbacks(true);
     if (m_entryComposite)
-        m_entryComposite->Clear();                                   // vtable +0xf0
+        m_entryComposite->Clear();
 
-    for (std::vector<KB::BaseKBNode *>::const_iterator it = page.m_children.begin(); it != page.m_children.end(); ++it)
+    for (std::vector<CuiKnowledgeBaseManager::BaseKBNode *>::const_iterator it = page.m_children.begin(); it != page.m_children.end(); ++it)
     {
-        const KB::BaseKBNode &child = **it;
-        if (child.m_type == KB::s_stringType)
+        const CuiKnowledgeBaseManager::BaseKBNode &child = **it;
+        if (child.m_type == CuiKnowledgeBaseManager::s_stringType)
         {
-            UIText *const text = m_textSample ? static_cast<UIText *>(m_textSample->DuplicateObject()) : nullptr;   // vtable +0x6c
+            UIText *const text = m_textSample ? static_cast<UIText *>(m_textSample->DuplicateObject()) : nullptr;
             if (!text)
                 continue;
-            text->SetVisible(true);                                  // vtable +0xb4
-            text->SetLocalText(static_cast<const KB::StringKBNode &>(child).m_string.localize());
+            text->SetVisible(true);
+            text->SetLocalText(static_cast<const CuiKnowledgeBaseManager::StringKBNode &>(child).m_string.localize());
             text->SizeToContent();
             if (m_entryComposite)
-                m_entryComposite->AddChild(text);                    // vtable +0x40
+                m_entryComposite->AddChild(text);
         }
-        else if (child.m_type == KB::s_imageType)
+        else if (child.m_type == CuiKnowledgeBaseManager::s_imageType)
         {
             UIImage *const image = m_imageSample ? static_cast<UIImage *>(m_imageSample->DuplicateObject()) : nullptr;
             if (!image)
                 continue;
             image->SetVisible(true);
-            image->SetSourceResource(UIUnicode::narrowToWide(static_cast<const KB::ImageKBNode &>(child).m_path));
+            image->SetSourceResource(UIUnicode::narrowToWide(static_cast<const CuiKnowledgeBaseManager::ImageKBNode &>(child).m_path));
             if (image->GetCanvas())
                 image->AutoSetCanvasRect();                          // the original calls it for a missing image as well
             UIRect rect(0, 0, 0, 0);
             image->GetSourceRect(rect);                              // the source rectangle when there is one
-            image->SetRect(rect);                                    // vtable +0x74
+            image->SetRect(rect);
             if (m_entryComposite)
                 m_entryComposite->AddChild(image);
             image->Center();
         }
-        else if (child.m_type == KB::s_commandButtonType || child.m_type == KB::s_linkButtonType || child.m_type == KB::s_scriptMessageButtonType)
+        else if (child.m_type == CuiKnowledgeBaseManager::s_commandButtonType || child.m_type == CuiKnowledgeBaseManager::s_linkButtonType || child.m_type == CuiKnowledgeBaseManager::s_scriptMessageButtonType)
         {
             // the three kinds of button differ in the property they carry and the list they go to
             std::string label;
             std::string payload;
             const UILowerString *property = nullptr;
             std::vector<UIButton *> *list = nullptr;
-            if (child.m_type == KB::s_commandButtonType)
+            if (child.m_type == CuiKnowledgeBaseManager::s_commandButtonType)
             {
-                const KB::CommandButtonKBNode &button = static_cast<const KB::CommandButtonKBNode &>(child);
+                const CuiKnowledgeBaseManager::CommandButtonKBNode &button = static_cast<const CuiKnowledgeBaseManager::CommandButtonKBNode &>(child);
                 label = button.m_string;
                 payload = button.m_command;
                 property = &commandButtonProperty();
                 list = &m_commandButtons;
             }
-            else if (child.m_type == KB::s_linkButtonType)
+            else if (child.m_type == CuiKnowledgeBaseManager::s_linkButtonType)
             {
-                const KB::LinkButtonKBNode &button = static_cast<const KB::LinkButtonKBNode &>(child);
+                const CuiKnowledgeBaseManager::LinkButtonKBNode &button = static_cast<const CuiKnowledgeBaseManager::LinkButtonKBNode &>(child);
                 label = button.m_string;
                 payload = button.m_link;
                 property = &linkButtonProperty();
@@ -392,7 +391,7 @@ void SwgCuiHolocron::showNode(const KB::BaseKBNode &page)
             }
             else
             {
-                const KB::ScriptMessageButtonKBNode &button = static_cast<const KB::ScriptMessageButtonKBNode &>(child);
+                const CuiKnowledgeBaseManager::ScriptMessageButtonKBNode &button = static_cast<const CuiKnowledgeBaseManager::ScriptMessageButtonKBNode &>(child);
                 label = button.m_string;
                 payload = button.m_messageName;
                 property = &scriptButtonProperty();
@@ -415,8 +414,8 @@ void SwgCuiHolocron::showNode(const KB::BaseKBNode &page)
 
     if (m_entryComposite)
     {
-        m_entryComposite->Link();                                    // vtable +0x68
-        m_entryComposite->Pack();                                    // vtable +0xec
+        m_entryComposite->Link();
+        m_entryComposite->Pack();
         m_entryComposite->ScrollToPoint(UIPoint(0, 0));
     }
 
@@ -522,7 +521,7 @@ void SwgCuiHolocron::OnButtonPressed(UIWidget *context)
         if (!*it)
             return;
         UIString command;
-        (*it)->GetProperty(commandButtonProperty(), command);        // vtable +0x34
+        (*it)->GetProperty(commandButtonProperty(), command);
         SwgCuiServiceHost::get().executeCommandByString(UIUnicode::wideToNarrow(command), true);
         return;
     }

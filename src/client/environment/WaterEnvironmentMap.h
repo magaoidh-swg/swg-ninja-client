@@ -33,7 +33,7 @@ namespace WaterEnvironmentMap
         inline int horizonRow(int) { return 31; }
         inline int sideRow(int row) { return row < 16 ? (row * row) / 8 : 31; }
 
-        // paints one 32 x 32 face; colorOfRow picks the colour of a row
+        // one 32 x 32 face; colorOfRow picks the colour of a row
         template <class TextureT>
         void paintFace(TextureT &cubeMap, CubeFace face, const PackedRgb *colors, int (*colorOfRow)(int))
         {

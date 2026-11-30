@@ -37,14 +37,14 @@ namespace
     RandomGenerator s_randomGenerator(0);                                                    // reseeded before use
     std::map<uint32_t, float> s_radiusMap;                                                   // function static of generateField
 
-    // 2 * (float)PI, written by the static initialiser (fld; fadd st0,st0; fstp)
+    // 2 * (float)PI, written by the static initialiser (the float PI at added to itself)
     const float PI_TIMES_2 = 2.0f * 3.1415927f;
     const double kTwoPowMinus30 = 9.313225746154785e-10;
     const double kTwoPowMinus31 = 4.656612873077393e-10;
 
     float f(double v) { return static_cast<float>(v); }
 
-    // fild of the next random number
+    // the next random number, converted to a double
     double nextRandom() { return static_cast<double>(s_randomGenerator.random()); }
 
     // (float)(r * 2^-31)
@@ -178,7 +178,7 @@ void AsteroidGenerationManager::loadStaticFieldDataForScene(const std::string &s
     if (!table)
         return;
 
-    // the field type is the first member of the AsteroidFieldData local (ebp-0xfc) that the loop re-constructs per row; its constructor does not
+    // the field type is the first member of the AsteroidFieldData local that the loop re-constructs per row; its constructor does not
     // initialise it, so a "Type" other than 1 and 2 keeps the type of the previous row (for the first row an indeterminate stack value: cube here)
     AsteroidFieldData::FieldType fieldType = AsteroidFieldData::FT_cube;
     const int numRows = table->getNumRows();
@@ -338,7 +338,7 @@ bool AsteroidGenerationManager::generateField(const AsteroidFieldData &fieldData
         sum = r(sum + fieldData.templateCrcsAndLikelihood[i].second);
     if (!fieldData.templateCrcsAndLikelihood.empty())
     {
-        if (sum <= 0.0)   // fcom 0 / test ah,41h / jp: an unordered (NaN) sum is kept
+        if (sum <= 0.0)   // an unordered (NaN) sum is kept, as in the original's x87 compare
             sum = 1.0;
         const float reciprocal = f(r(1.0 / sum));
         for (size_t i = 0; i < fieldData.templateCrcsAndLikelihood.size(); ++i)

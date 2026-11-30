@@ -9,7 +9,7 @@ namespace
     // share the lookup: count > 0, the first (non free) item of the volume container, its loaded object as ClientObject
     const ClientObject *getFirstContainedClientObject(const FactoryObject &crate)
     {
-        if (crate.getCount() > 0)                                                                       // *(int *)(this + 0x378) > 0
+        if (crate.getCount() > 0)
         {
             const Property *const property = crate.getVolumeContainerProperty();                      // ContainerInterface::getVolumeContainer
             if (!property)
@@ -18,7 +18,7 @@ namespace
             const CachedNetworkId &id = *container->begin();
             const Object *const object = id.getObject();
             if (object)
-                return object->asClientObject();                                                        // vtable slot 0x40 (16)
+                return object->asClientObject();
         }
         return 0;
     }
@@ -38,7 +38,7 @@ const char *FactoryObject::getContainedTemplateName() const
 const ObjectTemplate *FactoryObject::getContainedObjectTemplate() const
 {
     if (const ClientObject *const object = getFirstContainedClientObject(*this))
-        return object->getObjectTemplate();   // *(object + 0x10)
+        return object->getObjectTemplate();
     return 0;
 }
 

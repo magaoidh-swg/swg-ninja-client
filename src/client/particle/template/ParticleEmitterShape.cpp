@@ -1,14 +1,17 @@
 // ParticleEmitterShape.cpp -- see ParticleEmitterShape.h.
 #include "ParticleEmitterShape.h"
+#include "MathCommon.h"
 #include "Random.h"
 #include "X87Precision.h"
+#include "ClientX87.h"        // the x87 blocks below as ml64 routines
+#include "X87Instructions.h"
 
 #include <cstdint>
 #include <cstring>
 
 namespace
 {
-    const float kPi = 3.1415927410125732f;                 // float
+    // pi is SharedMath::PI (the client reads its own copy of the float)
     const double kOneOverRandMax = 4.656612873077393e-10;  // float 2^-31
     const double kTwoOverRandMax = 9.313225746154785e-10;  // float 2^-30
 
@@ -36,8 +39,8 @@ namespace
     {
         const int32_t r = Random::random();
         const X87::Rounder rnd;   // every x87 operation is rounded to the precision control (24 bits in the retail client): X87Precision.h
-        const double negPi = static_cast<double>(-kPi);
-        const double t = rnd(static_cast<double>(r) * rnd(static_cast<double>(kPi) - negPi));
+        const double negPi = static_cast<double>(-SharedMath::PI);
+        const double t = rnd(static_cast<double>(r) * rnd(static_cast<double>(SharedMath::PI) - negPi));
         return rnd(rnd(t * kOneOverRandMax) + negPi);
     }
 }
@@ -67,15 +70,9 @@ Vector ParticleEmitterShapeCircle::getValue() const
     const double angle = randomAngle();
     result.y = 0.0f;
     float x, z;
-    __asm
-    {
-        fld qword ptr [angle]
-        fld st(0)
-        fcos
-        fstp dword ptr [x]
-        fsin
-        fstp dword ptr [z]
-    }
+    // x64: fld angle; fld st(0); fcos; fstp x; fsin; fstp z -- two independent loads of the same value (ClientX87_x64.asm, X87Instructions_x64.asm)
+    x = X87::Instr::fcosToFloat(angle);
+    z = X87::Instr::fsinToFloat(angle);
     result.x = x;
     result.z = z;
     return result;
@@ -91,23 +88,12 @@ Vector ParticleEmitterShapeSphere::getValue() const
     const float lon = static_cast<float>(randomAngle());
     const double lat = randomAngle();
     float x, y, z;
-    __asm
     {
-        fld qword ptr [lat]
-        fld dword ptr [lon]
-        fsin
-        fld dword ptr [lon]
-        fcos
-        fstp dword ptr [x]
-        fld st(1)
-        fcos
-        fmul st(0), st(1)
-        fstp dword ptr [y]
-        fxch st(1)
-        fsin
-        fmul st(0), st(1)
-        fstp dword ptr [z]
-        fstp st(0)
+        float out[3];
+        ClientX87::particleSphere(lat, lon, out);   // x64: the block below as an ml64 routine
+        x = out[0];
+        y = out[1];
+        z = out[2];
     }
     return Vector(x, y, z);
 }

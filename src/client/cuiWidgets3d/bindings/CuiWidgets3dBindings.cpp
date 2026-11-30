@@ -147,8 +147,8 @@ namespace
             CuiInventoryState::saveState(watchers);
         }
 #if defined(SWG_CUI_WIDGETS3D_BIND_GAME)
-        // live2 fixes 3: without these the logging defaults answered "no player", so SwgCuiInventory::performActivate never set the player's
-        // inventory into its container mediator and the next update reported the container as destroyed
+        // without these the logging defaults answer "no player": SwgCuiInventory::performActivate then never sets the player's
+        // inventory into its container mediator and the next update reports the container as destroyed
         virtual ClientObject *getClientPlayer()                                                      // the NetworkScene's player cast to ClientObject
         {
             Object *const player = Game::getPlayer();
@@ -185,7 +185,7 @@ void CuiWidgets3dBindings::install()
         return;
     s_installed = true;
 
-    // the tags of with the bound classes; CuiWidgets3dSetup then adds CuiGenericRenderer (and nothing for the three tags already present)
+    // the tags with the bound classes; CuiWidgets3dSetup then adds CuiGenericRenderer (and nothing for the three tags already present)
     if (!CuiWidgets3dSetup::isRegistered(CuiWidget3dObjectViewer::TypeName))
         UILoaderSetup::registerExtension(CuiWidget3dObjectViewer::TypeName, &s_objectViewerLoader);
     if (!CuiWidgets3dSetup::isRegistered(CuiWidget3dPaperdoll::TypeName))

@@ -38,7 +38,7 @@ Particle::~Particle()
     if (m_particleAttachment.getPointer())
     {
         if (m_particleAttachment->getKillWhenParticleDies())
-            m_particleAttachment->kill();                   // vtable slot 6 -> ParticleAttachment::kill
+            m_particleAttachment->kill();                   // ParticleAttachment::kill
     }
 }
 
@@ -74,7 +74,7 @@ void ParticleQuad::install()
     s_maxQuadParticles = ConfigClientParticle::getMaxQuadParticles();
     s_maxPriorityQuadParticles = SharedMath::ftolLow32(static_cast<double>(static_cast<float>(s_maxQuadParticles) * 2.0f));
     const int elementSize = static_cast<int>(std::max<size_t>(sizeof(ParticleQuad), 0xa8));
-    s_quadManager = new MemoryBlockManager("ParticleQuad::install() m_memoryBlockManager", false, elementSize, 0x200, 1, signedDivide512(s_maxPriorityQuadParticles));
+    s_quadManager = new MemoryBlockManager("ParticleQuad::install() m_memoryBlockManager", false, elementSize, 512, 1, signedDivide512(s_maxPriorityQuadParticles));
     ExitChain::add(&ParticleQuad::remove, "ParticleQuad::remove()");
 }
 
@@ -114,14 +114,14 @@ ParticleMesh::ParticleMesh()
 
 ParticleMesh::~ParticleMesh()
 {
-    // the mesh object is owned by the particle: vtable slot 0 with flag 1 (deleting destructor), the watcher then reads null
+    // the mesh object is owned by the particle: it is deleted here (the original's deleting destructor), the watcher then reads null
     delete m_object.getPointer();
 }
 
 void ParticleMesh::install()
 {
     const int elementSize = static_cast<int>(std::max<size_t>(sizeof(ParticleMesh), 0xa8));
-    s_meshManager = new MemoryBlockManager("ParticleMesh::install() m_memoryBlockManager", false, elementSize, 0x200, 1,
+    s_meshManager = new MemoryBlockManager("ParticleMesh::install() m_memoryBlockManager", false, elementSize, 512, 1,
                                            signedDivide512(ConfigClientParticle::getMaxMeshParticles()));
     ExitChain::add(&ParticleMesh::remove, "ParticleMesh::remove()");
 }

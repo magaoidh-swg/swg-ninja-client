@@ -1,9 +1,9 @@
 # selling / buying, vendors and structures tests; every test name starts with "w9_14_"
 #   w9_14_transactions_unit_test  SwgCuiAuctionBid / Buy / Details / VendorSetPrice / Vendor and the factory registrations: hand derived expectations, driven by the real
-#                                 AuctionManagerClient (the messages it sends are compared with the BidAuctionMessage bytes), CuiMessageBox and CuiMediatorFactory; the list
-#                                 panes are recording stand-ins
-#   w9_14_structure_unit_test     the footprint cell -> lot mapping of StructurePlacementCamera against LotManager::canPlace, the rotation keys, the placeStructure command,
-#                                 SwgCuiStructurePlacement activation, the SwgCuiStructureHost defaults
+#                                 AuctionManagerClient (the messages it sends are compared with the BidAuctionMessage bytes), CuiMessageBox and CuiMediatorFactory;
+#                                 the list panes are recording stand-ins
+#   w9_14_structure_unit_test     the footprint cell -> lot mapping of StructurePlacementCamera against LotManager::canPlace, the rotation keys, the placeStructure
+#                                 command, SwgCuiStructurePlacement activation, the SwgCuiStructureHost defaults
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/auction), add_subdirectory(src/client/swgUserInterface/structure) and
 # add_subdirectory(tests/swgCuiAuctionTransactions).
 get_filename_component(SWG_TX_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

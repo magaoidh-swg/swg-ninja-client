@@ -3,8 +3,7 @@
 // The four transform helpers are SSE code in the client: each loads the three matrix rows (movaps), builds
 //   (vector.x, vector.y, vector.z, w) * row_i * scale        (two mulps: every product is rounded to float32)
 // in a static scratch area and then sums the lanes with x87 adds (extended precision, the sum
-// is rounded once when it is stored).  w is 1 for position terms and 0 for pure rotations.  The order of
-// the sum is
+// is rounded once when it is stored).  w is 1 for position terms and 0 for pure rotations.  The order of the sum is
 //     result = ((lane3 + lane2) + lane1) + lane0        (translation lane first)
 // and for the "Add" variant the existing destination value is added right after the translation lane.
 #include "SseMath.h"

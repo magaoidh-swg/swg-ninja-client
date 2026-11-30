@@ -42,7 +42,7 @@ namespace
 // TransformInfo / Message
 // ======================================================================================================================
 
-// The name is stored as PersistentCrcString(name, false).
+// the name is a PersistentCrcString(name, false)
 KeyframeSkeletalAnimationTemplate::TransformInfo::TransformInfo(const char *name, bool hasAnimatedRotation, int rotationChannelIndex,
                                                                 unsigned translationMask, int xTranslationChannelIndex,
                                                                 int yTranslationChannelIndex, int zTranslationChannelIndex)
@@ -139,7 +139,7 @@ KeyframeSkeletalAnimationTemplate::KeyframeSkeletalAnimationTemplate(const CrcSt
     {
         m_loadedVersion = 2;
         load_0002(iff);
-        // remember the name of the animation loaded through the inefficient format
+        // remember the name of the animation loaded through the inefficient format (the original inserts it into its set with)
         if (s_inefficientFormatNames)
         {
             const std::string text = name.getString();
@@ -708,6 +708,6 @@ void KeyframeSkeletalAnimationTemplate::getLocomotion(float beginFrameTime, floa
 SkeletalAnimation *KeyframeSkeletalAnimationTemplate::fetchSkeletalAnimation(AnimationEnvironment &animationEnvironment, const TransformNameMap &transformNameMap) const
 {
     KeyframeSkeletalAnimation *const animation = new KeyframeSkeletalAnimation(this, animationEnvironment, transformNameMap);
-    animation->fetch();         // puVar1[1]++
+    animation->fetch();
     return animation;
 }

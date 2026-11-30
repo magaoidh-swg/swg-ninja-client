@@ -25,7 +25,7 @@ namespace
         return *s_host;
     }
 
-    // GrammarGenderId: the names are the table at (-> "None", "Self", "Neuter", "Male", "Female")
+    // GrammarGenderId: the names are the table (-> "None", "Self", "Neuter", "Male", "Female")
     enum GrammarGender { G_None = 0, G_Self = 1, G_Neuter = 2, G_Male = 3, G_Female = 4 };
     const char *const s_genderNames[5] = { "None", "Self", "Neuter", "Male", "Female" };
 
@@ -44,7 +44,7 @@ namespace
         return rhs.person == lhs.person && rhs.object == lhs.object && rhs.subject == lhs.subject;
     }
 
-    // the table at (39 entries x 16 bytes, read from the image): { person, object, subject, string-line index }
+    // the table (39 entries x 16 bytes, read from the image): { person, object, subject, string-line index }
     struct SocialMessageMapping
     {
         GrammarDescriptor id;

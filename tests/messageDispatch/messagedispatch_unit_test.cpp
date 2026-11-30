@@ -1,6 +1,6 @@
 // messagedispatch_unit_test.cpp -- behaviour tests of MessageDispatch (Message, Emitter, Receiver,
-// GlobalFunctionReceiver, MessageManager, Transceiver, Callback). Expected behaviour comes from the original client
-// and, for the Transceiver template, from its emitMessage instantiation of a process-wide transceiver.
+// GlobalFunctionReceiver, MessageManager, Transceiver, Callback). Expected behaviour is that of the original client
+// (for the Transceiver template: the emitMessage instantiation of a process-wide transceiver).
 #include "Crc.h"
 #include "Emitter.h"
 #include "Message.h"

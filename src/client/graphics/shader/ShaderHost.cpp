@@ -1,5 +1,5 @@
-// ShaderHost.cpp -- see ShaderHost.h. Glue that has no counterpart in the original; the default phase table is the one built by
-// Graphics::install (calls of ShaderPrimitiveSorter::registerPhase).
+// ShaderHost.cpp -- see ShaderHost.h.  Glue code (no single original function); the default phase table is the one built by
+// Graphics::install.
 #include "ShaderHost.h"
 
 #include "Fatal.h"
@@ -67,17 +67,30 @@ namespace
         PlaceholderTexture *p = asPlaceholder(t);
         if (!p) return;
         std::lock_guard<std::mutex> l(s_placeholderMutex);
-        if (--p->users <= 0) { p->magic = 0; delete p; --s_placeholderLive; }
+        if (--p->users <= 0)
+        {
+            p->magic = 0;
+            delete p;
+            --s_placeholderLive;
+        }
     }
 
     bool defaultLoadFile(const char *path, std::vector<uint8_t> &out)
     {
-        if (!s_tree) { ShaderHost::unimplemented("ShaderHost::loadFile: no TreeFile registered (ShaderHost::setTreeFile)"); return false; }
+        if (!s_tree)
+        {
+            ShaderHost::unimplemented("ShaderHost::loadFile: no TreeFile registered (ShaderHost::setTreeFile)");
+            return false;
+        }
         return s_tree->open(path, out);
     }
     bool defaultFileExists(const char *path)
     {
-        if (!s_tree) { ShaderHost::unimplemented("ShaderHost::fileExists: no TreeFile registered (ShaderHost::setTreeFile)"); return false; }
+        if (!s_tree)
+        {
+            ShaderHost::unimplemented("ShaderHost::fileExists: no TreeFile registered (ShaderHost::setTreeFile)");
+            return false;
+        }
         return s_tree->exists(path);
     }
     int defaultGetShaderCapability() { ShaderHost::unimplemented("Graphics::getShaderCapability (no Gl_api bound): returning 0"); return 0; }

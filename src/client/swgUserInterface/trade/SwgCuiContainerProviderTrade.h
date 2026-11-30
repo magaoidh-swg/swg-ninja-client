@@ -16,8 +16,8 @@ public:
     SwgCuiContainerProviderTrade();
     virtual ~SwgCuiContainerProviderTrade();
 
-    virtual void getObjectVector(ObjectWatcherVector &owv);
-    virtual void setObjectSorting(const IntVector &iv);
+    virtual void getObjectVector(ObjectWatcherVector &objects);
+    virtual void setObjectSorting(const IntVector &sortedIndices);
     virtual bool handleDragOver(const CuiDragInfo &cdinfo, bool &ok);
     virtual bool handleDrop(const CuiDragInfo &cdinfo);
     virtual bool handleDragStart(const CuiDragInfo &cdinfo);
@@ -26,7 +26,7 @@ public:
     void onAddItem(const ClientSecureTradeManager::Messages::AddItem::Payload &payload);
     void onRemoveItem(const ClientSecureTradeManager::Messages::RemoveItem::Payload &payload);
 
-    void setIsSelf(bool b) { m_isSelf = b; }
+    void setIsSelf(bool self) { m_isSelf = self; }
     bool isSelf() const { return m_isSelf; }
 
 private:

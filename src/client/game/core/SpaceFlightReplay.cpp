@@ -1,6 +1,7 @@
-// SpaceFlightReplay.cpp -- see SpaceFlightReplay.h
+// see SpaceFlightReplay.h
 #include "SpaceFlightReplay.h"
 
+#include "AlterScheduler.h"
 #include "Appearance.h"
 #include "Archive.h"
 #include "AutoCommManager.h"
@@ -11,6 +12,7 @@
 #include "ClientObject.h"
 #include "ClientObjectTemplate.h"
 #include "ClientSpaceTerrainAppearance.h"
+#include "Clock.h"
 #include "CockpitCamera.h"
 #include "CoreDiag.h"
 #include "CreatureObject.h"
@@ -19,6 +21,7 @@
 #include "GroundScene.h"
 #include "GameNetworkBindings.h"
 #include "GroupObject.h"
+#include "HighFrameRate.h"
 #include "HyperspaceIoWin.h"
 #include "InputMap.h"
 #include "InputScheme.h"
@@ -54,6 +57,7 @@
 #include "TreeFile.h"
 #include "UniverseObject.h"
 #include "Vector.h"
+#include "WalkReplay.h"
 #include "WorldReplay.h"
 #include "clientGraphics/Graphics.h"
 #include "clientGraphics/ShaderPrimitiveSorter.h"
@@ -74,6 +78,7 @@ namespace
         bool captured = false;
         const SpaceFlightOptions *options = nullptr;
         std::string base;                                                   // the shot base of the run ("<out>/flight")
+        bool inFlight = false;                                              // the frames of the scripted flight are counted (runFrame)
     };
 
     // the loading screens run: the loading page is photographed in this frame of its scene's load (the CUI drew it a few times by then)
@@ -90,11 +95,21 @@ namespace
         s_state->captureBase.clear();
     }
 
+    bool s_fixedStep = false;                                               // SWG_REPLAY_FIXED_STEP=1 (WalkReplay::fixedStepRequested) for this run
+
     void runFrame(SpaceFlightReport &report)
     {
+        if (s_fixedStep)
+            WalkReplay::waitForFixedFrame();
         ShaderPrimitiveSorter::resetNumberOfAdds();
         Game::runGameLoopOnce(false, nullptr, 0, 0);
         ++report.framesRun;
+        if (s_state && s_state->inFlight)
+        {
+            ++report.flightFrames;
+            if (Clock::frameTime() < 0.001f)                                // the frame's time (Game::runGameLoopOnce reads it once a frame)
+                ++report.flightFramesUnder1ms;
+        }
     }
 
     ClientSpaceTerrainAppearance *spaceAppearance()
@@ -159,9 +174,9 @@ namespace
         if (NetworkController *const controller = dynamic_cast<NetworkController *>(ship->getController()))
             controller->setAuthoritative(false);
         ship->beginBaselines();
-        ship->endBaselines();                                               // vtable +0x7c (ShipObject::endBaselines)
+        ship->endBaselines();                                               // ShipObject::endBaselines
         if (!ship->isInWorld())
-            ship->addToWorld();                                             // vtable +8 (ShipObject::addToWorld)
+            ship->addToWorld();                                             // ShipObject::addToWorld
         return ship;
     }
 
@@ -194,7 +209,7 @@ namespace
         InputScheme::install();
         scene.resetGroundInputScheme();
         // the scene holds the scheme's map -- either just now, or since SwgCuiHudFactory::createHud reset it (then the reset above released it and built it
-        // again).  The held map is read directly: a second fetch while the scene holds it answers null (the fetch never assigns its held path)
+        // again, as the scene's own fetch does).  The held map is read directly: a second fetch while the scene holds it answers null (InputScheme::fetchGroundInputMap never assigns its held path)
         InputMap *const scheme = InputScheme::getGroundInputMap();
         return scheme && scheme == scene.getGroundInputMap();
     }
@@ -307,11 +322,12 @@ namespace
 
     // one key held for `seconds` of game time (the input map turns the key into its level / repeat messages every frame); `during` receives the UI's input
     // state (describeUi("keys")) after the first frame with the key down
-    void holdKey(int key, float seconds, int maxFrames, SpaceFlightReport &report, std::string *during = nullptr)
+    // `minFrames` -- and for at least that many frames (holdFrames below)
+    void holdKey(int key, float seconds, int maxFrames, SpaceFlightReport &report, std::string *during = nullptr, int minFrames = 0)
     {
         IoWinManager::queueKeyDown(0, key);
         const float start = Game::getElapsedTime();
-        for (int i = 0; i < maxFrames && !Game::isDone() && Game::getElapsedTime() - start < seconds; ++i)
+        for (int i = 0; i < maxFrames && !Game::isDone() && (Game::getElapsedTime() - start < seconds || i < minFrames); ++i)
         {
             runFrame(report);
             if (i == 0 && during && s_state && s_state->options && s_state->options->describeUi)
@@ -321,6 +337,12 @@ namespace
         runFrame(report);
     }
 
+    // the frames the original's 30 frames a second give `seconds` of game time.  The throttle key's repeat steps once a frame (PlayerShipController
+    // on the improved path once a frame of the original's pacing), so the throttle after the W key follows the frames, not the seconds: an automated
+    // run whose presents are slowed (the flip model presents of a hidden window with the displays in standby: ~4 a second) opened it to 0.31 .. 0.45 in 3 s of
+    // game time where the original at 30 opens it fully (w24_05_space_group_replay).  The key is held for the seconds and at least these frames.
+    int holdFrames(float seconds) { return static_cast<int>(std::ceil(static_cast<double>(seconds) / OriginalPacing::kFrameSeconds)); }
+
     void runSeconds(float seconds, int maxFrames, SpaceFlightReport &report)
     {
         const float start = Game::getElapsedTime();
@@ -329,10 +351,10 @@ namespace
     }
 
     // the same steps through the controller queue directly (the messages the space input map would append: CM_shipThrottleChange 0x403 / CM_yawButton 0x405)
-    void holdMessage(int message, float value, float seconds, int maxFrames, SpaceFlightReport &report)
+    void holdMessage(int message, float value, float seconds, int maxFrames, SpaceFlightReport &report, int minFrames = 0)
     {
         const float start = Game::getElapsedTime();
-        for (int i = 0; i < maxFrames && !Game::isDone() && Game::getElapsedTime() - start < seconds; ++i)
+        for (int i = 0; i < maxFrames && !Game::isDone() && (Game::getElapsedTime() - start < seconds || i < minFrames); ++i)
         {
             if (MessageQueue *const queue = Game::getGameMessageQueue())
                 queue->appendMessage(message, value, 0u);
@@ -363,7 +385,7 @@ namespace
 
 namespace
 {
-    // ---- the cockpit frame at a shot ----
+    // ---- the cockpit frame at a shot ---------------------------------------------------------------------------------------------------------------------
     void frameCensus(GroundScene &scene, const ShipObject &ship, SpaceFlightReport &report, bool second)
     {
         CockpitCamera *const cockpit = dynamic_cast<CockpitCamera *>(scene.getCamera(GroundScene::CI_cockpit));
@@ -391,7 +413,7 @@ namespace
         shipToCamera = (ship.getPosition_w() - c).magnitude();
     }
 
-    // ---- --space-group: the group, the mission critical objects, the enemies, the station ----
+    // ---- --space-group: the group, the mission critical objects, the enemies, the station --------------------------------------------------------------
     // a delta of one variable of a package (the DeltasMessage payload: the update count, then the variable index and its delta)
     void applyDelta(ClientObject &object, uint8_t package, uint16_t index, const Archive::ByteStream &value)
     {
@@ -437,7 +459,7 @@ namespace
             Archive::put(bytes, ships[i].first);
             Archive::put(bytes, static_cast<int32_t>(ships[i].second));
         }
-        Archive::put(bytes, std::string("replay wing"));
+        Archive::put(bytes, std::string("w24-05 wing"));
         Archive::put(bytes, static_cast<int16_t>(10));
         Archive::put(bytes, static_cast<uint32_t>(0));
         Archive::put(bytes, members.empty() ? NetworkId::cms_invalid : members[0].first);
@@ -479,6 +501,9 @@ bool runSpaceFlight(const SpaceFlightOptions &options, const TreeFile &files, Sp
     if (options.config && !GameNetworkBindings::isInstalled())
         GameNetworkBindings::install(*options.config);
     Game::setSinglePlayer(true);                                            // the login screen's "local" button
+    // the replays' frame lock (SWG_REPLAY_FIXED_STEP=1): every frame of the flight lasts 1/60 s of game time, the loader drained before it
+    s_fixedStep = WalkReplay::fixedStepRequested();
+    const float maxFrameTimeBeforeFlight = s_fixedStep ? WalkReplay::beginFixedFrameTime() : 0.0f;
     if (!OfflineScene::getFiles())
         OfflineScene::setFiles(&files);
     if (!files.exists(report.terrainFile))
@@ -653,8 +678,8 @@ bool runSpaceFlight(const SpaceFlightOptions &options, const TreeFile &files, Sp
                 enemyShip->setPvpStatus(0x20u, 0u);
                 enemyCriticalShip->setPvpStatus(0x20u, 0u);
                 behindShip->setPvpStatus(0x20u, 0u);
-                // the group: the leader is the first member (here the id of a ship, so that the overlay's leader / member tests -- which compare the id of the bracketed
-                // object with the member ids -- have a ship to answer for), the player, a wing man; the ship formation member of each (maps by member index)
+                // the group: the leader is the first member (here the id of a ship, so that the bracket overlay's leader / member tests -- which compare the id of the bracketed
+                // object with the member ids -- have a ship to answer for), the player, a wing man; the ship formation member of each (mapped by member index)
                 std::vector<GroupObject::GroupMember> members;
                 members.push_back(GroupObject::GroupMember(leaderShip->getNetworkId(), "Leader Ship"));
                 members.push_back(GroupObject::GroupMember(player->getNetworkId(), "Player"));
@@ -776,19 +801,21 @@ bool runSpaceFlight(const SpaceFlightOptions &options, const TreeFile &files, Sp
         report.startZ = startTransform.getPosition_p().z;
         report.startYaw = yawOf(startTransform);
         const float flightStart = Game::getElapsedTime();
+        const AlterScheduler::ScheduleTime flightStartTicks = AlterScheduler::getCurrentTime();
+        state.inFlight = true;
         PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(ship->getController());
         if (options.describeUi)
             report.uiKeysBefore = options.describeUi("keys");                // the UI's input state before the keys
         if (selectSpaceInputScheme(*scene))
         {
             report.inputPath = "keys";
-            holdKey(0x11, options.throttleSeconds, 6000, report, &report.uiKeysDuring);   // W: CMD_shipThrottleUp
+            holdKey(0x11, options.throttleSeconds, 6000, report, &report.uiKeysDuring, holdFrames(options.throttleSeconds));   // W: CMD_shipThrottleUp
         }
         if (!controller || controller->getThrottlePosition() <= 0.0f)
         {
             // the space input map did not reach the controller (no scheme / no command table): the same messages go to the controller queue directly
             report.inputPath = "messages";
-            holdMessage(SpaceControllerMessage::CM_setThrottlePosition, 1.0f, options.throttleSeconds, 6000, report);
+            holdMessage(SpaceControllerMessage::CM_setThrottlePosition, 1.0f, options.throttleSeconds, 6000, report, holdFrames(options.throttleSeconds));
         }
         report.throttleAfter = controller ? controller->getThrottlePosition() : 0.0f;
         if (const ShipObjectEffects::Backend *const effects = ShipObjectEffects::getBackend())
@@ -805,6 +832,8 @@ bool runSpaceFlight(const SpaceFlightOptions &options, const TreeFile &files, Sp
         report.endZ = endTransform.getPosition_p().z;
         report.endYaw = yawOf(endTransform);
         report.flightSeconds = Game::getElapsedTime() - flightStart;
+        report.flightSchedulerSeconds = static_cast<float>(static_cast<double>(AlterScheduler::getCurrentTime() - flightStartTicks) * 0.001);
+        state.inFlight = false;
         const Vector moved = endTransform.getPosition_p() - startTransform.getPosition_p();
         report.distance = moved.magnitude();
         report.forwardDistance = moved.dot(startTransform.getLocalFrameK_p());
@@ -930,6 +959,9 @@ bool runSpaceFlight(const SpaceFlightOptions &options, const TreeFile &files, Sp
     } while (false);
 
     report.unimplemented = CoreDiag::getUnimplemented();
+    if (s_fixedStep)
+        WalkReplay::endFixedFrameTime(maxFrameTimeBeforeFlight);
+    s_fixedStep = false;
     Game::setHooks(Game::Hooks{ nullptr, nullptr, nullptr });
     s_state = nullptr;
     // the scene goes before the exit chain tears the systems down (as runWorldReplay does): Game::setScene(0) announces the change (a HyperspaceIoWin still open closes
@@ -987,6 +1019,7 @@ bool writeSpaceFlightReport(const std::string &path, const SpaceFlightOptions &o
     std::fprintf(f, "input_path=%s\nthrottle_after=%.3f\nstart=%.3f %.3f %.3f\nend=%.3f %.3f %.3f\nstart_yaw=%.4f\nend_yaw=%.4f\ndistance=%.3f\nforward_distance=%.3f\n"
                     "flight_seconds=%.3f\nfinal_speed=%.3f\ntransform_matches_model=%d\n", r.inputPath.c_str(), r.throttleAfter, r.startX, r.startY, r.startZ, r.endX, r.endY,
                  r.endZ, r.startYaw, r.endYaw, r.distance, r.forwardDistance, r.flightSeconds, r.finalSpeed, r.transformMatchesModel ? 1 : 0);
+    std::fprintf(f, "flight_scheduler_seconds=%.3f\nflight_frames=%d\nflight_frames_under_1ms=%d\n", r.flightSchedulerSeconds, r.flightFrames, r.flightFramesUnder1ms);
     std::fprintf(f, "shot1=%s\ncoverage1=%.4f\ncolors1=%d\nshot2=%s\ncoverage2=%.4f\ncolors2=%d\ndifference12=%.3f\nshot3=%s\ncoverage3=%.4f\ncolors3=%d\nwidth=%d\nheight=%d\n",
                  r.shot1.c_str(), r.coverage1, r.colors1, r.shot2.c_str(), r.coverage2, r.colors2, r.difference12, r.shot3.c_str(), r.coverage3, r.colors3, r.width, r.height);
     std::string stages;

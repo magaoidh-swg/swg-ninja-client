@@ -1,5 +1,5 @@
 // SkeletalAppearance2Render.cpp -- alter, render (the logic: level of detail, skinning mode, fade, batching decision, attachments) and collide of SkeletalAppearance2.
-// The drawing itself is the ShaderPrimitive's: this file only decides what is submitted.
+// See SkeletalAppearance2.h.  The drawing itself is the ShaderPrimitive's: this file only decides what is submitted.
 #include "SkeletalAppearance2.h"
 
 #include "AnimationEnvironment.h"
@@ -11,6 +11,7 @@
 #include "clientGraphics/ShaderPrimitive.h"
 #include "ShaderPrimitiveSetTemplate.h"
 #include "clientGraphics/ShaderPrimitiveSorter.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // the breakdown (measurement only)
 #include "SkeletalAppearance2Internal.h"
 #include "SkeletalAppearanceTemplate.h"
 #include "Skeleton.h"
@@ -84,6 +85,7 @@ void SkeletalAppearance2::render() const
     }
 
     // the size of this appearance on the screen: the bounding sphere as seen by the camera
+    RenderCpuStatistics::PartScope screenPart("sa2.screenFraction");
     float diameterFraction = FLT_MAX;
     const float radius = getSphere()->getRadius();
     const Vector center_w = owner->getAppearanceSphereCenter_w();
@@ -95,13 +97,17 @@ void SkeletalAppearance2::render() const
         screenFraction = 1.17549435e-38f;   // 0x800000
 
     const float noRenderScreenFraction = ConfigClientSkeletalAnimation::getNoRenderScreenFraction();
+    screenPart.finish();
     if (savedDisplayLod > 0)
         m_shownLod = savedDisplayLod;
 
     if (!(screenFraction <= noRenderScreenFraction))
     {
         const int previousDisplayLod = m_shownLod;
-        m_shownLod = calculateDisplayLodIndex(screenFraction, previousDisplayLod);
+        {
+            const RenderCpuStatistics::PartScope part("sa2.calculateDisplayLodIndex");
+            m_shownLod = calculateDisplayLodIndex(screenFraction, previousDisplayLod);
+        }
         if (m_shownLod < 0)
         {
             if (s_uiContextEnabled)
@@ -109,14 +115,25 @@ void SkeletalAppearance2::render() const
             return;
         }
 
-        (*m_lodLastUsedFrame)[static_cast<size_t>(m_shownLod)] = Os::getNumberOfUpdates();
-        updateExtentWithLod(m_boxExtent, m_shownLod);
+        (*m_lodLastUsedFrame)[static_cast<size_t>(m_shownLod)] = getLodFrameNumber();   // (Os::getNumberOfUpdates unless fastAppearances is on)
+        {
+            const RenderCpuStatistics::PartScope part("sa2.updateExtentWithLod");
+            updateExtentWithLod(m_boxExtent, m_shownLod);
+        }
 
         if (m_meshVisible)
         {
-            self->removeDeletedWearables();
+            {
+                const RenderCpuStatistics::PartScope part("sa2.removeDeletedWearables");
+                self->removeDeletedWearables();
+            }
 
-            if (!self->refreshShownLodChoice())
+            bool refreshed;
+            {
+                const RenderCpuStatistics::PartScope part("sa2.refreshShownLodChoice");
+                refreshed = self->refreshShownLodChoice();
+            }
+            if (!refreshed)
             {
                 if (m_fade == FS_uninitialized)
                     m_fade = FS_waitingForLoadCompletion;
@@ -168,6 +185,7 @@ void SkeletalAppearance2::render() const
                 }
 
                 const ShaderPrimitiveVector &primitives = getDisplayLodShaderPrimitives();
+                RenderCpuStatistics::PartScope primitivesPart("sa2.primitives");
                 for (size_t i = 0; i < primitives.size(); ++i)
                 {
                     ShaderPrimitive *const primitive = primitives[i];
@@ -181,12 +199,17 @@ void SkeletalAppearance2::render() const
                             ShaderPrimitiveSorter::addWithAlphaFadeOpacity(*primitive, true, m_fadeAmount, true, m_fadeAmount);
                     }
                 }
+                primitivesPart.finish();
                 if (useBatch)
+                {
+                    const RenderCpuStatistics::PartScope part("sa2.addToBatchRenderer");
                     addToBatchRenderer(*this);
+                }
 
                 // the attached objects follow their transforms of the skeleton
                 if (m_attachments && !m_attachments->empty() && m_attachmentsVisible)
                 {
+                    const RenderCpuStatistics::PartScope part("sa2.attachments");
                     const Skeleton *const skeleton = self->getDisplayLodSkeleton();
                     const Transform *const jointToRoot = skeleton->getJointToRootTransformArray();
                     bool destroyedAttachment = false;
@@ -211,8 +234,14 @@ void SkeletalAppearance2::render() const
                         Transform attachedToWorld(Transform::IF_none);
                         attachedToWorld.multiply(owner->getTransform_o2w(), jointToRoot[attached->getTransformIndex(m_shownLod)]);
                         attachedAppearance->setTransform_w(attachedToWorld);
-                        attachedObject->setTransform_o2p(attachedToWorld);   // copies the transform and calls positionAndRotationChanged(false, oldPosition)
-                        attachedAppearance->objectListCameraRender();
+                        {
+                            const RenderCpuStatistics::PartScope setPart("sa2.attachments.setTransform_o2p");
+                            attachedObject->setTransform_o2p(attachedToWorld);   // copies the transform and calls positionAndRotationChanged(false, oldPosition)
+                        }
+                        {
+                            const RenderCpuStatistics::PartScope renderPart("sa2.attachments.render", RenderCpuStatistics::classOf(*attachedAppearance));
+                            attachedAppearance->objectListCameraRender();
+                        }
                         ++i;
                     }
                     if (destroyedAttachment && s_destroyedAttachmentWearableCallback)

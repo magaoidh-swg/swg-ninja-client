@@ -1,5 +1,5 @@
 // client_object_unit_test.cpp -- behaviour tests of the clientGame object classes that do not need the client assets.
-// Expectations follow the behaviour of the original and the wire layouts of the baseline packages.
+// Expectations derive from the behaviour of the original and from the wire layouts of the baseline packages.
 #include "TestHarness.h"
 
 #include "ClientObject.h"
@@ -106,7 +106,7 @@ namespace
         std::printf("-- fake network ids\n");
         const NetworkId a = ClientObject::getNextFakeNetworkId();
         const NetworkId b = ClientObject::getNextFakeNetworkId();
-        CHECK_EQ(a.getValue(), 1000000000000000LL);   // the initial value 0x00038d7ea4c68000
+        CHECK_EQ(a.getValue(), 1000000000000000LL);   // 24 initial value 0x00038d7ea4c68000
         CHECK_EQ(b.getValue(), 1000000000000001LL);
         CHECK(ClientObject::isFakeNetworkId(a));
         CHECK(ClientObject::isFakeNetworkId(NetworkId(1000000000000000LL)));
@@ -205,7 +205,7 @@ namespace
         CHECK(o->getVisible());
         CHECK_EQ(nameListener.count, 2);          // the name string id and the object name changed through unpack (callbacks fire from the unpack)
         CHECK_EQ(complexityListener.count, 1);
-        CHECK_EQ(damageListener.count, 0);        // not initialised yet: nothing is sent
+        CHECK_EQ(damageListener.count, 0);        // not initialised yet: sends nothing
         CHECK(o->getLocalizedName() == wide("A Bag"));
 
         // the package packs back to the same bytes
@@ -310,7 +310,7 @@ namespace
         o->clearCondition(0x40);
         CHECK_EQ(o->getCondition(), 0x01u);
         o->setCount(5);
-        CHECK_EQ(o->getCount(), 0);   // setCount only changes the count in single player mode
+        CHECK_EQ(o->getCount(), 0);   // only changes the count in single player mode
 
         // the pvp state is not server driven through the packages
         CHECK_EQ(o->getPvpFlags(), 0u);
@@ -479,7 +479,7 @@ namespace
             ClientWaypointObject *b = new ClientWaypointObject(regular);
             CHECK_EQ(ClientWaypointObject::getRegularWaypointCount(), before + 1);
             delete b;
-            CHECK_EQ(ClientWaypointObject::getRegularWaypointCount(), before);   // the destructor removes the watcher
+            CHECK_EQ(ClientWaypointObject::getRegularWaypointCount(), before);   // removes the watcher
             delete a;
             delete regular;
             delete other;
@@ -495,11 +495,11 @@ namespace
         CHECK(o != 0 && typeid(*o) == typeid(ClientObject));
         delete o;
         delete t;
-        // an object class without a registered create function: NULL + UNIMPLEMENTED
+        // an object class of another library without a create function: NULL + UNIMPLEMENTED
         ObjectExternals::resetHooks();
         Object *none = ClientObjectFactory::create(ClientObjectFactory::K_Creature, 0);
         CHECK(none == 0);
-        CHECK(ObjectExternals::wasUnimplementedLogged("createObject of CreatureObject (ctor 0x42ecf0): the object class belongs to another part of the client, no create function registered"));
+        CHECK(ObjectExternals::wasUnimplementedLogged("createObject of CreatureObject (ctor 0x42ecf0): the object class belongs to another library, no create function registered"));
         CHECK_EQ(ClientObjectFactory::getOriginalConstructor(ClientObjectFactory::K_Creature), 0x42ecf0u);
         CHECK_EQ(ClientObjectFactory::getOriginalObjectSize(ClientObjectFactory::K_Ship), 0xdb8u);
     }

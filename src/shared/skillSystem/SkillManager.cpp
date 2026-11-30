@@ -1,4 +1,4 @@
-// SkillManager.cpp -- see SkillManager.h.
+// SkillManager.cpp -- reconstruction of SkillManager. See SkillManager.h.
 #include "SkillManager.h"
 
 #include "DataTable.h"

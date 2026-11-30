@@ -1,5 +1,5 @@
-// ClientCommandQueue.cpp -- the pre-CU client command queue.  See ClientCommandQueue.h.
-// The functions keep the original's argument order, x87 float handling and order of side effects.
+// ClientCommandQueue.cpp -- reconstruction of the pre-CU client command queue.
+// See ClientCommandQueue.h.  The argument order, the x87 float handling and the order of the side effects follow the original.
 #include "ClientCommandQueue.h"
 
 #include "ClientStringIds.h"
@@ -65,7 +65,7 @@ uint32_t ClientCommandQueue::nextSequenceId()
     return s_nextSequenceId;
 }
 
-// Command::m_commandGroup (dword 0x1D) equals the CRC of "client_only"
+// Command::m_commandGroup equals the CRC of "client_only"
 bool ClientCommandQueue::isClientOnlyCommand(const Command &command)
 {
     static const uint32_t clientOnlyCrc = Crc::normalizeAndCalculate("client_only");
@@ -99,7 +99,7 @@ void ClientCommandQueue::determineTarget(const Unicode::String &params, NetworkI
 
         if (resolved)
         {
-            // the remaining text starts at the next character that is not whitespace
+            // the remaining text starts at the next character that is not whitespace (is a find_first_not_of)
             const size_t rest = pos == Unicode::String::npos ? Unicode::String::npos : params.find_first_not_of(Unicode::whitespace, pos);
             if (rest == Unicode::String::npos)
                 processedParams.clear();
@@ -248,7 +248,7 @@ void ClientCommandQueue::generateCommandRemovedMessage(Unicode::String &result, 
     Unicode::String commandName;
     if (s_host)
         s_host->tryLocalize(StringId("cmd_n", Unicode::toLower(command.m_commandName)), commandName);
-    // Command::getStringIdForErrorCode: table "cmd_err", entries 0..6 (the original indexes without a range check)
+    // Command::getStringIdForErrorCode: table "cmd_err", entries 0..6 (the binary indexes without a range check)
     const char *const errorName = Command::getErrorCodeStringIdName(static_cast<Command::ErrorCode>(status));
     const StringId errorId = errorName ? StringId(Command::getErrorCodeStringIdTable(), errorName) : StringId();
 

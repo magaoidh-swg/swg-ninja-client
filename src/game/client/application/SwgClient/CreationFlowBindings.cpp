@@ -62,7 +62,11 @@ namespace
         void updateCreature(const CreatureObject &creature)
         {
             UIDataSource *data = m_list->GetDataSource();
-            if (!data) { m_list->SetDataSource(new UIDataSource); data = m_list->GetDataSource(); }
+            if (!data)
+            {
+                m_list->SetDataSource(new UIDataSource);
+                data = m_list->GetDataSource();
+            }
             data->Clear();
             for (const SkillObject *skill : creature.getSkills())
                 if (skill)
@@ -109,9 +113,9 @@ void CreationFlowBindings::install(const ConfigFile &config, const TreeFile *fil
     CreationNetworkBindings::install();
     CreationPresentationBindings::install();
     auto &h = SwgCuiCreationHost::services();
-    // the asynchronous loader is off while the creation screens create their objects, as in the original
+    // The asynchronous loader is off while the creation screens create their objects, as in the original:
     //   getPedestal: isEnabled, disable, ObjectTemplate::createObject, enable when it was enabled, then endBaselines
-    //            (vtable +0x7c) OUTSIDE the bracket -- so the hook creates the object itself instead of wrapping the preview binding's (which ends the baselines too)
+    //            OUTSIDE the bracket -- so the hook creates the object itself instead of wrapping the preview binding's (which ends the baselines too)
     //   duplicateCreature: the same bracket around the whole duplicate -- the object, its controller and baselines, the scale, the alter / conclude and the
     //            detail level test, which SwgCuiAvatarCreationHelper::duplicateCreature calls last: the bracket opens in createCreatureLike and closes after that test
     {
@@ -125,7 +129,7 @@ void CreationFlowBindings::install(const ConfigFile &config, const TreeFile *fil
                 if (wasEnabled)
                     AsynchronousLoader::enable();
                 if (ClientObject *const client = dynamic_cast<ClientObject *>(pedestal))
-                    client->endBaselines();                                        // vtable +0x7c
+                    client->endBaselines();
                 return pedestal;
             };
         const std::function<void *(const void *)> createCreatureLike = h.createCreatureLike;

@@ -1,5 +1,7 @@
 // Miles.cpp -- run-time binding of the Miles Sound System table. See Miles.h.
 #include "Miles.h"
+#include "MilesCapture.h"
+#include "MilesTrace.h"
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -7,10 +9,16 @@
 #include <windows.h>
 #include <cstddef>
 #include <cstdio>
+#include <cstdlib>
+#include <string>
 
 namespace
 {
-    struct Entry { const char *name; size_t offset; };
+    struct Entry
+    {
+        const char *name;
+        size_t offset;
+    };
 
 #define MILES_ENTRY(fn, bytes) { "_" #fn "@" #bytes, offsetof(MilesApi, fn) }
 
@@ -64,6 +72,8 @@ namespace
     MilesApi    s_loadedTable;
     const MilesApi *s_api = nullptr;
     HMODULE     s_module = nullptr;
+    const MilesApi *s_traceTable = nullptr;      // the tooling layers loadLibrary installed (environment switches)
+    const MilesApi *s_captureTable = nullptr;
 }
 
 const MilesApi *Miles::api() { return s_api; }
@@ -93,6 +103,41 @@ bool Miles::loadLibrary(const char *dllName, const char **missingExport)
     s_loadedTable = table;
     s_module = module;
     s_api = &s_loadedTable;
+
+    // tooling, opt-in by environment (std::getenv is read once per bind; nothing else changes when both are unset)
+    const char *capture = std::getenv(MilesCapture::environmentVariable());
+    if (capture != nullptr && *capture != '\0')
+    {
+        std::string error;
+        bool captured = MilesCapture::install(s_module, &error);
+        if (captured && !MilesCapture::openFile(capture))
+        {
+            MilesCapture::uninstall();                // no capture without its file: give Miles its own waveOut imports back
+            error = "the WAV file cannot be created";
+            captured = false;
+        }
+        if (captured)
+        {
+            MilesCapture::setMemoryCapture(false);
+            s_captureTable = MilesCapture::wrap(&s_loadedTable);
+            s_api = s_captureTable;
+            std::fprintf(stderr, "Miles: %s=%s: output captured through the virtual waveOut device\n", MilesCapture::environmentVariable(), capture);
+        }
+        else
+            std::fprintf(stderr, "Miles: %s=%s: capture not available (%s)\n", MilesCapture::environmentVariable(), capture, error.c_str());
+    }
+    const char *trace = std::getenv(MilesTrace::environmentVariable());
+    if (trace != nullptr && *trace != '\0')
+    {
+        const MilesApi *traced = MilesTrace::begin(s_api, trace);
+        if (traced != nullptr)
+        {
+            s_traceTable = traced;
+            s_api = traced;
+        }
+        else
+            std::fprintf(stderr, "Miles: %s=%s: the trace file cannot be created\n", MilesTrace::environmentVariable(), trace);
+    }
     return true;
 }
 
@@ -100,8 +145,22 @@ void Miles::unloadLibrary()
 {
     if (s_module)
     {
-        if (s_api == &s_loadedTable) s_api = nullptr;
+        if (s_api == &s_loadedTable || (s_api != nullptr && (s_api == s_traceTable || s_api == s_captureTable)))
+            s_api = nullptr;
+        if (s_traceTable != nullptr)
+        {
+            MilesTrace::end();
+            s_traceTable = nullptr;
+        }
+        if (s_captureTable != nullptr)
+        {
+            s_captureTable = nullptr;
+            MilesCapture::uninstall();                // completes the WAV file
+        }
         FreeLibrary(s_module);
         s_module = nullptr;
     }
 }
+
+void *Miles::moduleHandle() { return s_module; }
+const MilesApi *Miles::boundApi() { return s_module ? &s_loadedTable : nullptr; }

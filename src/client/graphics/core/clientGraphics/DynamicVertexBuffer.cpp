@@ -12,7 +12,7 @@ DynamicVertexBufferGraphicsData::~DynamicVertexBufferGraphicsData() {}
 
 void DynamicVertexBuffer::install()
 {
-    ms_memoryBlockManager = new MemoryBlockManager("DynamicVertexBuffer", true, 0x20, 0, 0, 0);
+    ms_memoryBlockManager = new MemoryBlockManager("DynamicVertexBuffer", true, memoryBlockElementSize<DynamicVertexBuffer>(0x20), 0, 0, 0);
     ExitChain::add(&DynamicVertexBuffer::remove, "DynamicVertexBuffer::remove()", 0, false);
 }
 
@@ -29,8 +29,8 @@ DynamicVertexBuffer::DynamicVertexBuffer(const VertexBufferFormat &format)
 : HardwareVertexBuffer(T_dynamic, format), m_graphicsData(nullptr), m_sortKey(0), m_data(nullptr), m_numberOfVertices(0)
 {
     m_graphicsData = Graphics::createVertexBufferData(*this);
-    m_descriptor = &m_graphicsData->getDescriptor();                         // vtable +0x10
-    m_sortKey = m_graphicsData->getSortKey();                                // vtable +0x18
+    m_descriptor = &m_graphicsData->getDescriptor();
+    m_sortKey = m_graphicsData->getSortKey();
 }
 
 DynamicVertexBuffer::~DynamicVertexBuffer()
@@ -47,7 +47,7 @@ VertexBufferWriteIterator DynamicVertexBuffer::preLoad(int)
 
 void DynamicVertexBuffer::postLoad() {}
 
-// inline in the exe (see Graphics::drawPoint: lock = vtable +4 with (count, false); unlock = vtable +0xc)
+// inline in the exe (see Graphics::drawPoint, which locks with (count, false))
 void DynamicVertexBuffer::lock(int numberOfVertices, bool forceDiscard)
 {
     m_numberOfVertices = numberOfVertices;

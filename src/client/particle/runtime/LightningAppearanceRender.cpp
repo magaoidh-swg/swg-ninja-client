@@ -1,7 +1,7 @@
 // LightningAppearanceRender.cpp -- the render half of the lightning appearance: LightningAppearance::LocalShaderPrimitive
 // and the vertex fill LightningAppearance::renderGeometry.  See LightningAppearance.h.
 //
-// Every floating point expression follows the x87 instruction stream of (association order, the position of the stores): plain float arithmetic in the
+// Every floating point expression follows the x87 instruction stream (association order, the position of the stores): plain float arithmetic in the
 // same order is bit exact with the retail 24 bit precision control (see ParticleMath.h).
 //   * the squared length is (x * x + z * z) + y * y,
 //   * LocalShaderPrimitive::draw draws the quad list unconditionally (the active bolt test is only in prepareToDraw / renderGeometry).
@@ -99,7 +99,7 @@ void LightningAppearance::renderGeometry() const
     if (boltCount == 0)
         return;
 
-    const Vector &scale = getScale();                                                               // slot 19
+    const Vector &scale = getScale();
     const float largeStretch = m_lightningAppearanceTemplate->getLargeBoltShaderStretchDistance() * scale.x;
     const float largeStretchDistanceSquared = largeStretch * largeStretch;
     const float smallStretch = m_lightningAppearanceTemplate->getSmallBoltShaderStretchDistance() * scale.x;

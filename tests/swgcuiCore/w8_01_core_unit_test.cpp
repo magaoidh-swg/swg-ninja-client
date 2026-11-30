@@ -163,7 +163,7 @@ namespace
 
     void testFactorySetupInstall()
     {
-        std::printf("-- SwgCuiMediatorFactorySetup::install against the linked libraries\n");
+        std::printf("-- SwgCuiMediatorFactorySetup::install against the libraries of the client\n");
         using namespace SwgCuiMediatorFactorySetup;
         resetAll();
         UIPage *top = loadPage("<Page Name='top' Size='200,100'/>", nullptr);
@@ -189,14 +189,14 @@ namespace
             if (typeName.find(std::string(r.mediatorClass)) == std::string::npos)
                 std::printf("   %s: type %s, table class %s\n", r.name, typeName.c_str(), r.mediatorClass);
         }
-        // the registered screens: 7 login, 9 dialogs, 3 character, WS_NetStatus, 5 datapad, WS_Examine, Inventory, 2 mission, 2 social, GameMenu, HudGround,
-        // 2 trade (WS_Trade, ResourceSplitter), 2 crafting (WS_CraftAssembly, WS_CraftDraft), 4 crafting result, WS_Opt,
-        // PopupHelp, WS_TicketPurchase, 4 creation (WS_BiographyEdit, AvatarLocation2, AvatarSetupProf, AvatarSummary), WS_AuctionList,
-        // WS_CommandBrowser, WS_ControlsMenu, WS_ImageDesignerDesigner, WS_ImageDesignerRecipient, AvatarCreation, AvatarCustomize,
-        // WS_AuctionBid, WS_AuctionBuy, WS_AuctionDetails, WS_AuctionSell, WS_Vendor, WS_VendorSetPrice, StructurePlacement,
-        // WS_Holocron, WS_TicketListAddComment, WS_HarassmentReport, WS_ChatRooms,
-        // WS_ResourceExtraction, WS_ResourceExtraction_Hopper, WS_ResourceExtraction_Quantity, WS_ResourceExtraction_SetResource,
-        // News, WS_IMEIndicator, LoadingSpace, Credits, WS_StatMigration, WS_DroidCommand, WS_ShipComponentDetail, WS_WeaponGroupAssignment, WS_ShipComponentManagement, WS_ShipChoose, WS_ShipView,
+        // the screens that are registered: 7 login, 9 dialogs, 3 character, WS_NetStatus, 5 datapad, WS_Examine, Inventory, 2 mission, 2 social, GameMenu, HudGround,
+        // 2 trade (WS_Trade, ResourceSplitter), 2 crafting (WS_CraftAssembly, WS_CraftDraft), 4 crafting result, WS_Opt
+        // and PopupHelp + WS_TicketPurchase, + 4 creation (WS_BiographyEdit, AvatarLocation2, AvatarSetupProf, AvatarSummary), + WS_AuctionList
+        // WS_CommandBrowser + WS_ControlsMenu, + WS_ImageDesignerDesigner + WS_ImageDesignerRecipient, + AvatarCreation, AvatarCustomize
+        // WS_AuctionBid, WS_AuctionBuy, WS_AuctionDetails, WS_AuctionSell, WS_Vendor, WS_VendorSetPrice and StructurePlacement
+        // WS_Holocron + WS_TicketListAddComment + WS_HarassmentReport, + WS_ChatRooms
+        // WS_ResourceExtraction, WS_ResourceExtraction_Hopper, WS_ResourceExtraction_Quantity, WS_ResourceExtraction_SetResource
+        // News, WS_IMEIndicator, + LoadingSpace, + Credits and WS_StatMigration, + WS_DroidCommand, + WS_ShipComponentDetail, WS_WeaponGroupAssignment, WS_ShipComponentManagement, WS_ShipChoose, WS_ShipView
         // HudSpace, WS_ShipSelfInfo, WS_ShipTargetInfo
         // WS_HyperspaceMap and WS_SpaceZoneMap
         // WS_SpaceConversation, WS_SpaceAssignPlayerFormation, WS_SpaceGroupLaunch
@@ -511,7 +511,7 @@ namespace
         s.announceSceneChanged = []() { ev("announceSceneChanged"); };
         s.getHudSceneType = []() { return g_hudSceneType; };
         s.resetInventoryState = []() { ev("resetInventoryState"); };
-        s.resetLoginState = []() { ev("resetLoginState"); };
+        s.resetChatRooms = []() { ev("resetChatRooms"); };
         s.resetResourceIcons = []() { ev("resetResourceIcons"); };
         s.resetDraftSchematics = []() { ev("resetDraftSchematics"); };
         s.clearLastRegion = []() { ev("clearLastRegion"); };
@@ -618,16 +618,16 @@ namespace
         // ConnectionServerConnectionClosed: logged out, the ServerDisconnected page and the scene cleanup timer
         g_events.clear();
         emitMessage(emitter, "ConnectionServerConnectionClosed");
-        EXPECT_EVENTS("resetLoginState|activate:ServerDisconnected|scheduleSceneCleanup");
+        EXPECT_EVENTS("resetChatRooms|activate:ServerDisconnected|scheduleSceneCleanup");
         g_hasScene = false;
         g_events.clear();
         emitMessage(emitter, "ConnectionServerConnectionClosed");
-        EXPECT_EVENTS("resetLoginState");
+        EXPECT_EVENTS("resetChatRooms");
         g_hasScene = true;
         SwgCuiCoreHost::services().isSceneLoading = []() { return true; };
         g_events.clear();
         emitMessage(emitter, "ConnectionServerConnectionClosed");                      // the scene still loads: no page, no timer
-        EXPECT_EVENTS("resetLoginState");
+        EXPECT_EVENTS("resetChatRooms");
         SwgCuiCoreHost::services().isSceneLoading = []() { return false; };
 
         // an unrelated message
@@ -699,7 +699,7 @@ namespace
         SwgCuiManager::update(0.0f);
         CHECK(flagDuringAnnounce);
 
-        // test() answers false
+        // test answers false
         std::string result;
         CHECK(!SwgCuiManager::test(result));
         SwgCuiManager::remove();
@@ -754,7 +754,7 @@ namespace
         // FullscreenLoadingDisabled: while the loading ground page is flagged as showing the page goes down and the planet is forgotten
         g_events.clear();
         emitMessage(emitter, "CuiLoadingManager::FullscreenLoadingDisabled");
-        CHECK(g_events.empty());                                                       // the page flag is false: nothing to hide
+        CHECK(g_events.empty());                                                       // the page flag (loading ground showing) is false: nothing to hide
         CuiLoadingStages::setLoadingGroundShowing(true);
         emitMessage(emitter, "CuiLoadingManager::FullscreenLoadingDisabled");
         CHECK(has("deactivate:LoadingGround"));
@@ -1149,7 +1149,7 @@ namespace
         callback.disconnect(receiver, &RequestReceiver::onRequest, static_cast<CuiMessageQueueManager::Messages::CommandParserRequest *>(nullptr));
         CuiManagerManager::remove();
         CHECK(!UIManager::gUIManager().NotifyActionListener(*button));
-        // the chat bubble and damage number updates are bound
+        // the chat bubble and damage number update steps are bound
         CHECK(CuiManager::getUpdateStep(0x953a50) != nullptr);
         CHECK(CuiManager::getUpdateStep(0x9568e0) != nullptr);
         // the update step slot

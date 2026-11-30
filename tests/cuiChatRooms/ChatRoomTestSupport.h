@@ -60,7 +60,7 @@ namespace ChatRoomTest
 
         ChatAvatarId getSelfAvatarId() override { return self; }
 
-        // constructs the avatar id with the test player as the self id
+        // the avatar id of a name, with the test player's game and galaxy as the defaults
         bool constructChatAvatarId(const std::string &name, ChatAvatarId &avatar) override
         {
             avatar = CuiChatRoomAvatar::fromString(name);

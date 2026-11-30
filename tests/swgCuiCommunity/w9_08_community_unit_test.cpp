@@ -1,6 +1,6 @@
 // w9_08_community_unit_test -- SwgCuiCommunity (the community window) with its Personal, History, Character, Search, Friend and Ignore pages, WhoManager,
-// MatchMakingCharacterPreferenceId / Result, the player callback bindings and the Hosts.  Expectations are derived BY HAND from the behaviour of the original
-// client; no client install is needed (the pages are built from text, the data tables and the string tables are synthetic).
+// MatchMakingCharacterPreferenceId / Result, the player callback bindings and the Hosts of the community library.  Expectations are derived by hand;
+// the pages are built from text, the data tables and the string tables are synthetic.
 #include "UnitCommon.h"          // tests/communityManagers (TestHarness, the community manager hosts, scratch directories)
 #include "NmTestSupport.h"       // tests/cuiNetworkManagers: CHECK(cond, fmt, ...), in-memory string tables
 #include "CommunityTestSupport.h"
@@ -662,7 +662,7 @@ namespace
         online("carl", false);
         page.buildFriendList();
 
-        // the guild abbreviation group: the player has no guild here (the creature is not reconstructed in the test), so nothing is added
+        // the guild abbreviation group: the player has no guild here (the test has no creature), so nothing is added
 
         // selection fills the edit fields and the add button says "Modify" for a friend
         table.SelectRow(1);

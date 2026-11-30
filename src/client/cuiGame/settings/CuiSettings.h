@@ -43,7 +43,7 @@ public:
     static bool loadBoolean(const std::string &owner, const std::string &key, bool &value);
 
     static void clearDataForOwner(const std::string &owner);
-    static void resetForPlayer();                              // when there is a file name, the next save truncates the file
+    static void resetForPlayer();                              // with a file name, the next save truncates the file
     static bool isResettingForPlayer();                        // no accessor in the original
     static void setPrefixString(const std::string &prefixString);
     static bool isNewPlayer();

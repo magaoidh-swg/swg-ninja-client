@@ -26,7 +26,7 @@ namespace
     bool defaultInventoryOverloadFlag() { return PlayerObject::getHasAdminCommand(); }   // written by the command list callbacks of PlayerObject::setPlayerSpecificCallbacks
     int defaultInventoryOverloadMargin() { return 2; }      // ConfigClientGame disableMovementInventoryOverload default
 
-    Object *defaultGetShipOfObject(Object *) { return 0; }   // no ShipObject exists in this build: nobody sits in a ship
+    Object *defaultGetShipOfObject(Object *) { return 0; }   // the default while no binding installs the ship lookup: nobody sits in a ship
     Object *defaultGetShipOfPlayer() { return 0; }
     Object *defaultFindShipSeatObject(Object *, int)
     {
@@ -81,7 +81,7 @@ namespace
         if (!creature || creature->getLookAtTargetFlags() == 0x70)
             return;
         Object *const target = creature->getLookAtTarget().getObject();
-        ClientObject *const clientTarget = target ? target->asClientObject() : 0;            // vtable +0x44
+        ClientObject *const clientTarget = target ? target->asClientObject() : 0;
         if (clientTarget && clientTarget->asShipObject())
             unimplemented("PlayerCreatureController::realAlter: look-at target flag refresh for a ship target: the ship component target flags are not reconstructed");
     }

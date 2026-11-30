@@ -2,6 +2,7 @@
 #include "SwgCuiInventoryEquipment.h"
 
 #include "ClientObject.h"
+#include "MathCommon.h"
 #include "Transceiver.h"
 #include "UIButton.h"
 #include "UIPage.h"
@@ -10,16 +11,10 @@
 #include "UIWidget.h"
 #include "Vector.h"
 
-namespace
-{
-    // 0x18c... the constants are float literals: the 3.1415927f of is the yaw of the centre button
-    const float cs_pi = 3.14159274101257324f;       // 0x40490fdb
-}
-
 float SwgCuiInventoryEquipment::getTurnStep()
 {
-    // fld; fmul (0.25f); fstp -- a power of two scale, exact in float
-    static const float s_step = cs_pi * 0.25f;
+    // a static initialiser: pi times 0.25f, stored at -- a power of two scale, exact in float
+    static const float s_step = SharedMath::PI * 0.25f;
     return s_step;
 }
 
@@ -37,7 +32,7 @@ SwgCuiInventoryEquipment::SwgCuiInventoryEquipment(UIPage &page)
 {
     UIWidget *characterViewer = nullptr;
     getCodeDataObject(TUIWidget, characterViewer, "CharacterViewer", false);
-    m_paperdoll = dynamic_cast<ExamineHost::Paperdoll *>(characterViewer);            // __RTDynamicCast to CuiWidget3dPaperdoll
+    m_paperdoll = dynamic_cast<ExamineHost::Paperdoll *>(characterViewer);            // the original casts to CuiWidget3dPaperdoll
     getCodeDataObject(TUIButton, m_zoomInButton, "zoomInButton", false);
     getCodeDataObject(TUIButton, m_zoomOutButton, "zoomOutButton", false);
     getCodeDataObject(TUIButton, m_leftButton, "leftButton", false);
@@ -122,6 +117,6 @@ void SwgCuiInventoryEquipment::OnButtonPressed(UIWidget *context)
         m_paperdoll->setTargetZoom(0.0f);
         m_paperdoll->setZoomInterpolating(true);
         m_paperdoll->setRotateSpeed(0.0f);
-        m_paperdoll->setObjectYaw(cs_pi);
+        m_paperdoll->setObjectYaw(SharedMath::PI);   // the float pi (0x40490fdb) the original stores
     }
 }

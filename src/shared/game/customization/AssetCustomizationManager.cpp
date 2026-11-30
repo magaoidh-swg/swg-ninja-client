@@ -120,7 +120,7 @@ namespace
         return nullptr;
     }
 
-    // *(uint16*)key - *(uint16*)element: three way unsigned compare of the CRC
+    // the key's 16-bit value minus the element's: three way unsigned compare of the CRC
     int compare_uint16(const void *key, const uint8_t *element) { return static_cast<int>(*static_cast<const uint16_t *>(key)) - static_cast<int>(rd16(element)); }
     int compare_uint32(const void *key, const uint8_t *element)
     {

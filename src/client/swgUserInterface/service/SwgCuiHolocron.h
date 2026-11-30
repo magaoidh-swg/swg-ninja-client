@@ -11,8 +11,8 @@
 // Process-wide state of the original (the first activation selects the first row of the tree) (the tree selection callback is ignored while the
 // page itself moves the selection).
 //
-// DIFFERENCE to the original: the "treeTopics" widget is looked up as a plain widget (the UI library has no UITreeView, the page loader makes a UIUnknown of it) and driven
-// through SwgCuiServiceTreeView (ServiceHost.h).  Without a tree wrapper (the default host) the window shows its pages but not the topic tree.
+// DIFFERENCE to the original: the "treeTopics" widget is looked up as a plain widget and driven
+// through SwgCuiServiceTreeView (ServiceHost.h), which the default host makes for a real UITreeView.  Without a tree wrapper the window shows its pages but not the topic tree.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SERVICE_SWGCUIHOLOCRON_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SERVICE_SWGCUIHOLOCRON_H
 

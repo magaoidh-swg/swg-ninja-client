@@ -10,6 +10,7 @@
 #include "CuiStringVariablesManager.h"
 #include "CuiSystemMessageManager.h"
 #include "Fatal.h"
+#include "GameObjectTypes.h"
 #include "IntangibleObject.h"
 #include "NetworkIdManager.h"
 #include "Transceiver.h"
@@ -51,8 +52,6 @@ namespace
     int s_singlePlayerOwner = 0;                      // the function-local "static int owner" of handleStartVendor
     bool s_debugVendorTimeout = false;                // DebugFlags "ClientUserInterface" / "vendorTimeout"
 
-    const int c_gotDataManufacturingSchematic = 0x802;   // the comparison constant
-
     namespace Transceivers
     {
         MessageDispatch::Transceiver<const CuiAuctionManager::Messages::Retrieved::Payload &, CuiAuctionManager::Messages::Retrieved> retrieved;
@@ -66,8 +65,8 @@ namespace
 
     bool getSinglePlayer()
     {
-        AuctionManagerClient::Host *const h = host();
-        if (!h)
+        AuctionManagerClient::Host *const auctionHost = host();
+        if (!auctionHost)
         {
             static bool reported = false;
             if (!reported)
@@ -77,16 +76,16 @@ namespace
             }
             return false;
         }
-        return h->getSinglePlayer();
+        return auctionHost->getSinglePlayer();
     }
 
     void sendIsVendorOwner(const NetworkId &id)
     {
-        AuctionManagerClient::Host *const h = host();
-        if (!h)
+        AuctionManagerClient::Host *const auctionHost = host();
+        if (!auctionHost)
             return;
         const IsVendorOwnerMessage msg(id.getValue());
-        h->sendNetworkMessage(msg, true);                   // GameNetwork::send
+        auctionHost->sendNetworkMessage(msg, true);                   // GameNetwork::send
     }
 
     // closeMessageBox of a box that may be absent
@@ -96,7 +95,7 @@ namespace
             box->closeMessageBox();
     }
 
-    // the Closed receiver of a message box (MyCallback::onMessageBoxClosed, the 0x44 byte receiver)
+    // the Closed receiver of a message box (MyCallback::onMessageBoxClosed, the 0x44 byte receiver of vtable)
     class MyCallback : public MessageDispatch::Callback
     {
     public:
@@ -191,7 +190,7 @@ namespace
         CuiMediator *const mediator = CuiMediatorFactory::get(name, false);
         if (mediator)
         {
-            mediator->close();                                                     // vtable +8
+            mediator->close();
             mediator->closeNextFrame();
         }
     }
@@ -200,7 +199,7 @@ namespace
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 void CuiAuctionManager::install()
 {
-    s_callback = new MyCallback;                                                   // the 0x10 byte callback + five 0x44 byte receivers
+    s_callback = new MyCallback;
 
     bool debugVendorTimeout = s_debugVendorTimeout;                                // DebugFlags::registerFlag(flag, "ClientUserInterface", "vendorTimeout")
     if (debugVendorTimeout)
@@ -273,7 +272,7 @@ void CuiAuctionManager::handleGenericSell(const NetworkId &itemId, int price, in
     if (object)
     {
         IntangibleObject *const intangible = dynamic_cast<IntangibleObject *>(object);
-        if (intangible && intangible->getGameObjectType() != c_gotDataManufacturingSchematic)              // != 0x802
+        if (intangible && intangible->getGameObjectType() != GameObjectTypes::GOT_data_manufacturing_schematic)   // the comparison constant
         {
             CuiMessageBox::createInfoBox(CuiStringIdsAuction::err_sell_cannot_sell_intangible().localize());
             return;

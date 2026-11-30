@@ -27,7 +27,7 @@ private:
 class SharedRemoteDebugServer
 {
 public:
-    // the listening Service (UNIMPLEMENTED in this package): created with the NetworkSetupData port / maxConnections, destroyed on remove()
+    // the listening Service (a seam: none unless setServiceFactory provides one): created with the NetworkSetupData port / maxConnections, destroyed on remove()
     class ServiceHandle
     {
     public:

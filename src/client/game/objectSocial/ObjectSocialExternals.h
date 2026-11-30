@@ -24,7 +24,7 @@ namespace ObjectSocialExternals
         // and the local player's own id.  Returns false when there is no local player creature.
         bool (*getPlayerGroupInfo)(NetworkId &groupId, NetworkId &playerId);
         // Game::getPlayerContainingShip: the network id of the ship the local player sits in; the invalid id when there is none
-        // GroupObject::getMembersInShipsList.
+        // (used by GroupObject::getMembersInShipsList).
         NetworkId (*getPlayerContainingShipId)();
         // The fake system message: StringId("group", "other_joined_prose" / "other_left_prose") with the decoded member name
         // (StringId::decodeString of the narrow name) processed by CuiStringVariablesManager::process and shown by

@@ -14,8 +14,13 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-static_assert(sizeof(void *) == 4, "PathSearch keeps PathSearchNode pointers in the int node marks: the 32-bit client layout is required");
+// The original keeps the PathSearchNode pointers in the int node marks of PathNode (32-bit pointers).  x86 does exactly that;
+// on x64 a pointer does not fit an int, so the mark holds a handle (index + 1) into a side table of search node pointers
+// The search results are identical: only the store of the pointer differs.
+SWG_ORIGINAL_LAYOUT(sizeof(void *) == 4,"PathSearch keeps PathSearchNode pointers in the int node marks: the 32-bit client layout");
 
 namespace
 {
@@ -51,7 +56,7 @@ public:
     void setCostZero()
     {
         m_cost = 0.0f;
-        m_total = m_heuristic;    // local_20[7] = local_20[6]
+        m_total = m_heuristic;    // the total is a plain copy of the heuristic
     }
 
     bool isQueued() const { return m_queued; }
@@ -73,6 +78,39 @@ private:
     float m_total;
     int m_pathIndex;
 };
+
+// the store of a search node in a node mark (3): x86 the pointer itself; x64 a handle into a side table
+namespace
+{
+    std::vector<PathSearchNode *> s_markTable;   // handle - 1 -> search node
+    std::vector<int> s_markFree;                 // released handles
+
+    PathSearchNode *nodeFromMark(int mark)
+    {
+        if (mark <= 0 || static_cast<size_t>(mark) > s_markTable.size())
+            return nullptr;
+        return s_markTable[static_cast<size_t>(mark) - 1];
+    }
+    int markFromNode(PathSearchNode *searchNode)
+    {
+        if (!s_markFree.empty())
+        {
+            const int handle = s_markFree.back();
+            s_markFree.pop_back();
+            s_markTable[static_cast<size_t>(handle) - 1] = searchNode;
+            return handle;
+        }
+        s_markTable.push_back(searchNode);
+        return static_cast<int>(s_markTable.size());
+    }
+    void releaseMark(int mark)
+    {
+        if (mark <= 0 || static_cast<size_t>(mark) > s_markTable.size())
+            return;
+        s_markTable[static_cast<size_t>(mark) - 1] = nullptr;
+        s_markFree.push_back(mark);
+    }
+}
 
 PathSearchNode::PathSearchNode(PathSearch *search, const PathGraph *graph, const PathNode *node)
     : m_search(search), m_parent(nullptr), m_graph(graph), m_node(node), m_queued(false), m_cost(FLT_MAX), m_heuristic(0.0f),
@@ -96,11 +134,13 @@ PathSearchNode *PathSearchNode::createSearchNode(const PathNode *node)
     PathSearchNode *oldNode = nullptr;
     const int mark = node->getMark(3);
     if (mark != -1)
-        oldNode = reinterpret_cast<PathSearchNode *>(static_cast<uintptr_t>(static_cast<uint32_t>(mark)));
+        oldNode = nodeFromMark(mark);
     delete oldNode;
+    if (mark != -1)
+        releaseMark(mark);
 
     PathSearchNode *searchNode = new PathSearchNode(m_search, m_graph, node);
-    node->setMark(3, static_cast<int>(reinterpret_cast<uintptr_t>(searchNode)));
+    node->setMark(3, markFromNode(searchNode));
     m_search->m_visitedNodes->push_back(node);
     return searchNode;
 }
@@ -111,7 +151,7 @@ PathSearchNode *PathSearchNode::getSearchNode(const PathNode *node)
     const int mark = node->getMark(3);
     if (mark == -1 || mark == 0)
         return createSearchNode(node);
-    return reinterpret_cast<PathSearchNode *>(static_cast<uintptr_t>(static_cast<uint32_t>(mark)));
+    return nodeFromMark(mark);
 }
 
 // ----------------------------------------------------------------------------------------------------------------
@@ -307,7 +347,10 @@ void PathSearch::cleanup()
         const PathNode *visitedNode = (*m_visitedNodes)[i];
         const int mark = visitedNode->getMark(3);
         if (mark != -1)
-            delete reinterpret_cast<PathSearchNode *>(static_cast<uintptr_t>(static_cast<uint32_t>(mark)));
+        {
+            delete nodeFromMark(mark);
+            releaseMark(mark);
+        }
         visitedNode->clearMarks();
     }
     m_queue->clear();

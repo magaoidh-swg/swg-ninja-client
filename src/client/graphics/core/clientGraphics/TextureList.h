@@ -42,7 +42,7 @@ public:
     static Texture *fetch(bool renderTarget, bool cubeMap, int width, int height, int numberOfMipMapLevels, const TextureFormat *runtimeFormats, int numberOfRuntimeFormats);
 
     static void removeFromList(const Texture *texture);
-    // final (the first half of Texture::release, under the critical section): the decrement of a named texture's count, and removeFromList
+    // New code: the first half of Texture::release, under the critical section -- the decrement of a named texture's count, and removeFromList
     // when it was the last reference; true when the caller must delete the texture (see Texture.h)
     static bool releaseReference(const Texture &texture);
     static void addCleanupCallbackFunction(CleanupCallbackFunction f);

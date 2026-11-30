@@ -4,6 +4,7 @@
 #include "CellProperty.h"
 #include "CreatureObject.h"
 #include "CuiStringIdsImageDesigner.h"
+#include "CuiTextUtils.h"
 #include "PortalProperty.h"
 #include "ProsePackage.h"
 #include "ProsePackageManagerClient.h"
@@ -17,10 +18,10 @@ bool ImageDesignerCommon::watchTent(TentTimers &timers, float const deltaTimeSec
     const CellProperty *const cellProp = player.getParentCell();
     if (cellProp)
     {
-        const PortalProperty *const portalProp = cellProp->getPortalProperty();   // cell + 0x20
+        const PortalProperty *const portalProp = cellProp->getPortalProperty();
         if (portalProp)
         {
-            const Object &owner = portalProp->getOwner();                         // portal + 4
+            const Object &owner = portalProp->getOwner();
             if (owner.getNetworkId() == terminal)
             {
                 timers.timeOutsideTent = 0.0f;
@@ -32,7 +33,7 @@ bool ImageDesignerCommon::watchTent(TentTimers &timers, float const deltaTimeSec
     if (playerInCorrectCell)
         return false;
 
-    // fld timer; fadd dt; fst timer; fcomp 30.0
+    // the sum is stored as a float but compared at the x87 precision of the register
     const X87::Rounder q;
     const double elapsed = q(static_cast<double>(timers.timeOutsideTent) + static_cast<double>(deltaTimeSecs));
     timers.timeOutsideTent = static_cast<float>(elapsed);
@@ -42,7 +43,7 @@ bool ImageDesignerCommon::watchTent(TentTimers &timers, float const deltaTimeSec
         return true;
     }
 
-    // fld 5.0; fadd last; fld timer; fcomp: warn when the stored timer is greater than last + 5
+    // warn when the stored timer is greater than last + 5 (the sum is not rounded to a float before the compare)
     const double nextWarn = q(static_cast<double>(c_warnTimeIncrement) + static_cast<double>(timers.lastWarnTime));
     if (static_cast<double>(timers.timeOutsideTent) > nextWarn)
     {
@@ -60,8 +61,5 @@ bool ImageDesignerCommon::watchTent(TentTimers &timers, float const deltaTimeSec
 // the same helper as SwgCuiTrade's clearText
 void ImageDesignerCommon::clearText(UIText &text)
 {
-    if (text.GetFlags() & UIText::F_PreLocalized)
-        text.SetLocalText(UIString());
-    else
-        text.SetText(UIString());
+    CuiTextUtils::clearText(text);
 }

@@ -52,7 +52,7 @@ namespace
 
     void testHostForwarding()
     {
-        std::printf("-- the production Host forwards to the real libraries\n");
+        std::printf("-- the production Host forwards to the client's libraries\n");
         World world;
         CuiManagersHost::setHost(&world);
         CuiChatSystemHost::setHost(&world);
@@ -147,7 +147,7 @@ namespace
         std::printf("-- the CuiManagerManager steps\n");
         CuiManagerManager::clearHandlers();
         CuiServiceBindings::bindManagerManagerSteps();
-        // every other step does nothing; the four of the customer service code are the ones that run
+        // every other step does nothing; the four steps bound here are the ones that run
         const std::vector<unsigned int> install = CuiManagerManager::steps(CuiManagerManager::Install);
         for (size_t i = 0; i < install.size(); ++i)
             if (install[i] != 0xa19480 && install[i] != 0xa110c0)

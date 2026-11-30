@@ -45,7 +45,7 @@ namespace
 
     float F(double v) { return static_cast<float>(v); }
 
-    // fsub / fmul / fadd chain of a lerp as compiled: ((b - a) * t) + a
+    // a lerp as compiled: ((b - a) * t) + a
     float lerp(float a, float b, float t) { return F(r(r(r(static_cast<double>(b) - a) * t) + a)); }
 
     float clampSigned(float v)
@@ -84,24 +84,24 @@ float PlayerShipController::realAlter(float time)
     // ---- 2. the messages
     bool fireWeapon[100];
     std::memset(fireWeapon, 0, sizeof(fireWeapon));
-    m_throttleRepeatDelay = F(r(static_cast<double>(m_throttleRepeatDelay) - time));
+    beginThrottleRepeat(time);
 
-    float yawStick = 0.0f;       // [ebp-0x18]
-    float pitchStick = 0.0f;     // [ebp-0x14]
-    float rollStick = 0.0f;      // [ebp-0x24]
-    float yawJoystick = 0.0f;    // [ebp-0x48]
-    float pitchJoystick = 0.0f;  // [ebp-0x2c]
-    float rollJoystick = 0.0f;   // [ebp-0x34]
-    bool cameraLock = false;     // [ebp-0x2d]
-    bool decay = true;           // [ebp-0x2e] the throttle repeat acceleration decays unless a throttle change message arrived
-    bool throttleChanged = false;   // [ebp-0x3a]
-    bool swapAxes = false;       // [ebp-0x42]
-    bool fireAll = false;        // [ebp-0x41]
-    bool autopilotOffRequested = false;   // [ebp-0x19]
+    float yawStick = 0.0f;
+    float pitchStick = 0.0f;
+    float rollStick = 0.0f;
+    float yawJoystick = 0.0f;
+    float pitchJoystick = 0.0f;
+    float rollJoystick = 0.0f;
+    bool cameraLock = false;
+    bool decay = true;           // the throttle repeat acceleration decays unless a throttle change message arrived
+    bool throttleChanged = false;
+    bool swapAxes = false;
+    bool fireAll = false;
+    bool autopilotOffRequested = false;
 
     if (!PlayerShipControllerInternal::g_virtualJoystickEnabled)
         m_virtualJoystickActive = false;
-    const bool wasVirtualJoystickActive = m_virtualJoystickActive;   // [ebp-0x39]
+    const bool wasVirtualJoystickActive = m_virtualJoystickActive;
 
     // dead zone in [0, 0.5], sensitivity exponent reciprocal in [0.1, 10]
     const float deadZone = SpaceControlExternals::getJoystickDeadZone();
@@ -180,31 +180,7 @@ float PlayerShipController::realAlter(float time)
             throttleChanged = true;
             if (m_throttleRepeatDelay <= 0.0f)
             {
-                float acceleration;
-                if (0.0f <= value)
-                {
-                    acceleration = F(r(r(static_cast<double>(time) * 0.015f) + m_throttleAcceleration));
-                    if (0.002f <= acceleration)
-                    {
-                        if (0.7f < acceleration)
-                            acceleration = 0.7f;
-                    }
-                    else
-                        acceleration = 0.002f;
-                }
-                else
-                {
-                    const float lowered = F(r(static_cast<double>(m_throttleAcceleration) - r(static_cast<double>(time) * 0.015f)));
-                    acceleration = -0.7f;
-                    if (-0.7f <= lowered)
-                    {
-                        acceleration = lowered;
-                        if (-0.002f < lowered)
-                            acceleration = -0.002f;
-                    }
-                }
-                m_throttleAcceleration = acceleration;
-                setThrottlePosition(F(r(static_cast<double>(m_throttlePosition) + m_throttleAcceleration)), true);
+                throttleRepeatChange(value);
                 decay = false;
             }
             break;
@@ -247,26 +223,7 @@ float PlayerShipController::realAlter(float time)
     m_swapRollYawAxes = swapAxes;
 
     if (decay)
-    {
-        // the repeat acceleration relaxes to zero
-        float acceleration;
-        if (m_throttleAcceleration <= 0.0f)
-        {
-            m_throttleAcceleration = F(r(static_cast<double>(time) + m_throttleAcceleration));
-            acceleration = -0.7f;
-            if (-0.7f <= m_throttleAcceleration)
-                acceleration = (m_throttleAcceleration <= 0.0f) ? m_throttleAcceleration : 0.0f;
-        }
-        else
-        {
-            m_throttleAcceleration = F(r(static_cast<double>(m_throttleAcceleration) - time));
-            if (0.0f <= m_throttleAcceleration)
-                acceleration = (m_throttleAcceleration <= 0.7f) ? m_throttleAcceleration : 0.7f;
-            else
-                acceleration = 0.0f;
-        }
-        m_throttleAcceleration = acceleration;
-    }
+        decayThrottleRepeat(time);
 
     // ---- 3. the camera lock and the mouse as virtual joystick
     if (cameraLock)
@@ -311,7 +268,7 @@ float PlayerShipController::realAlter(float time)
                     else
                     {
                         // the cursor offset from the center inside the dead zone box, scaled so the box edge is full deflection
-                        const float curveDeadZone = F(r(PlayerShipControllerInternal::g_deadZone / static_cast<double>(deadZoneSize)));   // fild / fdivr
+                        const float curveDeadZone = F(r(PlayerShipControllerInternal::g_deadZone / static_cast<double>(deadZoneSize)));
                         const int half = (deadZoneSize + (deadZoneSize < 0 ? 1 : 0)) >> 1;
                         const int divisor = half > 1 ? half : 1;
                         const float reciprocal = F(r(1.0 / static_cast<double>(divisor)));
@@ -482,8 +439,14 @@ float PlayerShipController::realAlter(float time)
             ship->fireWeapon(i);
     }
 
-    m_sendTransformThisFrame = m_sendTransformTimer.updateZero(time);
-    m_sendReliableTransformThisFrame = m_sendReliableTransformTimer.updateZero(time);
+    // New code, no counterpart in the original: ShipTimer::updateZero clears the timer when it fires, so the 0.2 s / 4 s periods are whole numbers of frames; fed
+    // with the frames of the original's 30 frames a second pacing, as the scheduler's milliseconds count them (33 ms a frame, the original's alter time of a
+    // 1/30 s frame), they keep the original's rhythm at any frame rate.  [ClientImprovements] off: `time` itself
+    bool originalFrameEnded = true;
+    const float sendTimerTime = m_transformFrames.step(time, originalFrameEnded);
+    static_cast<void>(originalFrameEnded);
+    m_sendTransformThisFrame = m_sendTransformTimer.updateZero(sendTimerTime);
+    m_sendReliableTransformThisFrame = m_sendReliableTransformTimer.updateZero(sendTimerTime);
 
     const Transform &shipToWorld = ship->getTransform_o2w();
     const float shipX = shipToWorld.getMatrix()[0][3];
@@ -509,4 +472,89 @@ float PlayerShipController::realAlter(float time)
 
     m_boosterWasActive = ship->isBoosterActive();
     return ClientController::realAlter(time);
+}
+
+// the throttle key's repeat (part; three steps so that alterThrottleRepeatForTesting runs the same code)
+
+// the top of the message section: the repeat delay counts down by the alter time.  New code: while the original's pacing is emulated the repeat steps of this
+// alter are due only when a frame of the original's 30 frames a second pacing ended (OriginalSchedulerFrames, 33 ms each), with that frame's time; otherwise
+// every alter, with its own time (the original's code)
+void PlayerShipController::beginThrottleRepeat(float time)
+{
+    m_throttleRepeatDelay = F(r(static_cast<double>(m_throttleRepeatDelay) - time));
+    bool ended = true;
+    const float stepTime = m_throttleFrames.step(time, ended);
+    m_throttleStepDue = ended;
+    m_throttleStepTime = HighFrameRate::isActive() ? stepTime : time;
+}
+
+// case CM_shipThrottleChange (0x403) once the repeat delay ran out: the repeat acceleration grows by 0.015 * time (at least 0.002, at most 0.7; mirrored for a
+// negative value) and is added to the throttle.  New code: nothing, while the original's pacing is emulated, in an alter in which no frame of that pacing ended
+// (the caller still keeps the acceleration from decaying, as the original's one message a frame did)
+void PlayerShipController::throttleRepeatChange(float value)
+{
+    if (!m_throttleStepDue)
+        return;
+    const float time = m_throttleStepTime;
+    float acceleration;
+    if (0.0f <= value)
+    {
+        acceleration = F(r(r(static_cast<double>(time) * 0.015f) + m_throttleAcceleration));
+        if (0.002f <= acceleration)
+        {
+            if (0.7f < acceleration)
+                acceleration = 0.7f;
+        }
+        else
+            acceleration = 0.002f;
+    }
+    else
+    {
+        const float lowered = F(r(static_cast<double>(m_throttleAcceleration) - r(static_cast<double>(time) * 0.015f)));
+        acceleration = -0.7f;
+        if (-0.7f <= lowered)
+        {
+            acceleration = lowered;
+            if (-0.002f < lowered)
+                acceleration = -0.002f;
+        }
+    }
+    m_throttleAcceleration = acceleration;
+    setThrottlePosition(F(r(static_cast<double>(m_throttlePosition) + m_throttleAcceleration)), true);
+}
+
+// no throttle change message in this alter: the repeat acceleration relaxes to zero by the alter time (a rule of time, the same at every frame rate)
+void PlayerShipController::decayThrottleRepeat(float time)
+{
+    float acceleration;
+    if (m_throttleAcceleration <= 0.0f)
+    {
+        m_throttleAcceleration = F(r(static_cast<double>(time) + m_throttleAcceleration));
+        acceleration = -0.7f;
+        if (-0.7f <= m_throttleAcceleration)
+            acceleration = (m_throttleAcceleration <= 0.0f) ? m_throttleAcceleration : 0.0f;
+    }
+    else
+    {
+        m_throttleAcceleration = F(r(static_cast<double>(m_throttleAcceleration) - time));
+        if (0.0f <= m_throttleAcceleration)
+            acceleration = (m_throttleAcceleration <= 0.7f) ? m_throttleAcceleration : 0.7f;
+        else
+            acceleration = 0.0f;
+    }
+    m_throttleAcceleration = acceleration;
+}
+
+void PlayerShipController::alterThrottleRepeatForTesting(float time, int changes, float value)
+{
+    beginThrottleRepeat(time);
+    bool decay = true;
+    for (int i = 0; i < changes; ++i)
+        if (m_throttleRepeatDelay <= 0.0f)
+        {
+            throttleRepeatChange(value);
+            decay = false;
+        }
+    if (decay)
+        decayThrottleRepeat(time);
 }

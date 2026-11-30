@@ -95,7 +95,7 @@ void CuiMessageBox::remove()
     {
         for (std::vector<CuiMessageBox *>::iterator it = s_boxes->begin(); it != s_boxes->end(); ++it)
             if (*it)
-                delete *it;                                                   // vtable +0x7c (deleting destructor)
+                delete *it;
         delete s_boxes;
         s_boxes = nullptr;
     }
@@ -199,10 +199,10 @@ CuiMessageBox::CuiMessageBox(bool modal, CallbackFunc callbackFunc)
         UIPage *const templateInner = find<UIPage>(templatePage, "InnerPage", TUIPage);
         if (templatePage && templateInner)
         {
-            m_mainPage = dynamic_cast<UIPage *>(templatePage->Clone());       // vtable +8
-            m_mainPage->CopyPropertiesFrom(*templatePage);                    // vtable +0x3c
+            m_mainPage = dynamic_cast<UIPage *>(templatePage->Clone());
+            m_mainPage->CopyPropertiesFrom(*templatePage);
             m_mainPage->SetName(m_mainPage->GetName() + "_" + std::to_string(s_boxCount++));     // every box page has its own name
-            m_innerPage = dynamic_cast<UIPage *>(templateInner->DuplicateObject());           // vtable +0x6c
+            m_innerPage = dynamic_cast<UIPage *>(templateInner->DuplicateObject());
             m_mainPage->AddChild(m_innerPage);
 
             m_composite = find<UIComposite>(m_innerPage, "comp", TUIComposite);
@@ -269,7 +269,7 @@ CuiMessageBox::~CuiMessageBox()
     closeMessageBox();                                                        // a no-op when the page is already hidden
     m_innerPage = nullptr;
     if (m_mainPage && m_mainPage->GetParent())
-        m_mainPage->GetParent()->RemoveChild(m_mainPage);                     // vtable +0x44
+        m_mainPage->GetParent()->RemoveChild(m_mainPage);
     m_mainPage = nullptr;
     m_text = nullptr;
     m_scrollbar = nullptr;
@@ -365,8 +365,8 @@ void CuiMessageBox::setButtons(const ButtonInfo *buttons, int numButtons, bool d
 
 void CuiMessageBox::setProgressbar(bool b)
 {
-    // the pointer at +0x1c is never set by the original constructor either (no UIProgressbar is looked up in the "/MsgBox" page, and UIProgressbar itself is
-    // a real widget since): the original would write through null, so the call is reported and ignored
+    // the progress bar pointer is never set by the original constructor either (no UIProgressbar is looked up in the "/MsgBox" page)
+    // the original would write through null, so the call is reported and ignored
     CuiMediatorHost::reportUnimplemented("CuiMessageBox::setProgressbar: the box has no progress bar widget (the original constructor never looks one up)");
     (void)b;
     layout();

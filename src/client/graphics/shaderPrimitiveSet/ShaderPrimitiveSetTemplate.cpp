@@ -4,6 +4,7 @@
 #include "ClientObjectIff.h"
 #include "ExitChain.h"
 #include "ConfigFile.h"
+#include "FastCollision.h"
 #include "Fatal.h"
 #include "Iff.h"
 #include "IndexedTriangleList.h"
@@ -13,6 +14,7 @@
 #include "Shader.h"
 #include "ShaderPrimitiveSet.h"
 #include "ShaderTemplateList.h"
+#include "TriangleCandidateTree.h"
 #include "TriangleTests.h"
 #include "X87Precision.h"
 #include "clientGraphics/Graphics.h"
@@ -20,12 +22,16 @@
 #include "clientGraphics/ShaderPrimitiveSorter.h"
 #include "clientGraphics/StaticVertexBuffer.h"
 
+#include <chrono>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
+#include <string>
 
 namespace
 {
-    typedef ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate LSPT;
+    typedef ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate LocalPrimitiveTemplate;
 
     const Tag TAG_SPS_ = TAG_STR("SPS ");
     const Tag TAG_0000 = TAG(0, 0, 0, 0);
@@ -35,23 +41,29 @@ namespace
     const Tag TAG_INDX = TAG(I, N, D, X);
     const Tag TAG_SIDX = TAG(S, I, D, X);
 
-    // 73 / 74 / 75 (BSS, zero until written)
+    // the flags of the original (false until written)
     bool s_createCollisionDataForNonCollidablePrimitives = false;
     bool s_ignoreCollideParameters = false;
     bool s_collisionStatisticsEnabled = false;
     bool s_createFloorTriangles = false;
     bool s_installed = false;
 
-    // sinf(PI * 1/6) -- minimum normal.y of a triangle that counts as floor (static initialiser:
-    // FLD (PI); FMUL (0.16666667f); FSIN; FSTP float)
+    // New code, measurement only: the triangle tests of the last collision data collide, counted while FastCollision::isMeasuring() or for a test
+    bool s_countTriangles = false;
+    uint64_t s_lastLooped = 0;     // the triangles the v1.0 loop tests
+    uint64_t s_lastTested = 0;     // the exact triangle tests that ran
+    inline bool countingTriangles() { return s_countTriangles || FastCollision::isMeasuring(); }
+
+    // sinf(PI * 1/6) -- minimum normal.y of a triangle that counts as floor (the original's static initialiser:
+    // PI times 0.16666667f, the x87 sine of the product, stored as a float)
     float floorNormalThreshold()
     {
         static const float value = static_cast<float>(std::sin(static_cast<double>(3.1415927f * 0.16666667f)));
         return value;
     }
 
-    // the draw function of each primitive type (enum order)
-    LSPT::DrawFunction const s_drawFunctions[LSPT::PT_COUNT] =
+    // the table of the 12 draw functions (enum order)
+    LocalPrimitiveTemplate::DrawFunction const s_drawFunctions[LocalPrimitiveTemplate::PT_COUNT] =
     {
         static_cast<void (*)()>(&Graphics::drawPointList),
         static_cast<void (*)()>(&Graphics::drawLineList),
@@ -67,10 +79,10 @@ namespace
         static_cast<void (*)()>(&Graphics::drawIndexedTriangleFan),
     };
 
-    // The original's MemoryManager small-block sizing is not reproduced: std::vector owns its storage.
+    // MemoryManager small-block sizing (etc.) is not reproduced: std::vector owns its storage.
 
-    // triangle normal of the collision data: the cross product of (p1 - p0) and (p0 - p2), approximately normalised.  The collision normals are
-    // this normal scaled by 100; the floor test uses the unscaled normal.  Operand order as in the original.
+    // triangle normal of the collision data: the cross product of (p1 - p0) and (p0 - p2), approximately normalised and scaled by 100.
+    // Operand order as in the code.
     // The original is x87 code: the differences are stored to floats, the products and the difference of the products stay in registers (rounded to the
     // precision control: X87Precision.h) and only the cross product components are stored.
     Vector triangleNormal(const Vector &p0, const Vector &p1, const Vector &p2)
@@ -96,8 +108,8 @@ namespace
         return floorNormalThreshold() < n.y;
     }
 
-    // Both collide() bodies test one triangle the same way; returns true when `result` was updated.  The original's x87 evaluation order and
-    // store points are kept: the dot product
+    // Both collide bodies test one triangle the same way; returns true when `result` was updated.
+    // The x87 evaluation order and store points are those of the original: the dot product
     // (dz*nz + dy*ny) + dx*nx and the plane distance -((ny*p.y + nz*p.z) + nx*p.x) are sums of products held in registers (rounded to the precision
     // control), the plane distance is stored as a float, the squared distances (hz^2 + hy^2) + hx^2 < (fz^2 + fx^2) + fy^2 are compared in registers.
     bool collideTriangle(const Vector &start, const Vector &delta, const Vector &normalScaled, const Vector &p0, const Vector &p1, const Vector &p2,
@@ -206,6 +218,11 @@ bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::SimpleCollisionDa
         const std::vector<int32_t> &indices = m_indexedTriangleList->getIndices();
         const int numberOfTriangles = static_cast<int>(indices.size() / 3);
         const Vector delta(end.x - start.x, end.y - start.y, end.z - start.z);
+        if (countingTriangles())                                                            // measurement only (no behaviour)
+        {
+            s_lastLooped += static_cast<uint64_t>(numberOfTriangles);
+            s_lastTested += static_cast<uint64_t>(numberOfTriangles);
+        }
         for (int i = 0; i < numberOfTriangles; ++i)
         {
             const Vector &p0 = vertices[static_cast<size_t>(indices[static_cast<size_t>(i) * 3 + 0])];
@@ -347,6 +364,11 @@ bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollision
             {
                 const std::vector<uint16_t> &list = *m_bucketIndices[bucket];
                 const int numberOfTriangles = static_cast<int>(list.size() / 3);
+                if (countingTriangles())                                                    // measurement only (no behaviour)
+                {
+                    s_lastLooped += static_cast<uint64_t>(numberOfTriangles);
+                    s_lastTested += static_cast<uint64_t>(numberOfTriangles);
+                }
                 for (int i = 0; i < numberOfTriangles; ++i)
                 {
                     const Vector &p0 = vertices[list[static_cast<size_t>(i) * 3 + 0]];
@@ -354,6 +376,249 @@ bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollision
                     const Vector &p2 = vertices[list[static_cast<size_t>(i) * 3 + 2]];
                     if (collideTriangle(start, delta, m_bucketNormals[bucket][i], p0, p1, p2, result))
                         hit = true;
+                }
+            }
+        }
+    }
+    return hit;
+}
+
+// =================================================================================================================================
+// New code ([ClientImprovements] fastCollision; ORIGINAL DESIGN, no original counterpart): the accelerated collides
+//
+// The two collides below are the v1.0 bodies above with the same extent and bucket tests on the same (shrinking) segment, the same
+// delta and the same exact triangle test; only the triangle loop runs over the candidates of the triangle's tree instead of every triangle.  A triangle the tree
+// leaves out cannot pass the exact test (TriangleCandidateTree.h), whose failure leaves `result` untouched, and the candidates come in ascending order, so every
+// test that runs sees the same segment as in the v1.0 loop: the same hit, point and normal, bit for bit.
+
+struct ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::CollisionAccelerator
+{
+    bool                  bucketed = false;
+    bool                  hasTree[BucketedCollisionData::NUMBER_OF_BUCKETS] = {};
+    TriangleCandidateTree trees[BucketedCollisionData::NUMBER_OF_BUCKETS];
+    size_t                memory = 0;
+    int                   triangles = 0;
+    int                   alwaysTested = 0;
+};
+
+namespace
+{
+    typedef ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::CollisionAccelerator Accelerator;
+
+    // smaller lists keep the v1.0 loop (a tree would not pay for itself)
+    const int cs_minimumSimpleTriangles = 16;
+    const int cs_minimumBucketTriangles = 8;
+
+    // the candidates of the current query (the collision queries run on the thread that turned fastCollision on; a thread_local keeps any other caller safe)
+    std::vector<int> &candidateScratch()
+    {
+        static thread_local std::vector<int> s_candidates;
+        return s_candidates;
+    }
+
+    // builds the tree of one triangle list: corner i * 3 + k of the list is vertices[index(i * 3 + k)], its plane normal normals[i]
+    template <typename IndexAt>
+    void buildTree(TriangleCandidateTree &tree, const std::vector<Vector> &vertices, int numberOfTriangles, const Vector *normals, IndexAt indexAt)
+    {
+        std::vector<Vector> corners(static_cast<size_t>(numberOfTriangles) * 3);
+        for (int i = 0; i < numberOfTriangles * 3; ++i)
+            corners[static_cast<size_t>(i)] = vertices[indexAt(i)];
+        tree.build(corners.data(), normals, numberOfTriangles);
+    }
+
+    // the accelerator's memory against the budget; false (and nothing kept) when it is over
+    Accelerator *keepWithinBudget(Accelerator *accelerator)
+    {
+        size_t memory = sizeof(*accelerator);
+        for (int b = 0; b < ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollisionData::NUMBER_OF_BUCKETS; ++b)
+            if (accelerator->hasTree[b])
+            {
+                memory += accelerator->trees[b].getMemory();
+                accelerator->triangles += accelerator->trees[b].getTriangleCount();
+                accelerator->alwaysTested += accelerator->trees[b].getAlwaysTestedCount();
+            }
+        if (!FastCollision::reserveTreeMemory(memory))
+        {
+            delete accelerator;
+            return nullptr;
+        }
+        accelerator->memory = memory;
+        FastCollision::noteTreeBuilt(accelerator->triangles, accelerator->alwaysTested);
+        return accelerator;
+    }
+}
+
+int ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::SimpleCollisionData::getNumberOfTriangles() const
+{
+    return static_cast<int>(m_indexedTriangleList->getIndices().size() / 3);
+}
+
+int ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollisionData::getNumberOfTriangles() const
+{
+    size_t indices = 0;
+    for (int bucket = 0; bucket < NUMBER_OF_BUCKETS; ++bucket)
+        if (m_bucketIndices[bucket])
+            indices += m_bucketIndices[bucket]->size();
+    return static_cast<int>(indices / 3);
+}
+
+namespace
+{
+    // the census label's triangle count (measurement only)
+    int triangleCount(const ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::CollisionData &collisionData)
+    {
+        typedef ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate LocalTemplate;
+        if (const LocalTemplate::SimpleCollisionData *const simple = dynamic_cast<const LocalTemplate::SimpleCollisionData *>(&collisionData))
+            return simple->getNumberOfTriangles();
+        if (const LocalTemplate::BucketedCollisionData *const bucketed = dynamic_cast<const LocalTemplate::BucketedCollisionData *>(&collisionData))
+            return bucketed->getNumberOfTriangles();
+        return 0;
+    }
+}
+
+Accelerator *ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::SimpleCollisionData::createAccelerator() const
+{
+    const std::vector<Vector> &vertices = m_indexedTriangleList->getVertices();
+    const std::vector<int32_t> &indices = m_indexedTriangleList->getIndices();
+    const int numberOfTriangles = static_cast<int>(indices.size() / 3);
+    if (numberOfTriangles < cs_minimumSimpleTriangles)
+        return nullptr;
+    Accelerator *accelerator = new Accelerator;
+    accelerator->bucketed = false;
+    // the corners as collide() reads them (the full int32 index), the normals of the constructor
+    buildTree(accelerator->trees[0], vertices, numberOfTriangles, m_normals, [&indices](int k) { return static_cast<size_t>(indices[static_cast<size_t>(k)]); });
+    accelerator->hasTree[0] = true;
+    return keepWithinBudget(accelerator);
+}
+
+bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::SimpleCollisionData::collideAccelerated(const Vector &start, const Vector &end, CollisionInfo &result,
+                                                                                                        const CollisionAccelerator &accelerator) const
+{
+    result.m_point = end;
+    bool hit = false;
+    if (m_extent.intersect(start, result.m_point))
+    {
+        const std::vector<Vector> &vertices = m_indexedTriangleList->getVertices();
+        const std::vector<int32_t> &indices = m_indexedTriangleList->getIndices();
+        const int numberOfTriangles = static_cast<int>(indices.size() / 3);
+        const Vector delta(end.x - start.x, end.y - start.y, end.z - start.z);
+        std::vector<int> &candidates = candidateScratch();
+        const bool counting = countingTriangles();
+        if (accelerator.hasTree[0] && accelerator.trees[0].query(start, result.m_point, candidates))
+        {
+            if (counting)
+            {
+                s_lastLooped += static_cast<uint64_t>(numberOfTriangles);
+                s_lastTested += static_cast<uint64_t>(candidates.size());
+            }
+            for (size_t c = 0; c < candidates.size(); ++c)
+            {
+                const size_t i = static_cast<size_t>(candidates[c]);
+                const Vector &p0 = vertices[static_cast<size_t>(indices[i * 3 + 0])];
+                const Vector &p1 = vertices[static_cast<size_t>(indices[i * 3 + 1])];
+                const Vector &p2 = vertices[static_cast<size_t>(indices[i * 3 + 2])];
+                if (collideTriangle(start, delta, m_normals[i], p0, p1, p2, result))
+                    hit = true;
+            }
+        }
+        else
+        {
+            // the tree cannot answer for this segment (a coordinate is not finite or huge): the v1.0 loop
+            if (counting)
+            {
+                s_lastLooped += static_cast<uint64_t>(numberOfTriangles);
+                s_lastTested += static_cast<uint64_t>(numberOfTriangles);
+            }
+            for (int i = 0; i < numberOfTriangles; ++i)
+            {
+                const Vector &p0 = vertices[static_cast<size_t>(indices[static_cast<size_t>(i) * 3 + 0])];
+                const Vector &p1 = vertices[static_cast<size_t>(indices[static_cast<size_t>(i) * 3 + 1])];
+                const Vector &p2 = vertices[static_cast<size_t>(indices[static_cast<size_t>(i) * 3 + 2])];
+                if (collideTriangle(start, delta, m_normals[i], p0, p1, p2, result))
+                    hit = true;
+            }
+        }
+    }
+    return hit;
+}
+
+Accelerator *ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollisionData::createAccelerator() const
+{
+    const std::vector<Vector> &vertices = m_indexedTriangleList->getVertices();
+    Accelerator *accelerator = new Accelerator;
+    accelerator->bucketed = true;
+    bool any = false;
+    for (int bucket = 0; bucket < NUMBER_OF_BUCKETS; ++bucket)
+    {
+        if (!m_bucketIndices[bucket])
+            continue;
+        const std::vector<uint16_t> &list = *m_bucketIndices[bucket];
+        const int numberOfTriangles = static_cast<int>(list.size() / 3);
+        if (numberOfTriangles < cs_minimumBucketTriangles)
+            continue;
+        buildTree(accelerator->trees[bucket], vertices, numberOfTriangles, m_bucketNormals[bucket], [&list](int k) { return static_cast<size_t>(list[static_cast<size_t>(k)]); });
+        accelerator->hasTree[bucket] = true;
+        any = true;
+    }
+    if (!any)
+    {
+        delete accelerator;
+        return nullptr;
+    }
+    return keepWithinBudget(accelerator);
+}
+
+bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollisionData::collideAccelerated(const Vector &start, const Vector &end, CollisionInfo &result,
+                                                                                                          const CollisionAccelerator &accelerator) const
+{
+    result.m_point = end;
+    bool hit = false;
+    if (m_extent.intersect(start, result.m_point))
+    {
+        const std::vector<Vector> &vertices = m_indexedTriangleList->getVertices();
+        const Vector delta(end.x - start.x, end.y - start.y, end.z - start.z);
+        std::vector<int> &candidates = candidateScratch();
+        const bool counting = countingTriangles();
+        for (int bucket = 0; bucket < NUMBER_OF_BUCKETS; ++bucket)
+        {
+            if (m_bucketIndices[bucket] && m_bucketExtents[bucket].intersect(start, result.m_point))
+            {
+                const std::vector<uint16_t> &list = *m_bucketIndices[bucket];
+                const int numberOfTriangles = static_cast<int>(list.size() / 3);
+                const Vector *const normals = m_bucketNormals[bucket];
+                if (accelerator.hasTree[bucket] && accelerator.trees[bucket].query(start, result.m_point, candidates))
+                {
+                    if (counting)
+                    {
+                        s_lastLooped += static_cast<uint64_t>(numberOfTriangles);
+                        s_lastTested += static_cast<uint64_t>(candidates.size());
+                    }
+                    for (size_t c = 0; c < candidates.size(); ++c)
+                    {
+                        const size_t i = static_cast<size_t>(candidates[c]);
+                        const Vector &p0 = vertices[list[i * 3 + 0]];
+                        const Vector &p1 = vertices[list[i * 3 + 1]];
+                        const Vector &p2 = vertices[list[i * 3 + 2]];
+                        if (collideTriangle(start, delta, normals[i], p0, p1, p2, result))
+                            hit = true;
+                    }
+                }
+                else
+                {
+                    // a small bucket (no tree) or a segment the tree cannot answer for: the v1.0 loop
+                    if (counting)
+                    {
+                        s_lastLooped += static_cast<uint64_t>(numberOfTriangles);
+                        s_lastTested += static_cast<uint64_t>(numberOfTriangles);
+                    }
+                    for (int i = 0; i < numberOfTriangles; ++i)
+                    {
+                        const Vector &p0 = vertices[list[static_cast<size_t>(i) * 3 + 0]];
+                        const Vector &p1 = vertices[list[static_cast<size_t>(i) * 3 + 1]];
+                        const Vector &p2 = vertices[list[static_cast<size_t>(i) * 3 + 2]];
+                        if (collideTriangle(start, delta, normals[i], p0, p1, p2, result))
+                            hit = true;
+                    }
                 }
             }
         }
@@ -396,7 +661,7 @@ void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::BucketedCollision
 // the name parameter is accepted and ignored, as in the original
 ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::LocalShaderPrimitiveTemplate(const char *, const ShaderTemplate *shaderTemplate)
 : m_shaderTemplate(shaderTemplate), m_vertexBuffer(nullptr), m_indexBuffer(nullptr), m_sortedIndexBuffers(nullptr), m_drawFunction(nullptr),
-  m_collisionData(nullptr), m_primitiveType(PT_pointList)
+  m_collisionData(nullptr), m_primitiveType(PT_pointList), m_collisionAccelerator(nullptr), m_fastCollides(0), m_recordName(nullptr), m_recordIndex(-1)
 {
     m_shaderTemplate->fetch();
 }
@@ -412,12 +677,30 @@ ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::~LocalShaderPrimitiveT
             delete (*m_sortedIndexBuffers)[i].indexBuffer;
         delete m_sortedIndexBuffers;
     }
+    destroyCollisionAccelerator(m_collisionAccelerator);             // new code: the trees, before the data they index
+    m_collisionAccelerator = nullptr;
     delete m_collisionData;
+    std::free(m_recordName);
+}
+
+// Recording (new code, test support): the mesh and the index the differential test replays a recorded collide on
+void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::setRecordIdentity(const char *meshName, int index)
+{
+    std::free(m_recordName);
+    m_recordName = nullptr;
+    if (meshName)
+    {
+        const size_t length = std::strlen(meshName);
+        m_recordName = static_cast<char *>(std::malloc(length + 1));
+        if (m_recordName)
+            std::memcpy(m_recordName, meshName, length + 1);
+    }
+    m_recordIndex = index;
 }
 
 namespace
 {
-    // reads an index list: int32 indices truncated to 16 bit, or 16 bit indices when sixteenBit is set
+    // reads int32 indices (truncated to 16 bit) or 16 bit indices
     StaticIndexBuffer *createIndexBuffer(Iff &iff, bool sixteenBit)
     {
         const int count = iff.read_int32();
@@ -430,11 +713,11 @@ namespace
         return indexBuffer;
     }
 
-    LSPT::PrimitiveType primitiveTypeFromInt(int type)
+    LocalPrimitiveTemplate::PrimitiveType primitiveTypeFromInt(int type)
     {
-        if (type < 0 || type >= LSPT::PT_COUNT)
+        if (type < 0 || type >= LocalPrimitiveTemplate::PT_COUNT)
             Fatal("ShaderPrimitiveSetTemplate: invalid primitive type %d", type);   // the original indexes its table unchecked
-        return static_cast<LSPT::PrimitiveType>(type);
+        return static_cast<LocalPrimitiveTemplate::PrimitiveType>(type);
     }
 }
 
@@ -486,7 +769,7 @@ void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::loadCommon(Iff &i
 
     if (hasSortedIndices)
     {
-        if (MemoryManager::getLimit() < 0x101)                     // the limit WinMain set; 2047 when unset
+        if (MemoryManager::getLimit() < 257)                       // the limit WinMain set; 2047 when unset
         {
             ClientObjectIff::requireChunk(iff, TAG_SIDX);            // low memory: the sorted index buffers are skipped
         }
@@ -567,7 +850,7 @@ void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::createCollisionDa
     m_vertexBuffer->unlock();
     m_indexBuffer->unlock();
 
-    if (triangleList->getIndices().size() / 3 < 0x41)
+    if (triangleList->getIndices().size() / 3 < 65)
         m_collisionData = new SimpleCollisionData(triangleList);
     else
         m_collisionData = new BucketedCollisionData(triangleList);
@@ -590,7 +873,7 @@ void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::prepareToDraw(con
         return;
     }
 
-    // The original's x87 evaluation order is kept: the camera offset stays in registers,
+    // x87 evaluation order of the original: the camera offset stays in registers,
     // every product / sum is rounded to the precision control (X87Precision.h), lx / ly / lz and the best value are stored as floats
     const X87::Rounder rd;
     const Vector &camera = ShaderPrimitiveSorter::getCurrentCameraPosition();
@@ -609,7 +892,7 @@ void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::prepareToDraw(con
     for (size_t i = 1; i < sorted->size(); ++i)
     {
         const double value = facing((*sorted)[i].direction);
-        if (value < bestValue)                                       // fcom / test ah,5: an unordered compare keeps the current one
+        if (value < bestValue)                                       // an unordered compare (a NaN) keeps the current one
         {
             best = i;
             bestValue = static_cast<float>(value);
@@ -640,6 +923,12 @@ bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::collide(const Vec
     (void)end;   // `end` has been copied into result.m_point by the caller (ShaderPrimitiveSet::collide)
     if (!m_collisionData)
         return false;
+    if (FastCollision::isRecording() && m_recordName)                                         // recording (test support, no behaviour)
+    {
+        const float s[3] = { start.x, start.y, start.z };
+        const float e[3] = { result.m_point.x, result.m_point.y, result.m_point.z };
+        FastCollision::recordPrimitiveCollide(m_recordName, m_recordIndex, s, e, collideParameters.getQuality(), collideParameters.getType(), s_ignoreCollideParameters);
+    }
     if (!s_ignoreCollideParameters)
     {
         const bool opaque = m_shaderTemplate->isOpaqueSolid();
@@ -647,7 +936,115 @@ bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::collide(const Vec
         if (!collideParameters.typeMatches(collidable, opaque))
             return false;
     }
-    return m_collisionData->collide(start, result.m_point, result);
+    if (FastCollision::isOnHere())                                                          // new code: [ClientImprovements] fastCollision
+        return collideFast(start, result);
+    if (!FastCollision::isMeasuring())
+        return m_collisionData->collide(start, result.m_point, result);
+    // the v1.0 path, measured (the statistics count the triangle tests it runs)
+    s_lastLooped = s_lastTested = 0;
+    const bool hit = m_collisionData->collide(start, result.m_point, result);
+    FastCollision::notePrimitiveCollide(this, m_shaderTemplate->getName().getString(), triangleCount(*m_collisionData), s_lastLooped, s_lastTested, hit);
+    return hit;
+}
+
+// New code: the fast path of collide() -- the primitive's trees (built on its first collide), verified against the v1.0 loop with SWG_W35_02_VERIFY
+bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::collideFast(const Vector &start, CollisionInfo &result) const
+{
+    const bool measuring = FastCollision::isMeasuring();
+    // the trees at the primitive's cms_buildAfterCollides-th fast collide (once: the counter runs past it)
+    if (!m_collisionAccelerator && m_fastCollides <= FastCollision::cms_buildAfterCollides && ++m_fastCollides == FastCollision::cms_buildAfterCollides)
+    {
+        const auto before = std::chrono::steady_clock::now();
+        m_collisionAccelerator = createCollisionAccelerator(*m_collisionData);
+        if (measuring && m_collisionAccelerator)
+            FastCollision::noteTreeBuildTime(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - before).count());
+    }
+    if (measuring)
+        s_lastLooped = s_lastTested = 0;
+    bool hit = false;
+    if (!m_collisionAccelerator)
+        hit = m_collisionData->collide(start, result.m_point, result);                      // before the build, a small primitive, over the budget: the v1.0 loop
+    else if (!FastCollision::isVerifying())
+        hit = collideAccelerated(*m_collisionData, *m_collisionAccelerator, start, result.m_point, result);
+    else
+    {
+        // the v1.0 loop first, on a copy (its result is the one kept); then the fast path from the same input
+        CollisionInfo reference = result;
+        const uint64_t loopedBefore = s_lastLooped, testedBefore = s_lastTested;
+        const bool referenceHit = m_collisionData->collide(start, reference.m_point, reference);
+        s_lastLooped = loopedBefore;                                                        // the counts are the fast path's
+        s_lastTested = testedBefore;
+        CollisionInfo fast = result;
+        const bool fastHit = collideAccelerated(*m_collisionData, *m_collisionAccelerator, start, fast.m_point, fast);
+        const bool agreed = referenceHit == fastHit && std::memcmp(&reference, &fast, sizeof(CollisionInfo)) == 0;
+        if (agreed)
+            FastCollision::noteVerify(true, nullptr);
+        else
+        {
+            uint32_t referenceBits[7], fastBits[7];
+            std::memcpy(referenceBits, &reference.m_point, sizeof referenceBits);
+            std::memcpy(fastBits, &fast.m_point, sizeof fastBits);
+            char text[512];
+            std::snprintf(text, sizeof text, "%s primitive %d (%s): start %.6g %.6g %.6g: v1.0 %d point/normal/time %08x %08x %08x / %08x %08x %08x / %08x, fast %d %08x %08x %08x / "
+                          "%08x %08x %08x / %08x", m_recordName ? m_recordName : "?", m_recordIndex, m_shaderTemplate->getName().getString(), static_cast<double>(start.x),
+                          static_cast<double>(start.y), static_cast<double>(start.z),
+                          referenceHit ? 1 : 0, referenceBits[0], referenceBits[1], referenceBits[2], referenceBits[3], referenceBits[4], referenceBits[5], referenceBits[6],
+                          fastHit ? 1 : 0, fastBits[0], fastBits[1], fastBits[2], fastBits[3], fastBits[4], fastBits[5], fastBits[6]);
+            FastCollision::noteVerify(false, text);
+        }
+        result = reference;
+        hit = referenceHit;
+    }
+    if (measuring)
+        FastCollision::notePrimitiveCollide(this, m_shaderTemplate->getName().getString(), triangleCount(*m_collisionData), s_lastLooped, s_lastTested, hit);
+    return hit;
+}
+
+ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::CollisionAccelerator *
+ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::createCollisionAccelerator(const CollisionData &collisionData)
+{
+    if (const SimpleCollisionData *const simple = dynamic_cast<const SimpleCollisionData *>(&collisionData))
+        return simple->createAccelerator();
+    if (const BucketedCollisionData *const bucketed = dynamic_cast<const BucketedCollisionData *>(&collisionData))
+        return bucketed->createAccelerator();
+    return nullptr;
+}
+
+void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::destroyCollisionAccelerator(CollisionAccelerator *accelerator)
+{
+    if (!accelerator)
+        return;
+    FastCollision::releaseTreeMemory(accelerator->memory);
+    delete accelerator;
+}
+
+bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::collideAccelerated(const CollisionData &collisionData, const CollisionAccelerator &accelerator,
+                                                                                  const Vector &start, const Vector &end, CollisionInfo &result)
+{
+    if (accelerator.bucketed)
+        return static_cast<const BucketedCollisionData &>(collisionData).collideAccelerated(start, end, result, accelerator);
+    return static_cast<const SimpleCollisionData &>(collisionData).collideAccelerated(start, end, result, accelerator);
+}
+
+void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::getLastCollideCounts(uint64_t &looped, uint64_t &tested)
+{
+    looped = s_lastLooped;
+    tested = s_lastTested;
+}
+
+void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::setCountingTriangles(bool counting)
+{
+    s_countTriangles = counting;
+    s_lastLooped = s_lastTested = 0;
+}
+
+bool ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::queryCandidates(const CollisionAccelerator &accelerator, int tree, const Vector &start, const Vector &end,
+                                                                               std::vector<int> &candidates)
+{
+    candidates.clear();
+    if (tree < 0 || tree >= BucketedCollisionData::NUMBER_OF_BUCKETS || !accelerator.hasTree[tree])
+        return false;
+    return accelerator.trees[tree].query(start, end, candidates);
 }
 
 void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::setCollisionStatisticsEnabled(bool enabled) { s_collisionStatisticsEnabled = enabled; }
@@ -658,11 +1055,13 @@ void ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate::setCreateFloorTri
 // ShaderPrimitiveSetTemplate
 // =================================================================================================================================
 
-// The two DebugFlags registrations of the original (reportCollision / logCollisionSplit) are not made here.
+// the two DebugFlags registrations reportCollision / logCollisionSplit are not made here
 void ShaderPrimitiveSetTemplate::install(const ConfigFile &config)
 {
     s_createCollisionDataForNonCollidablePrimitives =
         config.getKeyBool("ClientGraphics/ShaderPrimitiveSetTemplate", "createCollisionDataForNonCollidablePrimitives", 0, false);
+    // new code: [ClientImprovements] enabled && fastCollision (default on) -- the triangle trees of the collision data (FastCollision.h)
+    FastCollision::configure(config);
     if (!s_installed)
     {
         s_installed = true;
@@ -730,6 +1129,8 @@ void ShaderPrimitiveSetTemplate::load_0000(const char *name, Iff &iff)
         for (; primitiveCount > 0; --primitiveCount)
         {
             LocalShaderPrimitiveTemplate *primitive = new LocalShaderPrimitiveTemplate(name, shaderTemplate);
+            if (FastCollision::isRecording())                                              // recording (test support)
+                primitive->setRecordIdentity(name, static_cast<int>(m_localShaderPrimitiveTemplates->size()));
             primitive->loadOld(iff);
             m_localShaderPrimitiveTemplates->push_back(primitive);
         }
@@ -755,6 +1156,8 @@ void ShaderPrimitiveSetTemplate::load_0001(const char *name, Iff &iff)
         for (; primitiveCount > 0; --primitiveCount)
         {
             LocalShaderPrimitiveTemplate *primitive = new LocalShaderPrimitiveTemplate(name, shaderTemplate);
+            if (FastCollision::isRecording())                                              // recording (test support)
+                primitive->setRecordIdentity(name, static_cast<int>(m_localShaderPrimitiveTemplates->size()));
             primitive->load(iff);
             m_localShaderPrimitiveTemplates->push_back(primitive);
         }

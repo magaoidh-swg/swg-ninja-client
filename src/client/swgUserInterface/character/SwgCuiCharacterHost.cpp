@@ -12,7 +12,7 @@ namespace
 {
     SwgCuiCharacterHost *s_host = nullptr;
 
-    // the UITreeView behind a tree widget (the loader makes the real widget); null for any other widget
+    // the UITreeView behind a tree widget (the UI loader creates the real widget); null for any other widget
     UITreeView *asTree(UIWidget &widget) { return widget.IsA(TUITreeView) ? static_cast<UITreeView *>(&widget) : nullptr; }
 }
 

@@ -95,7 +95,7 @@ DPVS::Model *ComponentAppearance::createTestModel(const ComponentAppearanceTempl
 bool ComponentAppearance::isLoaded() const
 {
     for (int i = 0; i < m_objectList->getNumberOfObjects(); ++i)
-        if (!m_objectList->getObject(i)->getAppearance()->isLoaded())                  // slot 1
+        if (!m_objectList->getObject(i)->getAppearance()->isLoaded())
             return false;
     return true;
 }
@@ -129,7 +129,7 @@ void ComponentAppearance::setAlpha(bool opaqueEnabled, float opaqueAlpha, bool a
     {
         Appearance *const appearance = m_objectList->getObject(i)->getAppearance();
         if (appearance)
-            appearance->setAlpha(opaqueEnabled, opaqueAlpha, alphaEnabled, alphaAlpha);   // slot 9
+            appearance->setAlpha(opaqueEnabled, opaqueAlpha, alphaEnabled, alphaAlpha);
     }
 }
 
@@ -145,7 +145,7 @@ void ComponentAppearance::objectListCameraRender() const
             Transform transform(Transform::IF_none);
             transform.multiply(getTransform_w(), appearanceTemplate->getPartTransform(i));
             appearance->setTransform_w(transform);
-            appearance->objectListCameraRender();                                            // slot 24
+            appearance->objectListCameraRender();
         }
     }
 }
@@ -168,7 +168,7 @@ void ComponentAppearance::setTexture(uint32_t tag, const Texture &texture)
     {
         Appearance *const appearance = m_objectList->getObject(i)->getAppearance();
         if (appearance)
-            appearance->setTexture(tag, texture);                                      // slot 25
+            appearance->setTexture(tag, texture);
     }
 }
 
@@ -179,7 +179,7 @@ void ComponentAppearance::setShadowBlobAllowed()
     {
         Appearance *const appearance = m_objectList->getObject(i)->getAppearance();
         if (appearance)
-            appearance->setShadowBlobAllowed();                                        // slot 26
+            appearance->setShadowBlobAllowed();
     }
 }
 
@@ -195,11 +195,11 @@ void ComponentAppearance::setOwner(Object *newOwner)
         if (!newOwner)
         {
             if (object->getAttachedTo())
-                object->detachFromObjectKeepCell();                                    // Object slot 14
+                object->detachFromObjectKeepCell();
         }
         else
             object->attachToObject_p(newOwner, false);
-        object->setTransform_o2p(appearanceTemplate->getPartTransform(i));             // copy + positionAndRotationChanged (slot 22)
+        object->setTransform_o2p(appearanceTemplate->getPartTransform(i));             // copy + positionAndRotationChanged
     }
 }
 
@@ -258,7 +258,7 @@ BoxExtent *ComponentAppearance::createExtent()
         const float px = partTransform.matrix[0][3];
         const float py = partTransform.matrix[1][3];
         const float pz = partTransform.matrix[2][3];
-        const Extent *const extent = appearance->getExtent();                          // slot 5
+        const Extent *const extent = appearance->getExtent();
         if (!extent)
             continue;
         const BoxExtent *const boxExtent = dynamic_cast<const BoxExtent *>(extent);
@@ -303,7 +303,7 @@ AxialBox ComponentAppearance::getTangibleExtent() const
                 for (int c = 0; c < 8; ++c)
                 {
                     const Vector v = corner(partBox, c);
-                    // the original's x87 evaluation order
+                    // x87 evaluation order of the original
                     const Vector moved(f(rd(rd(rd(rd(d(v.y) * m[0][1]) + rd(d(v.x) * m[0][0])) + rd(d(v.z) * m[0][2])) + m[0][3])),
                                        f(rd(rd(rd(rd(d(v.z) * m[1][2]) + rd(d(v.y) * m[1][1])) + rd(d(v.x) * m[1][0])) + m[1][3])),
                                        f(rd(rd(rd(rd(d(v.x) * m[2][0]) + rd(d(v.z) * m[2][2])) + rd(d(v.y) * m[2][1])) + m[2][3])));
@@ -333,24 +333,24 @@ bool ComponentAppearance::collide(const Vector &start_o, const Vector &end_o, co
         const Transform &t = appearanceTemplate->getPartTransform(i);
         const float *const m = &t.matrix[0][0];
 
-        // The original's x87 evaluation order is kept: the differences are stored as
+        // x87 evaluation order of the original: the differences are stored as
         // floats, every product / sum is rounded to the precision control and only the resulting components are stored
         const float sx = start_o.x - m[3];
         const float sy = start_o.y - m[7];
-        const float sz = start_o.z - m[0xb];
+        const float sz = start_o.z - m[11];
         const Vector localStart(f(rd(rd(rd(d(sx) * m[0]) + rd(d(sz) * m[8])) + rd(d(sy) * m[4]))),
                                 f(rd(rd(rd(d(sx) * m[1]) + rd(d(sz) * m[9])) + rd(d(sy) * m[5]))),
                                 f(rd(rd(rd(d(sx) * m[2]) + rd(d(sz) * m[10])) + rd(d(sy) * m[6]))));
 
         const float ex = info.m_point.x - m[3];
         const float ey = info.m_point.y - m[7];
-        const float ez = info.m_point.z - m[0xb];
+        const float ez = info.m_point.z - m[11];
         const Vector localEnd(f(rd(rd(rd(d(ex) * m[0]) + rd(d(ez) * m[8])) + rd(d(ey) * m[4]))),
                               f(rd(rd(rd(d(ex) * m[1]) + rd(d(ez) * m[9])) + rd(d(ey) * m[5]))),
                               f(rd(rd(rd(d(ex) * m[2]) + rd(d(ez) * m[10])) + rd(d(ey) * m[6]))));
 
         Appearance *const appearance = object ? object->getAppearance() : nullptr;
-        if (appearance && appearance->collide(localStart, localEnd, collideParameters, collisionInfoPointer))   // slot 3
+        if (appearance && appearance->collide(localStart, localEnd, collideParameters, collisionInfoPointer))
         {
             hit = true;
             const float px = info.m_point.x;
@@ -358,7 +358,7 @@ bool ComponentAppearance::collide(const Vector &start_o, const Vector &end_o, co
             const float pz = info.m_point.z;
             info.m_point = Vector(f(rd(rd(rd(rd(d(m[1]) * py) + rd(d(m[0]) * px)) + rd(d(m[2]) * pz)) + m[3])),
                                   f(rd(rd(rd(rd(d(m[5]) * py) + rd(d(px) * m[4])) + rd(d(pz) * m[6])) + m[7])),
-                                  f(rd(rd(rd(rd(d(m[9]) * py) + rd(d(px) * m[8])) + rd(d(pz) * m[10])) + m[0xb])));
+                                  f(rd(rd(rd(rd(d(m[9]) * py) + rd(d(px) * m[8])) + rd(d(pz) * m[10])) + m[11])));
             const float nx = info.m_normal.x;
             const float ny = info.m_normal.y;
             const float nz = info.m_normal.z;

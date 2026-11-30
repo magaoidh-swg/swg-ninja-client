@@ -830,7 +830,7 @@ bool UITreeView::MoveStuff(long targetRow, bool changesSelection, bool shifted)
     return true;
 }
 
-// with the wheel-selection mode the wheel moves the cursor one row; the message is then consumed (false)
+// In the wheel-selection mode the mouse wheel moves the cursor one row; the message is then consumed (returns false).
 bool UITreeView::OnMessage(UIWidget *context, const UIMessage &msg)
 {
     if (context == this && mScrollWheelSelection && msg.Type == UIMessage::MouseWheel)

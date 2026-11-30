@@ -1,6 +1,6 @@
-# tests: the ticket terminal's interplanetary purchase.  Every test name starts with "w26_05_" (ctest -R ^w26_05_).  Part of the test build:
+# Tests of the ticket terminal's interplanetary purchase.  Every test name starts with "w26_05_" (ctest -R ^w26_05_).  Part of the test build:
 # tests/CMakeLists.txt add_subdirectory.
-#   w26_05_ticket_interplanetary_test   SwgCuiTicketPurchase with a 16 x 16 fare matrix in the layout of datatables/travel/travel.iff and PlanetTravelPointListResponse
+#   w26_05_ticket_interplanetary_test   SwgCuiTicketPurchase with a travel table written out in the test (a 16 x 16 fare matrix) and PlanetTravelPointListResponse
 #                                       packets in the byte layout Core3 writes them (enabled zones with their points, disabled zones with one nameless point): Theed -> Coronet / Bestine,
 #                                       one way and round trip, the planet list the window asks for, and the command the Buy button builds
 get_filename_component(SWG_W26_05_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

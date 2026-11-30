@@ -3,7 +3,6 @@
 // of the ship, the attributes of the selected and of the installed component, the mass / energy / hull numbers of the ship and the Load / Unload / Repair buttons.  The commands go
 // to the server through the command queue: installShipComponent, uninstallShipComponent, repairShipComponentInSlot, insertItemIntoShipComponentSlot and
 // associateDroidControlDeviceWithShip, each with "<ship id> ..." parameters and the terminal (or the player in god mode) as the command target.
-//
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_SWGCUISHIPCOMPONENTMANAGEMENT_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_SWGCUISHIPCOMPONENTMANAGEMENT_H
 
@@ -80,10 +79,10 @@ public:
     void addMissileAmmunitionToSlotRecursive(UIDataSourceContainer &container, const ClientObject &inventoryObject, ShipChassisSlotType::Type slotType);
     void addCountermeasurePacksToSlot(UIDataSourceContainer &container, ShipChassisSlotType::Type slotType);
     void addCountermeasurePacksToSlotRecursive(UIDataSourceContainer &container, const ClientObject &inventoryObject, ShipChassisSlotType::Type slotType);
-    bool isAMissilePack(const NetworkId &object) const;
+    bool isAMissilePack(const NetworkId &objectId) const;
     bool isACountermeasurePack(const NetworkId &objectId) const;
-    void loadConsumablePack(const NetworkId &object, ShipChassisSlotType::Type slotType) const;
-    void addDroidSlot(UIDataSourceContainer &container) const;
+    void loadConsumablePack(const NetworkId &objectId, ShipChassisSlotType::Type slotType) const;
+    void addDroidSlot(UIDataSourceContainer &droidContainer) const;
     UIDataSourceContainer &addTreeItem(UIDataSourceContainer &parent, const std::string &internalName, const Unicode::String &displayName, const std::string &slotName) const;
     void addInstalledShipComponentToTree(UIDataSourceContainer &parent, const Unicode::String &displayName, const std::string &slotName) const;
     bool isADroidControlDevice(const NetworkId &objNid) const;

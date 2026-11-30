@@ -106,11 +106,11 @@ bool SwgCuiGroundRadarHost::settingsLoadBoolean(const std::string &owner, const 
     return false;
 }
 
-void SwgCuiGroundRadarHost::addAction(const char *name, ActionHandler *action, bool flag)
+void SwgCuiGroundRadarHost::addAction(const char *name, ActionHandler *action, bool ownedByManager)
 {
     Services &s = services();
     if (s.addAction)
-        s.addAction(name, action, flag);
+        s.addAction(name, action, ownedByManager);
     else
         reportUnimplemented("SwgCuiGroundRadar: CuiActionManager::addAction");
 }
@@ -148,7 +148,7 @@ void SwgCuiGroundRadarHost::setTooltipCallback(UIPage &page, TooltipProvider *pr
     if (s.setTooltipCallback)
         s.setTooltipCallback(page, provider);
     else
-        page.SetTooltipCallback(provider);                                 // *(page + 0xfc) = provider
+        page.SetTooltipCallback(provider);                                 // the page's tooltip callback slot
 }
 
 void SwgCuiGroundRadarHost::executeEffector(UIWidget &widget, UIBaseObject &effector)

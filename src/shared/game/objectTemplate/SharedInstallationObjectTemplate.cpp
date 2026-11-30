@@ -1,4 +1,4 @@
-// SharedInstallationObjectTemplate.cpp -- generated from the object template specification; see SharedInstallationObjectTemplate.h.
+// SharedInstallationObjectTemplate.cpp -- generated code (see SharedInstallationObjectTemplate.h).
 #include "SharedInstallationObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

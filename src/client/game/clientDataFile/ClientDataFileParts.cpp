@@ -1,6 +1,6 @@
 // see ClientDataFileParts.h
-// ClientDataFileParts.cpp -- InterpolatedSound, Breakpoint, DestructionSequence, GlowData, ContrailData, VehicleGroundEffectData, VehicleThrusterSoundData;
-// the STLport instantiations of the original are replaced by the std types.
+// ClientDataFileParts.cpp -- InterpolatedSound, Breakpoint, DestructionSequence, GlowData, ContrailData, VehicleGroundEffectData, VehicleThrusterSoundData.
+// The STLport instantiations of the original are replaced by the std types.
 //
 // Floating point: the degree conversion and |x| steps follow the x87 operation order of the original; every intermediate that stays
 // on the x87 stack is modelled in double (the PC_53 convention).
@@ -204,7 +204,7 @@ void DestructionSequence::DestructionChildObject::apply(Object &parent) const
 {
     Object *child = nullptr;
     if (m_objectTemplate)
-        child = m_objectTemplate->createObject();               // vtable slot 6
+        child = m_objectTemplate->createObject();
     else if (m_appearanceTemplate)
     {
         child = new Object();

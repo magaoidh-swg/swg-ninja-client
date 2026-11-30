@@ -1,8 +1,7 @@
 // SwgCuiChatScreensParserHook.cpp -- SwgCuiChatScreensSetup::installParserHooks (see SwgCuiChatScreensSetup.h).
 //
-// Kept in its own library (swg_client_cui_chat_screens_parser_hook) so that the unit tests of the screens can link the bindings without the default parser.  the
-// AbstractFile clash that used to keep SwgCuiCommandParserDefault (it opens its alias files through StdioFile) out of SwgClient is gone (one AbstractFile, sharedFile's), so the
-// bindings library links this one and SwgCuiChatScreensSetup::installMediators calls installParserHooks.  The same install binds the host function of the default parser that
+// Kept in its own library (swg_client_cui_chat_screens_parser_hook) so that the unit tests of the screens can link the bindings without the default parser (which opens
+// its alias files through StdioFile).  The bindings library links this one and SwgCuiChatScreensSetup::installMediators calls installParserHooks.  The same install binds the host function of the default parser that
 // is Game::gameOptionChanged to SwgCuiOptExternals::invokeOptionsChangedCallback, which calls the callback the options window registered with.
 #include "SwgCuiChatScreensSetup.h"
 

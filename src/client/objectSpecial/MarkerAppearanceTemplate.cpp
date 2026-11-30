@@ -24,7 +24,7 @@ namespace
 
 void MarkerAppearanceTemplate::install()
 {
-    s_pool.install("MarkerAppearanceTemplate memoryBlockManager", 0x4c);
+    s_pool.install("MarkerAppearanceTemplate memoryBlockManager", memoryBlockElementSize<MarkerAppearanceTemplate>(0x4c));
     s_installed = true;
     AppearanceTemplateList::assignBinding(TAG_MKAT, &MarkerAppearanceTemplate::create);
     ExitChain::add(&MarkerAppearanceTemplate::remove, "MarkerAppearanceTemplate", 0, false);

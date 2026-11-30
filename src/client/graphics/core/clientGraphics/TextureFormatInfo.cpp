@@ -1,12 +1,14 @@
-// TextureFormatInfo.cpp -- the format table of the exe (16 entries), getInfo, setSupported
+// TextureFormatInfo.cpp -- the texture format table (16 entries, the values of the original exe); getInfo, setSupported
 #include "clientGraphics/TextureFormatInfo.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
-    // exe: every entry starts with supported == false (plugins call setSupported during install).
+    // In the exe every entry starts with supported == false (plugins call setSupported during install).
     // The exe table has 16 entries: the TF_Count (14) named formats, then two all-zero entries (the
     // format-name strings follow).  The graphics plugins write all 16 through the unchecked setSupported (s207_r.dll
-    // loops format = 0 .. 0xf), so a 14-entry table here would let the plugin overwrite the globals that follow it.
+    // loops format = 0 .. 0xf), so a 14-entry table here let the plugin overwrite the globals that follow it (found at
+    // integration: the [SharedUtility] cache string was clobbered and freed as garbage at exit).
     TextureFormatInfo s_info[16] =
     {
         {false, false, 4, 8, 8, 8, 8, 0xff000000u, 0x00ff0000u, 0x0000ff00u, 0x000000ffu, 0, 0, 0,  "TF_ARGB_8888"},
@@ -26,7 +28,7 @@ namespace
         {false, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  nullptr},
         {false, false, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,  nullptr},
     };
-    static_assert(sizeof(s_info) == 16 * 0x38, "the exe table is 16 entries of 0x38 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(s_info) == 16 * 0x38, "the exe table is 16 entries of 0x38 bytes");
 }
 
 // returns &table[format] (no range check in release)

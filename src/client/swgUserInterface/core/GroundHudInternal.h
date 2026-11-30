@@ -30,7 +30,7 @@ namespace GroundHudBindings
     void bindCombatHudServices();      // GroundHudServices.cpp
     void bindCommandParserHost();      // GroundHudServices.cpp
     void bindPlayerObjectCallbacks();  // PlayerObject::setPlayerSpecificCallbacks emits (GroundHudServices.cpp)
-    // GroundHudRoutes.cpp: the base router's routes into the windows and managers of other packages, bound to SwgCuiToolbarHost::Services::routeAction
+    // GroundHudRoutes.cpp: the base router's routes into the windows and managers of other libraries, bound to SwgCuiToolbarHost::Services::routeAction
     bool routeAction(const std::string &id, const Unicode::String &params, SwgCuiHud *hud, SwgCuiHudWindowManager *windowManager);
     void bindChatInput();              // GroundHudToolbar.cpp: the modal chat preference, the chat window's actions, the CuiIoWin preference queries
 }

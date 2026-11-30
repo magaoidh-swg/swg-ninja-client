@@ -34,7 +34,7 @@ namespace
     std::vector<uint32_t> s_swooshKeys;
     std::vector<SwooshAppearanceTemplate::HueEntry> s_hueEntries;
 
-    const double kOneOver255 = 0.003921569;   // the original multiplies by this double literal: (float)int * 0.003921569
+    const double kOneOver255 = 0.003921569;   // a double literal: (float)int * 0.003921569
 
     const SwooshAppearanceTemplate::SwooshInfo *findSwooshInfo(uint32_t crc)
     {
@@ -211,8 +211,8 @@ void SwooshAppearanceTemplate::remove()
 
 bool SwooshAppearanceTemplate::isInstalled() { return s_installed; }
 Tag SwooshAppearanceTemplate::getTag() { return TAG_SWSH; }
-void SwooshAppearanceTemplate::setCreateAppearanceFunction(CreateAppearanceFunction f) { s_createAppearance = f; }
-void SwooshAppearanceTemplate::setObjectBladeColorFunction(ObjectBladeColorFunction f) { s_bladeColor = f; }
+void SwooshAppearanceTemplate::setCreateAppearanceFunction(CreateAppearanceFunction factory) { s_createAppearance = factory; }
+void SwooshAppearanceTemplate::setObjectBladeColorFunction(ObjectBladeColorFunction colorFunction) { s_bladeColor = colorFunction; }
 const std::vector<SwooshAppearanceTemplate::SwooshInfo> &SwooshAppearanceTemplate::getSwooshInfoTable() { return s_swooshInfo; }
 const std::vector<SwooshAppearanceTemplate::HueEntry> &SwooshAppearanceTemplate::getHueTable() { return s_hueEntries; }
 
@@ -418,8 +418,8 @@ void SwooshAppearanceTemplate::setSamplePositionCount(unsigned int count)
 {
     if (count < 2)
         m_samplePositionCount = 2;
-    else if (0x1000 < count)
-        m_samplePositionCount = 0x1000;
+    else if (4096 < count)
+        m_samplePositionCount = 4096;
     else
         m_samplePositionCount = count;
 }
@@ -428,8 +428,8 @@ void SwooshAppearanceTemplate::setSplineSubQuads(int splineSubQuads)
 {
     if (splineSubQuads < 0)
         m_splineSubQuads = 0;
-    else if (0x10 < splineSubQuads)
-        m_splineSubQuads = 0x10;
+    else if (16 < splineSubQuads)
+        m_splineSubQuads = 16;
     else
         m_splineSubQuads = splineSubQuads;
 }

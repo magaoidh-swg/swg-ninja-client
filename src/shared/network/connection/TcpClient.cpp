@@ -1,4 +1,4 @@
-// TcpClient.cpp -- see TcpClient.h for the object layouts and the differences from the binary that are invisible to callers.
+// TcpClient.cpp -- see TcpClient.h for the object layouts and the differences from the original that are invisible to callers.
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -28,7 +28,7 @@ namespace
 {
     // the pooled I/O operations (acquire, release)
     // The original is a 0x30 byte block: the OVERLAPPED, +0x14 the AcceptEx output buffer, +0x18 the byte count, +0x1C the kind (1 accept, 2 send, 3 receive),
-    // +0x20 the server, +0x24 the client, +0x28 / +0x2C the WSABUF of the receive (0x400 bytes, allocated once per operation).
+    // +0x20 the server, +0x24 the client, +0x28 / +0x2C the WSABUF of the receive (1024 bytes, allocated once per operation).
     enum OperationKind { OK_none = 0, OK_accept = 1, OK_send = 2, OK_receive = 3 };
 
     struct Operation
@@ -39,7 +39,7 @@ namespace
         int kind;                            // +0x1C
         TcpServer *server;                   // +0x20
         TcpClient *client;                   // +0x24
-        std::vector<char> receiveBuffer;     // +0x28 / +0x2C (0x400 bytes)
+        std::vector<char> receiveBuffer;     // +0x28 / +0x2C (1024 bytes)
         std::vector<char> sendCopy;          // the bytes of a WSASend in flight
     };
 
@@ -61,7 +61,7 @@ namespace
         op->kind = OK_none;
         op->server = 0;
         op->client = 0;
-        op->receiveBuffer.assign(0x400, 0);
+        op->receiveBuffer.assign(1024, 0);
         s_allOperations.push_back(op);
         return op;
     }
@@ -142,7 +142,7 @@ TcpClient::TcpClient(const std::string &address, unsigned short port)
     {
         const Address remote(address, port);                                       // resolves the name
         setOptions(s);                                                             // SO_REUSEADDR, TCP_NODELAY, FIONBIO
-        WSAConnect(s, reinterpret_cast<const sockaddr *>(&remote.getSockAddr4()), 0x10, 0, 0, 0, 0);
+        WSAConnect(s, reinterpret_cast<const sockaddr *>(&remote.getSockAddr4()), 16, 0, 0, 0, 0);
         m_event = WSACreateEvent();
         WSAEventSelect(s, static_cast<WSAEVENT>(m_event), FD_CONNECT);
         m_completionPort = CreateIoCompletionPort(reinterpret_cast<HANDLE>(s), 0, 0, 0);
@@ -253,7 +253,7 @@ void TcpClient::onConnected()
     postReceive();
     flushPending();
     if (m_connection)
-        m_connection->onConnectionOpened();     // vtable slot 5 (+0x14)
+        m_connection->onConnectionOpened();
 }
 
 // the next receive is posted before the bytes are handed to the connection
@@ -264,7 +264,7 @@ void TcpClient::onData(const unsigned char *data, unsigned int length)
         m_connection->receive(data, static_cast<int>(length));
 }
 
-// WSARecv into a fresh pooled operation (kind 3, 0x400 bytes); a failure is not reported
+// WSARecv into a fresh pooled operation (kind 3, 1024 bytes); a failure is not reported
 void TcpClient::postReceive()
 {
     Operation *const op = acquireOperation();
@@ -418,13 +418,13 @@ TcpServer::TcpServer(Service *service, const std::string &bindAddress, unsigned 
     {
         m_completionPort = CreateIoCompletionPort(reinterpret_cast<HANDLE>(s), 0, 0, 0);
         const Address local(bindAddress, port);
-        if (bind(s, reinterpret_cast<const sockaddr *>(&local.getSockAddr4()), 0x10) == 0)
+        if (bind(s, reinterpret_cast<const sockaddr *>(&local.getSockAddr4()), 16) == 0)
         {
             sockaddr_in bound;
             int length = static_cast<int>(sizeof(bound));
             getsockname(s, reinterpret_cast<sockaddr *>(&bound), &length);
             m_bindPort = ntohs(bound.sin_port);
-            listen(s, 0x100);
+            listen(s, 256);
             postAccept();
         }
     }
@@ -442,16 +442,16 @@ unsigned short TcpServer::getBindPort() const { return m_bindPort; }
 
 void TcpServer::onConnectionClosed(TcpClient *) {}
 
-// a pooled operation of kind 1, a 0x40 byte AcceptEx buffer and a fresh accepted-flavour client whose socket AcceptEx connects
+// a pooled operation of kind 1, a 64 byte AcceptEx buffer and a fresh accepted-flavour client whose socket AcceptEx connects
 void TcpServer::postAccept()
 {
     Operation *const op = acquireOperation();
-    op->acceptBuffer = ::operator new(0x40);
+    op->acceptBuffer = ::operator new(64);
     op->kind = OK_accept;
     op->server = this;
     TcpClient *const client = new TcpClient(m_completionPort, TcpClient::Accepted());
     op->client = client;
-    AcceptEx(static_cast<SOCKET>(m_socket), static_cast<SOCKET>(client->m_socket), op->acceptBuffer, 0, 0x20, 0x20, &op->transferred, &op->overlapped);
+    AcceptEx(static_cast<SOCKET>(m_socket), static_cast<SOCKET>(client->m_socket), op->acceptBuffer, 0, 32, 32, &op->transferred, &op->overlapped);
 }
 
 // the server's port also carries the completions of every accepted client: a finished accept makes the client connected, hands it to the service

@@ -4,6 +4,7 @@
 #define SWG_SHARED_OBJECT_MEMORYBLOCKMANAGEDOBJECT_H
 
 #include "Object.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MemoryBlockManagedObject : public Object
 {
@@ -24,8 +25,6 @@ private:
     MemoryBlockManagedObject &operator=(const MemoryBlockManagedObject &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(MemoryBlockManagedObject) == 0xa0, "MemoryBlockManagedObject adds no data to Object (block size 0xa0)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MemoryBlockManagedObject) == 0xa0, "MemoryBlockManagedObject adds no data to Object (block size 0xa0)");
 
 #endif

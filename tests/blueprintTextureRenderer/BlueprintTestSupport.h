@@ -1,6 +1,5 @@
 // BlueprintTestSupport.h -- byte builders for 'BTRT' (.trt) images and the plugin-side doubles (vertex / index / texture graphics data) used by the
-// blueprint texture renderer tests.  The layouts follow the files themselves (the eight shipped .trt files) and the loader
-// of the original, not the code under test.
+// blueprint texture renderer tests.  The layouts follow the files themselves (the eight shipped .trt), NOT the code under test.
 #ifndef SWG_TESTS_BLUEPRINT_SUPPORT_H
 #define SWG_TESTS_BLUEPRINT_SUPPORT_H
 
@@ -241,10 +240,8 @@ namespace bptest
     };
     inline StaticVertexBufferGraphicsData *__cdecl hookCreateStaticVertexBufferData(const StaticVertexBuffer &vb)
     {
-        uint32_t flags;
-        int count;
-        std::memcpy(&flags, reinterpret_cast<const uint8_t *>(&vb) + 4, 4);
-        std::memcpy(&count, reinterpret_cast<const uint8_t *>(&vb) + 0x18, 4);
+        const uint32_t flags = vb.getFormat().getFlags();      // the accessors, not the x86 offsets
+        const int count = vb.getNumberOfVertices();
         ++fakes().vertexBuffers;
         return new FakeStaticVertexBufferData(flags, count);
     }
@@ -260,8 +257,7 @@ namespace bptest
     };
     inline StaticIndexBufferGraphicsData *__cdecl hookCreateStaticIndexBufferData(const StaticIndexBuffer &ib)
     {
-        int count;
-        std::memcpy(&count, reinterpret_cast<const uint8_t *>(&ib) + 8, 4);
+        const int count = ib.getNumberOfIndices();
         ++fakes().indexBuffers;
         return new FakeStaticIndexBufferData(count);
     }

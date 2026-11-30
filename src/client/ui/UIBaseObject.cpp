@@ -1,4 +1,4 @@
-// UIBaseObject.cpp -- see UIBaseObject.h for the layout and the vtable.
+// UIBaseObject.cpp -- see UIBaseObject.h for the layout / vtable.
 #include "UIBaseObject.h"
 #include "UIManager.h"
 
@@ -7,11 +7,15 @@
 
 #include <atomic>
 #include <algorithm>
+#include <cstdlib>
 #include <cstring>
+#include <map>
+#include <mutex>
 #include <unordered_map>
+#include <unordered_set>
 
-const char *const UIBaseObject::TypeName = "BaseObject";   // pointer, string "BaseObject"
-const UILowerString UIBaseObject::PropertyName::Name("Name");                    // static at (initialised)
+const char *const UIBaseObject::TypeName = "BaseObject";
+const UILowerString UIBaseObject::PropertyName::Name("Name");
 const UILowerString UIBaseObject::PropertyName::SourceFile("ObjectLoadedFrom");
 
 namespace
@@ -41,23 +45,119 @@ namespace
 
 namespace
 {
-    std::atomic<long> s_liveObjects(0);   // diagnostics: constructed minus destroyed UI objects; atomic (objects may be built off the main thread)
+    std::atomic<long> s_liveObjects(0);   // diagnostics: constructed minus destroyed UI objects; atomic because objects may be built off the main thread
+
+    // diagnostics: the registry of SWG_UI_CENSUS (see UIBaseObject.h).  Never destroyed: UI objects may outlive the static destructors.
+    bool registryEnabled()
+    {
+        static const bool enabled = []() -> bool
+        {
+            const char *const value = std::getenv("SWG_UI_CENSUS");
+            return value && *value && *value != '0';
+        }();
+        return enabled;
+    }
+
+    std::mutex &registryMutex()
+    {
+        static std::mutex *const mutex = new std::mutex;
+        return *mutex;
+    }
+
+    std::unordered_set<const UIBaseObject *> &registry()
+    {
+        static std::unordered_set<const UIBaseObject *> *const objects = new std::unordered_set<const UIBaseObject *>;
+        return *objects;
+    }
+
+    void registerObject(const UIBaseObject *object)
+    {
+        if (!registryEnabled())
+            return;
+        std::lock_guard<std::mutex> lock(registryMutex());
+        registry().insert(object);
+    }
+
+    void unregisterObject(const UIBaseObject *object)
+    {
+        if (!registryEnabled())
+            return;
+        std::lock_guard<std::mutex> lock(registryMutex());
+        registry().erase(object);
+    }
 }
 
 long UIBaseObject::GetLiveObjectCount() { return s_liveObjects.load(std::memory_order_relaxed); }
 
-UIBaseObject::UIBaseObject() : mReferences(0), mName(), mParent(nullptr), mProperties(nullptr) { ++s_liveObjects; }
+bool UIBaseObject::IsLiveObjectRegistryEnabled() { return registryEnabled(); }
+
+void UIBaseObject::GetLiveObjectCensus(const UIBaseObject *root, LiveObjectCensus &census, size_t maximumGroups)
+{
+    census = LiveObjectCensus();
+    if (!registryEnabled())
+        return;
+    std::map<std::string, long> groups;
+    std::unordered_map<const UIBaseObject *, long> tops;
+    std::lock_guard<std::mutex> lock(registryMutex());
+    for (const UIBaseObject *object : registry())
+    {
+        ++census.registered;
+        // the chain to the top-most ancestor: the last two objects below the top name the group
+        const UIBaseObject *below1 = nullptr;
+        const UIBaseObject *below2 = nullptr;
+        const UIBaseObject *top = object;
+        while (top->mParent)
+        {
+            below2 = below1;
+            below1 = top;
+            top = top->mParent;
+        }
+        std::string key;
+        if (top == root)
+        {
+            ++census.inTree;
+            key = "/";
+            if (below1)
+                key += below1->GetName();
+            if (below2)
+                key += "/" + below2->GetName();
+        }
+        else
+        {
+            ++census.detached;
+            ++tops[top];
+            key = std::string("detached ") + top->GetTypeName() + " '" + top->GetName() + "'";
+            if (below1)
+                key += "/" + below1->GetName();
+        }
+        ++groups[key];
+    }
+    census.detachedTops = static_cast<long>(tops.size());
+    census.groups.assign(groups.begin(), groups.end());
+    std::sort(census.groups.begin(), census.groups.end(),
+              [](const std::pair<std::string, long> &a, const std::pair<std::string, long> &b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+    if (census.groups.size() > maximumGroups)
+        census.groups.resize(maximumGroups);
+}
+
+UIBaseObject::UIBaseObject() : mReferences(0), mName(), mParent(nullptr), mProperties(nullptr)
+{
+    ++s_liveObjects;
+    registerObject(this);
+}
 
 // copies the name, then CopyPropertiesFrom -- called through the vtable of the *base* during construction
 UIBaseObject::UIBaseObject(const UIBaseObject &rhs) : mReferences(0), mName(rhs.mName), mParent(nullptr), mProperties(nullptr)
 {
     ++s_liveObjects;
+    registerObject(this);
     UIBaseObject::CopyPropertiesFrom(rhs);
 }
 
 UIBaseObject::~UIBaseObject()
 {
     --s_liveObjects;
+    unregisterObject(this);
     delete mProperties;
     mProperties = nullptr;
     UIManager::CancelEffectorsForDestroyedObject(this);   // CancelEffectorsFor(this, false, TUIEffector)
@@ -100,13 +200,67 @@ bool UIBaseObject::IsName(const char *in, unsigned long length) const
 
 namespace
 {
-    // sort + unique with the UILowerString ordering (alphabetical, case-insensitive), as GetPropertyNames and GetLinkPropertyNames need it
-    void sortUnique(UIBaseObject::UIPropertyNameVector &v)
+    // sort + unique with the UILowerString ordering (alphabetical, case-insensitive), as in the original
+    void sortUniqueV1(UIBaseObject::UIPropertyNameVector &v)
     {
         std::sort(v.begin(), v.end());
         v.erase(std::unique(v.begin(), v.end()), v.end());
     }
+
+    // New code, off unless [ClientImprovements] smoothPlay turns it on (UIBaseObject::SetFastPropertyNames): the sorted lists of the name lists a thread sorted before.
+    // The sorted, unique list is a pure function of the names in the input (a UILowerString is its hash; the string a hash stands for is registered when the
+    // key is made and never changes, and names that compare equal have the same hash): an input of the same hashes in the same order gets the remembered
+    // list, exactly the one the sort gives.  GetLinkPropertyNames / GetPropertyNames build the same lists for every widget of a class.
+    std::atomic<bool> s_fastPropertyNames(false);
+
+    struct NameListEntry
+    {
+        bool used = false;
+        uint32_t hash = 0;
+        std::vector<uint32_t> input;
+        UIBaseObject::UIPropertyNameVector output;
+    };
+    const size_t kNameListEntries = 64;
+    thread_local NameListEntry *t_nameLists = nullptr;      // allocated by the thread's first sort, never freed
+
+    void sortUnique(UIBaseObject::UIPropertyNameVector &v)
+    {
+        if (!s_fastPropertyNames.load(std::memory_order_relaxed))
+        {
+            sortUniqueV1(v);
+            return;
+        }
+        uint32_t h = 2166136261u;
+        for (size_t i = 0; i < v.size(); ++i)
+            h = (h ^ v[i].hash()) * 16777619u;
+        h ^= static_cast<uint32_t>(v.size()) * 0x9e3779b9u;
+        h ^= h >> 15;
+        if (!t_nameLists)
+            t_nameLists = new NameListEntry[kNameListEntries];
+        NameListEntry &e = t_nameLists[(h ^ (h >> 8)) & (kNameListEntries - 1)];
+        if (e.used && e.hash == h && e.input.size() == v.size())
+        {
+            bool same = true;
+            for (size_t i = 0; i < v.size() && same; ++i)
+                same = e.input[i] == v[i].hash();
+            if (same)
+            {
+                v = e.output;
+                return;
+            }
+        }
+        e.input.resize(v.size());
+        for (size_t i = 0; i < v.size(); ++i)
+            e.input[i] = v[i].hash();
+        sortUniqueV1(v);
+        e.output = v;
+        e.hash = h;
+        e.used = true;
+    }
 }
+
+void UIBaseObject::SetFastPropertyNames(bool enabled) { s_fastPropertyNames.store(enabled); }
+bool UIBaseObject::GetFastPropertyNames() { return s_fastPropertyNames.load(); }
 
 void UIBaseObject::GetLinkPropertyNames(UIPropertyNameVector &in) const
 {
@@ -317,7 +471,7 @@ bool UIBaseObject::GetPropertyColorOrPalette(const UILowerString &name, UIColor 
 {
     if (GetPropertyColor(name, value))
         return true;
-    // palette fallback: UIPalette::GetInstance->FindColor(<property name>) (outside this package: seam)
+    // palette fallback: UIPalette::GetInstance->FindColor(<property name>), see UIUtils::FindPaletteColor
     return UIUtils::FindPaletteColor(name.get(), value);
 }
 

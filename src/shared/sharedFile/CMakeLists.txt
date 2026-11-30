@@ -1,4 +1,4 @@
-# swg_shared_file_bound -- sharedFile as the original implements it (with the
+# swg_shared_file_bound -- the sharedFile library that follows the original implementation (including the
 # fileInterface AbstractFile/StdioFile): TreeFile + SearchNode family, Iff, FileStreamer(+File/Thread),
 # FileStreamerFile, ZlibFile, MemoryFile, IndentedFileWriter, SetupSharedFile and the asynchronous loader binding (AsynchronousLoaderSharedFile;
 # the loader itself and ConfigSharedFile are in asynchronousLoader/, shared with the client file library).

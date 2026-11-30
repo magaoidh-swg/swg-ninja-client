@@ -40,7 +40,7 @@ public:
     static float computeNormalizedTimeRatio(float timeRatio);
     static void install();
     static void remove();
-    // the reference camera: the Object and a way to read Camera+0xfc (the far plane)
+    // the reference camera: the Object and a way to read its far plane
     static void setReferenceCamera(Object *camera, float (*getFarPlane)(const Object &camera));
     static Object *getReferenceCamera();
     static void setReferenceObject(Object *referenceObject);

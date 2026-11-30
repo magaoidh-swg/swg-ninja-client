@@ -2,6 +2,7 @@
 //
 #ifndef SWG_CLIENT_TEXTURERENDERER_TEXTURERENDERER_H
 #define SWG_CLIENT_TEXTURERENDERER_TEXTURERENDERER_H
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CustomizationData;
 class Texture;
@@ -37,8 +38,6 @@ private:
     mutable int                    m_referenceCount;            // +8
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(TextureRenderer) == 0xc, "TextureRenderer is 0xc bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TextureRenderer) == 0xc, "TextureRenderer is 0xc bytes");
 
 #endif

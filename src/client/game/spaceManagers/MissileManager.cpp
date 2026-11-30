@@ -31,8 +31,8 @@ namespace
     const char *const cs_missileHardpointName = "missile";        // static std::string
     const char *const cs_missileTable = "datatables/space/missiles.iff";
     const char *const cs_countermeasureTable = "datatables/space/countermeasures.iff";
-    const float cs_defaultTargetAcquisitionTime = 2.0f;           // record +0x1c, 0x40000000
-    const float cs_defaultTargetAcquisitionAngle = 10.0f;         // record +0x20, 0x41200000
+    const float cs_defaultTargetAcquisitionTime = 2.0f;
+    const float cs_defaultTargetAcquisitionAngle = 10.0f;
     const std::size_t cs_maxCountermeasures = 50;
     const float cs_randomScale = 4.656612873077393e-10f;
 
@@ -192,7 +192,7 @@ void MissileManager::install()
             data.m_maxNumber = countermeasureDataTable->getIntValue(std::string("max_number"), row);
             data.m_minSpeed = countermeasureDataTable->getFloatValue(std::string("min_speed"), row);
             data.m_maxSpeed = countermeasureDataTable->getFloatValue(std::string("max_speed"), row);
-            // fld PI_TIMES_2; fmul 0.0027777778f; <getFloatValue>; fmulp; fstp: both products stay in x87 registers
+            // (2 pi * 0.0027777778f) * the table's degrees: both products stay in x87 registers
             const double degrees = static_cast<double>(countermeasureDataTable->getFloatValue(std::string("scatter_angle_degrees"), row));
             data.m_maxScatterAngle = static_cast<float>(r(r(static_cast<double>(piTimes2()) * static_cast<double>(0.0027777778f)) * degrees));
             s_countermeasureTypeData->insert(std::make_pair(data.m_typeId, data));   // std::map::insert: the first row of a type wins
@@ -522,7 +522,7 @@ float MissileManager::getRange(int missileTypeId)
         UtilityDiag::warning("MissileManager::getRange:  Received request with type id %i, which isn't in the data table.", missileTypeId);
         return 0.0f;
     }
-    // fld [time]; fmul [speed]: returned in st0 and stored as a float by the caller
+    // time * speed: returned on the x87 stack and stored as a float by the caller
     const X87::Rounder r;
     return static_cast<float>(r(static_cast<double>(i->second.m_time) * static_cast<double>(i->second.m_speed)));
 }

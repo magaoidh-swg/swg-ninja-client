@@ -1,6 +1,6 @@
 // RadialMenuHost.cpp -- the production CuiRadialMenuManager host: what the radial menu manager asks of the game -- the facts about
 // the target object and the player that populateMenu / performDefaultDoubleClickAction read, the ObjectMenuRequest (controller message 0x146) and ObjectMenuSelectMessage
-// senders, the context-widget stack, the out of range message, and the actions a selected entry runs -- bound to the Game, object classes and managers.
+// senders, the context-widget stack, the out of range message, and the actions a selected entry runs -- bound to the reconstructed Game, object classes and managers.
 #include "CuiRadialMenuManager.h"
 
 #include "ClientCommandQueue.h"
@@ -32,10 +32,12 @@
 #include "CuiSoundManager.h"
 #include "CuiSounds.h"
 #include "CuiSystemMessageManager.h"
+#include "CuiTextUtils.h"
 #include "DroidProgramSizeManager.h"
 #include "Game.h"
 #include "GameNetwork.h"
 #include "GameMessages.h"
+#include "GameObjectTypes.h"
 #include "GroupObject.h"
 #include "IntangibleObject.h"
 #include "NetworkIdManager.h"
@@ -65,7 +67,7 @@ namespace
     typedef CuiRadialMenuManager::PlayerFacts PlayerFacts;
     bool s_installed = false;
 
-    UIString toUi(const Unicode::String &text) { return UIString(text.begin(), text.end()); }
+    using CuiTextUtils::toUi;
     Unicode::String toUnicode(const UIString &text) { return Unicode::String(text.begin(), text.end()); }
 
     Object *objectOf(const NetworkId &id) { return id != NetworkId::cms_invalid ? NetworkIdManager::getObjectById(id) : nullptr; }
@@ -88,121 +90,121 @@ namespace
         return facts;
     }
 
-    void describeCreatureBranch(const CreatureObject &creature, const CreatureObject &player, ObjectFacts &f)
+    void describeCreatureBranch(const CreatureObject &creature, const CreatureObject &player, ObjectFacts &facts)
     {
         const NetworkId &playerGroup = player.getGroup().getNetworkId();
         const NetworkId &creatureGroup = creature.getGroup().getNetworkId();
-        f.playerHasGroup = playerGroup != NetworkId::cms_invalid;                             // +0x7b8
-        f.creatureInPlayersGroup = f.playerHasGroup && creatureGroup == playerGroup;
-        f.shareGroupForFollow = f.playerHasGroup && creatureGroup != NetworkId::cms_invalid && creatureGroup == playerGroup;
+        facts.playerHasGroup = playerGroup != NetworkId::cms_invalid;
+        facts.creatureInPlayersGroup = facts.playerHasGroup && creatureGroup == playerGroup;
+        facts.shareGroupForFollow = facts.playerHasGroup && creatureGroup != NetworkId::cms_invalid && creatureGroup == playerGroup;
         {
             const SharedImageDesignerManager::SkillMods mods = ClientImageDesignerManager::getSkillModsForDesigner(player.getNetworkId());
-            f.imageDesignSkillMods = mods.faceSkillMod > 0 || mods.bodySkillMod > 0 || mods.markingsSkillMod > 0 || mods.hairSkillMod > 0;
+            facts.imageDesignSkillMods = mods.faceSkillMod > 0 || mods.bodySkillMod > 0 || mods.markingsSkillMod > 0 || mods.hairSkillMod > 0;
         }
         const GroupObject *const group = dynamic_cast<const GroupObject *>(objectOf(playerGroup));
-        f.groupExists = group != nullptr;
-        f.groupInviterIsThis = player.getGroupInviter().first == creature.getNetworkId();       // +0x7f0
+        facts.groupExists = group != nullptr;
+        facts.groupInviterIsThis = player.getGroupInviter().first == creature.getNetworkId();
         if (group)
         {
             bool isLeader = false;
-            f.groupHasCreature = group->findMember(creature.getNetworkId(), isLeader) != nullptr;
+            facts.groupHasCreature = group->findMember(creature.getNetworkId(), isLeader) != nullptr;
             isLeader = false;
             if (group->findMember(player.getNetworkId(), isLeader))
-                f.playerIsGroupLeader = isLeader;
+                facts.playerIsGroupLeader = isLeader;
         }
         // the player's current combat target (+0x2fc: the first defender) is this creature
         const std::vector<NetworkId> &defenders = player.getDefenders();
-        f.combatTargetIsThis = !defenders.empty() && defenders.front() == creature.getNetworkId();
-        f.isEnemy = creature.isEnemyFlagSet();
-        f.creatureMasterIsPlayer = creature.getMasterId() == player.getNetworkId();             // +0x890
-        f.creatureRiderIsPlayer = creature.getRider() == &player;
+        facts.combatTargetIsThis = !defenders.empty() && defenders.front() == creature.getNetworkId();
+        facts.isEnemy = creature.isEnemyFlagSet();
+        facts.creatureMasterIsPlayer = creature.getMasterId() == player.getNetworkId();
+        facts.creatureRiderIsPlayer = creature.getRider() == &player;
     }
 
     // CuiRadialMenuManager::ObjectFacts of an object: the questions populateMenu and performDefaultDoubleClickAction ask (see the member comments)
-    void describeObject(const Object &object, ObjectFacts &f)
+    void describeObject(const Object &object, ObjectFacts &facts)
     {
-        f = ObjectFacts();
-        const ClientObject *const clientObject = object.asClientObject();                       // vtable +0x40
-        f.isClientObject = clientObject != nullptr;
+        facts = ObjectFacts();
+        const ClientObject *const clientObject = object.asClientObject();
+        facts.isClientObject = clientObject != nullptr;
         const CreatureObject *const player = playerCreature();
         const TangibleObject *tangible = nullptr;
         if (clientObject)
         {
-            tangible = clientObject->asTangibleObject();                                        // vtable +0x6c
-            f.hasTangible = tangible != nullptr;
-            f.hasCreature = tangible && clientObject->asCreatureObject() != nullptr;            // vtable +0x5c
-            f.gameObjectType = clientObject->getGameObjectType();
-            f.clientObjectField280 = static_cast<int>(clientObject->getUniqueId());             // +0x280
+            tangible = clientObject->asTangibleObject();
+            facts.hasTangible = tangible != nullptr;
+            facts.hasCreature = tangible && clientObject->asCreatureObject() != nullptr;
+            facts.gameObjectType = clientObject->getGameObjectType();
+            facts.clientObjectField280 = static_cast<int>(clientObject->getUniqueId());
         }
         if (const IntangibleObject *const intangible = dynamic_cast<const IntangibleObject *>(&object))
         {
-            f.isIntangible = true;
-            f.count = intangible->getCount();                                                   // +0x294
+            facts.isIntangible = true;
+            facts.count = intangible->getCount();
         }
-        f.isMission = dynamic_cast<const ClientMissionObject *>(&object) != nullptr;
-        f.isWaypoint = dynamic_cast<const ClientWaypointObject *>(&object) != nullptr;
-        f.objectType = object.getObjectType();
+        facts.isMission = dynamic_cast<const ClientMissionObject *>(&object) != nullptr;
+        facts.isWaypoint = dynamic_cast<const ClientWaypointObject *>(&object) != nullptr;
+        facts.objectType = object.getObjectType();
         if (const ResourceContainerObject *const container = dynamic_cast<const ResourceContainerObject *>(&object))
-            f.resourceQuantity = container->getQuantity();
-        f.hasVolumeContainer = SwgCuiContainerInterface::getVolumeContainer(object) != nullptr;
+            facts.resourceQuantity = container->getQuantity();
+        facts.hasVolumeContainer = SwgCuiContainerInterface::getVolumeContainer(object) != nullptr;
         if (const Object *const containedBy = SwgCuiContainerInterface::getContainedByObject(object))
         {
-            f.hasContainedBy = true;
-            f.containedByHasCell = containedBy->getCellProperty() != nullptr;
+            facts.hasContainedBy = true;
+            facts.containedByHasCell = containedBy->getCellProperty() != nullptr;
         }
         if (const SlottedContainmentProperty *const slotted = static_cast<const SlottedContainmentProperty *>(object.getProperty(SlottedContainmentProperty::getClassPropertyId())))
-            f.hasArrangements = slotted->getNumberOfArrangements() > 0;
+            facts.hasArrangements = slotted->getNumberOfArrangements() > 0;
 
         if (tangible)
         {
-            f.condition = tangible->getCondition();                                             // +0x38c
-            f.count = tangible->getCount();                                                     // +0x378
-            f.attackable = tangible->isAttackable();
-            f.playerOrAttackerFlagged = tangible->isPlayerOrAttackerFlagged();
-            f.canSitOn = tangible->hasFootHardpoint();
-            f.nestedInventory = CuiInventoryManager::isNestedInventory(*clientObject);
-            f.nestedEquipped = CuiInventoryManager::isNestedEquipped(*clientObject);
+            facts.condition = tangible->getCondition();
+            facts.count = tangible->getCount();
+            facts.attackable = tangible->isAttackable();
+            facts.playerOrAttackerFlagged = tangible->isPlayerOrAttackerFlagged();
+            facts.canSitOn = tangible->hasFootHardpoint();
+            facts.nestedInventory = CuiInventoryManager::isNestedInventory(*clientObject);
+            facts.nestedEquipped = CuiInventoryManager::isNestedEquipped(*clientObject);
             if (player)
             {
-                f.canPotentiallyEquip = CuiInventoryManager::canPotentiallyEquip(*tangible, *player);
-                f.itemIsEquipped = CuiInventoryManager::itemIsEquipped(*tangible, *player);
+                facts.canPotentiallyEquip = CuiInventoryManager::canPotentiallyEquip(*tangible, *player);
+                facts.itemIsEquipped = CuiInventoryManager::itemIsEquipped(*tangible, *player);
                 if (const ClientObject *const bank = SwgCuiContainerInterface::getObjectInSlot(*player, "bank"))
-                    f.nestedInPlayerBank = CuiInventoryManager::isNestedInContainer(*clientObject, *bank);
+                    facts.nestedInPlayerBank = CuiInventoryManager::isNestedInContainer(*clientObject, *bank);
             }
         }
         if (const CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr)
         {
-            f.dead = creature->isDead();
-            f.incapacitated = creature->isIncapacitated();
+            facts.dead = creature->isDead();
+            facts.incapacitated = creature->isIncapacitated();
             if (player)
-                describeCreatureBranch(*creature, *player, f);
+                describeCreatureBranch(*creature, *player, facts);
         }
         if (player)
         {
             const CellProperty *const cell = player->getParentCell();
-            f.playerInInteriorCell = cell && cell != CellProperty::getWorldCellProperty();
+            facts.playerInInteriorCell = cell && cell != CellProperty::getWorldCellProperty();
         }
         if (const ClientWaypointObject *const waypoint = dynamic_cast<const ClientWaypointObject *>(&object))
         {
-            f.waypointActive = waypoint->isWaypointActive();                                    // +0x2ac
-            f.waypointPoiOrGroup = waypoint->isPoi() || waypoint->isGroupWaypoint();            // +0x3c0 & 3
-            f.waypointOnCurrentPlanet = waypoint->getPlanetName() == Game::getNonInstanceSceneId();
+            facts.waypointActive = waypoint->isWaypointActive();
+            facts.waypointPoiOrGroup = waypoint->isPoi() || waypoint->isGroupWaypoint();        // +0x3c0 & 3
+            facts.waypointOnCurrentPlanet = waypoint->getPlanetName() == Game::getNonInstanceSceneId();
         }
         if (const ClientMissionObject *const mission = dynamic_cast<const ClientMissionObject *>(&object))
         {
-            f.missionIsDuty = mission->isDuty();
-            f.missionIsSpaceMission = mission->isSpaceMission();
+            facts.missionIsDuty = mission->isDuty();
+            facts.missionIsSpaceMission = mission->isSpaceMission();
             if (const ClientWaypointObject *const waypoint = mission->getLocalWaypoint())
             {
-                f.missionHasVisibleWaypoint = waypoint->getColor() != "invisible" && !waypoint->getPlanetName().empty();
-                f.missionWaypointActive = waypoint->isWaypointActive();
+                facts.missionHasVisibleWaypoint = waypoint->getColor() != "invisible" && !waypoint->getPlanetName().empty();
+                facts.missionWaypointActive = waypoint->isWaypointActive();
             }
         }
-        if (clientObject && f.gameObjectType == 0x80b)
-            f.droidProgrammable = DroidProgramSizeManager::isDroidProgrammable(clientObject->getTemplateName());
+        if (clientObject && facts.gameObjectType == GameObjectTypes::GOT_data_droid_control_device)
+            facts.droidProgrammable = DroidProgramSizeManager::isDroidProgrammable(clientObject->getTemplateName());
         // case 0x40 (SHIP_MANAGE_COMPONENTS): the ship of a ship control device (game object type 0x80a) is the first object of its container (the
-        // iteration) whose ClientObject (vtable +0x40) answers asShipObject (vtable +0x74); no container, or no ship in it, leaves the id invalid
-        if (clientObject && f.gameObjectType == 0x80a)
+        // iteration) whose ClientObject answers asShipObject; no container, or no ship in it, leaves the id invalid
+        if (clientObject && facts.gameObjectType == GameObjectTypes::GOT_data_ship_control_device)
         {
             // the non-const getContainer is the plain property of the object (+0x88), not the slotted / volume lookup of the const overload; the walk is the const one
             if (const Container *const container = ContainerInterface::getContainer(const_cast<Object &>(object)))
@@ -213,13 +215,13 @@ namespace
                     const ClientObject *const containedClient = contained ? contained->asClientObject() : nullptr;
                     if (containedClient && containedClient->asShipObject())
                     {
-                        f.shipInControlDevice = containedClient->getNetworkId();
+                        facts.shipInControlDevice = containedClient->getNetworkId();
                         break;
                     }
                 }
             }
         }
-        // not reconstructed (the facts keep their false default): playerClosestChairIsThis (CreatureObject), autoFollowTargetIsThis
+        // not bound (the facts keep their false default): playerClosestChairIsThis (CreatureObject), autoFollowTargetIsThis
     }
 
     // ---- the senders ---------------------------------------------------------------------------------------------------------------------------------
@@ -373,7 +375,7 @@ void ScreenHostsInternal::installRadialMenuHost()
     h.getAllowRadialMenuPickup = []() { return ConfigClientUserInterface::getAllowRadialMenuPickup(); };
     h.getTestImageDesignWithNpcs = []() { return ConfigClientUserInterface::getTestImageDesignWithNpcs(); };
     h.getTestGroupWithNpcs = []() { return ConfigClientUserInterface::getTestGroupWithNpcs(); };
-    h.getCompositionWindowCount = []() { return CuiPersistentMessageManager::getCompositionWindowCount(); };
+    h.getCompositionWindowCount = []() { return CuiPersistentMessageManager::getCompositionWindowCount(); };      // 0x1920be44
     h.isAdmin = []() { return PlayerObject::getHasAdminCommand(); };
     h.isSpace = []() { return Game::isSpace(); };
     h.playNegativeSound = []() { CuiSoundManager::play(CuiSounds::negative()); };
@@ -385,7 +387,7 @@ void ScreenHostsInternal::installRadialMenuHost()
     // CuiMenuInfoHelper: the label lookup and the StringId decoder the menu tree uses
     CuiMenuInfoHelper::services().getLocalizedLabel = &getLocalizedLabel;
     CuiMenuInfoHelper::services().decodeString = [](const UIString &label) { return toUi(StringId::decodeString(toUnicode(label))); };
-    // not bound (the originals are not reconstructed): getPlayerPilotedShipId (Game::getPlayerPilotedShip), getUiManagerCursorWarpFlag (UIManager byte +0xe8)
+    // not bound: getPlayerPilotedShipId (Game::getPlayerPilotedShip), getUiManagerCursorWarpFlag (UIManager byte +0xe8)
 }
 
 void ScreenHostsInternal::removeRadialMenuHost()

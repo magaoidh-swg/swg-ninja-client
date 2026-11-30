@@ -68,7 +68,7 @@ ContainerConstIterator &ContainerConstIterator::operator=(const ContainerConstIt
     return *this;
 }
 
-// At the end position the invalid id is returned.
+// At the end of the container the invalid id is answered.
 const CachedNetworkId &ContainerConstIterator::operator*() const
 {
     static const CachedNetworkId s_invalid;

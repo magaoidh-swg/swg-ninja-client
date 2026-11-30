@@ -1,4 +1,4 @@
-// MemoryBlockManager.cpp -- see MemoryBlockManager.h for the behaviours of the original.
+// MemoryBlockManager.cpp -- see MemoryBlockManager.h for the behaviour.
 #include "MemoryBlockManager.h"
 #include "ExitChain.h"
 #include "Fatal.h"
@@ -23,7 +23,7 @@ struct MemoryBlockManager::BlockData
 
     // shared flavour
     explicit BlockData(int elementSizeIn)
-        : refCount(0), blocks(nullptr), freeList(nullptr), elementSize(elementSizeIn), elementsPerBlock(0x40),
+        : refCount(0), blocks(nullptr), freeList(nullptr), elementSize(elementSizeIn), elementsPerBlock(64),
           blockCount(0), maxBlocks(0), allocatedElements(0)
     {
     }
@@ -39,8 +39,12 @@ struct MemoryBlockManager::BlockData
 
     void growBlock()
     {
-        // stride == elementSize on x86 (elementSize >= 4 == sizeof(void*)); wider on 64-bit hosts so the free-list link fits
-        const size_t stride = elementSize < static_cast<int>(sizeof(void *)) ? sizeof(void *) : static_cast<size_t>(elementSize);
+        // stride == elementSize on x86 (elementSize >= 4 == sizeof(void*)); wider on 64-bit hosts so the free-list link fits, and a
+        // multiple of 16 there so that every element of a block is as aligned as operator new[] results (an object with 8-byte pointers / doubles).
+        size_t stride = elementSize < static_cast<int>(sizeof(void *)) ? sizeof(void *) : static_cast<size_t>(elementSize);
+#if !SWG_LAYOUT_ORIGINAL_ARCH
+        stride = (stride + 15u) & ~static_cast<size_t>(15u);
+#endif
         BlockNode *node = new BlockNode;
         node->data = static_cast<char *>(::operator new[](stride * static_cast<size_t>(elementsPerBlock)));
         node->next = blocks;
@@ -100,7 +104,7 @@ struct MemoryBlockManager::BlockData
 
 namespace
 {
-    // the critical section, the shared map (key = element size) and the flags
+    // critical section, shared map (key = element size), flags
     struct State
     {
         std::recursive_mutex lock;

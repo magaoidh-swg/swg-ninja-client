@@ -95,19 +95,19 @@ private:
     {
         struct ChangeSignal
         {
-            void modified(ManufactureSchematicObject &target, const uint8_t &old, const uint8_t &value, bool isLocal) const;
+            void modified(ManufactureSchematicObject &target, const uint8_t &old, const uint8_t &current, bool isLocal) const;
         };
         struct ChangeDraft
         {
-            void modified(ManufactureSchematicObject &target, const uint32_t &old, const uint32_t &value, bool isLocal) const;
+            void modified(ManufactureSchematicObject &target, const uint32_t &old, const uint32_t &current, bool isLocal) const;
         };
         struct ChangeAppearance
         {
-            void modified(ManufactureSchematicObject &target, const std::string &old, const std::string &value, bool isLocal) const;
+            void modified(ManufactureSchematicObject &target, const std::string &old, const std::string &current, bool isLocal) const;
         };
         struct ChangeAppearanceData
         {
-            void modified(ManufactureSchematicObject &target, const std::string &old, const std::string &value, bool isLocal) const;
+            void modified(ManufactureSchematicObject &target, const std::string &old, const std::string &current, bool isLocal) const;
         };
     };
 

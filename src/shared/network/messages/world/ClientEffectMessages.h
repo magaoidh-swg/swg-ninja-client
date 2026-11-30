@@ -1,5 +1,5 @@
-// ClientEffectMessages.h -- client path / AI debug / unstick / transform-debug / newbie tutorial / client effect and event messages.
-// Wire layout conventions as in ShipMessages.h.
+// ClientEffectMessages.h -- client path / AI debug / unstick / transform-debug / newbie tutorial / client effect and event messages
+// Wire layout and member-offset conventions as in ShipMessages.h.
 //
 //   CreateClientPathMessage  AutoArray<Vector> (+0x38)
 //   DestroyClientPathMessage  no members
@@ -20,8 +20,8 @@
 //   PlayClientEventObjectTransformMessage  std::string, Transform, NetworkId
 //   PlayClientEventLocMessage  std::string x3 (+0x38/+0x48/+0x58), float x3 (+0x68/+0x70/+0x78),
 //                            NetworkId (+0x80), float (+0x90)
-// The AI debug messages have
-// no consumer in the client (their unpack constructors have no callers) so their members are named by position.
+// The AI debug messages have no consumer in the client (their unpack constructors have no callers), so their members are named
+// by position.
 #ifndef SWG_NETWORKMESSAGES_WORLD_CLIENTEFFECTMESSAGES_H
 #define SWG_NETWORKMESSAGES_WORLD_CLIENTEFFECTMESSAGES_H
 
@@ -45,7 +45,7 @@ class DestroyClientPathMessage : public GameNetworkMessage
 {
 public:
     DestroyClientPathMessage() : GameNetworkMessage("DestroyClientPathMessage") {}
-    // The iterator constructor is a second default constructor in the original: it never calls AutoByteStream::unpack, so the stream is left untouched
+    // The iterator constructor is a second default constructor in the original: it never calls AutoByteStream::unpack, so the stream is left untouched.
     explicit DestroyClientPathMessage(Archive::ReadIterator &) : GameNetworkMessage("DestroyClientPathMessage") {}
 };
 
@@ -72,7 +72,12 @@ public:
     bool getWatch() const { return m_watch.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_targetId); addVariable(m_watch); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_targetId);
+        addVariable(m_watch);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<int64_t> m_targetId;
     Archive::AutoVariable<bool> m_watch;
@@ -87,7 +92,11 @@ public:
     bool getWatch() const { return m_watch.get(); }
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_watch); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_watch);
+    }
     Archive::AutoVariable<int64_t> m_objectId;
     Archive::AutoVariable<bool> m_watch;
 };
@@ -120,8 +129,15 @@ public:
 private:
     void init()
     {
-        addVariable(m_int0); addVariable(m_float0); addVariable(m_float1); addVariable(m_float2); addVariable(m_int1);
-        addVariable(m_array0); addVariable(m_array1); addVariable(m_int2); addVariable(m_int3);
+        addVariable(m_int0);
+        addVariable(m_float0);
+        addVariable(m_float1);
+        addVariable(m_float2);
+        addVariable(m_int1);
+        addVariable(m_array0);
+        addVariable(m_array1);
+        addVariable(m_int2);
+        addVariable(m_int3);
     }
 };
 
@@ -134,7 +150,11 @@ public:
     Archive::AutoArray<AIPathNode> m_nodes;
 
 private:
-    void init() { addVariable(m_objectId); addVariable(m_nodes); }
+    void init()
+    {
+        addVariable(m_objectId);
+        addVariable(m_nodes);
+    }
 };
 
 class DebugTransformMessage : public GameNetworkMessage
@@ -146,7 +166,11 @@ public:
     int64_t getObjectId() const { return m_objectId.get(); }
 
 private:
-    void init() { addVariable(m_transform); addVariable(m_objectId); }
+    void init()
+    {
+        addVariable(m_transform);
+        addVariable(m_objectId);
+    }
     Archive::AutoVariable<WireTransform> m_transform;
     Archive::AutoVariable<int64_t> m_objectId;
 };
@@ -163,7 +187,12 @@ public:
     int64_t getObjectId() const { return m_objectId.get(); }
 
 private:
-    void init() { addVariable(m_file); addVariable(m_aux); addVariable(m_objectId); }
+    void init()
+    {
+        addVariable(m_file);
+        addVariable(m_aux);
+        addVariable(m_objectId);
+    }
     Archive::AutoVariable<std::string> m_file;
     Archive::AutoVariable<std::string> m_aux;
     Archive::AutoVariable<int64_t> m_objectId;
@@ -180,7 +209,12 @@ public:
     int64_t getObjectId() const { return m_objectId.get(); }
 
 private:
-    void init() { addVariable(m_file); addVariable(m_transform); addVariable(m_objectId); }
+    void init()
+    {
+        addVariable(m_file);
+        addVariable(m_transform);
+        addVariable(m_objectId);
+    }
     Archive::AutoVariable<std::string> m_file;
     Archive::AutoVariable<WireTransform> m_transform;
     Archive::AutoVariable<int64_t> m_objectId;
@@ -195,12 +229,28 @@ public:
     SWG_WORLDMSG_UNPACK_CTOR(PlayClientEffectLocMessage, "PlayClientEffectLocMessage")
     const std::string &getFile() const { return m_file.get(); }
     const std::string &getPlanetName() const { return m_planetName.get(); }
-    NetworkVector getLocation() const { NetworkVector v; v.x = m_x.get(); v.y = m_y.get(); v.z = m_z.get(); return v; }
+    NetworkVector getLocation() const
+    {
+        NetworkVector v;
+        v.x = m_x.get();
+        v.y = m_y.get();
+        v.z = m_z.get();
+        return v;
+    }
     int64_t getCell() const { return m_cell.get(); }
     float getTerrainDelta() const { return m_terrainDelta.get(); }
 
 private:
-    void init() { addVariable(m_file); addVariable(m_planetName); addVariable(m_x); addVariable(m_y); addVariable(m_z); addVariable(m_cell); addVariable(m_terrainDelta); }
+    void init()
+    {
+        addVariable(m_file);
+        addVariable(m_planetName);
+        addVariable(m_x);
+        addVariable(m_y);
+        addVariable(m_z);
+        addVariable(m_cell);
+        addVariable(m_terrainDelta);
+    }
     Archive::AutoVariable<std::string> m_file;
     Archive::AutoVariable<std::string> m_planetName;
     Archive::AutoVariable<float> m_x, m_y, m_z;
@@ -219,7 +269,12 @@ public:
     int64_t getObjectId() const { return m_objectId.get(); }
 
 private:
-    void init() { addVariable(m_file); addVariable(m_aux); addVariable(m_objectId); }
+    void init()
+    {
+        addVariable(m_file);
+        addVariable(m_aux);
+        addVariable(m_objectId);
+    }
     Archive::AutoVariable<std::string> m_file;
     Archive::AutoVariable<std::string> m_aux;
     Archive::AutoVariable<int64_t> m_objectId;
@@ -236,7 +291,12 @@ public:
     int64_t getObjectId() const { return m_objectId.get(); }
 
 private:
-    void init() { addVariable(m_file); addVariable(m_transform); addVariable(m_objectId); }
+    void init()
+    {
+        addVariable(m_file);
+        addVariable(m_transform);
+        addVariable(m_objectId);
+    }
     Archive::AutoVariable<std::string> m_file;
     Archive::AutoVariable<WireTransform> m_transform;
     Archive::AutoVariable<int64_t> m_objectId;
@@ -252,15 +312,28 @@ public:
     const std::string &getFile() const { return m_file.get(); }
     const std::string &getAux() const { return m_aux.get(); }
     const std::string &getPlanetName() const { return m_planetName.get(); }
-    NetworkVector getLocation() const { NetworkVector v; v.x = m_x.get(); v.y = m_y.get(); v.z = m_z.get(); return v; }
+    NetworkVector getLocation() const
+    {
+        NetworkVector v;
+        v.x = m_x.get();
+        v.y = m_y.get();
+        v.z = m_z.get();
+        return v;
+    }
     int64_t getCell() const { return m_cell.get(); }
     float getTerrainDelta() const { return m_terrainDelta.get(); }
 
 private:
     void init()
     {
-        addVariable(m_file); addVariable(m_aux); addVariable(m_planetName); addVariable(m_x); addVariable(m_y); addVariable(m_z);
-        addVariable(m_cell); addVariable(m_terrainDelta);
+        addVariable(m_file);
+        addVariable(m_aux);
+        addVariable(m_planetName);
+        addVariable(m_x);
+        addVariable(m_y);
+        addVariable(m_z);
+        addVariable(m_cell);
+        addVariable(m_terrainDelta);
     }
     Archive::AutoVariable<std::string> m_file, m_aux, m_planetName;
     Archive::AutoVariable<float> m_x, m_y, m_z;

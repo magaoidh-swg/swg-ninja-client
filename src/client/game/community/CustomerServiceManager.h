@@ -1,12 +1,15 @@
 // CustomerServiceManager.h -- the client side of the in-game customer service (trouble tickets): connecting the player to the customer service server, the
 // ticket / comment / category lists the server sent, the requests to create, comment on and cancel tickets, and the system texts of the server answers.
 //
+//
+// requestAppendTicketComment only checks that the ticket list is not empty; requestTicketCategoriesResponse takes the categories as they are (the response message's list is parsed by the message class).
+//
 // CustomerServiceCategory belongs to sharedNetworkMessages (default constructor, constructor, destructor; its archive routines
 // are the message package's); its 0x20 byte layout is declared here because the manager reads and builds it: +0x00 name, +0x0C id,
 // +0x10 sub category vector, +0x1C isBugType, +0x1D isServiceType.
 //
-// Seams (the Host): ConfigFile::getKeyInt, Game::getPlayer / getClientPlayer / the single player flag, GameNetwork::send,
-// ClientCommandQueue::enqueueCommand, UIManager::GetLocaleString, CuiStringVariablesManager::process, the chat output,
+// Seams (the Host): ConfigFile::getKeyInt, Game::getPlayer / getClientPlayer / the single player flag, GameNetwork::send
+// ClientCommandQueue::enqueueCommand, UIManager::GetLocaleString, CuiStringVariablesManager::process, the chat output
 // CuiPersistentMessageManager::sendMessage and the object data that getPlayerInformation reads.
 #ifndef SWG_CLIENT_GAME_COMMUNITY_CUSTOMERSERVICEMANAGER_H
 #define SWG_CLIENT_GAME_COMMUNITY_CUSTOMERSERVICEMANAGER_H

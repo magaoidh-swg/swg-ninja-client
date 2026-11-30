@@ -21,7 +21,7 @@ namespace
     void (*s_previousSpaceMessage)(int message, const MessageQueue::Data *data) = nullptr;
     bool (*s_previousGetPlayerPath)(std::string &, std::string &, Unicode::String &, NetworkId &) = nullptr;
 
-    // train 5: the launch into space ends of the ship view are the launch window and GroupManager's launch invitation
+    // the launch into space ends of the ship view are the space group launch window and GroupManager's launch invitation
     class ProductionShipManagementHost : public SwgCuiShipManagementHost
     {
     public:

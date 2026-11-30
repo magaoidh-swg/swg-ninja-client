@@ -63,7 +63,7 @@ ClientObject *SwgCuiAuctionHost::getPlayerDatapad() { unimplemented("SwgCuiAucti
 bool SwgCuiAuctionHost::hasPlayerCreature() { unimplemented("SwgCuiAuctionHost::hasPlayerCreature (Game::getPlayerCreature)"); return false; }
 bool SwgCuiAuctionHost::playerHasCommand(const std::string &) { unimplemented("SwgCuiAuctionHost::playerHasCommand (CreatureObject::getCommands)"); return false; }
 
-// the "treeTypes" widget of the filter page as a SwgCuiAuctionTypeTree (the real UITreeView).  The lookup is the mediator's optional typed CodeData request
+// the "treeTypes" widget of the filter page as a SwgCuiAuctionTypeTree over the real UITreeView.  The lookup is the mediator's optional typed CodeData request
 // the page's "CodeData" object names the widget by path.
 namespace
 {
@@ -148,7 +148,7 @@ SwgCuiAuctionTypeTree *SwgCuiAuctionHost::createTypeTree(UIPage &page)
 }
 std::vector<int> SwgCuiAuctionHost::getGameObjectTypeKeys() { unimplemented("SwgCuiAuctionHost::getGameObjectTypeKeys (GameObjectTypes name map)"); return std::vector<int>(); }
 std::string SwgCuiAuctionHost::getGameObjectTypeName(int) { unimplemented("SwgCuiAuctionHost::getGameObjectTypeName (GameObjectTypes::getName)"); return std::string(); }
-// SwgCuiAuctionListPane::showDetails hands the "WS_AuctionDetails" mediator straight to SwgCuiAuctionDetails::setBuyButtonEnabled (package).
+// SwgCuiAuctionListPane::showDetails hands the "WS_AuctionDetails" mediator straight to SwgCuiAuctionDetails::setBuyButtonEnabled.
 // The original casts statically; the dynamic_cast only guards a workspace that holds some other mediator under that name.
 void SwgCuiAuctionHost::setDetailsBuyEnabled(CuiMediator &details, bool enabled)
 {

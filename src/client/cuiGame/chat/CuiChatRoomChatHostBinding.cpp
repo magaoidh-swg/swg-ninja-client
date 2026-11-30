@@ -1,4 +1,4 @@
-// CuiChatRoomChatHostBinding.cpp -- binds the CuiChatHost room members that left as seams to the reconstructed CuiChatRoomManager
+// CuiChatRoomChatHostBinding.cpp -- binds the room members of CuiChatHost (seams of the chat screens) to the reconstructed CuiChatRoomManager:
 //   sendToRoom, findChatRoomShortPath = findRoomNode + getRoomShortPath, enterChatRoom = enterRoom.
 // Every other member forwards to the CuiChatHost that was current when the binding was installed (generated from CuiChatHost.h; 50 members).
 #include "CuiChatRoomBindings.h"

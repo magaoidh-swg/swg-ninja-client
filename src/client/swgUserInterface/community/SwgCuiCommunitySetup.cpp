@@ -21,7 +21,7 @@ SwgCuiCommunity *SwgCuiCommunitySetup::toggleWindow(SwgCuiHudWindowManager &wind
         return static_cast<SwgCuiCommunity *>(existing);
     }
 
-    SwgCuiCommunity *const window = SwgCuiCommunity::createInto(&workspace.getPage());              // below the workspace page, workspace +0x18
+    SwgCuiCommunity *const window = SwgCuiCommunity::createInto(&workspace.getPage());              // below the workspace page
     window->setSettingsAutoSizeLocation(true, true);
     window->getPage().Center();
     workspace.addMediator(*window);

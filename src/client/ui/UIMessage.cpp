@@ -11,7 +11,7 @@
 #endif
 #include <windows.h>
 
-// the initialised statics at (the order of that block is BackSpace, Insert, Delete, LeftArrow, RightArrow, UpArrow, DownArrow, Home
+// the initialised statics (the order of that block is BackSpace, Insert, Delete, LeftArrow, RightArrow, UpArrow, DownArrow, Home
 // End, PageUp, PageDown, Tab, Space, Enter, Escape, Copy, Paste, Cut, Undo, SelectAll)
 unsigned short UIMessage::BackSpace = 0x1000 | VK_BACK;      // 0x1008
 unsigned short UIMessage::Insert = 0x1000 | VK_INSERT;       // 0x102d

@@ -5,6 +5,7 @@
 #include "ExitChain.h"
 #include "Intersect3d.h"
 #include "MemoryBlockManager.h"
+#include "X87Precision.h"
 
 #include <cmath>
 
@@ -28,6 +29,7 @@ namespace
     // indices of the pair of nodes whose merged box has the smallest volume
     void findClosestPair(const std::vector<BoxTreeNode *> &nodes, int &outA, int &outB)
     {
+        const X87::Rounder q;
         const int count = static_cast<int>(nodes.size());
         float minValue = SharedMath::REAL_MAX;
         outA = -1;
@@ -38,14 +40,16 @@ namespace
             {
                 AxialBox temp(nodes[static_cast<size_t>(i)]->m_box);     // copy of A, then add(B)
                 temp.add(nodes[static_cast<size_t>(j)]->m_box);
-                // (dy * dz) * dx in extended precision, compared against the stored float minimum
-                const double dy = static_cast<double>(temp.getMax().y) - temp.getMin().y;
-                const double dz = static_cast<double>(temp.getMax().z) - temp.getMin().z;
-                const double dx = static_cast<double>(temp.getMax().x) - temp.getMin().x;
-                const double volume = (dy * dz) * dx;
-                if (volume < minValue)
+                // (dy * dz) * dx in x87 registers, every step rounded to the precision control (24 bits in the
+                // retail client's collision update -- CollisionMesh::buildBoxTree picks other pairs on near ties at 24 than at 53),
+                // compared against the stored float minimum and stored as the new minimum
+                const X87::Ext dy = q.e(temp.getMax().y) - temp.getMin().y;
+                const X87::Ext dz = q.e(temp.getMax().z) - temp.getMin().z;
+                const X87::Ext dx = q.e(temp.getMax().x) - temp.getMin().x;
+                const X87::Ext volume = (dy * dz) * dx;
+                if (volume < static_cast<double>(minValue))
                 {
-                    minValue = f(volume);
+                    minValue = volume.toFloat();
                     outA = i;
                     outB = j;
                 }
@@ -53,17 +57,12 @@ namespace
         }
     }
 
-    // closest point of a box to a point
+    // per axis: the minimum when the point is below it, the maximum when above, the point otherwise.  An unordered compare (a NaN
+    // coordinate) keeps the point: the compare against the minimum takes the maximum branch, and the compare against the maximum
+    // then keeps the point.
     inline float clampToSlab(float v, float lo, float hi)
     {
-        float result = lo;
-        if (lo <= v)
-        {
-            result = hi;
-            if (v <= hi)
-                result = v;
-        }
-        return result;
+        return (v < lo) ? lo : ((v > hi) ? hi : v);
     }
 
     // recursion of the four overlap queries: preorder, a node is entered only
@@ -107,7 +106,7 @@ namespace
 
 void BoxTreeNode::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("BoxTreeNode::memoryBlockManager", true, 0x28, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("BoxTreeNode::memoryBlockManager", true, memoryBlockElementSize<BoxTreeNode>(0x28), 0, 0, 0);
     ExitChain::add(BoxTreeNode::remove, "BoxTreeNode::remove", 0, false);
 }
 
@@ -403,14 +402,21 @@ bool BoxTree::overlapSegmentBox(const Segment3d &segment, const AxialBox &box)
     return r.getMin() <= r.getMax();
 }
 
-// the closest point of the box, then the squared distance ((dz*dz + dx*dx) + dy*dy) in extended precision
+// The closest point of the box and its squared distance: ((dz*dz + dx*dx) + dy*dy), left in an x87 register.  Every
+// difference, product and sum is rounded to the precision control (24 bits in the retail client's collision update); the result is that register value
 double BoxTree::distanceSquaredPointBox(const Vector &v, const AxialBox &box)
 {
-    const float cx = clampToSlab(v.x, box.getMin().x, box.getMax().x);
-    const float cy = clampToSlab(v.y, box.getMin().y, box.getMax().y);
-    const float cz = clampToSlab(v.z, box.getMin().z, box.getMax().z);
-    const double dx = static_cast<double>(cx) - v.x, dy = static_cast<double>(cy) - v.y, dz = static_cast<double>(cz) - v.z;
-    return (dz * dz + dx * dx) + dy * dy;
+    const X87::Rounder q;
+    const Vector c = closestPointBox(v, box);
+    const X87::Ext dx = q.e(c.x) - v.x, dy = q.e(c.y) - v.y, dz = q.e(c.z) - v.z;
+    return ((dz * dz + dx * dx) + dy * dy).v;
+}
+
+Vector BoxTree::closestPointBox(const Vector &v, const AxialBox &box)
+{
+    const Vector &lo = box.getMin();
+    const Vector &hi = box.getMax();
+    return Vector(clampToSlab(v.x, lo.x, hi.x), clampToSlab(v.y, lo.y, hi.y), clampToSlab(v.z, lo.z, hi.z));
 }
 
 // min - amount / amount + max, each stored as a float, then the AxialBox(corner, corner) constructor

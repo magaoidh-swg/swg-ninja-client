@@ -1,6 +1,6 @@
 // CustomizableShaderTemplate.cpp -- see CustomizableShaderTemplate.h.
 //
-// Deviations from the retail code (each deliberate; lists them)
+// Deviations from the retail code (each deliberate)
 //   * An unsupported CSHD version, or an unknown material operation chunk, is a Fatal here.  The retail code carries on: the version switch simply loads
 //     nothing (the base shader template stays NULL and the first isOpaqueSolid / fetchShader dereferences it), and createIntOperation returns NULL WITHOUT
 //     consuming the chunk, so `while (!atEndOfForm())` pushes NULL operations until memory runs out.  No shipped CSHD hits either path.
@@ -8,7 +8,7 @@
 //     read through the wrong class) is skipped with a Warning instead of reading garbage.
 //   * EMCL: the retail dispatcher selects EmissiveMaterialIntOperation for an 'EMCL' chunk but that class's loaders enter a chunk named 'DFCL' (copy and
 //     paste in the retail source).  Reproduced exactly: an EMCL chunk is a Fatal ("expected chunk DFCL") here, where retail would read garbage.  The install's
-//     data has no EMCL chunk (see the census in tests/customizableShader).
+//     data has no EMCL chunk.
 //   * Defensive index checks the retail code does not have (it indexes the vectors unchecked; variable indices always come from submit*Variable and
 //     m_intValues has one entry per variable, and no shipped CSHD selects a texture past its TXTR list): fetchTexture warns and returns NULL for an index outside the cached
 //     texture vector; the texture / texture-factor / material operations skip, and getHueInfo reads 0, when the value vector is shorter than the
@@ -172,7 +172,7 @@ public:
     virtual ~MaterialIntOperation() {}                                               // deleting; compiler thunks
     virtual void execute(const IntVariableFactoryVector &intVariableFactoryVector, const IntVector &intValues, Material &material) const = 0;   // slot 1
 
-    virtual char getKind() const = 0;                                                // helper (no original counterpart)
+    virtual char getKind() const = 0;
     int          getVariableIndex() const { return m_variableIndex; }
 
 protected:
@@ -269,7 +269,7 @@ public:
             material.setEmissiveColor(color);                                         // Material offset 0x20
     }
     virtual char getKind() const { return 'E'; }
-    // NOTE: enters 'DFCL', not 'EMCL' -- exactly what do (push 0x4446434c)
+    // NOTE: enters 'DFCL', not 'EMCL' -- exactly as the original does
     void load_0000(Iff &iff, CustomizableShaderTemplate &csTemplate)
     {
         ShaderHost::requireChunk(iff, TAG_DFCL, "EmissiveMaterialIntOperation::load_0000");
@@ -297,7 +297,7 @@ public:
 class CustomizableShaderTemplate::CustomizedMaterial
 {
 public:
-    // createIntOperation_0000 (version 0000) / createIntOperation_0001 (version 0001): choose the operation class by the next chunk's tag
+    // versions 0000 and 0001: choose the operation class by the next chunk's tag
     static MaterialIntOperation *createIntOperation_0000(Iff &iff, CustomizableShaderTemplate &csTemplate)
     {
         const Tag name = iff.getCurrentName();
@@ -848,7 +848,7 @@ bool CustomizableShaderTemplate::findIntVariable(const std::string &variableName
 }
 
 // =================================================================================================================================
-// helpers (no original counterpart)
+// helpers
 // =================================================================================================================================
 CustomizableShaderTemplate::IntVariableInfo CustomizableShaderTemplate::getIntVariableInfo(int index) const
 {

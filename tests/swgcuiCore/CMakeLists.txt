@@ -1,8 +1,8 @@
 # swgClientUserInterface game flow tests.
-#   w8_01_core_unit_test   the mediator factory setup table and install, the HUD factory, the game menu, CuiMessageQueueManager, SwgCuiManager, the loading page picker
-#   w8_01_game_unit_test   the Game additions (player path, scene kind of the interface, the cleanup timer, feature bits, the cell access hook)
-#   w26_01_ui_labels_test  the tooltip of a HUD button whose command name the .ui files give in mixed case, with an in-memory cmd_ui_n string table
-#   w10j_02_loading_unit_test  the zone transition loading screen: SwgCuiLoadingSpace, its registration and the SwgCuiManager scene change
+#   w8_01_core_unit_test       the mediator factory setup table and install, the HUD factory, the game menu, CuiMessageQueueManager, SwgCuiManager, the loading page picker
+#   w8_01_game_unit_test       the Game additions (player path, scene kind of the interface, the cleanup timer, feature bits, the cell access hook)
+#   w26_01_ui_labels_test      the tooltip of a HUD button for a command name given in mixed case
+#   w10j_02_loading_unit_test  the zone transition loading screen
 get_filename_component(SWG_W801_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 if(TARGET swg_client_swgcui_core)
@@ -38,7 +38,7 @@ if(TARGET swg_client_swgcui_core_bindings)
     endif()
 endif()
 
-# zone transition loading screen: SwgCuiLoadingSpace, its registration and the SwgCuiManager scene change
+# zone transition loading screen: SwgCuiLoadingSpace, its registration and the SwgCuiManager scene change (ctest regex w10j_02_)
 if(TARGET swg_client_swgcui_core)
     add_executable(w10j_02_loading_unit_test w10j_02_loading_unit_test.cpp)
     target_link_libraries(w10j_02_loading_unit_test PRIVATE swg_client_swgcui_core swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)

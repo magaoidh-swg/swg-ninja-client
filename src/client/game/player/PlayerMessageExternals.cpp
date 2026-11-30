@@ -27,19 +27,19 @@ namespace
     void defaultHarvesterResourceData(const HarvesterResourceDataData &) { pending("PlayerCreatureController::handleMessage 0xea: HarvesterResourceData transceiver (survey / harvester window)", "survey and harvester UI package"); }
     void defaultSpatialChat(const SpatialChatData &) { pending("PlayerCreatureController::handleMessage 0xf4: CuiSpatialChatManager::processMessage", "spatial chat binding"); }
     void defaultSocial(const EmoteData &) { pending("PlayerCreatureController::handleMessage 0x12e: CuiSocialsManager social received", "socials binding"); }
-    void defaultCombatSpam(const CombatSpamData &) { pending("PlayerCreatureController::handleMessage 0x134: CuiCombatManager::receiveCombatSpam", "combat spam binding"); }
-    void defaultMissionMessage(int, const MessageQueue::Data *) { pending("PlayerCreatureController::handleMessage 0xf8 / 0xfa / 0xfc / 0x142: CuiMissionManager::handleControllerMessage", "missions binding"); }
+    void defaultCombatSpam(const CombatSpamData &) { pending("PlayerCreatureController::handleMessage 0x134: CuiCombatManager::receiveCombatSpam", "combat UI binding"); }
+    void defaultMissionMessage(int, const MessageQueue::Data *) { pending("PlayerCreatureController::handleMessage 0xf8 / 0xfa / 0xfc / 0x142: CuiMissionManager::handleControllerMessage", "mission binding"); }
     void defaultSecureTrade(const SecureTradeData &) { pending("PlayerCreatureController::handleMessage 0x115: secure trade message -> ClientSecureTradeManager", "secure trade binding"); }
     void defaultObjectMenuResponse(const ObjectMenuData &) { pending("PlayerCreatureController::handleMessage 0x147: CuiRadialMenuManager::handleObjectMenuRequestMessage", "radial menu binding"); }
     void defaultDraftSlotsQueryResponse(const DraftSlotsQueryResponseData &) { pending("PlayerCreatureController::handleMessage 0x1bf: DraftSchematicManager::receiveDraftSlotsQueryResponse", "crafting binding"); }
     void defaultResourceWeights(const ResourceWeightsData &) { pending("PlayerCreatureController::handleMessage 0x207: DraftSchematicManager::receiveResourceWeights", "crafting binding"); }
-    void defaultBiographyRetrieved(const NetworkId &, const PlayerObject *) { pending("PlayerCreatureController::handleMessage 0x1db: BiographyRetrieved transceiver", "examine / character sheet binding"); }
+    void defaultBiographyRetrieved(const NetworkId &, const PlayerObject *) { pending("PlayerCreatureController::handleMessage 0x1db: BiographyRetrieved transceiver", "biography binding"); }
     void defaultCharacterMatchRetrieved(const MatchMakingCharacterResultsData &) { pending("PlayerCreatureController::handleMessage 0x1e7: CharacterMatchRetrieved transceiver", "find-friend / matchmaking window package"); }
     void defaultStartingLocationsReceived(const StartingLocationsData &) { pending("PlayerCreatureController::handleMessage 0x1fc: StartingLocationsReceived transceiver", "avatar creation start location page"); }
     void defaultStartingLocationSelectionResult(const StartingLocationSelectionResultData &) { pending("PlayerCreatureController::handleMessage 0x1fd: StartingLocationSelectionResult transceiver", "avatar creation start location page"); }
     void defaultImageDesignerChange(const ImageDesignChangeData &) { pending("PlayerCreatureController::handleMessage 0x238: ImageDesignerChangeReceived transceiver", "image designer binding"); }
     void defaultImageDesignerCancel(const ImageDesignChangeData &) { pending("PlayerCreatureController::handleMessage 0x239: ImageDesignerCancelReceived transceiver", "image designer binding"); }
-    void defaultPerformUiAction(const std::string &, const std::u16string &) { pending("PlayerCreatureController::handleMessage 0x23a / 0x43c / 0x43d: CuiActionManager::performAction", "action manager binding"); }
+    void defaultPerformUiAction(const std::string &, const std::u16string &) { pending("PlayerCreatureController::handleMessage 0x23a / 0x43c / 0x43d: CuiActionManager::performAction", "UI action binding"); }
     void defaultUiPlayEffect(const std::string &) { pending("PlayerCreatureController::handleMessage 0x401: CuiManager::playUiEffect", "UI effect binding"); }
     void defaultQuestTaskCounter(const QuestTaskCounterData &) { pending("PlayerCreatureController::handleMessage 0x440: QuestJournalManager::setCounter", "datapad binding"); }
     void defaultQuestTaskTimer(const QuestTaskTimerData &) { pending("PlayerCreatureController::handleMessage 0x441: QuestJournalManager::setTimer", "datapad binding"); }

@@ -1,6 +1,6 @@
-// commercemanagers_unit_test.cpp -- behaviour of AuctionManagerClient / Listener / History / AuctionManager::separateLocation / AuctionManagerClientData
-// with known answers, among them the wire format of the auction messages.  The tests cover the object path with a fake object service, the Listener's
-// dispatch of real packed messages, the wire form of the item type list and the sequence number rules.
+// commercemanagers_unit_test.cpp -- behaviour of AuctionManagerClient / Listener / History / AuctionManager::separateLocation / AuctionManagerClientData:
+// known answers worked out by hand and from the wire format of the commerce messages.  The tests cover the object path with a fake
+// object service, the Listener's dispatch of real packed messages, the wire form of the item type list and the sequence number rules.
 #include "AuctionManager.h"
 #include "AuctionManagerClient.h"
 #include "AuctionManagerClientHistory.h"

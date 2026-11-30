@@ -1,4 +1,5 @@
-// cuicombat_unit_test -- behaviour of the combat feedback code with expectations derived by hand: the target finder, the intended target, the peace / duel commands, isCombatCommand,
+// cuicombat_unit_test -- behaviour of the combat feedback code with hand-derived expectations:
+// the target finder, the intended target, the peace / duel commands, isCombatCommand,
 // the consider colour and its text, the combat spam lines and their text types, the fly text renderer and SwgCuiReticle.
 #include "TestHarness.h"
 #include "CombatHudTestSupport.h"
@@ -447,7 +448,7 @@ namespace
             CHECK_EQ(listener.lines[1].second, 3);
         }
 
-        // the two constructors: (StringId, the text stays empty) and (text, the StringId stays default)
+        // the two original constructors: from a StringId (the text stays empty) and from a text (the StringId stays default)
         {
             const MessageQueueCombatSpam byId(NetworkId(1), NetworkId(2), NetworkId(4), 9, StringId("cbt_spam", "hit"), static_cast<uint8_t>(1));
             CHECK(byId.getStringId() == StringId("cbt_spam", "hit") && byId.getText().empty() && byId.getDamage() == 9 && byId.getFlags() == 1 && byId.getExtra() == 0);

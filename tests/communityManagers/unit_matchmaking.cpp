@@ -1,4 +1,5 @@
 // unit_matchmaking.cpp -- MatchMakingManager unit tests (see communitymanagers_unit_test.cpp).
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86)
 #include "UnitCommon.h"
 
 #include "CommunityManager.h"
@@ -169,10 +170,10 @@ void testMatchMakingManager()
         MMM::setPreferenceId(third);
         MMM::setSensitivity(1.0f / 3.0f);
         unsigned int saved = 0, unused = 0;
-        _controlfp_s(&saved, 0, 0);
-        _controlfp_s(&unused, pass == 0 ? _PC_24 : _PC_53, _MCW_PC);
+        swgTestControlfp(&saved, 0, 0);
+        swgTestControlfp(&unused, pass == 0 ? _PC_24 : _PC_53, _MCW_PC);
         MMM::findMatches(host.getPlayer());
-        _controlfp_s(&unused, saved & _MCW_PC, _MCW_PC);
+        swgTestControlfp(&unused, saved & _MCW_PC, _MCW_PC);
         CHK(MMM::getQueuedMatchCountForTest() == (pass == 0 ? 3u : 1u), pass == 0 ? "sensitivity 1/3 at 24 bits: Alice, Bob, Cara" : "sensitivity 1/3 at 53 bits: only Bob");
     }
 
@@ -237,13 +238,13 @@ void testMatchMakingManager()
         for (int i = 0; i < 57; ++i)
             host.tangibles[1].personalId.setBit(static_cast<MatchMakingId::Bit>(i));
         unsigned int saved = 0, unused = 0;
-        _controlfp_s(&saved, 0, 0);
-        _controlfp_s(&unused, pass == 0 ? _PC_24 : _PC_53, _MCW_PC);
+        swgTestControlfp(&saved, 0, 0);
+        swgTestControlfp(&unused, pass == 0 ? _PC_24 : _PC_53, _MCW_PC);
         MMM::alter(1.0f);
         log.clear();
         s_nextRandom = 0;
         MMM::alter(19.0f);
-        _controlfp_s(&unused, saved & _MCW_PC, _MCW_PC);
+        swgTestControlfp(&unused, saved & _MCW_PC, _MCW_PC);
         const std::string vars = varsText(0, 0, 0, pass == 0 ? 57 : 56, 0.0f, Unicode::String(), wide("Alice"), Unicode::String());
         CHK(log.size() == 2 && log[0] == "string:" + hexOf(wide(processIdText("ui_cmnty", "match_found_prose", vars))), pass == 0 ? "57 at 24 bits" : "56 at 53 bits");
     }

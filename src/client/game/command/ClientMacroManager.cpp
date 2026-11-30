@@ -28,8 +28,8 @@ namespace
     const std::string s_macroTextVersion = "0000";
     ClientMacroManager::Host *s_host = nullptr;
 
-    const size_t cs_macroCommandLineLength = 0x400;                     // 1024
-    const size_t cs_maxMacroSize = 0x400;                               // loadIff_0000: "quietly ignore over-long macros"
+    const size_t cs_macroCommandLineLength = 1024;
+    const size_t cs_maxMacroSize = 1024;                                // loadIff_0000: "quietly ignore over-long macros"
     const int cs_clientCommandParser = 0x144;                           // CM_clientCommandParser
 
     const Tag tagMacro = TAG(M, C, R, O);                               // "ORCM" as the bytes of the constant
@@ -230,8 +230,8 @@ bool ClientMacroManager::saveText()
     if (slash != std::string::npos)
         Os::createDirectories(filename.substr(0, slash).c_str());
 
-    FILE *fl = std::fopen(filename.c_str(), "wb");
-    if (!fl)
+    FILE *file = std::fopen(filename.c_str(), "wb");
+    if (!file)
     {
         Warning("ClientMacroManager::save Could not open [%s] for writing", filename.c_str());
         return false;
@@ -239,7 +239,7 @@ bool ClientMacroManager::saveText()
 
     char buf[2048];
     std::snprintf(buf, sizeof(buf), "version: %s\n", s_macroTextVersion.c_str());
-    std::fwrite(buf, 1, std::strlen(buf), fl);
+    std::fwrite(buf, 1, std::strlen(buf), file);
 
     for (MacroDataVector::const_iterator it = s_macros.begin(); it != s_macros.end(); ++it)
     {
@@ -261,9 +261,9 @@ bool ClientMacroManager::saveText()
 
         std::snprintf(buf, sizeof(buf), "%d %s %s %s %s\n", data.number, data.userDefinedName.empty() ? "." : data.userDefinedName.c_str(),
                       data.icon.empty() ? "." : data.icon.c_str(), data.color.empty() ? "." : data.color.c_str(), command.empty() ? "." : command.c_str());
-        std::fwrite(buf, 1, std::strlen(buf), fl);
+        std::fwrite(buf, 1, std::strlen(buf), file);
     }
-    std::fclose(fl);
+    std::fclose(file);
     return true;
 }
 
@@ -488,10 +488,10 @@ void ClientMacroManager::synchronizeWithInputMap(InputMap *inputMap)
         return;
 
     // obsolete commands first (a macro file may have been deleted or modified outside)
-    InputMap::CommandVector cv;
-    inputMap->getCommandsByCategory("custom", cv);
+    InputMap::CommandVector customCommands;
+    inputMap->getCommandsByCategory("custom", customCommands);
     std::vector<std::string> obsolete;
-    for (InputMap::CommandVector::const_iterator it = cv.begin(); it != cv.end(); ++it)
+    for (InputMap::CommandVector::const_iterator it = customCommands.begin(); it != customCommands.end(); ++it)
         if (!findMacroData((*it)->name))
             obsolete.push_back((*it)->name);
     for (std::vector<std::string>::const_iterator it = obsolete.begin(); it != obsolete.end(); ++it)

@@ -1,4 +1,5 @@
 // CraftSessionBindings.h -- the server side of a crafting session bound to CuiCraftManager and the crafting pages.
+//
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_CRAFTSESSIONBINDINGS_H
 #define SWG_CLIENT_CUIGAME_HOSTS_CRAFTSESSIONBINDINGS_H
 

@@ -17,6 +17,7 @@
 #include "SetupSharedCollision.h"
 #include "SimpleExtent.h"
 #include "Colors.h"
+#include "MathCommon.h"
 
 #include <algorithm>
 #include <cmath>
@@ -26,7 +27,7 @@ namespace
     inline float f(double v) { return static_cast<float>(v); }
     inline double d(float v) { return static_cast<double>(v); }
 
-    const float kPi = 3.1415927f;
+    // pi is SharedMath::PI (the client reads its own copy of the float at)
 
     // Portal::isPassageAllowed: the portal can be passed, is not disabled and the cell behind it (the neighbor's parent cell) may be entered
     bool portalIsPassageAllowed(const Portal *portal)
@@ -103,7 +104,7 @@ Vector DoorObject::getCurrentPos() const
 float DoorObject::tween(float t) const
 {
     const double eased = std::pow(static_cast<double>(t), 1.0 / d(m_spring));   // pow(t, 1 / spring)
-    const double smooth = ((1.0 - std::cos(static_cast<double>(kPi) * eased)) * 0.5) * m_smoothness;
+    const double smooth = ((1.0 - std::cos(static_cast<double>(SharedMath::PI) * eased)) * 0.5) * m_smoothness;
     return f((1.0 - d(m_smoothness)) * eased + smooth);
 }
 
@@ -125,7 +126,7 @@ void DoorObject::createAppearance(const DoorInfo &info)
             m_drawnDoor[1]->attachToObject_p(this, true);
             m_drawnDoor[1]->setAppearance(AppearanceTemplateList::createAppearance(info.doorAppearance2->c_str()));
             if (info.doorFlip2)
-                m_drawnDoor[1]->yaw_o(kPi);   // the second leaf faces the other way
+                m_drawnDoor[1]->yaw_o(SharedMath::PI);   // the second leaf faces the other way
         }
     }
     else

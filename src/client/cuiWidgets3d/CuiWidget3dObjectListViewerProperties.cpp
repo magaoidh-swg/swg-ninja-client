@@ -1,6 +1,5 @@
 // CuiWidget3dObjectListViewerProperties.cpp -- the property names, SetProperty / GetProperty / GetPropertyNames / GetLinkPropertyNames of CuiWidget3dObjectListViewer.
-// See CuiWidget3dObjectListViewer.h.  Addresses: SetProperty, GetProperty, GetLinkPropertyNames, GetPropertyNames; the static
-// UILowerStrings are initialised by (one 0x30 byte stub each).
+// See CuiWidget3dObjectListViewer.h.  In the original every static UILowerString has its own initialiser (one 0x30 byte stub each).
 #include "CuiWidget3dObjectListViewer.h"
 
 #include "CuiWidget3dCommon.h"
@@ -262,7 +261,7 @@ bool Viewer::SetProperty(const UILowerString &name, const UIString &value)
     {
         if (!UIUtils::ParseFloat(value, m_fieldOfView))
             return false;
-        m_fieldOfView = F(q(q(static_cast<double>(m_fieldOfView) * static_cast<double>(CuiWidget3d::kPi)) * static_cast<double>(0.0055555557f)));   // degrees -> radians
+        m_fieldOfView = F(q(q(static_cast<double>(m_fieldOfView) * static_cast<double>(SharedMath::PI)) * static_cast<double>(0.0055555557f)));   // degrees -> radians
         return true;
     }
     if (name == PropertyName::LightAmbientColor)
@@ -408,7 +407,7 @@ bool Viewer::GetProperty(const UILowerString &name, UIString &value) const
         return UIUtils::FormatBoolean(value, (m_flags & F_TransformToObject) != 0);
     if (name == PropertyName::CameraLookAt)
     {
-        value = formatVector(m_lookAt);                                                  // +0x10c
+        value = formatVector(m_lookAt);
         return true;
     }
     if (name == PropertyName::CameraLookAtBone)
@@ -427,7 +426,7 @@ bool Viewer::GetProperty(const UILowerString &name, UIString &value) const
     if (name == PropertyName::CameraLodBias)
         return UIUtils::FormatFloat(value, m_cameraLodBias);
     if (name == PropertyName::CameraLodBiasOverride)
-        return UIUtils::FormatFloat(value, (m_flags & F_LodBiasOverride) ? 1.0f : 0.0f);   // the flag bit through fild into FormatFloat
+        return UIUtils::FormatFloat(value, (m_flags & F_LodBiasOverride) ? 1.0f : 0.0f);   // the flag bit as a float into FormatFloat
     if (name == PropertyName::CameraPitch)
         return UIUtils::FormatFloat(value, m_pitch);
     if (name == PropertyName::CameraRoll)
@@ -451,7 +450,7 @@ bool Viewer::GetProperty(const UILowerString &name, UIString &value) const
     if (name == PropertyName::FieldOfView)
     {
         const X87::Rounder q;
-        return UIUtils::FormatFloat(value, F(q(q(static_cast<double>(180.0f) / static_cast<double>(CuiWidget3d::kPi)) * m_fieldOfView)));
+        return UIUtils::FormatFloat(value, F(q(q(static_cast<double>(180.0f) / static_cast<double>(SharedMath::PI)) * m_fieldOfView)));
     }
     if (name == PropertyName::FitRect)
         return UIUtils::FormatRect(value, m_fitRect);
@@ -499,7 +498,7 @@ bool Viewer::GetProperty(const UILowerString &name, UIString &value) const
     {
         if (m_labels[2] && m_labels[2]->getStyle())
         {
-            value = m_labels[2]->getStyle()->GetFontName();             // the wstring at UITextStyle+0x430
+            value = m_labels[2]->getStyle()->GetFontName();
             return true;
         }
     }

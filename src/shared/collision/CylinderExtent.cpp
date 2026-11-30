@@ -5,8 +5,10 @@
 #include "Containment3d.h"
 #include "ExtentList.h"
 #include "Intersect3d.h"
+#include "X87Precision.h"
 
 #include <cmath>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -17,7 +19,7 @@ namespace
     inline float f(double v) { return static_cast<float>(v); }
 }
 
-static_assert(sizeof(CylinderExtent) == 0x30, "CylinderExtent is 0x30 bytes (operator new(0x30))");
+SWG_ORIGINAL_LAYOUT(sizeof(CylinderExtent) == 0x30, "CylinderExtent is 0x30 bytes (operator new(0x30))");
 
 void CylinderExtent::install()
 {
@@ -92,8 +94,11 @@ bool CylinderExtent::realIntersect(const Vector &begin, const Vector &end, Vecto
     Intersect3d::ResultData data(surfaceNormal != nullptr);
     if (!Intersect3d::intersectRayCylinderWithData(ray, m_cylinder, &data))
         return false;
-    const double ex = static_cast<double>(end.x) - begin.x, ey = static_cast<double>(end.y) - begin.y, ez = static_cast<double>(end.z) - begin.z;
-    const float magnitude = f(std::sqrt((ez * ez + ey * ey) + ex * ex));
+    // the segment's length is the x87 sequence of BoxExtent::realIntersect: the differences, ((dz*dz + dy*dy) + dx*dx) and the fsqrt
+    // rounded to the precision control (X87Precision.h) within the x87's exponent range, the length stored as a float
+    const X87::Rounder rd;
+    const double ex = rd.full(static_cast<double>(end.x) - begin.x), ey = rd.full(static_cast<double>(end.y) - begin.y), ez = rd.full(static_cast<double>(end.z) - begin.z);
+    const float magnitude = f(rd.full(std::sqrt(rd.full(rd.full(rd.full(ez * ez) + rd.full(ey * ey)) + rd.full(ex * ex)))));
     if (!(data.m_length <= magnitude))
         return false;
     if (surfaceNormal)

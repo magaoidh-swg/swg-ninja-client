@@ -1,9 +1,9 @@
 // w17_07_live_path_test.cpp -- the client's network path over real UDP on 127.0.0.1 (GameNetwork with its LoginConnection and ConnectionServerConnection against a login
 // and a connection Service, compression negotiated as the live servers do: encrypt methods UserSupplied + Xor) with the routing audit and the net status counters.
 //
-// A path that looks at the connection's own emitter only logs one "UNIMPLEMENTED: no receiver for the game message type 0x..." line per message type the CLIENT HANDLES
-// (~35 per login: the login phase, the permissions, the lag answers, CmdStartScene ...), and "bandwidth in" of the net status window stays
-// blank when the library compresses inside its codec and never reaches ManagerHandler (whose totals CombatHud::NetStats reads).  Checked here:
+// The "no receiver for the game message type 0x..." diagnostic must stay silent for the message types the CLIENT HANDLES (~35 per login: the login phase,
+// the permissions, the lag answers, CmdStartScene ...), whichever way their receiver is connected, and "bandwidth in" of the net status window needs the
+// compression to go through ManagerHandler (whose totals CombatHud::NetStats reads).  Checked here:
 //   * the messages a receiver consumes (the login phase messages through a global receiver, ClientPermissionsMessage, CmdStartScene through GameNetwork's listener, the lag
 //     answers through ConnectionServerConnection::onReceive, the object stream names through the router's sink) produce no audit line;
 //   * ChatServerStatus, which the original client has no receiver for either (and which only the object stream store parses here), is reported once as dropped like the

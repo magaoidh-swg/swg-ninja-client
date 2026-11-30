@@ -76,7 +76,7 @@ namespace
     {
         return new TemporaryAttachedObjectAction(static_cast<const TemporaryAttachedObjectActionTemplate &>(t));
     }
-    // the template's createPlaybackAction address / the action constructor
+    // the factories below name the template's createPlaybackAction address / the action constructor
     PlaybackAction *createGrenadeLobAction(const PlaybackActionTemplate &t)
     {
         return new GrenadeLobAction(static_cast<const GrenadeLobActionTemplate &>(t));

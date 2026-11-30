@@ -11,6 +11,7 @@
 #include "CuiIconViewer.h"
 #include "CuiInventoryManager.h"
 #include "CuiRadialMenuManager.h"
+#include "CuiTextUtils.h"
 #include "InventoryHost.h"
 #include "InventoryStringIds.h"
 #include "SwgCuiContainerInterface.h"
@@ -35,13 +36,7 @@ namespace
 {
     const float kViewerCameraPitch = 0.39269908169872414f;   // PI / 8: the literal 0.3926991 (0x3EC90FDB)
 
-    void clearText(UIText &text)   // replaces the text by the empty string (SetLocalText when pre-localized, SetText otherwise)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;   // replaces the text by the empty string (SetLocalText when pre-localized, SetText otherwise)
 
     bool sameWatcherVector(const SwgCuiInventoryContainer::ObjectWatcherVector &a, const SwgCuiInventoryContainer::ObjectWatcherVector &b)
     {
@@ -101,16 +96,16 @@ SwgCuiInventoryContainer::SwgCuiInventoryContainer(UIPage &page, Type type)
     getCodeDataObject(TUIText, m_capacityText, "capacityText", true);
 
     if (m_capacityBar)
-        m_capacityBar->SetWidth(0);                                                                // virtual slot 31
+        m_capacityBar->SetWidth(0);
     if (m_capacityContainedLimitBar)
-        m_capacityContainedLimitBar->SetVisible(false);                                            // virtual slot 45
+        m_capacityContainedLimitBar->SetVisible(false);
     if (m_capacityText)
     {
         m_capacityText->SetPreLocalized(true);
         clearText(*m_capacityText);
     }
     if (m_buttonView)
-        m_buttonView->SetProperty(UIButton::PropertyName::OnPress, UIString());                    // virtual slot 11
+        m_buttonView->SetProperty(UIButton::PropertyName::OnPress, UIString());                    // the property name global
 
     getCodeDataObject(TUIButton, m_buttonUp, "buttonUp", true);
 
@@ -136,7 +131,7 @@ SwgCuiInventoryContainer::SwgCuiInventoryContainer(UIPage &page, Type type)
             registerMediatorObject(*viewerWidget, true);
         }
         else
-            InventoryHost::unimplemented("SwgCuiInventoryContainer: the page's \"Icon\" widget is not a CuiWidget3dObjectListViewer (the 3d widget classes are not installed)");
+            InventoryHost::unimplemented("SwgCuiInventoryContainer: the page's \"Icon\" widget is not a CuiWidget3dObjectListViewer (the 3D viewer widgets are not installed)");
     }
 
     {
@@ -295,7 +290,7 @@ void SwgCuiInventoryContainer::performActivate()
     setIsUpdating(true);
 
     if (m_containerProvider)
-        m_containerProvider->onOpeningAndClosing(true);                          // virtual slot 6
+        m_containerProvider->onOpeningAndClosing(true);
 
     updateContainerInfo();
 }
@@ -352,17 +347,17 @@ bool SwgCuiInventoryContainer::OnMessage(UIWidget *context, const UIMessage &msg
     {
         if (context == (m_viewer ? &m_viewer->widget() : nullptr) || context == m_buttonUp)
         {
-            const CuiDragInfo cdi(*msg.DragObject);
+            const CuiDragInfo dragInfo(*msg.DragObject);
             ClientObject *const dropDestination = findDropDestination(*context);
             if (dropDestination)
-                InventoryHost::get().dragManagerHandleDrop(cdi, *dropDestination, std::string());
+                InventoryHost::get().dragManagerHandleDrop(dragInfo, *dropDestination, std::string());
         }
     }
     else if (context == &getPage() && msg.Type == UIMessage::MouseWheel)
     {
         if (msg.Modifiers.LeftControl || msg.Modifiers.RightControl)
         {
-            // fild data; fmul 0.1f; fsubr size; fstp: every step is a single precision value (the retail x87 runs at 24 bit precision)
+            // size - wheel data * 0.1f: every step is a single precision value (the retail x87 runs at 24 bit precision)
             const float iconSize = InventoryHost::get().getObjectIconSize();
             InventoryHost::get().setObjectIconSize(iconSize - static_cast<float>(static_cast<int>(msg.Data)) * getIconSizeWheelStep());
             return false;
@@ -444,7 +439,7 @@ ClientObject *SwgCuiInventoryContainer::findParentContainer() const
 {
     if (!m_containerProvider)
         return nullptr;
-    if (!m_containerProvider->getSlotName().empty())                                               // virtual slot 3
+    if (!m_containerProvider->getSlotName().empty())
         return nullptr;
 
     const ClientObject *const container = getContainerObject();
@@ -458,7 +453,7 @@ ClientObject *SwgCuiInventoryContainer::findParentContainer() const
     ClientObject *const containedByClient = const_cast<ClientObject *>(containedBy->asClientObject());
     if (!containedByClient)
         return nullptr;
-    CreatureObject *const creature = containedByClient->asCreatureObject();                        // virtual slot 24
+    CreatureObject *const creature = containedByClient->asCreatureObject();
     if (creature)
         return creature->getInventory();
     return containedByClient;
@@ -485,7 +480,7 @@ CuiIconViewer *SwgCuiInventoryContainer::getViewerForObject(ClientObject &obj, b
     }
     if (m_ownedByUI)
         viewer->setAlterObjects(true);
-    viewer->widget().Attach(nullptr);                                                              // virtual slot 4
+    viewer->widget().Attach(nullptr);
     CuiIconManager::registerObjectIcon(*viewer, m_filter ? m_filter->iconCallback : nullptr, true);
     (*m_viewers)[key] = viewer;
     viewer->setDrawName(m_viewType == VT_icon);
@@ -506,7 +501,7 @@ void SwgCuiInventoryContainer::updateContainerInfo()
             ++it;
     }
 
-    ClientObject *const containerObject = m_containerProvider->getContainerObject();               // virtual slot 2
+    ClientObject *const containerObject = m_containerProvider->getContainerObject();
     if (m_viewerExt)
         m_viewerExt->clearObjects();
 
@@ -563,11 +558,11 @@ void SwgCuiInventoryContainer::updateContainerInfo()
             if (assignedName.empty() && nameStringId.isInvalid())
                 nameStringId = displayObj->getObjectNameStringId();
 
-            if (displayObj->getAppearance())                                                       // Object +0x28
+            if (displayObj->getAppearance())
                 break;
 
             const Object *const parent = SwgCuiContainerInterface::getContainedByObject(*displayObj);
-            displayObj = parent ? const_cast<ClientObject *>(parent->asClientObject()) : nullptr;  // virtual slot 17
+            displayObj = parent ? const_cast<ClientObject *>(parent->asClientObject()) : nullptr;
         }
 
         if (m_viewer && displayObj)
@@ -598,7 +593,7 @@ void SwgCuiInventoryContainer::updateContainerInfo()
 void SwgCuiInventoryContainer::setContainerObject(ClientObject *containerObject, const std::string &slotName)
 {
     if (m_containerProvider)
-        m_containerProvider->setContainerObject(containerObject, slotName);                        // virtual slot 4
+        m_containerProvider->setContainerObject(containerObject, slotName);
     else
         warning("SwgCuiInventoryContainer attempt to set container object with no container provider");
 }
@@ -612,7 +607,7 @@ void SwgCuiInventoryContainer::clearObjectsAndViewers()
         if (viewer)
         {
             CuiIconManager::unregisterObjectIcon(*viewer);
-            viewer->widget().Detach(nullptr);                                                      // virtual slot 5
+            viewer->widget().Detach(nullptr);
         }
     }
     m_viewers->clear();
@@ -620,26 +615,26 @@ void SwgCuiInventoryContainer::clearObjectsAndViewers()
 
 void SwgCuiInventoryContainer::updateContents()
 {
-    ObjectWatcherVector owv;
+    ObjectWatcherVector providerObjects;
     if (m_containerProvider)
-        m_containerProvider->getObjectVector(owv);                                                 // virtual slot 0
+        m_containerProvider->getObjectVector(providerObjects);
 
     {
-        // diagnostic (not in the original), added when two "X" icons were shown for a container of 28 items: the provider's objects, once per count
+        // diagnostic, not in the original: logs the provider's objects once per distinct object count
         static std::set<std::pair<const void *, size_t> > s_reported;
-        if (m_containerProvider && s_reported.insert(std::make_pair(static_cast<const void *>(m_containerProvider), owv.size())).second)
+        if (m_containerProvider && s_reported.insert(std::make_pair(static_cast<const void *>(m_containerProvider), providerObjects.size())).second)
         {
-            Log::write("[invdiag] provider %p: %u objects, volume %d", static_cast<const void *>(m_containerProvider), static_cast<unsigned>(owv.size()), m_containerProvider->getCurrentVolume());
-            for (size_t i = 0; i < owv.size() && i < 40; ++i)
+            Log::write("[invdiag] provider %p: %u objects, volume %d", static_cast<const void *>(m_containerProvider), static_cast<unsigned>(providerObjects.size()), m_containerProvider->getCurrentVolume());
+            for (size_t i = 0; i < providerObjects.size() && i < 40; ++i)
             {
-                const Object *const object = owv[i].getPointer();
+                const Object *const object = providerObjects[i].getPointer();
                 Log::write("[invdiag]   %u: %s appearance=%d", static_cast<unsigned>(i), object && object->getObjectTemplateName() ? object->getObjectTemplateName() : "(null)",
                              object && object->getAppearance() ? 1 : 0);
             }
         }
     }
-    const bool changed = !sameWatcherVector(owv, *m_objects);
-    *m_objects = owv;
+    const bool changed = !sameWatcherVector(providerObjects, *m_objects);
+    *m_objects = providerObjects;
 
     if (changed || m_forceUpdate)
     {
@@ -667,9 +662,9 @@ void SwgCuiInventoryContainer::update(float deltaTimeSecs)
 
     float ratio = 0.0f;
     float limitedRatio = 0.0f;
-    const int totalVolume = m_containerProvider->getTotalVolume();                                 // virtual slot 11
-    const int currentVolume = m_containerProvider->getCurrentVolume();                            // virtual slot 12
-    const int totalVolumeLimitedByParents = m_containerProvider->getTotalVolumeLimitedByParents();   // virtual slot 13
+    const int totalVolume = m_containerProvider->getTotalVolume();
+    const int currentVolume = m_containerProvider->getCurrentVolume();
+    const int totalVolumeLimitedByParents = m_containerProvider->getTotalVolumeLimitedByParents();
 
     if (totalVolume < 0 || currentVolume < 0)
     {
@@ -679,7 +674,7 @@ void SwgCuiInventoryContainer::update(float deltaTimeSecs)
     }
     else if (totalVolume != 0)
     {
-        // fild; fstp [float]; fild; fdiv [float]; fstp [float]: single precision (24 bit x87)
+        // the total is stored as a float first and each quotient is a single precision value (24 bit x87)
         const float total = static_cast<float>(totalVolume);
         ratio = static_cast<float>(currentVolume) / total;
         if (totalVolumeLimitedByParents >= 0 && totalVolumeLimitedByParents < totalVolume)
@@ -693,12 +688,12 @@ void SwgCuiInventoryContainer::update(float deltaTimeSecs)
         UIWidget *const parent = m_capacityBar->GetParentWidget();
         const int parentWidth = parent ? static_cast<int>(parent->GetSize().x) : 0;
         const int availableWidth = parentWidth - margin * 2;
-        m_capacityBar->SetWidth(static_cast<UIScalar>(static_cast<long>(static_cast<float>(availableWidth) * ratio)));   // fild; fmul; _ftol
+        m_capacityBar->SetWidth(static_cast<UIScalar>(static_cast<long>(static_cast<float>(availableWidth) * ratio)));   // truncated
     }
 
     if (m_capacityContainedLimitBar)
     {
-        if (limitedRatio > 0.0f || limitedRatio != limitedRatio)   // fcomp 0.0 / test ah,0x41 / jp: taken for "greater" and for unordered
+        if (limitedRatio > 0.0f || limitedRatio != limitedRatio)   // taken for "greater" and for unordered (NaN)
         {
             m_capacityContainedLimitBar->SetVisible(true);
             UIWidget *const parent = m_capacityContainedLimitBar->GetParentWidget();
@@ -773,7 +768,7 @@ void SwgCuiInventoryContainer::setObjectSorting(const IntVector &iv)
         warning("cant' set object sorting into a dirty container provider.");
         return;
     }
-    m_containerProvider->setObjectSorting(iv);                                                     // virtual slot 5
+    m_containerProvider->setObjectSorting(iv);
 }
 
 const SwgCuiInventoryContainer::ObjectWatcherVector &SwgCuiInventoryContainer::getObjects()
@@ -798,7 +793,7 @@ const ClientObject *SwgCuiInventoryContainer::getContainerObject() const
     return m_containerProvider ? static_cast<const SwgCuiContainerProvider *>(m_containerProvider)->getContainerObject() : nullptr;
 }
 
-ClientObject *SwgCuiInventoryContainer::getContainerObject()
+ClientObject *SwgCuiInventoryContainer::getContainerObject()   // the same body as the const overload
 {
     return m_containerProvider ? m_containerProvider->getContainerObject() : nullptr;
 }
@@ -828,7 +823,7 @@ bool SwgCuiInventoryContainer::handleDoubleClick(CuiIconViewer &viewer) const
 {
     if (m_filter && m_filter->iconCallback)
     {
-        if (m_filter->iconCallback->overrideDoubleClick(viewer.widget()))                          // virtual slot 3
+        if (m_filter->iconCallback->overrideDoubleClick(viewer.widget()))
             return true;
     }
 
@@ -866,17 +861,17 @@ void SwgCuiInventoryContainer::handleDrop(const CuiDragInfo &cdinfo, ClientObjec
 
 bool SwgCuiInventoryContainer::preHandleDragOver(const CuiDragInfo &cdinfo, bool &ok)
 {
-    return m_containerProvider ? m_containerProvider->handleDragOver(cdinfo, ok) : false;          // virtual slot 8
+    return m_containerProvider ? m_containerProvider->handleDragOver(cdinfo, ok) : false;
 }
 
 bool SwgCuiInventoryContainer::preHandleDrop(const CuiDragInfo &cdinfo)
 {
-    return m_containerProvider ? m_containerProvider->handleDrop(cdinfo) : false;                  // virtual slot 9
+    return m_containerProvider ? m_containerProvider->handleDrop(cdinfo) : false;
 }
 
 bool SwgCuiInventoryContainer::preHandleDragStart(const CuiDragInfo &cdinfo)
 {
-    return m_containerProvider ? m_containerProvider->handleDragStart(cdinfo) : false;             // virtual slot 10
+    return m_containerProvider ? m_containerProvider->handleDragStart(cdinfo) : false;
 }
 
 void SwgCuiInventoryContainer::setType(Type type)

@@ -2,7 +2,6 @@
 // in (the DestroyShipMessage branch of the scene receiver).  The camera swings around the ship on one of six random curves while a random number
 // of explosions go off on the hull; after the last one the ship breaks apart (ShipObject::handleFinalShipDestruction) and is hidden from the camera; the
 // window closes itself when its stages are over, when the scene changes or when the connection server connection is closed.
-//
 #ifndef SWG_CLIENT_GAME_SPACEMANAGERS_SPACECOMBAT_SPACEDEATH_H
 #define SWG_CLIENT_GAME_SPACEMANAGERS_SPACECOMBAT_SPACEDEATH_H
 
@@ -34,9 +33,9 @@ public:
     // the scene/spacedeath.iff values (FORM SDTH, version 0000, chunk DATA): the four stage times, the explosion count range
     struct Data
     {
-        float stageTime[4];            // 0, 0, 6 (at least 1) and 1000 until loaded
-        int minimumExplosions;
-        int maximumExplosions;
+        float stageTime[4];            // defaults: 0 and 0 (until loaded), 6 (at least 1) and 1000
+        int minimumExplosions;         // default 4
+        int maximumExplosions;         // default 8
     };
     static const Data &getData();
     static void load_0000(Iff &iff);
@@ -52,7 +51,7 @@ public:
     static void computeCameraCurvePoints(int which, int numberOfPoints, float radius, CurvePoints &points);   // the (time, point) pairs buildCameraCurve inserts
     static void buildRandomCameraCurve(WaveForm3D &curve, int numberOfPoints, float radius);
     static void scheduleExplosions(std::deque<float> &explosionTimes);
-    static void scheduleExplosions(int randomDraw, std::deque<float> &explosionTimes);                // with the Random::random value given
+    static void scheduleExplosions(int randomDraw, std::deque<float> &explosionTimes);                // the same, with the Random::random() value given
     static void setDataForTest(const Data &data);
 
     // `sceneCamera` gives the start transform and the projection of the death camera

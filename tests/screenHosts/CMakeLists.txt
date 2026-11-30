@@ -1,10 +1,11 @@
-# production hosts of the game screens; every test name starts with "w10i_03_" (ctest regex w10i_03_)
+# Tests of the production hosts of the game screens; every test name starts with "w10i_03_" (ctest regex w10i_03_)
 #   w10i_03_hosts_unit_test    GameObjectTypeNames, RadialMenuRanges, ClientScreenHosts::installAll / removeAll (the host-is-default probe) and the production hosts of the inventory,
 #                              chat window, world overlays, alarm clock, trade, craft manager, mission, dialogs, datapad, social, auction and community screens over a scripted game
-#                              world (a NetworkScene with a player, client objects in containers, the recording command queue, the system message manager); no game data needed
+#                              world (a NetworkScene with a player, client objects in containers, the recording command queue, the system message manager); the expectations are
+#                              derived by hand (no client install needed)
 #   w10i_03_misc_unit_test     SwgCuiNews and SwgCuiIMEIndicator on pages built from text, and their registrations (SwgCuiMiscSetup)
-#   w10i_03_mediators_unit_test the registrations of SwgCuiMediatorFactorySetup::install: 90 bound, the 4 pending ones are the screens whose class is not part of
-#                              the repository (IMEInput, DebugInfoPage, BugSubmission, VehicleProto)
+#   w10i_03_mediators_unit_test the registrations of SwgCuiMediatorFactorySetup::install: 90 bound, the 4 pending ones are the screens that have no class
+#                              (IMEInput, DebugInfoPage, BugSubmission, VehicleProto)
 # As part of the top-level build: add_subdirectory(src/client/cuiGame/hosts) and add_subdirectory(tests/screenHosts).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W10I03_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

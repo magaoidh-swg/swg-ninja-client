@@ -1,8 +1,8 @@
-# targeting and radial menu tests
+# targeting and radial menu tests; every test name starts with "w11_04_" (ctest regex w11_04_)
 #   w11_04_targeting_unit_test  the label / cursor table of the radial menu types, the object projection of the hover and target boxes with a
-#                                 real Camera, the ObjectMenuRequest (0x146) sender against the message packer, the radial menu host over a scripted world (facts,
+#                                 real Camera, the ObjectMenuRequest (0x146) sender against the request packer, the radial menu host over a scripted world (facts,
 #                                 populateMenu, the defaultAction route -> performDefaultAction -> radial_menu.iff command -> the client command queue), the look-at flag
-#                                 refresh and the action object lookup; hand-derived expectations (no client install needed)
+#                                 refresh and the action object lookup; hand-derived expectations
 # As part of the top-level build: add_subdirectory(targeting) in tests/CMakeLists.txt (after screenHosts).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W1104_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

@@ -13,7 +13,7 @@ namespace
 {
     bool s_allowDefaultTemplateParams = false;
 
-    // CreatureBuildingExternals::buildingAddInteriorLayout: BuildingObject::addToWorld calls it for the building
+    // CreatureBuildingExternals::buildingAddInteriorLayout: BuildingObject::addToWorld calls it with the building
     void addInteriorLayoutOfTemplate(Object &building)
     {
         const ClientBuildingObjectTemplate *const buildingTemplate = dynamic_cast<const ClientBuildingObjectTemplate *>(building.getObjectTemplate());

@@ -22,7 +22,7 @@ namespace SwgCuiCreationUtil
     void viewerRecomputeZoom(UIWidget *viewer);
     void viewerSetCameraLookAt(UIWidget *viewer, float x, float y, float z);
     void *viewerGetObjectAt(UIWidget *viewer, int x, int y);
-    // the sequence setViewDirty(true), setCameraForceTarget(true), recomputeZoom, setCameraForceTarget(false) every screen runs after it changed what the viewer shows
+    // the refresh sequence every screen runs after it changed what the viewer shows
     void viewerRefreshZoom(UIWidget *viewer);
 
     // ---- the turntable ---------------------------------------------------------------------------------------------------------------------------------

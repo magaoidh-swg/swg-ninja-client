@@ -1,8 +1,7 @@
 // w23_03_ship_test -- the parts of the space radars that read the player's ship: the gauges of the second spherical radar (speed, boost, capacitor), the shield and armor arcs of both
 // radars, the shield over drive effector, the world to widget conversion for the piloted ship (SpaceRadarBlip::convertToWidgetSpace) and the blip drawing
 // (renderBlip) and the fly out damage flow (triggerDamageInformation, with a registered synthetic chassis) on real ShipObjects (ClientShipObjectTemplate::createObject) with synthetic pages.  The ship members that the client fills from the server's baselines
-// (the shield, capacitor and engine values, the efficiencies) are set directly (the access of ShipObject.h is opened for this translation unit only).  Expectations are derived by hand
-// from the behaviour of the original client.
+// (the shield, capacitor and engine values, the efficiencies) are set directly (the access of ShipObject.h is opened for this translation unit only).  Expectations are derived by hand.
 #include <algorithm>
 #include <cfloat>
 #include <climits>
@@ -303,7 +302,7 @@ namespace
         delete t;
     }
 
-    // convertToWidgetSpace: the conversion for the piloted ship uses the ship's own transform
+    // the conversion for the piloted ship uses the ship's own transform
     void testConvertWrapper()
     {
         std::printf("-- convertToWidgetSpace: the view of the piloted ship, the ship that is not piloted without a camera\n");
@@ -469,8 +468,8 @@ namespace
         delete t;
     }
 
-    // triggerDamageInformation, the fly out tabs of the components of the player's ship.
-    // Expectations from the original: a slot whose button shows a tab is skipped (the multiset); the first look only records the fraction and the flags;
+    // triggerDamageInformation, the fly out tabs of the components of the player's ship
+    // Expectations: a slot whose button shows a tab is skipped (the multiset); the first look only records the fraction and the flags;
     // later looks need a refresh or forceUpdateAll; a damage move must exceed 0.001 of the fraction, a repair 0.1 (fld hp; fcomp old; test ah, 5; jp); a flag change shows a text
     // only for a desired new flag and only when the OLD flags carry one of the bits, tested in the order 1, 8, 4, 2 (`test cl, 1` .. on the old flags), the text
     // telling the new state of that bit; the refresh flag becomes damage update && component update.

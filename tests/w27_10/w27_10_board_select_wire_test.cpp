@@ -1,4 +1,4 @@
-// boarding a shuttle.  The original client has no boardShuttle string or command of its own (not one occurrence in the exe's strings): the radial menu of the
+// boarding a shuttle.  The original client has no boardShuttle string or command of its own: the radial menu of the
 // ticket collector (and of a ticket) sends ObjectMenuSelectMessage(target, ITEM_USE = 20) and the server queues boardShuttle itself.  This checks the bytes of that
 // message against the layout Core3's ObjectMenuSelectCallback::parse reads: int64 object id, then one byte.
 #include "GameMessages.h"

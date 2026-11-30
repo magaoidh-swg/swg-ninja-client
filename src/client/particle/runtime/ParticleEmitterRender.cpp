@@ -1,7 +1,7 @@
 // ParticleEmitterRender.cpp -- the draw half of the emitter: ParticleEmitter::LocalShaderPrimitive, ParticleEmitter::draw
 // and drawParticlesQuad.  See ParticleEmitter.h.
 //
-// Every floating point expression follows the x87 instruction stream of (association order, the position of the stores), see ParticleMath.h: plain float
+// Every floating point expression follows the x87 instruction stream (association order, the position of the stores), see ParticleMath.h: plain float
 // arithmetic in the same order is bit exact with the retail 24 bit precision control.
 #include "ParticleEmitter.h"
 

@@ -32,7 +32,7 @@ public:
 
     // the mount the riding creature sits on (null when the object is not a creature riding a mount)
     static CreatureObject *getMountForObject(Object &potentialRider);
-    // the yaw of the mount facing target: -45 degrees in radians as the static initialiser computes it (degrees * PI/180 in float)
+    // the yaw of the mount facing target: -45 degrees in radians, computed in float (* PI/180)
     static float getMountCombatYawAdjustment();
 
 private:

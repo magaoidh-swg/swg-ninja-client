@@ -1,4 +1,4 @@
-// TradeTestSupport.h -- TEST-ONLY helpers shared by the trade tests: a page loader that knows the widgets the trade and splitter pages use (including a stand-in for the
+// TradeTestSupport.h -- TEST-ONLY helpers shared by the tests: a page loader that knows the widgets the trade and splitter pages use (including a stand-in for the
 // 3D viewer widget), the recording hosts (SwgCuiTradeHost, ClientSecureTradeManager::Host, CuiManagersHost) and the fake inventory views of the trade panel.
 #ifndef SWG_TESTS_SWGCUITRADE_SUPPORT_H
 #define SWG_TESTS_SWGCUITRADE_SUPPORT_H

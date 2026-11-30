@@ -1,4 +1,4 @@
-// toolbar_unit_test.cpp -- unit tests of the HUD toolbar package with hand-derived expectations: CuiModifierManager (table load, dotted-name tree, durations,
+// toolbar_unit_test.cpp -- unit tests of the HUD toolbar package with hand-derived expectations: CuiModifierManager (table load, dotted-name tree, durations
 // messages), the duration text, UIVolumePage packing, SwgCuiButtonBar and SwgCuiAttributeModifiers on pages built from text documents.
 #include "CuiCoreTestSupport.h"
 
@@ -352,7 +352,7 @@ namespace
         vp->Pack();
         CHECK_EQ(vp->GetCellCount().x, 0);
 
-        // every child takes one padded cell whatever its own width, the cell count is maxWidth / padded cell (no padding
+        // Every child takes one padded cell whatever its own width, the cell count is maxWidth / padded cell (no padding
         // subtracted) and the scroll extent is the whole grid.  A 110 wide page with 30 wide children: x = 2, 24, 46, 68, then 90 + 22 > 110 wraps; 110 / 22 = 5 cells.
         {
             UIPage *top2 = load("<Page Name='top' Size='300,300'><VolumePage Name='vp' Size='110,20' CellSize='20,20' CellPadding='2,2'/></Page>", "vp");
@@ -676,7 +676,7 @@ namespace
         tb->fetch();
         tb->activate();
         CHECK(SwgCuiToolbar::getActiveToolbar(false) == tb);
-        // the original copies UIPoint::zero into +0xf0
+        // copies / 34 into +0xf0: UIPoint::zero (stores 0; UIPoint::one is)
         CHECK(tb->getLastSize().x == 0 && tb->getLastSize().y == 0);
         tb->update(0.0f);                                                     // the width differs: updateFromSizes records the page size
         CHECK(tb->getLastSize().x == page->GetSize().x && tb->getLastSize().y == page->GetSize().y);
@@ -727,7 +727,6 @@ namespace
         CHECK_EQ(g_performed.size(), performedBefore);
 
         // a command acquired is put into the first free slot of the current pane, once -- only commands of the command table with visibleToClients >= 2
-        // (not the null command; the original compares the field at +0x6c of the command with 2)
         CommandTable::clear();
         addTestCommand("newMove", 2);
         addTestCommand("hiddenMove", 1);
@@ -896,7 +895,7 @@ namespace
                 CHECK(g_wm.size() == 1 && g_wm[0] == "request:123");
                 CHECK_EQ(SwgCuiHudWindowManagerGround::getPendingLotteryRequests(NetworkId(123)), 3);
                 g_wm.clear();
-                CHECK(!action.performAction("somethingElse", Unicode::String()));    // the base router is not implemented: reported, answers false
+                CHECK(!action.performAction("somethingElse", Unicode::String()));    // the base router is not implemented here: reported, answers false
                 CHECK(SwgCuiToolbarHost::unimplementedReports().size() > 0);
                 g_wm.clear();
             }

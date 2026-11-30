@@ -1,5 +1,5 @@
-// structure_unit_test.cpp -- behaviour tests of the client structure classes that do not need the client assets.  Expectations derive from the behaviour of
-// the original client.
+// structure_unit_test.cpp -- behaviour tests of the client structure classes that do not need the client assets.  Expectations derive from the
+// behaviour of the original.
 //   * ClientInstallationSynchronizedUi: package order, baseline / delta decoding, the messages the callbacks emit
 //   * FactoryObject, BattlefieldMarkerObject, the install bindings
 //   * TurretObject
@@ -156,7 +156,7 @@ namespace
     // ---- ClientInstallationSynchronizedUi --------------------------------------------------------------------------------------------------
     void testSynchronizedUi()
     {
-        std::printf("-- ClientInstallationSynchronizedUi (and its callbacks)\n");
+        std::printf("-- ClientInstallationSynchronizedUi and its callbacks\n");
         ClientObjectExternals::resetHooks();
         ClientTangibleObjectTemplate *t = new ClientTangibleObjectTemplate("object/tangible/test/shared_unit.iff");
         TangibleObject *owner = new TangibleObject(t);
@@ -365,7 +365,7 @@ namespace
         delete installation;
         delete it;
 
-        // the object factory creates the classes of this package
+        // the object factory creates the classes of this library
         ClientFactoryObjectTemplate *ft = new ClientFactoryObjectTemplate("object/factory/test/shared_unit.iff");
         Object *crateObject = ClientObjectFactory::create(ClientObjectFactory::K_Factory, ft);
         CHECK(crateObject != 0);
@@ -473,7 +473,9 @@ namespace
         ext.projectileSetSpeed = [](Object &, float v) { ++g_log.speed; g_log.lastSpeed = v; };
         ext.projectileSetTarget = [](Object &, const Object *t) { ++g_log.target; g_log.lastTarget = t; };
 
+#if defined(_M_IX86)   // the original's 32-bit size; x64 has 8-byte pointers (the layout asserts cover the portable part)
         CHECK_EQ(sizeof(TurretObject), static_cast<size_t>(0x108));   // Object 0xa0 + 0x68 bytes of members
+#endif
 
         TurretObject *turret = new TurretObject(2.0f);
         Object *barrel = new Object;

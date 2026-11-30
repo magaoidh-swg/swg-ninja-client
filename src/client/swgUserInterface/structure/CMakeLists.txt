@@ -32,7 +32,7 @@ elseif(MSVC)
     target_compile_options(swg_client_swgcui_structure PRIVATE /W4 /wd4458 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 endif()
 
-# the host services answered by the reconstructed Game / GroundScene (SwgCuiStructureBindings::install)
+# the host services answered by Game / GroundScene (SwgCuiStructureBindings::install)
 if(TARGET swg_client_game_core)
     add_library(swg_client_swgcui_structure_bindings STATIC SwgCuiStructureBindings.cpp)
     target_include_directories(swg_client_swgcui_structure_bindings PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})

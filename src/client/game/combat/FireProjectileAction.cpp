@@ -49,6 +49,6 @@ bool FireProjectileAction::update(float, PlaybackScript &script)
     if (!m_notification)
         return false;
     if (m_messageReceived)
-        return getPlaybackActionTemplate()->update(m_elapsedTimeSinceMessage, script);      // vtable slot 1 of the template
+        return getPlaybackActionTemplate()->update(m_elapsedTimeSinceMessage, script);
     return !m_notification->isAnimationDone(0);
 }

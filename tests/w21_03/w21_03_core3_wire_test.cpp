@@ -1,5 +1,5 @@
-// w21_03_core3_wire_test -- the mission terminal and image designer messages exactly as the Core3 server
-// reads and writes them.  The readers and writers below are written from Core3's packet classes and not from the client's code
+// w21_03_core3_wire_test -- the mission terminal and image designer messages exactly as the Core3 server reads and writes them.
+// The readers and writers below are written from Core3's packet classes and not from the client's own message classes
 // (ObjectControllerMessage.h, MissionListRequestCallback.h, MissionAcceptCallback.h, MissionAbortCallback.h, MissionManagerImplementation.cpp's handlers, ImageDesignMessage.h,
 // ImageDesignChangeMessageCallback.h, ImageDesignRejectMessageCallback.h, ImageDesignData.h, PopulateMissionBrowserMessage.h, ZonePacketHandler.cpp's registrations).
 //
@@ -7,7 +7,7 @@
 //                                       wire form, ImageDesignerMessages::makeWireData) read back with Core3's ImageDesignData::parse field for field, and the bytes are consumed to the end
 //   2. image design, server to client   Core3's ImageDesignStartMessage decodes to the start payload the controller dispatch (0x23a) turns into the HUD action
 //   3. missions, client to server       MissionListRequest (0xf5), MissionAccept (0xf9) and MissionAbort (0x142) as Core3's callbacks parse them; Core3 registers no callback for the
-//                                       details request (0xf7) -- the manager's requestDetails has no caller in the original either
+//                                       details request (0xf7) -- the manager's requestDetails has no caller in the original client either
 //   4. missions, server to client       Core3's accept response (0xfa: the mission id, 0x01, the terminal index) and abort response (0x142: the mission id) become the manager's queue data;
 //                                       the empty PopulateMissionBrowserMessage Core3 declares decodes to an empty list
 // No client install is needed.

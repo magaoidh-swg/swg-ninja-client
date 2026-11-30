@@ -57,7 +57,7 @@ MarkerAppearance::LocalShaderPrimitive::LocalShaderPrimitive(const MarkerAppeara
     const Appearance *const target = getTargetAppearance();
     if (target)
     {
-        const Sphere &targetSphere = *target->getSphere();                 // Appearance slot 2
+        const Sphere &targetSphere = *target->getSphere();
         m_sphere = targetSphere;
         m_width = f(rd(d(targetSphere.getRadius()) + targetSphere.getRadius()));
         m_height = m_width;
@@ -118,7 +118,7 @@ float MarkerAppearance::LocalShaderPrimitive::alter(float time)
     }
 }
 
-const StaticShader &MarkerAppearance::LocalShaderPrimitive::prepareToView() const { return m_shader->prepareToView(); }       // Shader slot 5
+const StaticShader &MarkerAppearance::LocalShaderPrimitive::prepareToView() const { return m_shader->prepareToView(); }
 
 const Vector MarkerAppearance::LocalShaderPrimitive::getPosition_w() const
 {
@@ -144,7 +144,7 @@ Vector MarkerAppearance::LocalShaderPrimitive::computeCameraSpacePosition(const 
     const Appearance *target = getTargetAppearance();
     if (!target)
         target = &m_owner;
-    targetSphere = target->getSphere();                                           // Appearance slot 2
+    targetSphere = target->getSphere();
     const Vector &c = targetSphere->getCenter();
     const float radius = targetSphere->getRadius();
 
@@ -224,7 +224,7 @@ void MarkerAppearance::LocalShaderPrimitive::draw() const { Graphics::drawTriang
 
 void MarkerAppearance::install()
 {
-    s_pool.install("MarkerAppearance::memoryBlockManager", 0x5c);
+    s_pool.install("MarkerAppearance::memoryBlockManager", memoryBlockElementSize<MarkerAppearance>(0x5c));
     ExitChain::add(&MarkerAppearance::remove, "MarkerAppearance", 0, false);
 }
 

@@ -21,9 +21,9 @@ void DynamicColorPolyPrimitive::prepareToDraw() const
 {
     DynamicVertexBuffer *const buffer = dynamic_cast<DynamicVertexBuffer *>(m_vertexBuffer);
     const int count = static_cast<int>(m_verts.size());
-    buffer->lock(getFanVertexCount(count));                                     // +0x1c = the vertex count, +0x18 = the graphics data's lock(count, 0)
+    buffer->lock(getFanVertexCount(count));                                     // the vertex count, locked through the graphics data's lock(count, 0)
     VertexBufferWriteIterator v = buffer->begin();
-    const VectorArgb color = getColor();                                        // slot 24
+    const VectorArgb color = getColor();
     const PackedArgb packed(color);
     for (int i = 0; i < count; ++i)
     {

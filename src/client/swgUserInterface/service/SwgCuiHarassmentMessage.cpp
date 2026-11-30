@@ -40,7 +40,7 @@ void SwgCuiHarassmentMessage::OnButtonPressed(UIWidget *context)
     if (context != m_buttonContinue)
     {
         if (context == m_buttonCancel)
-            close();                                                    // vtable +8
+            close();
         return;
     }
     if (m_fromKnowledgeBaseSearch)

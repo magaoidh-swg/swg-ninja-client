@@ -18,8 +18,8 @@ namespace
 {
     double r(double v) { X87::Rounder rounder; return rounder(v); }
 
-    // Object::setActive (vtable +0x30) on the object and, recursively, on every attached object that is a child object
-    // (Object::isChildObject); an object attached without the child flag is left alone
+    // Object::setActive on the object and, recursively, on every attached object that is a child object
+    // calls Object::isChildObject; an object attached without the child flag is left alone
     void setObjectAndChildrenActive(Object &object, bool active)
     {
         object.setActive(active);
@@ -51,7 +51,7 @@ void ShipObject::generateDebrisSplittingPlanes(const Object &object, int maxRand
             int count = Random::random() % ((maxRandomPlanes - minimum) + 1) + minimum;
             for (; 0 < count; --count)
             {
-                // fild random; fmul radius; fmul 2^-31 (the float constant); fstp
+                // the random integer times the radius times 2^-31 (the float constant), stored to a float
                 const float scale = static_cast<float>(r(r(static_cast<double>(Random::random()) * radius) * static_cast<double>(4.656613e-10f)));
                 const Vector u = Vector::randomUnit();
                 const Vector point(scale * u.x, scale * u.y, scale * u.z);
@@ -117,7 +117,7 @@ void ShipObject::handleFinalShipDestruction(float severity, const PlaneVector &p
         const int maximum = static_cast<int>(r(static_cast<double>(getComponentArmorHitpointsMaximum(slot)) + static_cast<double>(getComponentHitpointsMaximum(slot))));
         const int current = static_cast<int>(r(static_cast<double>(getComponentArmorHitpointsCurrent(slot)) + static_cast<double>(getComponentHitpointsCurrent(slot))));
         const float healthFraction = (0 < maximum) ? static_cast<float>(r(static_cast<double>(current) / static_cast<double>(maximum))) : 1.0f;
-        // fild random (exact); fmul 2^-30 (the float constant); compared in the register
+        // the random integer (exact) times 2^-30 (the float constant), compared in the register
         const double roll = r(static_cast<double>(Random::random()) * static_cast<double>(9.313226e-10f));
         if (static_cast<double>(healthFraction) < roll)
             handleComponentDestruction(slot, severity, true);
@@ -134,14 +134,14 @@ void ShipObject::handleFinalShipDestruction(float severity, const PlaneVector &p
             continue;
         if (!wingsOpen || splitOne)
         {
-            // fild random; fmul 2^-31 (float constant); fstp to a float
+            // the random integer times 2^-31 (float constant), stored to a float
             const float roll = static_cast<float>(r(static_cast<double>(Random::random()) * static_cast<double>(4.656613e-10f)));
             if (wing->getDamageLevel() <= roll)
                 continue;   // an intact wing stays attached
         }
         splitShipComponent(*wing, 3, severity, debrisList);
         wing->detachFromObject(Object::DF_none);
-        delete wing;   // vtable slot 0 (deleting destructor)
+        delete wing;
         splitOne = true;
     }
 

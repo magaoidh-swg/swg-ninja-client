@@ -1,17 +1,18 @@
-# Build output, packages and the toolchain installed by scripts\setup\Install-Toolchain.ps1
+# Build trees, packages and the local toolchain (scripts\setup\Install-Toolchain.ps1) stay out of git
 /build/
 /out/
 /tools/bin/
 
-# Compiler and linker output
+# Game files and binaries never belong in the repository (see docs/contributing.md)
+*.tre
 *.exe
 *.dll
+# ... except the one vendored third-party binary, DXVK's d3d9.dll (third_party/dxvk/README.md)
+!/third_party/dxvk/d3d9.dll
 *.pdb
 *.obj
 *.ilk
 
-# Game content is never committed
-*.tre
-
-# Logs the client and the UI library write into the working directory
-*.log
+# Files that tools and the client write while they run
+__pycache__/
+ui.log

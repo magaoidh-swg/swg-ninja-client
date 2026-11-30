@@ -34,7 +34,7 @@ namespace
 {
     bool s_confirmRemoval = false;
 
-    // the friend table's model: dynamic_cast of the table's +0x120 model to UITableModelDefault
+    // the friend table's model: dynamic_cast of the table's model to UITableModelDefault
     UITableModelDefault *tableModel(UITable &table)
     {
         return dynamic_cast<UITableModelDefault *>(table.GetTableModel());
@@ -78,8 +78,8 @@ namespace
         return cell;
     }
 
-    // calls `visit` with the printable name of every selected row that has one, in row order (GetRowCount, IsRowSelected,
-    // GetValueAtText vtable +0x74)
+    // calls `visit` with the printable name of every selected row that has one, in row order (GetRowCount, IsRowSelected
+    // GetValueAtText)
     template <typename Visit>
     void forSelectedNames(UITable &table, Visit visit)
     {
@@ -141,25 +141,25 @@ Page::Friend(UIPage &tabPage, SwgCuiCommunity const &owner)
         box.SetMaximumCharacters(limit);
     };
 
-    bind(TUIButton, m_removeButton, "buttonRemove");          // type 0xe
+    bind(TUIButton, m_removeButton, "buttonRemove");
     bind(TUIButton, m_mailButton, "buttonMailGroup");
     bind(TUIButton, m_selectAllButton, "buttonSelectAll");
     bind(TUIButton, m_addButton, "buttonAdd");
     bind(TUIButton, m_clearButton, "buttonClear");
 
-    bind(TUITextbox, m_nameTextBox, "textboxName");           // type 0x24
+    bind(TUITextbox, m_nameTextBox, "textboxName");
     prepareEntry(*m_nameTextBox, 32);
     bind(TUITextbox, m_groupTextBox, "textboxGroup");
     prepareEntry(*m_groupTextBox, 16);
-    bind(TUIComboBox, m_groupComboBox, "comboGroup");         // type 0x10
+    bind(TUIComboBox, m_groupComboBox, "comboGroup");
     bind(TUITextbox, m_commentTextBox, "textboxComment");
     prepareEntry(*m_commentTextBox, 32);
 
-    bind(TUICheckbox, m_notifyOnlineStatusCheckBox, "checkNotify");               // type 0xf
+    bind(TUICheckbox, m_notifyOnlineStatusCheckBox, "checkNotify");
     bind(TUICheckbox, m_hideOfflineCheckBox, "checkHideOffline");
     bind(TUICheckbox, m_removalConfirmationCheckBox, "checkRemoveConfirmation");
 
-    bind(TUITable, m_friendTable, "tableFriends");            // type 0x55
+    bind(TUITable, m_friendTable, "tableFriends");
     m_friendTable->SetPropertyBoolean(UITable::PropertyName::SelectionAllowedMultiRow, true);
 
     // whatever the UI builder left in the table goes
@@ -181,7 +181,7 @@ Page::~Friend()
     m_friendTable = nullptr;
 }
 
-// the table is built on the first activation only (the window may open before the friend list arrives); no selection, remove disabled,
+// the table is built on the first activation only (the window may open before the friend list arrives); no selection, remove disabled
 // the two option boxes show the current settings
 void Page::performActivate()
 {
@@ -272,14 +272,14 @@ void Page::OnButtonPressed(UIWidget *widget)
     if (widget == m_clearButton)
     {
         m_nameTextBox->SetLocalText(Unicode::String());
-        OnTextboxChanged(m_nameTextBox);   // slot 20
+        OnTextboxChanged(m_nameTextBox);
         m_groupTextBox->SetLocalText(Unicode::String());
         m_commentTextBox->SetLocalText(Unicode::String());
         m_notifyOnlineStatusCheckBox->SetChecked(true, true);
     }
 }
 
-// name, group, comment and the notify box (+0x108) go to CommunityManager::addFriend
+// name, group, comment and the notify box go to CommunityManager::addFriend
 void Page::addFriend() const
 {
     Unicode::String name;
@@ -303,11 +303,11 @@ void Page::buildFriendList()
 {
     CommunityManager::FriendList const &friends = CommunityManager::getFriendList();
     int hidden = 0;
-    m_friendListPopulated = true;   // +0xc4
+    m_friendListPopulated = true;
 
     std::set<Unicode::String> groups;
     CreatureObject *const player = Game::getPlayerCreature();
-    if (player != nullptr && player->getGuildId() != 0)        // +0x874
+    if (player != nullptr && player->getGuildId() != 0)
     {
         Unicode::String guildTag;
         guildTag.push_back(static_cast<Unicode::unicode_char_t>('<'));
@@ -326,7 +326,7 @@ void Page::buildFriendList()
 
         for (auto const &entry : friends)
         {
-            CommunityManager::FriendData const &data = entry.second;   // node +0x1c
+            CommunityManager::FriendData const &data = entry.second;
             bool const online = data.isOnline();
             if (CommunityManager::isHideOfflineFriends() && !online)
             {
@@ -346,7 +346,7 @@ void Page::buildFriendList()
     }
 
     m_groupComboBox->SetSelectedIndex(-1, true);
-    m_groupComboBox->Clear();                      // vtable +0xf0
+    m_groupComboBox->Clear();
     m_groupComboBox->AddItem(Unicode::String(), "");
     for (Unicode::String const &group : groups)
     {
@@ -378,7 +378,7 @@ void Page::onFriendListChanged(CommunityManager::Messages::FriendListChanged::St
     buildFriendList();
 }
 
-// the first row showing `name` gets its name and status cells rewritten (SetValueAtText vtable +0x8c)
+// the first row showing `name` gets its name and status cells rewritten (SetValueAtText)
 void Page::onFriendOnlineStatusChanged(CommunityManager::Messages::FriendOnlineStatusChanged::Name const &name)
 {
     UITableModelDefault *const model = tableModel(*m_friendTable);
@@ -432,7 +432,7 @@ void Page::OnGenericSelectionChanged(UIWidget *widget)
         return;
     name = withoutCodes(name);
     m_nameTextBox->SetLocalText(name);
-    OnTextboxChanged(m_nameTextBox);   // slot 20
+    OnTextboxChanged(m_nameTextBox);
 
     // the stored group / comment, or empty text when there is none
     Unicode::String group;
@@ -477,7 +477,7 @@ void Page::onRemoveSelectedFriends(CuiMessageBox const &box)
         removeSelectedFriends();
 }
 
-// the add button reads "modify" for a name that already is a friend (on the text box's +0x114 text)
+// the add button reads "modify" for a name that already is a friend (on the text of the text box)
 void Page::OnTextboxChanged(UIWidget *widget)
 {
     if (widget != m_nameTextBox)

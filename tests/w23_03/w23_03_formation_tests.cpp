@@ -1,7 +1,7 @@
 // w23_03_formation_tests.cpp -- the formation assignment window (SwgCuiSpaceAssignPlayerFormation, the helper unit, associatePlayerWithShip) on a
 // synthetic "/space.formation" page: the page properties that carry the data of the list pages, the drag and drop of a player onto a ship, the min / max helpers.  The formation tables
-// (names, offsets), the group of the player and the commands sent to the server need the game data and are not covered here.  Expectations come from the behaviour of the
-// original client.
+// (names, offsets), the group of the player and the commands sent to the server need the game installation and are not covered here.  Expectations are derived
+// by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"

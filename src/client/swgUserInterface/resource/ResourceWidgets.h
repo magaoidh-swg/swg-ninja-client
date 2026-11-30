@@ -1,7 +1,7 @@
-// ResourceWidgets.h -- the typed CodeData lookup of the widget classes the UI library does not have yet (UIPie 0x28, UITreeView 0x25).
-// The UI library (src/client/ui*) has neither class: a page loaded from the installed assets holds the "Pie" and "TreeView" tags as UIUnknown placeholders (UILoaderSetup: every
+// ResourceWidgets.h -- the typed CodeData lookup of the UIPie (0x28) and UITreeView (0x25) widgets, which also accepts a placeholder for either.
+// A page whose loader has no class for the "Pie" or "TreeView" tag holds it as a UIUnknown placeholder (UILoaderSetup: every
 // tag without a loader becomes a UIUnknown, which IsA(TUIWidget) but not IsA(TUIPie) / IsA(TUITreeView)).  The original binds them with the typed CodeData lookup
-// (CuiMediator::getCodeDataObject + the vtable IsA call + the Fatal "Unable to find CodeData object '%s' from '%s'"); here the lookup accepts an object that
+// (CuiMediator::getCodeDataObject + the IsA call + the Fatal "Unable to find CodeData object '%s' from '%s'"); here the lookup accepts an object that
 // IsA(id) or whose type name is the tag name of the class (the placeholder), with the same Fatal text when it is missing.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_RESOURCE_RESOURCEWIDGETS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_RESOURCE_RESOURCEWIDGETS_H

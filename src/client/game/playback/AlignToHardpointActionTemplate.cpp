@@ -48,7 +48,7 @@ AlignToHardpointActionTemplate::~AlignToHardpointActionTemplate() {}
 
 PlaybackAction *AlignToHardpointActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_alignToHardpoint, *this, "AlignToHardpointAction", 0x6fc240);   // original: new AlignToHardpointAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_alignToHardpoint, *this, "AlignToHardpointAction", 0x6fc240);   // original: new AlignToHardpointAction; here the factory creates the runtime class
 }
 
 void AlignToHardpointActionTemplate::load_0000(Iff &iff)

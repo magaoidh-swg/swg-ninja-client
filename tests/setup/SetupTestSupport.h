@@ -1,4 +1,4 @@
-// SetupTestSupport.h -- helpers shared by the SwgClientSetup tests (not part of the product).
+// SetupTestSupport.h -- helpers shared by the setup tests (not part of the product code).
 #ifndef SWG_TESTS_SETUP_TEST_SUPPORT_H
 #define SWG_TESTS_SETUP_TEST_SUPPORT_H
 

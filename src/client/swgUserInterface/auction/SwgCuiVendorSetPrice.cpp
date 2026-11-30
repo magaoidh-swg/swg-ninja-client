@@ -74,7 +74,7 @@ void SwgCuiVendorSetPrice::onAuctionToSetPriceOnChanged(const AuctionManagerClie
     {
         Warning("bad bid id");
     }
-    else if (data->header.byte20 != 0)                                      // data + 0x28
+    else if (data->header.byte20 != 0)
     {
         UIString str;
         data->constructLocalizedName(str);
@@ -82,12 +82,12 @@ void SwgCuiVendorSetPrice::onAuctionToSetPriceOnChanged(const AuctionManagerClie
 
         UIBaseObject *const parent = getPage().GetParent();
         if (parent)
-            parent->MoveChild(&getPage(), UIBaseObject::Top);               // vtable +0x64 (page, 2)
+            parent->MoveChild(&getPage(), UIBaseObject::Top);
 
         UIString priceText;
         UIUtils::FormatInteger(priceText, data->header.highBid);
         m_textboxPrice->SetLocalText(priceText);
-        m_textboxPrice->SetVisible(true);                                   // vtable +0xb4
+        m_textboxPrice->SetVisible(true);
         return;
     }
 

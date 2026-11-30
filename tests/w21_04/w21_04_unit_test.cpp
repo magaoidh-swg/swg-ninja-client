@@ -1,10 +1,10 @@
-// w21_04_unit_test.cpp -- behaviour of engine core remainders, with expectations worked out by hand:
-//   MultiShape  the constructors from OrientedCylinder / YawedBox / OrientedBox, calcAvoidanceRadius
-//                    ShapeUtils::translate, getTransform_p2l, SimpleExtent::getCenter / getRadius (vtable slots 14 / 15)
-//   Triangle3d  the named corners, setCornerA / B / C, the edge directions and lines, flip and isFacing
-//   MultiFractal  operator==: 1e-5 tolerance per float, the fields that only count in some configurations
+// w21_04_unit_test.cpp -- behaviour worked out by hand:
+//   MultiShape              the constructors from OrientedCylinder / YawedBox / OrientedBox, calcAvoidanceRadius,
+//                           ShapeUtils::translate, getTransform_p2l, SimpleExtent::getCenter / getRadius (vtable slots 14 / 15)
+//   Triangle3d              the named corners, setCornerA / B / C, the edge directions and lines, flip and isFacing
+//   MultiFractal            operator==: 1e-5 tolerance per float, the fields that only count in some configurations
 //   CrashReportInformation  addStaticText, addDynamicText, removeDynamicText, get
-//   ObjectTemplate  the default createObject through the factory sharedObject installs
+//   ObjectTemplate          the default createObject through the factory sharedObject installs
 #include "CrashReportInformation.h"
 #include "MultiFractal.h"
 #include "MultiShape.h"

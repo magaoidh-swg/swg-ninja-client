@@ -35,11 +35,11 @@ public:
         std::function<void()> destroyClientPath;                                 // DestroyClientPathMessage (GroundScene::destroyClientPath)
     };
 
-    // `setServerTimeOffset` receives the value the ServerTimeMessage handler stores in GroundScene +0xc0 (GroundScene::setServerTimeOffset);
+    // `setServerTimeOffset` receives the value the ServerTimeMessage handler stores in GroundScene +0xc0 (GroundScene::setServerTimeOffset)
     // `newbieTutorialRequest` receives the request string of a NewbieTutorialRequest
     explicit GroundSceneReceiver(const std::function<void(int)> &setServerTimeOffset,
                                  const std::function<void(const std::string &)> &newbieTutorialRequest = std::function<void(const std::string &)>(),
-                                 const SceneBranches &branches = SceneBranches());   // makes the connectToMessage calls
+                                 const SceneBranches &branches = SceneBranches());   // makes the connectToMessage calls of GroundScene's init
     virtual void receiveMessage(const MessageDispatch::Emitter &source, const MessageDispatch::MessageBase &message);
 
     // the time of day (a fraction of the cycle) the ServerTimeMessage handler hands to TerrainObject::setTime: fmod(galactic time, cycle) stored as a float, divided

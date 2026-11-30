@@ -3,12 +3,15 @@
 // Numerical fidelity: the client is x87 code.  Inside one C++ statement every temporary stays in an extended precision register
 // (X87::Ext models it: a double rounded to the precision control after every operation -- 24 bits in the retail client, identity at 53 bits)
 // and a value is rounded to float only where the
-// compiler stored it to memory.  The sums below replay the association of the original.
+// compiler stored it to memory.  The sums below keep the original's association.
 #include "ShapeUtils.h"
 
 #include "Fatal.h"
 #include "Random.h"
 #include "X87Precision.h"
+#if defined(_MSC_VER) && defined(_M_X64)
+#include "X87Instructions.h"   // the fcos / fsin / fpatan routines of x64
+#endif
 
 #include <cmath>
 
@@ -22,32 +25,15 @@ namespace
 
     // fcos / fsin / fpatan results have a 64 bit mantissa and the original stores them straight to a float (fstp dword); going through a
     // CRT double first would round twice, so the x87 instructions are used where they are available.
-#if defined(_MSC_VER) && defined(_M_IX86)
+#if defined(_MSC_VER) && defined(_M_X64)
+    // x64: the same loads, instructions and float stores as ml64 routines (X87Instructions.h) under the calling thread's software x87 word;
+    // a float operand loads exactly, so the widening to double changes nothing
     inline void x87CosSinFloat(float angle, float &cosine, float &sine)
     {
-        float c, s;
-        __asm {
-            fld   dword ptr [angle]
-            fcos
-            fstp  dword ptr [c]
-            fld   dword ptr [angle]
-            fsin
-            fstp  dword ptr [s]
-        }
-        cosine = c;
-        sine = s;
+        cosine = X87::Instr::fcosToFloat(static_cast<double>(angle));
+        sine = X87::Instr::fsinToFloat(static_cast<double>(angle));
     }
-    inline float x87Atan2Float(float y, float x)   // fld y; fld x; fpatan -> atan(y / x) in the quadrant of (x, y)
-    {
-        float r;
-        __asm {
-            fld   dword ptr [y]
-            fld   dword ptr [x]
-            fpatan
-            fstp  dword ptr [r]
-        }
-        return r;
-    }
+    inline float x87Atan2Float(float y, float x) { return X87::Instr::fpatanToFloat(static_cast<double>(y), static_cast<double>(x)); }
 #else
     inline void x87CosSinFloat(float angle, float &cosine, float &sine)
     {
@@ -331,8 +317,8 @@ YawedBox::YawedBox(const AxialBox &box, float yaw)
 // Range helpers
 // ----------------------------------------------------------------------------------------------------------------------------------
 
-// The one body (Intersect3d::EncloseRanges of sharedCollision forwards here).  The compares follow the original's
-// fcomp / test ah,5 / jp: a range with a NaN end is not empty, the maximum is (a.max < b.max) ? b.max : a.max.
+// the one body (Intersect3d::EncloseRanges of sharedCollision forwards here).  The comparisons follow the original
+// (fcomp / test ah,5 / jp): a range with a NaN end is not empty, the maximum is (a.max < b.max) ? b.max : a.max.
 Range RangeUtils::enclose(const Range &a, const Range &b)
 {
     if (!(a.getMax() < a.getMin()))

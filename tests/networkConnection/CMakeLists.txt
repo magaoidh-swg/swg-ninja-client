@@ -5,7 +5,7 @@
 # As part of the top-level build: add_subdirectory(src/shared/network/connection), add_subdirectory(tests/networkConnection).
 # Never contacts anything but 127.0.0.1.
 #
-# netconn_unit_test      behaviour of every class of the layer (config table, setup data, Address, Sock errors, UdpSock,
+# netconn_unit_test      behaviour of every class (config table, setup data, Address, Sock errors, UdpSock,
 #                        ManagerHandler compression bookkeeping, NetworkHandler statistics / dispatch throttle, Connection statistics / TCP framing,
 #                        Events, LogicalPacket)
 # netconn_loopback_test  a Service and Connections talking over real UDP on 127.0.0.1 through the repository's UdpLibrary, with and without the
@@ -23,6 +23,9 @@ endif()
 get_filename_component(SWG_NCT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_shared_network_connection)
     add_subdirectory(${SWG_NCT_ROOT}/src/shared/network/connection ${CMAKE_BINARY_DIR}/src_shared_network_connection)
+endif()
+if(NOT TARGET swg_shared_network_messages)
+    add_subdirectory(${SWG_NCT_ROOT}/src/shared/network ${CMAKE_BINARY_DIR}/src_shared_network)
 endif()
 
 enable_testing()

@@ -83,7 +83,7 @@ static void testCrcStringTable()
     CrcStringTable t("misc/test_crc_table.iff");
     CHECK_EQ_INT(t.getNumberOfEntries(), 4);
     CHECK_EQ_INT(t.getStoredCrcAt(2), 0xdeadbeefu);                  // as stored
-    CHECK_EQ_INT(t.getCrcAt(2), v[2].first);                         // recomputed from the string (overwrite loop)
+    CHECK_EQ_INT(t.getCrcAt(2), v[2].first);                         // recomputed from the string
     for (size_t i = 0; i < 4; ++i)
     {
         CrcStringTable::ConstCharCrcString r = t.lookUp(v[i].second.c_str());
@@ -109,7 +109,7 @@ static void testRegistry()
     Fn original = ObjectTemplateList::assignBinding(TAG_STR("ZZZZ"), &SharedStaticObjectTemplate::create);
     CHECK(original == 0);                                                      // none before
     Fn prev = ObjectTemplateList::assignBinding(TAG_STR("ZZZZ"), &SharedTangibleObjectTemplate::create);
-    CHECK(prev == &SharedStaticObjectTemplate::create);                        // returns the previous binding
+    CHECK(prev == &SharedStaticObjectTemplate::create);                        // assignBinding returns the previous binding
     Fn removed = ObjectTemplateList::removeBinding(TAG_STR("ZZZZ"));
     CHECK(removed == &SharedTangibleObjectTemplate::create);
     CHECK(ObjectTemplateList::removeBinding(TAG_STR("ZZZZ")) == 0);
@@ -186,7 +186,8 @@ static void testDeltas()
     const Case cases[] = {
         { "plus",   '+', 5,  2.5f, 105, 12.5f },
         { "minus",  '-', 5,  2.5f, 95,  7.5f },
-        // percent deltas use the binary's arithmetic (getters): Integer base + __ftol(value *
+        // percent deltas use the original's arithmetic: Integer base + __ftol(value *
+        // 0.01f * base); 0.01f is 0.0099999998 so 20 * 0.01f * 100 = 19.9999996 truncates to 19 (the expression
         // base + base * (value / 100.0f) would give 120 / 80). Float: (value * 0.01f + 1) * base and base - value * 0.01f * base.
         { "pctup",  '=', 20, 20.0f, 119, 12.0f },
         { "pctdn",  '_', 20, 20.0f, 81,  8.0f },
@@ -210,7 +211,7 @@ static void testDeltas()
     CHECK_EQ_INT(ObjectTemplateList::getLoadedCount(), 0);
 
     // enum parameters (containerType getter, gameObjectType, ...) have no delta handling in the
-    // binary: a '+' delta byte is stored but the getter returns the template's own value
+    // original: a '+' delta byte is stored but the getter returns the template's own value
     putFile("object/static/base/shared_enum_base.iff", statTemplate("", 1, [](IffBuilder &b) {
         param(b, "containerType", [](IffBuilder &p) { p.intSingle(3); });
     }));
@@ -461,7 +462,7 @@ static void testInterfaceAndMisc()
     CHECK(i.isShipObject(0));
     CHECK_EQ_INT(i.getShipChassisType(0), 7);
     CHECK_EQ_INT(i.getShipComponentCrc(0, 21), 42);
-    // createObject is not implemented at this level: it must say so instead of faking an object
+    // createObject is not implemented: it must say so instead of faking an object
     ObjectTemplateSupport::clearUnimplementedReports();
     putFile("object/static/shared_obj.iff", statTemplate("", 0, nullptr));
     const SharedStaticObjectTemplate *t = fetchStat("object/static/shared_obj.iff");

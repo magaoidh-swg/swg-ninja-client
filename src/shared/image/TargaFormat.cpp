@@ -10,7 +10,7 @@
 
 namespace
 {
-    // header layout at the start of the buffer (byte offsets used by and the type loaders)
+    // header layout at the start of the buffer (byte offsets used and the type loaders)
     enum
     {
         H_idLength = 0, H_colorMapType = 1, H_imageType = 2, H_colorMapStart = 3, H_colorMapLength = 5, H_colorMapDepth = 7,
@@ -56,12 +56,12 @@ namespace
             logError("Targa type 1 must have targaHeader->m_colorMapStart == 0 (currently == %u)\n", u16(h, H_colorMapStart));
             return false;
         }
-        if (u16(h, H_colorMapLength) != 0x100)
+        if (u16(h, H_colorMapLength) != 256)
         {
             logError("Targa type 1 must have targaHeader->m_colorMapLength == 256 (currently == %u)\n", u16(h, H_colorMapLength));
             return false;
         }
-        if (h[H_colorMapDepth] != 0x18)
+        if (h[H_colorMapDepth] != 24)
         {
             logError("Targa type 1 must have targaHeader->m_colorMapDepth == 24 (currently == %u)\n", h[H_colorMapDepth]);
             return false;
@@ -71,7 +71,7 @@ namespace
         const unsigned width = u16(h, H_width);
         const unsigned height = u16(h, H_height);
         const long long paletteOffset = static_cast<long long>(idLength) + HEADER_SIZE;
-        const long long pixelOffset = paletteOffset + 0x300;
+        const long long pixelOffset = paletteOffset + 768;   // 256 palette entries of 3 bytes
         if (!hasBytes(size, pixelOffset, static_cast<long long>(width) * height))
             return truncated();
 
@@ -97,13 +97,13 @@ namespace
     bool loadType2(const uint8_t *h, int size, Image **out)
     {
         const unsigned depth = h[H_pixelDepth];
-        if (depth != 0x18 && depth != 0x20)
+        if (depth != 24 && depth != 32)
         {
             logError("Targa type 2 does not support image with pixel bit depth %u\n", depth);
             return false;
         }
         const unsigned alphaBits = h[H_descriptor] & 0xf;
-        if (depth == 0x20)
+        if (depth == 32)
         {
             if (alphaBits != 8)
             {
@@ -306,11 +306,11 @@ bool TargaFormat::loadFromBuffer(const uint8_t *h, int size, Image **image)
         Report::setFlags(2);
         Report::printf("Targa type 11 not supported yet.\n");
         return false;
-    case 0x20:
+    case 32:
         Report::setFlags(2);
         Report::printf("Targa type 32 not supported yet.\n");
         return false;
-    case 0x21:
+    case 33:
         Report::setFlags(2);
         Report::printf("Targa type 33not supported yet.\n");   // sic (missing space in the original string)
         return false;

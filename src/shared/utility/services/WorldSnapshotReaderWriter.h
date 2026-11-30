@@ -45,6 +45,7 @@
 #include <string>
 #include <unordered_map>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CrcString;
 class Iff;
@@ -174,9 +175,7 @@ private:
     std::map<int, Node *>                  *m_networkIdNodeMap;        // +0xc
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(WorldSnapshotReaderWriter::Node) == 0x60, "Node is 0x60 bytes (MemoryBlockManager element size)");
-static_assert(sizeof(WorldSnapshotReaderWriter) == 0x10, "WorldSnapshotReaderWriter is four pointers");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(WorldSnapshotReaderWriter::Node) == 0x60, "Node is 0x60 bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(WorldSnapshotReaderWriter) == 0x10, "WorldSnapshotReaderWriter is four pointers");
 
 #endif

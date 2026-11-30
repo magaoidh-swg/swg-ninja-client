@@ -624,7 +624,7 @@ static void testMeshExtent()
     moved.transform(mesh, tf, 2.0f);
     CHECK(moved.getBoundingBox().getMin() == Vector(0, 3, 0) && moved.getBoundingBox().getMax() == Vector(20, 3, 20));
     CHECK(moved.getMesh()->getVertex(1) == Vector(20, 3, 0));
-    // clone: a mesh copy whose bounds are not computed yet (clone does not call updateBounds)
+    // clone: a mesh copy whose bounds are not computed yet (does not call updateBounds)
     BaseExtent *clone = mesh->clone();
     CHECK(static_cast<MeshExtent *>(clone)->getMesh()->getTriCount() == 1);
     CHECK(clone->getBoundingBox().getMax().x < clone->getBoundingBox().getMin().x);

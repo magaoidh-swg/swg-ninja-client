@@ -15,6 +15,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 class Iff;
@@ -31,7 +32,7 @@ public:
     int triId;
     int edgeId;
 };
-static_assert(sizeof(FloorEdgeId) == 8, "FloorEdgeId is two ints (the edge lists use an 8 byte stride)");
+SWG_ORIGINAL_LAYOUT(sizeof(FloorEdgeId) == 8, "FloorEdgeId is two ints (the edge lists use an 8 byte stride)");
 
 typedef std::vector<FloorEdgeId> FloorEdgeIdVec;
 typedef std::vector<FloorLocator> FloorLocatorVec;
@@ -106,20 +107,20 @@ public:
     PathWalkResult pathWalkCircleGetIds(const FloorLocator &startLoc, const Vector &delta, int ignoreTriId, int ignoreEdge, float &outHitTime,
                                         int &outHitTriId, int &outHitEdge, int &outCenterTriId) const;
 
-    void makeHitResult(const Vector &begin, const Vector &delta, int hitTriId, int hitEdge, float hitTime, FloorLocator &result) const;
-    void makeHitResult2(const Vector &begin, const Vector &delta, int centerTriId, int hitTriID, int hitEdge, float hitTime, FloorLocator &result) const;
-    void makeExitResult(const Vector &begin, const Vector &delta, int hitTriID, int hitEdge, float hitTime, FloorLocator &result) const;
+    void makeHitResult(const Vector &begin, const Vector &delta, int hitTriId, int hitEdgeId, float hitTime, FloorLocator &result) const;
+    void makeHitResult2(const Vector &begin, const Vector &delta, int centerTriId, int hitTriId, int hitEdgeId, float hitTime, FloorLocator &result) const;
+    void makeExitResult(const Vector &begin, const Vector &delta, int hitTriId, int hitEdgeId, float hitTime, FloorLocator &result) const;
     void makeSuccessResult(const FloorLocator &loc, FloorLocator &result) const;
     void makeFailureResult(FloorLocator &result) const;
 
-    bool calcHitTime(const Segment3d &seg, int hitTri, int hitEdge, float &outHitTime) const;
+    bool calcHitTime(const Segment3d &moveSeg, int triId, int edgeId, float &outHitTime) const;
     bool attach(FloorLocator &loc) const;
 
     bool intersectBoundary(const FloorLocator &startLoc, const Vector &delta, bool useRadius, FloorLocatorVec &results) const;
     bool intersectBoundary(const FloorEdgeIdVec *edgeList, const FloorLocator &startLoc, const Vector &delta, bool useRadius, FloorLocatorVec &results) const;
     bool intersectEdge(const FloorLocator &startLoc, const Vector &delta, const FloorEdgeId &id, bool useRadius, bool testFront, FloorLocator &outLoc) const;
 
-    bool findEntrance(const FloorLocator &loc, const Vector &delta, bool useRadius, FloorLocator &outLoc) const;
+    bool findEntrance(const FloorLocator &startLoc, const Vector &delta, bool useRadius, FloorLocator &outLoc) const;
     PathWalkResult findStartingTri(const FloorLocator &startLoc, const Vector &delta, bool useRadius, int &outTriId) const;
 
     bool findClosestLocation(const FloorLocator &testLoc, FloorLocator &outLoc) const;
@@ -149,11 +150,11 @@ public:
 
     int getPartCount() const;
 
-    // ---- queries the original keeps on CollisionMesh (FloorLocator results, hence the floor package) ----
+    // ---- queries the original keeps on CollisionMesh (FloorLocator results, hence the floor library) ----
     bool intersectClosest(const Line3d &line, FloorLocator &outLoc) const;
     bool intersectClosest(const Ray3d &ray, FloorLocator &outLoc) const;
     bool intersectClosest(const Segment3d &seg, FloorLocator &outLoc) const;
-    bool findClosestPair(const Line3d &line, int ignoreId, FloorLocator &outClosestBelow, FloorLocator &outClosestAbove) const;
+    bool findClosestPair(const Line3d &line, int ignoreId, FloorLocator &outClosestFront, FloorLocator &outClosestBack) const;
 
     // ---- DataResource interface ----
     void load(Iff &iff);                                                                                                                      // vtable slot of DataResource::load -> read

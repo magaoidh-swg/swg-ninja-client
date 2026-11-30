@@ -429,7 +429,7 @@ float CuiPreferences::getTooltipDelaySecs() { return s_tooltipDelaySecs; }
 void CuiPreferences::setTooltipDelaySecs(float f)
 {
     s_tooltipDelaySecs = f;
-    CuiSettingsExternals::hooks().setTooltipDelay(f);   // UIManager +0x14 = (int)(f * 60.0f)
+    CuiSettingsExternals::hooks().setTooltipDelay(f);
 }
 
 bool CuiPreferences::getGroundRadarTerrainEnabled() { return s_groundRadarTerrainEnabled; }
@@ -456,14 +456,14 @@ float CuiPreferences::getObjectIconSize() { return s_objectIconSize; }
 
 void CuiPreferences::setObjectIconSize(float f)
 {
-    float v;
+    float clamped;
     if (2.0f < f)
-        v = 2.0f;
+        clamped = 2.0f;
     else if (f < 0.5f)
-        v = 0.5f;
+        clamped = 0.5f;
     else
-        v = f;
-    s_objectIconSize = v;
+        clamped = f;
+    s_objectIconSize = clamped;
     fire(CB_objectIcon);
 }
 
@@ -635,7 +635,7 @@ bool CuiPreferences::setPaletteName(const std::string &name, bool testForce, boo
     if (!folder)
         return false;
 
-    UIBaseObject *const found = folder->GetChild(name.c_str());      // vtable +0x4c
+    UIBaseObject *const found = folder->GetChild(name.c_str());
     UIPalette *const palette = (found && found->IsA(TUIPalette)) ? static_cast<UIPalette *>(found) : nullptr;
     if (!palette)
     {
@@ -643,7 +643,7 @@ bool CuiPreferences::setPaletteName(const std::string &name, bool testForce, boo
         return false;
     }
 
-    if (isSpace && !palette->GetSpaceEnabled())      // +0x35: the palette is not for the space scene -> the override palette
+    if (isSpace && !palette->GetSpaceEnabled())      // the palette is not for the space scene -> the override palette
         return setPaletteName(s_overrideSpacePalette, testForce, false);
 
     if (testForce && startsWithForce(name) && !CuiSettingsExternals::hooks().playerHasForce())
@@ -719,7 +719,7 @@ float CuiPreferences::getSpaceCameraElasticity() { return s_spaceCameraElasticit
 
 void CuiPreferences::setSpaceCameraElasticity(float f)
 {
-    if (f == s_spaceCameraElasticity)      // fcomp: only an ordered, equal value is skipped
+    if (f == s_spaceCameraElasticity)      // only an ordered, equal value is skipped
         return;
     const float maxValue = getSpaceCameraElasticityMaxSize();
     const float minValue = getSpaceCameraElasticityMinSize();

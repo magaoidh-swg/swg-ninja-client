@@ -44,7 +44,7 @@ namespace
     }
     // the skeletal (animating) volume of SoftwareBlendSkeletalShaderPrimitive::prepareToDraw
     bool seamSkeletalShadowsIsVolumetric() { return ShadowManager::getSkeletalShadowsVolumetric(); }
-    void *seamShadowVolumeCreateAnimating(bool usesVertexShader, const char *name)                              // primitive type 1 (animating)
+    void *seamShadowVolumeCreateAnimating(bool usesVertexShader, const char *name)                              // the primitive type is 1 (animating)
     {
         return new ShadowVolume(usesVertexShader ? ShadowVolume::ST_vertexShader : ShadowVolume::ST_fixedFunction, ShadowVolume::PT_animating, name);
     }

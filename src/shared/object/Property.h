@@ -4,6 +4,7 @@
 #define SWG_SHARED_OBJECT_PROPERTY_H
 
 #include "PropertyId.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 
@@ -32,8 +33,6 @@ private:
     PropertyId m_propertyId;   // +8
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Property) == 0xc, "Property is 0xc bytes (vptr, owner, id)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Property) == 0xc, "Property is 0xc bytes (vptr, owner, id)");
 
 #endif

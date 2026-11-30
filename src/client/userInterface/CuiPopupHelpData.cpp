@@ -53,7 +53,7 @@ void CuiPopupHelpData::loadFromData(const UIData &data)
     data.GetPropertyNarrow(prop_widget, widgetPath);
 
     // the text: "LocalText", else "Text" (no complaint when both are missing)
-    if (!data.GetProperty(prop_localText, localText))                       // vtable +0x34
+    if (!data.GetProperty(prop_localText, localText))
         data.GetProperty(prop_text, localText);
 
     std::string positionName;

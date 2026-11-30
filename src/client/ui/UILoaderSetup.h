@@ -11,9 +11,9 @@ class UILoader;
 
 namespace UILoaderSetup
 {
-    void performSetup(UILoader &loader);
+    void performSetup(UILoader &loader);   // the classes of this library, then the registered extensions
 
-    // Later packages add their factories here (static registration); every UILoader created afterwards receives them in registration order.
+    // Other libraries add their factories here (static registration); every UILoader created afterwards receives them in registration order.
     void registerExtension(const char *tagName, const UILoaderExtension *extension);
     const std::vector<std::pair<const char *, const UILoaderExtension *> > &registeredExtensions();
 }

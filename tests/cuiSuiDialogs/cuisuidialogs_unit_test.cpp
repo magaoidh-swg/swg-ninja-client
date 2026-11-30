@@ -882,7 +882,7 @@ namespace
         cp->selectIndex(4);
         CHECK(value == 4 && value2 == 4, "related objects follow (private variable via flag 2)");
 
-        // copies Watcher<Object>; previews can have no NetworkId during a live scene.
+        // the picker keeps Watcher<Object> copies of the related objects: previews can have no NetworkId during a live scene.
         TangibleObject *preview = new TangibleObject(new ClientTangibleObjectTemplate("object/tangible/test/shared_craft_preview.iff"));
         preview->setNetworkId(NetworkId());
         int previewValue = 1;

@@ -9,6 +9,7 @@
 #endif
 #include <windows.h>
 
+#include <cstring>
 #include <cwchar>
 
 namespace
@@ -33,6 +34,8 @@ namespace
         S_sharedFoundation = 13,
         S_sharedGame = 14,
         S_sharedUtility = 15
+        ,
+        S_clientImprovements = 16
     };
 
     Section sectionFromName(const std::wstring &name)
@@ -46,6 +49,7 @@ namespace
             { L"ClientDirectInput", S_clientDirectInput },
             { L"ClientGame", S_clientGame },
             { L"ClientGraphics", S_clientGraphics },
+            { L"ClientImprovements", S_clientImprovements },
             { L"ClientObject", S_clientObject },
             { L"ClientObject/DetailAppearanceTemplate", S_clientObjectDetailAppearanceTemplate },
             { L"ClientSkeletalAnimation", S_clientSkeletalAnimation },
@@ -147,6 +151,7 @@ void load(int localeIndex, const std::wstring &fileName)
     }
 
     Section section = S_none;
+    std::wstring aaWord;   // [ClientImprovements] aa
     std::wstring line;
     while (file.readString(line))
     {
@@ -303,10 +308,47 @@ void load(int localeIndex, const std::wstring &fileName)
             if (key == L"disableFileCaching")
                 s.disableFileCaching = isOne(value);
             break;
+        case S_clientImprovements:
+            if (key == L"renderer")
+            {
+                const std::wstring word = SetupText::trimRight(SetupText::trimLeft(value));
+                s.useVulkan = _wcsicmp(word.c_str(), L"vulkan") == 0 || _wcsicmp(word.c_str(), L"dxvk") == 0;   // "dxvk": another word for vulkan
+                s.rendererChosen = true;   // the file says which; save writes it back
+            }
+            else if (VisualQuality::isKey(key, L"aa"))
+                aaWord = VisualQuality::fileWord(value);   // the alias of smaa, applied after the file (below)
+            else if (VisualQuality::isKnownKey(key))
+            {
+                // the keys of the "Visual quality" page, read as the client reads them
+                for (int k = 0; k < VisualQuality::K_count; ++k)
+                {
+                    const VisualQuality::Key vk = static_cast<VisualQuality::Key>(k);
+                    if (VisualQuality::isKey(key, VisualQuality::keyName(vk)))
+                    {
+                        s.visualQuality[vk] = VisualQuality::fromFileValue(vk, value);
+                        s.visualInFile[vk] = true;
+                        break;
+                    }
+                }
+            }
+            else if (!VisualQuality::isKey(key, L"renderer"))
+            {
+                if (VisualQuality::isKey(key, L"enabled"))
+                    s.improvementsEnabled = VisualQuality::fileBool(value);
+                s.otherImprovements.push_back(line);   // not the setup's key -- kept as it was (enabled=0, msaaAlphaToCoverage, ...)
+            }
+            break;
         case S_none:
         case S_clientObject:
             break;
         }
+    }
+    // aa=smaa (its last value, any case) switches SMAA on whatever smaa says, as in the plugin (Direct3d9SceneSettings.cpp reads smaa, then aa); another word is
+    // ignored there and dropped here.  Written back as smaa=1
+    if (_wcsicmp(aaWord.c_str(), L"smaa") == 0)
+    {
+        s.visualQuality[VisualQuality::K_smaa] = 1;
+        s.visualInFile[VisualQuality::K_smaa] = true;
     }
 }
 
@@ -425,6 +467,26 @@ bool save(const std::wstring &fileName)
         }
     }
 
+    // Vulkan is the client's default (key absent).  The choice is written explicitly (renderer=vulkan | d3d9) once the file had the key or the user changed the
+    // radio button; a default nobody touched writes nothing, so the file stays what the original setup writes
+    // the "Visual quality" keys in the same section, after renderer: a key whose value is not the plugin's default, or that options.cfg had
+    std::wstring improvements;
+    if (s.rendererChosen)
+        improvements += s.useVulkan ? L"\trenderer=vulkan\n" : L"\trenderer=d3d9\n";
+    for (int k = 0; k < VisualQuality::K_count; ++k)
+    {
+        const VisualQuality::Key vk = static_cast<VisualQuality::Key>(k);
+        const int v = VisualQuality::normalize(vk, s.visualQuality[vk]);
+        if (s.visualInFile[vk] || v != VisualQuality::defaultValue(vk))
+            improvements += std::wstring(L"\t") + VisualQuality::keyName(vk) + L"=" + VisualQuality::toFileValue(vk, v) + L"\n";
+    }
+    for (const std::wstring &other : s.otherImprovements)   // the section's keys the setup does not edit, as the file had them
+        improvements += L"\t" + other + L"\n";
+    if (!improvements.empty())
+    {
+        file.writeString(L"\n[ClientImprovements]\n");
+        file.writeString(improvements);
+    }
     if (s.disableAsynchronousLoader)
         file.writeString(L"\n[SharedFile]\n\tenableAsynchronousLoader=0\n");
     file.writeString(L"\n[SharedUtility]\n");
@@ -486,6 +548,25 @@ int getGameMemorySize()
     if (threeQuarters < 0xfa00000)
         return 0xfa00000;
     return threeQuarters;
+}
+
+// the Game Memory Size of the Advanced page, in MB.  x86: the original's value (75 % of GlobalMemoryStatus' dwTotalPhys, 250 MB .. 2000 MB: the 32-bit
+// address space).  x64: the same 75 % of the real physical memory (GlobalMemoryStatusEx), the lower limit 250 MB, the upper limit the process's real
+// address space (ullTotalVirtual) instead of the 32-bit 2000 MB
+long long getGameMemorySizeMb()
+{
+    MEMORYSTATUSEX memory;
+    std::memset(&memory, 0, sizeof(memory));
+    memory.dwLength = sizeof(memory);
+    if (GlobalMemoryStatusEx(&memory))
+    {
+        long long mb = static_cast<long long>((memory.ullTotalPhys >> 20) * 3 / 4);
+        const long long addressSpaceMb = static_cast<long long>(memory.ullTotalVirtual >> 20);
+        if (mb > addressSpaceMb)
+            mb = addressSpaceMb;
+        return mb < 250 ? 250 : mb;
+    }
+    return getGameMemorySize() / (1024 * 1024);
 }
 
 int getScreenWidth() { return s_state.screenWidth; }
@@ -551,5 +632,30 @@ bool getAllowCustomerContact() { return s_state.allowCustomerContact; }
 void setAllowCustomerContact(bool value) { s_state.allowCustomerContact = value; }
 const wchar_t *getDefaultLocale() { return s_state.defaultLocale.c_str(); }
 const wchar_t *getSoundProvider() { return s_state.soundProvider.c_str(); }
+bool getUseVulkan() { return s_state.useVulkan; }
+void setUseVulkan(bool value)
+{
+    if (value != s_state.useVulkan)
+        s_state.rendererChosen = true;   // a change is a choice (and stays one if it is changed back)
+    s_state.useVulkan = value;
+}
+void dropUnavailableVulkan()
+{
+    if (!s_state.useVulkan) return;   // d3d9 (the file's or the user's): kept
+    s_state.useVulkan = false;
+    s_state.rendererChosen = false;   // no key written (dropped a stale "vulkan" by writing nothing as well)
+}
+bool getImprovementsEnabled() { return s_state.improvementsEnabled; }
+const VisualQuality::Settings &getVisualQuality() { return s_state.visualQuality; }
+void setVisualQuality(const VisualQuality::Settings &value)
+{
+    for (int k = 0; k < VisualQuality::K_count; ++k)
+        setVisualQuality(static_cast<VisualQuality::Key>(k), value[static_cast<VisualQuality::Key>(k)]);
+}
+void setVisualQuality(VisualQuality::Key key, int value)
+{
+    if (key >= 0 && key < VisualQuality::K_count)
+        s_state.visualQuality[key] = VisualQuality::normalize(key, value);
+}
 
 }

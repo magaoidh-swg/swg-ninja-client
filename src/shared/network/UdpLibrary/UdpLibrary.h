@@ -53,8 +53,8 @@ enum
     cUdpPacketClockSyncSize = 40, // VERIFIED: PhysicalSend(…, 0x28)
     cUdpPacketReliableSize = 4,   // VERIFIED: ReliablePacket rejects len <= 4
     cUdpReliableChannelCount = 4,
-    cUdpHardMaxRawPacketSize = 0x4000, // VERIFIED clamp in UdpManager::UdpManager
-    cUdpSequenceWindow = 0x7530        // VERIFIED 30000 window used for 16->64-bit sequence expansion
+    cUdpHardMaxRawPacketSize = 16384,  // VERIFIED clamp in UdpManager::UdpManager
+    cUdpSequenceWindow = 30000         // VERIFIED window used for 16->64-bit sequence expansion
 };
 
 enum UdpDisconnectReason
@@ -129,15 +129,15 @@ struct UdpManagerParams
     int portAliveDelay = 0;               // Params+0x20: send 00 1C on the socket every n ms (0 = off)
     int noDataTimeout = 46000;            // noDataTimeout default 0xB3B0
     int clockSyncDelay = 45000;           // client default 0xAFC8
-    int outgoingBufferSize = 0x10000;     // Params+0x10: SO_SNDBUF
-    int incomingBufferSize = 0x10000;     // Params+0x14: SO_RCVBUF
+    int outgoingBufferSize = 65536;       // Params+0x10: SO_SNDBUF
+    int incomingBufferSize = 65536;       // Params+0x14: SO_RCVBUF
     int connectAttemptDelay = 1000;       // Params+0x64 default 0x3E8 (connect resend period)
     int connectTimeout = 30000;           // EstablishConnection timeout (conn+0xF8; the binary passes it per call, 0 = never). Client policy default.
     int maxDataHoldTime = 50;             // maxDataHoldTime default 0x32 (multi-buffer hold)
     int maxDataHoldSize = -1;             // Params+0x3C: -1 = maxRawPacketSize (manager ctor)
     int oldestUnacknowledgedTimeout = 90000; // default 0x15F90
     int reliableOverflowBytes = 2097152;  // default 0x200000
-    int userSuppliedEncryptExpansionBytes = 1;  // Params+0x138 (client: 1, local_48)
+    int userSuppliedEncryptExpansionBytes = 1;  // Params+0x138 (client: 1)
     int userSuppliedEncryptExpansionBytes2 = 0; // Params+0x13C (client: unset = 0)
     bool replyUnreachableConnection = true;     // Params+0x24: answer unknown senders with 00 1D
     bool allowPortRemapping = true;       // Params+0x25: honour 00 1D / 00 1E remap requests
@@ -193,7 +193,7 @@ struct UdpConnectionStatistics
     uint64_t simulatedLossIn = 0;
     uint64_t clockSyncSent = 0;
     uint64_t keepAlivesSent = 0;
-    // diagnostic counters kept for the tests (derived by UdpConnection from what the channels hand over; not in the original)
+    // diagnostic counters kept for the existing tests/tools (derived by UdpConnection from what the channels hand over; not in the original)
     uint64_t groupPacketsSent = 0;
     uint64_t fragmentsSent = 0;
     uint64_t reliablePacketsSent = 0;

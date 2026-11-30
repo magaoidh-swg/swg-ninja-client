@@ -1,4 +1,5 @@
 // CuiSocials.h -- the layout of one entry of the string table "socials" (the lines of a social) and the message record the social messages travel in.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUISOCIALS_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUISOCIALS_H
 

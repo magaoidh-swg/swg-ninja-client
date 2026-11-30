@@ -103,18 +103,18 @@ public:
     void purgeLabels();
     bool updateRanges(float range, const Object &object);
 
-    void updateRadialMenu(UIRadialMenu &radial, int got);
-    void updatePopupMenu(UIPopupMenu &popup, int got);
+    void updateRadialMenu(UIRadialMenu &radial, int gameObjectType);
+    void updatePopupMenu(UIPopupMenu &popup, int gameObjectType);
 
     // the label of `omrd` as the user reads it (`actualLabel`) and as the menu shows it (`label`, numbered "%d) " when rootIndex >= 0)
-    static void makeLabels(const ObjectMenuRequestData &omrd, UIString &actualLabel, UIString &label, int got, int rootIndex);
+    static void makeLabels(const ObjectMenuRequestData &omrd, UIString &actualLabel, UIString &label, int gameObjectType, int rootIndex);
 
 private:
     int addMenuInternal(int parent, Cui::MenuInfoTypes::Type type, const UIString &label, bool serverNotify);
     void getChildItems(int parent, DataVector &dv) const;
     const ObjectMenuRequestData *findItem(int id) const;
-    void populatePopupDataSourceContainer(UIDataSourceContainer &dsc, int id, bool putSelf, int got);
-    UIDataSource *addItemToDataSourceContainer(UIDataSourceContainer &dsc, const ObjectMenuRequestData &omrd, int got);
+    void populatePopupDataSourceContainer(UIDataSourceContainer &dsc, int id, bool putSelf, int gameObjectType);
+    UIDataSource *addItemToDataSourceContainer(UIDataSourceContainer &dsc, const ObjectMenuRequestData &omrd, int gameObjectType);
 
     DataVector m_dataVector;     // +0 (a pointer to the vector in the original)
     int m_nextItemId;            // +4

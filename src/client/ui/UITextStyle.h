@@ -1,8 +1,8 @@
 // UITextStyle.h -- a bitmap font: up to 256 low glyphs in a table, the rest in a map, plus the leading and the drop shadow settings; it measures,
 // wraps and draws UIString text on a UICanvas, with the in-band escapes of the SWG UI text ("\\#RRGGBB", "\\#.", "\\#pname ", "\\@nn", "\\>nnn").
 //
-// The hit-testing / caret helpers (position of a character) and (character at a point) and the one-call wrapper (layout + clip
-// draw, used by UIButton) were added by the control widgets package.  UNIMPLEMENTED: the unrolled text variants.
+// Also here: the hit-testing / caret helpers (position of a character) and (character at a point) and the one-call wrapper
+// (layout + clip + draw, used by UIButton).  Reported as UNIMPLEMENTED when reached: RenderText with a text style whose leading is zero.
 #ifndef SWG_CLIENT_UI_UITEXTSTYLE_H
 #define SWG_CLIENT_UI_UITEXTSTYLE_H
 

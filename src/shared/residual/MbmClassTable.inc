@@ -1,4 +1,4 @@
-// MbmClassTable.inc -- GENERATED; do not edit.
+// MbmClassTable.inc -- generated table; do not edit.
 // One entry per class pool (MEMORY_BLOCK_MANAGER_IMPLEMENTATION_WITH_INSTALL): see ClassPool.h.
 // { className, managerName, shared, elementSize, elementsPerBlock, minimumBlocks, maximumBlocks, poolGlobal, install, remove, new,
 //   placementNew, delete, deleteChecksNull, exitChainName, exitChainPriority, exitChainAlways, exitChainCallback,

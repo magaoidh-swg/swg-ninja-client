@@ -39,9 +39,8 @@ public:
     SkeletalAnimationTemplate const        *fetchConstAnimationTemplate(CrcString const &logicalAnimationName) const;
     // hierarchy fetch of the original: the hierarchy template with its reference count incremented, or null
     const AnimationStateHierarchyTemplate *fetchConstHierarchyTemplate() const;
-    // needs the state hierarchy animation controller (controller package)
     // the original does `new StateHierarchyAnimationController(env, nameMap, hierarchyTemplate, this, channel, initialPath)`.  That class belongs to the
-    // library swg_client_animation_controller (which registers the factory below from SetupAnimationControllers::install; without a registered
+    // controller layer (library swg_client_animation_controller, which registers the factory below from SetupAnimationControllers::install); without a registered
     // factory the call is UNIMPLEMENTED.
     typedef TransformAnimationController *(*CreateAnimationControllerFunction)(const LogicalAnimationTableTemplate &latTemplate, AnimationEnvironment &animationEnvironment,
                                                                                const TransformNameMap &transformNameMap, int channel, AnimationStatePath const &initialPath);

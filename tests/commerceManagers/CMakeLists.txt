@@ -1,7 +1,7 @@
 # AuctionManagerClient / ClientSecureTradeManager tests.  Standalone:
 #   cmake -S tests/commerceManagers -B build/commerceManagers -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #
-# commercemanagers_unit_test : behaviour of the managers (known answers; the real packed auction messages through the Listener).
+# commercemanagers_unit_test : behaviour of the managers (known answers; the real packed commerce messages through the Listener).
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_commercemanagers_tests CXX)
@@ -21,6 +21,8 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     add_subdirectory(${SWG_CMT_ROOT}/src/shared/object ${CMAKE_BINARY_DIR}/src_shared_object)
     add_subdirectory(${SWG_CMT_ROOT}/src/shared/diagnostics ${CMAKE_BINARY_DIR}/src_shared_diagnostics)
     add_subdirectory(${SWG_CMT_ROOT}/src/client/game/commerce ${CMAKE_BINARY_DIR}/src_client_game_commerce)
+else()
+    get_filename_component(SWG_CMT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 endif()
 
 enable_testing()

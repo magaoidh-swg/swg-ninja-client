@@ -1,8 +1,8 @@
-# Tests of the space radar, the space group window, the fly out page, the launch invitation, the formation window and the comm
-# window.  Every test name starts with "w23_03_" (ctest -R ^w23_03_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
-#   w23_03_unit_test     hand derived expectations on synthetic pages (no client install): the radar arithmetic and the blip drawing, the planar radar, the depth buffer, the launch invitation
+# Tests of the space radar and group windows (the space radar, the space group window, the fly out page, the launch invitation, the formation window and the comm
+# window).  Every test name starts with "w23_03_" (ctest -R ^w23_03_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
+#   w23_03_unit_test     hand derived expectations on synthetic pages (no game installation): the radar arithmetic and the blip drawing, the planar radar, the depth buffer, the launch invitation
 #                        replayed with controller messages, ...
-#   w23_03_ship_test     real ShipObjects: the gauges and arcs of the radars, the conversion for the piloted ship and the blip drawing
+#   w23_03_ship_test     the parts of the radars and of the fly out page that read real ShipObjects
 #   w23_03_group_test    the windows that read the player's group over a real world of objects
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W2303_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

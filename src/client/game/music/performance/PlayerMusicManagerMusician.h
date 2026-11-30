@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <list>
 #include <string>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class PlayerMusicManager::Musician
 {
@@ -65,8 +66,6 @@ private:
     PlayerMusicManager::ParticleSystem m_particleSystem2;                   // +0x23c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(PlayerMusicManager::Musician) == 0x254, "Musician is 0x254 bytes (allocates 0x254)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PlayerMusicManager::Musician) == 0x254, "Musician is 0x254 bytes (allocates 0x254)");
 
 #endif

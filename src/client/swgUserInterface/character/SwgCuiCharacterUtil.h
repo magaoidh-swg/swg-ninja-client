@@ -1,7 +1,8 @@
-// SwgCuiCharacterUtil.h -- small helpers shared by the screens of this library.
+// SwgCuiCharacterUtil.h -- small helpers shared by the character screens.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERUTIL_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHARACTER_SWGCUICHARACTERUTIL_H
 
+#include "CuiTextUtils.h"
 #include "UIText.h"
 #include "Unicode.h"
 #include "X87Precision.h"
@@ -12,13 +13,7 @@
 namespace SwgCuiCharacterUtil
 {
     // UIText::Clear: a pre-localized text is emptied through SetLocalText, any other through SetText
-    inline void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     inline Unicode::String widen(const char *ascii)
     {
@@ -32,13 +27,13 @@ namespace SwgCuiCharacterUtil
     // sprintf(buffer, format, ...) and the narrow-to-wide copy the screens use for numbers ("%d", "%+d", "%d/%d" ...)
     inline Unicode::String formatInt(const char *format, int a)
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), format, a);
         return widen(buffer);
     }
     inline Unicode::String formatInt(const char *format, int a, int b)
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), format, a, b);
         return widen(buffer);
     }

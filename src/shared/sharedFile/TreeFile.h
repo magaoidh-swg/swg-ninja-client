@@ -1,12 +1,13 @@
 // TreeFile.h -- the client's virtual file system.  A file name is looked up in a list of search nodes ordered by priority: loose
 // directories, the absolute path, TRE archives, TOC indexes over several archives and an in-memory cache of preloaded files.
 //
-// Search node vtables: SearchNode, SearchPath, SearchAbsolute, SearchTree, SearchTOC,
-// SearchCache.  Slot order: 0 destructor, 1 debugPrint (an empty `ret` everywhere), 2 exists, 3 getFileSize, 4 getPathName,
+//
+// Search node vtables: SearchNode, SearchPath, SearchAbsolute, SearchTree, SearchTOC
+// SearchCache.  Slot order: 0 destructor, 1 debugPrint (an empty `ret` everywhere), 2 exists, 3 getFileSize, 4 getPathName
 // 5 open.  Object layouts: SearchNode {+0 vptr, +4 priority}; SearchPath {+8 path, +0xc path length}; SearchTree {+8 archive name,
 // +0xc file, +0x10 version, +0x14 file count, +0x18 name block, +0x1c TOC}; SearchTOC {+8 name, +0xc file, +0x10 archive files,
 // +0x14 file count, +0x18 archive name block, +0x1c archive name pointers, +0x20 TOC, +0x24 name block}; SearchCache {+8 map}.
-// SearchCache::CachedFile is a PersistentCrcString followed by four words (0x20 bytes): ctor, dtor,
+// SearchCache::CachedFile is a PersistentCrcString followed by four words (0x20 bytes): ctor, dtor
 // getLength, getStoredLength, createFile.
 #ifndef SWG_SHAREDFILE_TREEFILE_H
 #define SWG_SHAREDFILE_TREEFILE_H
@@ -59,13 +60,13 @@ public:
     static bool getPathName(const char *name, char *result, int resultSize);
     static AbstractFile *open(const char *name, AbstractFile::PriorityType priority, bool mayFail);
 
-    // name normalisation: fixUpFileNameImpl takes the destination first, fixUpFileName the source first
+    // name normalisation (destination first) and (source first)
     static void fixUpFileNameImpl(char *normalized, const char *name);
     static void fixUpFileName(const char *name, char *normalized);
 
     // search path helpers
     static const char *getSearchPath(int which);
-    static const char *getShortestExistingPath(const char *directory);
+    static const char *getShortestExistingPath(const char *path);
     static bool stripTreeFileSearchPathFromFile(const char *fullPath, char *relative, int relativeSize);
     static bool stripTreeFileSearchPathFromFile(const std::string &fullPath, std::string &relative);
 
@@ -182,7 +183,7 @@ public:
     int getFileSize(const char *name, bool &deleted) const override;
     void getPathName(const char *name, char *result, int resultSize) const override;
     AbstractFile *open(const char *name, AbstractFile::PriorityType priority, bool &deleted) override;
-    bool localExists(const char *name, int *entry, bool &deleted) const;
+    bool localExists(const char *name, int *index, bool &deleted) const;
 
     unsigned int getVersion() const { return m_version; }
     int getNumberOfFiles() const { return m_numberOfFiles; }
@@ -233,15 +234,15 @@ public:
         std::uint32_t sizeOfTreeFileNameBlock;
     };
 
-    static bool validate(const char *index);
-    SearchTOC(int priority, const char *index);
+    static bool validate(const char *fileName);
+    SearchTOC(int priority, const char *fileName);
     ~SearchTOC() override;
 
     bool exists(const char *name, bool &deleted) const override;
     int getFileSize(const char *name, bool &deleted) const override;
     void getPathName(const char *name, char *result, int resultSize) const override;
     AbstractFile *open(const char *name, AbstractFile::PriorityType priority, bool &deleted) override;
-    bool localExists(const char *name, int *entry) const;
+    bool localExists(const char *name, int *index) const;
 
 private:
     char *m_tocFileName = nullptr;

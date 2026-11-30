@@ -42,7 +42,7 @@
 
 namespace
 {
-    // the callbacks and actions of the ManagersHost members below
+    // ---- the callbacks and actions of the ManagersHost members below ------------------------------------------------------------------------------------------
     // CuiActionManager actions "conversationResponse0" .. "conversationResponse5" (CuiConversationManager::install adds them, remove takes them
     // out); performing one answers the current conversation partner (CuiConversationManager::performAction)
     class ConversationAction : public CuiAction
@@ -185,12 +185,12 @@ namespace
             CuiMediatorFactory::activateInWorkspace(pageName.c_str(), false, true);
         }
 
-        // the members the host used to leave on their logging defaults
+        // ---- further members that replace CuiManagersHost's logging defaults ------------------------------------------------------------------------------------
         void playQualifiedForSkillEffect() override                                                                // called from CuiSkillManager::updateExperience
         {
             static const ConstCharCrcLowerString effect("clienteffect/qualify_for_skill.cef");
             if (Object *const player = Game::getPlayerCreature())
-                ClientEffectManager::playClientEffect(effect, player, CrcLowerString::getEmpty());               // no hardpoint name
+                ClientEffectManager::playClientEffect(effect, player, CrcLowerString::getEmpty());               // hardpoint
         }
         void showDeleteSkillConfirmation(const std::string &skillName) override
         {
@@ -200,7 +200,7 @@ namespace
         }
         void clearChatBubblesFor(const NetworkId &id) override { CuiChatBubbleManager::clearBubblesFor(id.getValue()); }
         void performAction(const std::string &actionId, const Unicode::String &params) override { CuiActionManager::performAction(actionId, params); }
-        void addConversationActions() override                                                                     // the six conversation actions
+        void addConversationActions() override
         {
             for (int i = 0; i < 6; ++i)
                 CuiActionManager::addAction(CuiConversationManager::cs_actionNames[i], &s_conversationAction, false);
@@ -210,7 +210,7 @@ namespace
         {
             s_emptyMailBox = CuiMessageBox::createYesNoBox(UIString(text.begin(), text.end()), &onEmptyMailBoxClosed);
         }
-        void closeEmptyMailConfirmation() override                                                                 // closes the box that is still open
+        void closeEmptyMailConfirmation() override                                                                 // on the box that is still open
         {
             // the close runs the box's callback while the box is still the current one (it is not answered: nothing is emptied) and forgets it there; the
             // new box replaces it right after (stores the new box in unconditionally)
@@ -239,12 +239,12 @@ namespace
                 names.push_back(first);
             }
         }
-        const Object *getCreatureAppearanceInventory(const Object *creature) override
+        const Object *getCreatureBank(const Object *creature) override                                            // the "bank" slot
         {
             const CreatureObject *const c = asCreature(creature);
             return c ? c->getBank() : nullptr;
         }
-        bool alterOpenContainer(const NetworkId &id) override                                                      // the object lookup, then the object's slot 15 (scheduleForAlter)
+        bool alterOpenContainer(const NetworkId &id) override                                                      // calls the object's scheduleForAlter (vtable slot 15)
         {
             Object *const object = NetworkIdManager::getObjectById(id);
             if (!object)
@@ -270,7 +270,7 @@ namespace
             return true;
         }
 
-        // draft schematics
+        // ---- draft schematics ---------------------------------------------------------------------------------------------------------------------------------
         // CuiSkillManager's schematic group test: DraftSchematicInfo::formatDescription(info, header, desc, attribs, minimal = 0,
         // considerResource = 0) into three function statics that are cleared first; the result is not read
         void formatDraftSchematicDescription(const DraftSchematicInfo &info) override
@@ -309,8 +309,8 @@ namespace
             return info;
         }
 
-        // Game::getPlayer->getController->appendMessage(0x115, 0.0f, new MessageQueueSecureTrade(id, initiator, recipient), 0x23) (is the wire form
-        // of MessageQueueSecureTrade; NetworkController::conclude sends it through ControllerWireBridge)
+        // Game::getPlayer()->getController()->appendMessage(0x115, 0.0f, new MessageQueueSecureTrade(id, initiator, recipient), 0x23)
+        // (NetworkController::conclude sends the wire form of MessageQueueSecureTrade through ControllerWireBridge)
         void appendSecureTradeMessage(ClientSecureTradeManager::TradeMessageId id, const NetworkId &initiator, const NetworkId &recipient) override
         {
             Object *const player = Game::getPlayer();

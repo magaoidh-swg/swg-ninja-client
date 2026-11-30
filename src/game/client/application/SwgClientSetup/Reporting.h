@@ -49,7 +49,7 @@ namespace Reporting
     std::wstring getLogAttachment(const std::wstring &name);  // "<name>.log" when it can be opened
     std::wstring formatTime(int64_t time, const wchar_t *format);
     void deleteFile(const char *path);
-    std::vector<std::wstring> findCrashDumps();               // the CFileFind loop of (current directory)
+    std::vector<std::wstring> findCrashDumps();               // the CFileFind loop (current directory)
     void processCrashDumps(CrashUi *ui, int64_t now);
     void sendHardwareInformation(const std::wstring &commandLine);
 

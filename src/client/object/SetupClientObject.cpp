@@ -22,9 +22,9 @@ namespace
     }
 }
 
-// the special appearance / shadow steps of (src/client/objectSpecial, SetupClientObjectSpecial) run at their places, so
-// the steps are the original's again; this file is built into swg_client_object_setup, which links both libraries (the split into swg_client_object and
-// swg_client_object_special is this reconstruction's, the original clientObject library has both halves).
+// The special appearance / shadow steps (src/client/objectSpecial, SetupClientObjectSpecial) run at their original places.  This file is built
+// into swg_client_object_setup, which links both libraries (the split into swg_client_object and swg_client_object_special is this reconstruction's; the
+// original clientObject library has both halves).
 void SetupClientObject::install(const Data &data, const ConfigFile &config)
 {
     s_installed = true;

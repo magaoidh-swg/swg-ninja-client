@@ -73,7 +73,7 @@ int SwgCuiImageDesignerHost::getRealSystemTime()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// SwgCuiAvatarCreationHelper and CuiCharacterHairManager are part of the build now; the helper reaches the creature factory through the SwgCuiCreationHost
+// SwgCuiAvatarCreationHelper reaches the creature factory through the SwgCuiCreationHost
 // services the executable binds (CreationFlowBindings) and logs its own UNIMPLEMENTED for a missing one.
 CreatureObject *SwgCuiImageDesignerHost::duplicateCreatureWithClothesAndCustomization(CreatureObject &source)
 {
@@ -86,7 +86,7 @@ void SwgCuiImageDesignerHost::replaceHair(CreatureObject &doll, TangibleObject *
     CuiCharacterHairManager::replaceHair(doll, newHair, deleteOldHair);
 }
 
-// The recipient's two dolls and the designer's paper doll: delete every object of the slotted container, then the doll.  The original deletes while it iterates the container; the objects
+// Deletes every object of the slotted container, then the doll.  The original deletes while it iterates the container; the objects
 // are collected first here (deleting a contained object changes the container).
 void SwgCuiImageDesignerHost::destroyDoll(CreatureObject *doll)
 {
@@ -108,7 +108,7 @@ void SwgCuiImageDesignerHost::destroyDoll(CreatureObject *doll)
     delete doll;
 }
 
-// the library links the skeletal appearance now: Appearance::asSkeletalAppearance2 (vtable +0x78) and SkeletalAppearance2::setDetailLevel(0)
+// Appearance::asSkeletalAppearance2 and SkeletalAppearance2::setDetailLevel(0)
 void SwgCuiImageDesignerHost::setDollMaximumDetail(CreatureObject &doll)
 {
     Appearance *const appearance = doll.getAppearance();
@@ -135,7 +135,7 @@ void SwgCuiImageDesignerHost::sendSystemMessage(const Unicode::String &text, boo
     CuiSystemMessageManager::sendFakeSystemMessage(text, chatBoxOnly);
 }
 
-// cash +0x250, bank +0x26c of the player object
+// the cash and bank balances of the player object
 bool SwgCuiImageDesignerHost::getPlayerMoney(int &cash, int &bank)
 {
     const ClientObject *const player = SwgCuiProviderHost::get().getClientPlayer();

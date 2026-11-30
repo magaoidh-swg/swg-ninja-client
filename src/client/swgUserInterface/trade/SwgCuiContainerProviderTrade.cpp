@@ -27,12 +27,12 @@ SwgCuiContainerProviderTrade::~SwgCuiContainerProviderTrade()
     m_objects = nullptr;
 }
 
-void SwgCuiContainerProviderTrade::getObjectVector(ObjectWatcherVector &owv)
+void SwgCuiContainerProviderTrade::getObjectVector(ObjectWatcherVector &objects)
 {
     if (isContentDirty())
         updateObjectVector();
 
-    owv = *m_objects;
+    objects = *m_objects;
 }
 
 // adds the items of the trade (the player's own or the partner's) that pass the filter and have an appearance; true when an object was added to the list
@@ -89,8 +89,8 @@ void SwgCuiContainerProviderTrade::updateObjectVector()
     for (ObjectSet::iterator it = currentObjSet.begin(); it != currentObjSet.end(); ++it)
     {
         const ClientObject *const obj = *it;
-        const ObjectSet::iterator fit = actualObjSet.find(obj);
-        if (fit == actualObjSet.end())
+        const ObjectSet::iterator found = actualObjSet.find(obj);
+        if (found == actualObjSet.end())
         {
             for (ObjectWatcherVector::iterator w = m_objects->begin(); w != m_objects->end();)
             {
@@ -101,15 +101,15 @@ void SwgCuiContainerProviderTrade::updateObjectVector()
             }
         }
         else
-            actualObjSet.erase(fit);
+            actualObjSet.erase(found);
     }
 
     setContentDirty(false);
 }
 
-void SwgCuiContainerProviderTrade::setObjectSorting(const IntVector &iv)
+void SwgCuiContainerProviderTrade::setObjectSorting(const IntVector &sortedIndices)
 {
-    if (iv.size() != m_objects->size())
+    if (sortedIndices.size() != m_objects->size())
     {
         Warning("bad vector sizes");
         return;
@@ -119,7 +119,7 @@ void SwgCuiContainerProviderTrade::setObjectSorting(const IntVector &iv)
     const int size = static_cast<int>(m_objects->size());
     newObjects.reserve(static_cast<size_t>(size));
 
-    for (IntVector::const_iterator it = iv.begin(); it != iv.end(); ++it)
+    for (IntVector::const_iterator it = sortedIndices.begin(); it != sortedIndices.end(); ++it)
     {
         const int index = *it;
         if (index < 0 || index >= size)

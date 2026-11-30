@@ -7,12 +7,13 @@
 #include "X87Precision.h"
 
 #include <cmath>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct IndexedTri
 {
     int m_indices[3];
 };
-static_assert(sizeof(IndexedTri) == 12, "IndexedTri is three ints");
+SWG_PORTABLE_LAYOUT(sizeof(IndexedTri) == 12, "IndexedTri is three ints");
 
 class Triangle3d
 {
@@ -78,8 +79,8 @@ public:
         const Vector &c0 = m_corner[0], &c1 = m_corner[1], &c2 = m_corner[2];
         const Vector e12(c2.x - c1.x, c2.y - c1.y, c2.z - c1.z);
         const Vector e01(c1.x - c0.x, c1.y - c0.y, c1.z - c0.z);
-        // x87: each cross product term is two products and their difference in the register precision (the products used to stay unrounded, which is
-        // only right at the 53 bit precision control; the retail client runs at 24), then stored as a float
+        // x87: each cross product term is two products and their difference in the register precision (the products are rounded to the precision
+        // control: the retail client runs at 24 bits), then stored as a float
         const X87::Rounder q;
         Vector n((q.e(e01.y) * e12.z - q.e(e01.z) * e12.y).toFloat(),
                  (q.e(e12.x) * e01.z - q.e(e01.x) * e12.z).toFloat(),
@@ -99,6 +100,6 @@ private:
     Vector m_normal;
 };
 
-static_assert(sizeof(Triangle3d) == 0x30, "Triangle3d is 0x30 bytes (CollisionMesh::getTriangle fills a 48 byte local)");
+SWG_PORTABLE_LAYOUT(sizeof(Triangle3d) == 0x30, "Triangle3d is 0x30 bytes (CollisionMesh::getTriangle fills a 48 byte local)");
 
 #endif

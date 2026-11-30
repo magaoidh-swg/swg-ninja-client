@@ -32,7 +32,7 @@ private:
 // as a plain struct so that it can be tested against the original code without a connection.  All times are the low 32 bits of Clock::timeMs.
 struct UnreliableThrottle
 {
-    UnreliableThrottle() : lastUnreliableSend(0), lastReceive(0), interval(0x96), unreliableSent(false), received(false) {}
+    UnreliableThrottle() : lastUnreliableSend(0), lastReceive(0), interval(150), unreliableSent(false), received(false) {}
 
     // false while the interval after the last unreliable send has not passed and no unreliable message was sent since the last endFrame; otherwise the
     // send time is stamped, the flag set and true returned
@@ -64,7 +64,7 @@ struct UnreliableThrottle
             if (now < lastReceive + interval)
             {
                 const uint32_t half = interval >> 1;
-                interval = half < 0x96 ? 0x96 : half;
+                interval = half < 150 ? 150 : half;
             }
             received = true;
             lastReceive = now;
@@ -117,7 +117,7 @@ protected:
     // emits one of the status messages ("ConnectionOpened", ...) on the emitter
     void emitStatus(const char *name);
     uint32_t now() const;
-    // diagnostics (not in the original): a connection class that acts on a received message itself, before the base onReceive emits it (ConnectionServerConnection
+    // diagnostics (not in the original): a connection class that acts on a received message itself, before the base onReceive emits it (ConnectionServerConnection::
     // onReceive answers the lag messages), names itself here; the routing audit then counts the connection as a consumer of that message.  The mark is for the next
     // onReceive of the base class only.
     static void markConsumedByConnection(const char *description);

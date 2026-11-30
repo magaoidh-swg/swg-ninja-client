@@ -7,7 +7,7 @@
 
 namespace
 {
-    // PI times (1/180), stored as float by the static initialiser
+    // PI times 1/180, stored as a float
     const float kToleranceRadians = static_cast<float>(3.1415927410125732 * static_cast<double>(0.0055555556900799274f));
 }
 
@@ -44,14 +44,14 @@ bool AlignmentTransformModifier::modifyTransform(float, const Skeleton &skeleton
 
     // the same direction in the frame of the joint
     const float (*l2o)[4] = transform_l2o.matrix;
-    // machine code order
+    // the original's order
     Vector target_j;
     target_j.z = static_cast<float>((static_cast<double>(target_o.x) * l2o[0][2] + static_cast<double>(target_o.y) * l2o[1][2]) + static_cast<double>(target_o.z) * l2o[2][2]);
     target_j.y = static_cast<float>((static_cast<double>(target_o.x) * l2o[0][1] + static_cast<double>(target_o.y) * l2o[1][1]) + static_cast<double>(target_o.z) * l2o[2][1]);
     target_j.x = static_cast<float>((static_cast<double>(target_o.y) * l2o[1][0] + static_cast<double>(target_o.z) * l2o[2][0]) + static_cast<double>(target_o.x) * l2o[0][0]);
 
-    // (y * a.y + z * a.z) + x * a.x; `fst` keeps the float copy that acos receives, `fcomp` tests the UNROUNDED sum against the
-    // tolerance (C0 set -- below or unordered -- goes on to the correction)
+    // the dot product is summed as (y * a.y + z * a.z) + x * a.x.  acos receives the sum rounded to float, while the tolerance test uses the UNROUNDED
+    // sum (a sum below the tolerance, or a NaN, goes on to the correction)
     const Vector &aligned = m_alignedTargetDirection_l;
     const double dotUnrounded = (static_cast<double>(target_j.y) * aligned.y + static_cast<double>(target_j.z) * aligned.z) + static_cast<double>(target_j.x) * aligned.x;
     const float dot = static_cast<float>(dotUnrounded);

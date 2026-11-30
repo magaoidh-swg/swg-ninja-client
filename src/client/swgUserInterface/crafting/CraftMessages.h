@@ -13,8 +13,7 @@
 class CreatureObject;
 class ManufactureSchematicObject;
 
-// Package (CuiCraftManager reconstructed): the tags are the real CuiCraftManager::Messages types and CraftDraftEntry is defined by CuiCraftMessages.h (included by
-// CuiCraftManager.h).  The aliases keep every receiver of the crafting pages unchanged.
+// The tags are the real CuiCraftManager::Messages types and CraftDraftEntry is defined by CuiCraftMessages.h (included by CuiCraftManager.h).
 namespace CraftMessages
 {
     typedef CuiCraftManager::Messages::StageChange StageChange;                          // payload: the new crafting stage (1 draft, 2 assembly, 3 / 4 summary ...)

@@ -17,9 +17,9 @@ public:
     struct PropertyName
     {
         static const UILowerString ButtonStyle_NW, ButtonStyle_N, ButtonStyle_NE, ButtonStyle_E, ButtonStyle_SE, ButtonStyle_S, ButtonStyle_SW,
-            ButtonStyle_W;                                        // "ButtonStyleNW" ...
+            ButtonStyle_W;                                        // "ButtonStyleNW" ... "ButtonStyleW"
         static const UILowerString PopupStyle_NW, PopupStyle_N, PopupStyle_NE, PopupStyle_E, PopupStyle_SE, PopupStyle_S, PopupStyle_SW,
-            PopupStyle_W;                                         // "PopupStyleNW" ...
+            PopupStyle_W;                                         // "PopupStyleNW" ... "PopupStyleW"
         static const UILowerString ItemHeight, ItemMargin, ItemRadius, ItemPopupTimeout;
     };
 

@@ -1,4 +1,4 @@
-// GameNetworkExternals.h -- the seams between the GameNetwork hub / the client connection classes and the neighbouring packages that are NOT part of this one
+// GameNetworkExternals.h -- the seams between the GameNetwork hub / the client connection classes and the neighbouring libraries that are NOT part of this one
 // (ConfigClientGame keys, Game / GroundScene, CrashReportInformation, the resource type / object attribute caches, TaskConnection, the controller message
 // payload bridge).
 //
@@ -53,7 +53,7 @@ namespace GameNetworkExternals
         // ---- game state ----------------------------------------------------------------------------------------------------------------
         // (Game::getSinglePlayer is ClientObjectExternals::hooks.getSinglePlayer: the "no connection server" warning of
         // GameNetwork::send is skipped in single player.)
-        // GameNetwork::startScene, first half: when the current scene is a GroundScene (dynamic_cast to GroundScene): its
+        // GameNetwork::startScene, first half: when the current scene is a GroundScene (dynamic_cast of the scene to GroundScene): its
         // IoWin teardown and deleting destructor.  Returns whether there was one (GameNetwork then re-enables scene commands).  Default: false
         // (UNIMPLEMENTED when a scene command arrives).
         bool (*leaveGroundScene)();
@@ -65,7 +65,7 @@ namespace GameNetworkExternals
         // controller.  NULL when the payload has no queue form.  Default: UNIMPLEMENTED, NULL.
         MessageQueue::Data *(*makeControllerData)(const ObjControllerMessage &message);
 
-        // ---- caches cleared when the connection server connection opens ----
+        // caches cleared when the connection server connection opens -
         void (*clearResourceTypes)();       // ResourceTypeManager::clear
         void (*clearObjectAttributes)();    // ObjectAttributeManager::clear
 
@@ -76,7 +76,7 @@ namespace GameNetworkExternals
         void (*removeCrashDynamicText)(const char *buffer);
         void (*addCrashStaticText)(const char *text);
 
-        // ---- TaskConnection ----
+        // TaskConnection (constructor; calls its virtual send)
         // Creates the task connection to address:port.  Returns an opaque handle (NULL = could not).  Default: a TaskConnection.
         void *(*createTaskConnection)(const std::string &address, uint16_t port);
         void (*destroyTaskConnection)(void *handle);

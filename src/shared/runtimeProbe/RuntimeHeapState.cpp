@@ -1,11 +1,12 @@
-// RuntimeHeapState.cpp -- the state of the Windows heap of the process (RuntimeProbe::readHeapState / logHeapState).  Diagnostics, no original
+// RuntimeHeapState.cpp -- the state of the Windows heap of the process (RuntimeProbe::readHeapState / logHeapState).  Reconstruction diagnostics, no original
 // counterpart.
 //
-// Why: scene teardowns of 6 .. 25 s and a shutdown of 201 s were measured when the client ran under a debugger that STARTS the
+// Why: during development the client runs under a debugger that STARTS the
 // process (CreateProcess with DEBUG_ONLY_THIS_PROCESS).  A process created under a debugger gets the Windows debug heap: ntdll adds FLG_HEAP_ENABLE_TAIL_CHECK (0x10),
 // FLG_HEAP_ENABLE_FREE_CHECK (0x20) and FLG_HEAP_VALIDATE_PARAMETERS (0x40) to the PEB's NtGlobalFlag unless the environment has _NO_DEBUG_HEAP=1; every heap of the process
-// then validates every call, fills / checks the free blocks (the profile's ntdll!RtlCompareMemoryUlong, RtlValidateHeap) and runs without the low fragmentation heap.  The
-// same teardown measured 138 ms plain, 16,492 ms under the debugger, and 152 ms under the debugger with _NO_DEBUG_HEAP=1.
+// then validates every call, fills / checks the free blocks (ntdll!RtlCompareMemoryUlong, RtlValidateHeap) and runs without the low fragmentation heap.  That
+// makes scene teardowns and the shutdown about a hundred times slower: one teardown takes 138 ms plain, 16,492 ms on the debug heap and 152 ms under the debugger
+// with _NO_DEBUG_HEAP=1.
 //
 // readHeapState reads (no heap call): IsDebuggerPresent, the PEB's NtGlobalFlag (x86: fs:[0x30] + 0x68, x64: gs:[0x60] + 0xbc), the variable _NO_DEBUG_HEAP and the process
 // heap's HeapCompatibilityInformation (2 = low fragmentation heap; the debug heap cannot have one).
@@ -31,15 +32,8 @@ namespace
 
     uint32_t readNtGlobalFlag()
     {
-#if defined(_M_IX86)
-        const unsigned char *const peb = reinterpret_cast<const unsigned char *>(static_cast<uintptr_t>(__readfsdword(0x30)));
-        return peb ? *reinterpret_cast<const uint32_t *>(peb + 0x68) : 0u;
-#elif defined(_M_X64)
         const unsigned char *const peb = reinterpret_cast<const unsigned char *>(static_cast<uintptr_t>(__readgsqword(0x60)));
         return peb ? *reinterpret_cast<const uint32_t *>(peb + 0xbc) : 0u;
-#else
-        return 0u;
-#endif
     }
 }
 
@@ -69,7 +63,7 @@ std::string RuntimeProbe::describeHeapState(const HeapState &state)
                       "the process heap is the Windows DEBUG HEAP (NtGlobalFlag 0x%x: heap tail / free checking, parameter validation; low fragmentation heap %s): a debugger "
                       "started the process without _NO_DEBUG_HEAP=1.  Every allocation and free is validated and filled, so the scene teardowns, the loading and the shutdown take "
                       "many times longer than the original's (measured: a teardown of 891 objects 16,492 ms instead of 138 ms).  Start the client with _NO_DEBUG_HEAP=1 "
-                      "set in its environment",
+                      "in its environment",
                       state.ntGlobalFlag, state.heapCompatibility == 2 ? "on" : "off");
     else
         std::snprintf(text, sizeof(text), "normal (no debug heap: NtGlobalFlag 0x%x, low fragmentation heap %s); debugger %s, _NO_DEBUG_HEAP %s", state.ntGlobalFlag,

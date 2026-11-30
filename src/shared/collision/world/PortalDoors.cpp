@@ -31,7 +31,7 @@ Object *PortalDoors::createDoor(Portal &portal, const DoorInfo &info)
     return door;
 }
 
-// door vtable +0x80 (slot 32)
+// door vtable slot 32
 void PortalDoors::setNeighbor(Object *door, Object *neighborDoor)
 {
     static_cast<DoorObject *>(door)->setNeighbor(static_cast<DoorObject *>(neighborDoor));

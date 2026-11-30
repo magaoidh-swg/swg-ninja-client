@@ -4,9 +4,9 @@
 PlaybackActionTemplate::PlaybackActionTemplate() : m_referenceCount(0) {}
 PlaybackActionTemplate::~PlaybackActionTemplate() {}
 
-// `xor al, al; ret 8`
 bool PlaybackActionTemplate::update(float, PlaybackScript &) const { return false; }
 
+// empty
 void PlaybackActionTemplate::stop(PlaybackScript &) const {}
 
 // the reference count is decremented; below 1 the object is destroyed through the deleting destructor (vtable slot 3).

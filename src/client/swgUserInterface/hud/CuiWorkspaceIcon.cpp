@@ -32,7 +32,7 @@ void CuiWorkspaceIcon::OnShow(UIWidget *)
 bool CuiWorkspaceIcon::ProcessMessage(const UIMessage &msg)
 {
     const int type = msg.Type;
-    if (!(type > 5 && type < 0x18))        // not a mouse message
+    if (!(type > 5 && type < 24))          // not a mouse message
         return false;
 
     if (type == UIMessage::LeftMouseDown)

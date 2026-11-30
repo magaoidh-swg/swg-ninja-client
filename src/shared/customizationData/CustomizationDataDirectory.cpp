@@ -1,4 +1,4 @@
-// CustomizationDataDirectory.cpp -- directory nodes of a CustomizationData tree; the layouts are in CustomizationDataDirectory.h.
+// CustomizationDataDirectory.cpp -- directory nodes of a CustomizationData tree; layouts in CustomizationDataDirectory.h.
 #include "CustomizationDataDirectory.h"
 
 #include "CustomizationVariable.h"

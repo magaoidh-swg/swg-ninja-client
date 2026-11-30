@@ -1,6 +1,8 @@
 // UdpReliableChannel.h -- one of the 4 reliable channels of a UdpConnection (the client uses channel 0 = Reliable1,
 // wire types 0x09 data / 0x0D fragment / 0x11 ack / 0x15 ack-all).
 //
+// The channel code follows the original routine by routine.
+//
 // Object layout of the original (0xD8 bytes, operator new(0xD8)):
 //   +0x00 UdpReliableConfig copy (11 dwords): maxOutstandingBytes, maxOutstandingPackets (clamped to 30000), maxInstandingPackets,
 //         fragmentSize, trickleSize, trickleRate, resendDelayAdjust, resendDelayPercent, resendDelayCap,
@@ -43,7 +45,7 @@ public:
     virtual void ScheduleTimeNow() = 0;                                                   // the priority-queue re-insert in Send
     // statistics kept by the connection and the manager as well
     enum Stat { cStatDuplicatePacketReceived, cStatResentPacketAccelerated, cStatResentPacketTimedOut,
-                cStatOutOfOrderPacketReceived /* reconstruction-only counter (the original keeps none) */ };
+                cStatOutOfOrderPacketReceived /* a counter of this implementation (the original keeps none) */ };
     virtual void OnChannelStat(Stat stat) = 0;
 };
 

@@ -148,7 +148,7 @@ void UdpConnectionHandlerMT::OnTerminated(UdpConnectionMT *)
 {
 }
 
-// the default OnPacketCorrupt passes through to UdpConnectionMT::Disconnect(0)
+// the pass-through of the default OnPacketCorrupt: UdpConnectionMT::Disconnect(0)
 void UdpConnectionHandlerMT::OnPacketCorrupt(UdpConnectionMT *con, const uint8_t *, int, UdpCorruptionReason)
 {
     con->Disconnect(0);

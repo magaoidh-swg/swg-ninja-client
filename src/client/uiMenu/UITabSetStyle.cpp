@@ -27,8 +27,6 @@ UI_TSS_NAME(BodyFill);
 UI_TSS_NAME(Layout);
 #undef UI_TSS_NAME
 
-typedef UITabSetStyle::PropertyName PN;
-
 UITabSetStyle::UITabSetStyle() : UIWidgetStyle()
 {
     for (int i = 0; i < LastImage; ++i)
@@ -51,42 +49,42 @@ void UITabSetStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const { UIWi
 
 void UITabSetStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::ActiveTabStartCap);
-    out.push_back(PN::ActiveTabBackground);
-    out.push_back(PN::ActiveTabEndCap);
-    out.push_back(PN::InactiveTabStartCap);
-    out.push_back(PN::InactiveTabBackground);
-    out.push_back(PN::InactiveTabEndCap);
-    out.push_back(PN::BodyTopLeft);
-    out.push_back(PN::BodyTop);
-    out.push_back(PN::BodyTopRight);
-    out.push_back(PN::BodyRight);
-    out.push_back(PN::BodyBottomRight);
-    out.push_back(PN::BodyBottom);
-    out.push_back(PN::BodyBottomLeft);
-    out.push_back(PN::BodyLeft);
-    out.push_back(PN::BodyFill);
-    out.push_back(PN::Layout);
+    out.push_back(UITabSetStyle::PropertyName::ActiveTabStartCap);
+    out.push_back(UITabSetStyle::PropertyName::ActiveTabBackground);
+    out.push_back(UITabSetStyle::PropertyName::ActiveTabEndCap);
+    out.push_back(UITabSetStyle::PropertyName::InactiveTabStartCap);
+    out.push_back(UITabSetStyle::PropertyName::InactiveTabBackground);
+    out.push_back(UITabSetStyle::PropertyName::InactiveTabEndCap);
+    out.push_back(UITabSetStyle::PropertyName::BodyTopLeft);
+    out.push_back(UITabSetStyle::PropertyName::BodyTop);
+    out.push_back(UITabSetStyle::PropertyName::BodyTopRight);
+    out.push_back(UITabSetStyle::PropertyName::BodyRight);
+    out.push_back(UITabSetStyle::PropertyName::BodyBottomRight);
+    out.push_back(UITabSetStyle::PropertyName::BodyBottom);
+    out.push_back(UITabSetStyle::PropertyName::BodyBottomLeft);
+    out.push_back(UITabSetStyle::PropertyName::BodyLeft);
+    out.push_back(UITabSetStyle::PropertyName::BodyFill);
+    out.push_back(UITabSetStyle::PropertyName::Layout);
     UIWidgetStyle::GetPropertyNames(out, forCopy);
 }
 
 bool UITabSetStyle::LookupImageByName(const UILowerString &name, Image &image)
 {
-    if (name == PN::ActiveTabStartCap) image = ActiveTabStartCap;
-    else if (name == PN::ActiveTabBackground) image = ActiveTabBackground;
-    else if (name == PN::ActiveTabEndCap) image = ActiveTabEndCap;
-    else if (name == PN::InactiveTabStartCap) image = InactiveTabStartCap;
-    else if (name == PN::InactiveTabBackground) image = InactiveTabBackground;
-    else if (name == PN::InactiveTabEndCap) image = InactiveTabEndCap;
-    else if (name == PN::BodyTopLeft) image = BodyTopLeft;
-    else if (name == PN::BodyTop) image = BodyTop;
-    else if (name == PN::BodyTopRight) image = BodyTopRight;
-    else if (name == PN::BodyRight) image = BodyRight;
-    else if (name == PN::BodyBottomRight) image = BodyBottomRight;
-    else if (name == PN::BodyBottom) image = BodyBottom;
-    else if (name == PN::BodyBottomLeft) image = BodyBottomLeft;
-    else if (name == PN::BodyLeft) image = BodyLeft;
-    else if (name == PN::BodyFill) image = BodyFill;
+    if (name == UITabSetStyle::PropertyName::ActiveTabStartCap) image = ActiveTabStartCap;
+    else if (name == UITabSetStyle::PropertyName::ActiveTabBackground) image = ActiveTabBackground;
+    else if (name == UITabSetStyle::PropertyName::ActiveTabEndCap) image = ActiveTabEndCap;
+    else if (name == UITabSetStyle::PropertyName::InactiveTabStartCap) image = InactiveTabStartCap;
+    else if (name == UITabSetStyle::PropertyName::InactiveTabBackground) image = InactiveTabBackground;
+    else if (name == UITabSetStyle::PropertyName::InactiveTabEndCap) image = InactiveTabEndCap;
+    else if (name == UITabSetStyle::PropertyName::BodyTopLeft) image = BodyTopLeft;
+    else if (name == UITabSetStyle::PropertyName::BodyTop) image = BodyTop;
+    else if (name == UITabSetStyle::PropertyName::BodyTopRight) image = BodyTopRight;
+    else if (name == UITabSetStyle::PropertyName::BodyRight) image = BodyRight;
+    else if (name == UITabSetStyle::PropertyName::BodyBottomRight) image = BodyBottomRight;
+    else if (name == UITabSetStyle::PropertyName::BodyBottom) image = BodyBottom;
+    else if (name == UITabSetStyle::PropertyName::BodyBottomLeft) image = BodyBottomLeft;
+    else if (name == UITabSetStyle::PropertyName::BodyLeft) image = BodyLeft;
+    else if (name == UITabSetStyle::PropertyName::BodyFill) image = BodyFill;
     else return false;
     return true;
 }
@@ -102,7 +100,7 @@ bool UITabSetStyle::SetProperty(const UILowerString &name, const UIString &value
             SetImage(image, style);
         return true;
     }
-    if (name == PN::Layout)
+    if (name == UITabSetStyle::PropertyName::Layout)
         return true;
     return UIWidgetStyle::SetProperty(name, value);
 }
@@ -118,7 +116,7 @@ bool UITabSetStyle::GetProperty(const UILowerString &name, UIString &value) cons
             return true;
         }
     }
-    else if (name == PN::Layout)
+    else if (name == UITabSetStyle::PropertyName::Layout)
         return true;
     return UIWidgetStyle::GetProperty(name, value);
 }

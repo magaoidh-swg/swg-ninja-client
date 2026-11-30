@@ -1,4 +1,4 @@
-// PlayerMusicManager.cpp -- see PlayerMusicManager.h for what is not reconstructed.
+// PlayerMusicManager.cpp -- see PlayerMusicManager.h.
 #include "PlayerMusicManager.h"
 
 #include "Crc.h"
@@ -142,7 +142,7 @@ void PlayerMusicManager::install()
             names.insert(row.m_intro);
             names.insert(row.m_mainLoop);
             names.insert(row.m_outro);
-            for (int f = 0; f < 8; ++f)
+            for (int f = 0; f < s_flourishCount; ++f)
                 names.insert(row.m_flourish[f]);
         }
         for (std::set<std::string>::const_iterator it = names.begin(); it != names.end(); ++it)

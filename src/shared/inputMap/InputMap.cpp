@@ -3,6 +3,7 @@
 
 #include "ConfigFile.h"
 #include "Fatal.h"
+#include "HighFrameRate.h"
 #include "IffWriter.h"
 #include "InputMap_Command.h"
 #include "InputMap_Shifts.h"
@@ -78,8 +79,10 @@ struct InputMap::Repeat
 
     PovHat joystickPovHat[MAX_JOYSTICKS][MAX_JOYSTICK_POV_HATS];
     std::list<Button> buttons;
+    // New code, no counterpart in the original: the frames of the original's 30 frames a second pacing as this map's handleRepeats sees them
+    OriginalPacing repeatPacing;
 
-    Repeat() : buttons() { std::memset(joystickPovHat, 0, sizeof(joystickPovHat)); }
+    Repeat() : buttons(), repeatPacing() { std::memset(joystickPovHat, 0, sizeof(joystickPovHat)); }
 };
 
 bool CommandComparator::operator()(const InputMap::Command *a, const InputMap::Command *b) const
@@ -103,12 +106,16 @@ namespace
         {
             if (remaining < 1)
                 return true;
-            if (remaining < 4) return false;
+            if (remaining < 4)
+                return false;
             const uint32_t tag = be32(p);
-            p += 4; remaining -= 4;
-            if (remaining < 4) return false;
+            p += 4;
+            remaining -= 4;
+            if (remaining < 4)
+                return false;
             const int size = static_cast<int>(be32(p));
-            p += 4; remaining -= 4;
+            p += 4;
+            remaining -= 4;
             if (size < 0 || remaining < size)
                 return false;
             if (tag == TAG_FORM && !iffStructureValid(p + 4, size - 4))
@@ -119,13 +126,13 @@ namespace
     }
 }
 
-// Iff::open(name): the file must exist. With `validate` it must also walk as a well-formed IFF -- the original only does that for the custom
-// map (Iff::isValid(name) before the open); the base map and the command file are opened without any structure check.
 bool InputMap::hasFileReader()
 {
     return static_cast<bool>(s_fileReader);
 }
 
+// Iff::open(name): the file must exist. With `validate` it must also walk as a well-formed IFF -- the original only does that for the custom
+// map (Iff::isValid(name) before the open); the base map and the command file are opened without any structure check.
 bool InputMap::readFile(const char *path, std::vector<uint8_t> &out, bool validate)
 {
     out.clear();
@@ -244,7 +251,7 @@ bool InputMap::reload(bool forceBase)
     const std::string copyFilename = m_customFilename;
     const std::string copyBaseFilename = m_baseFilename;
     const std::string copyCommandFilename = m_commandFilename;
-    MessageQueue *const mq = m_messageQueue;
+    MessageQueue *const messageQueue = m_messageQueue;
 
     destruct();
 
@@ -252,7 +259,7 @@ bool InputMap::reload(bool forceBase)
     m_commandFilename = copyCommandFilename;
     m_customFilename = copyFilename;
     m_baseFilename = copyBaseFilename;
-    m_messageQueue = mq;
+    m_messageQueue = messageQueue;
     m_repeat = new Repeat;
     m_shifts = new Shifts;
     m_commandCategories = new StringVector;
@@ -515,15 +522,15 @@ void InputMap::processButtonPress(const Map::Button &mapButton, InputType type, 
 void InputMap::processButtonRelease(InputType type, int value)
 {
     const Repeat::Button finder = { Repeat::JustPressed, nullptr, 0, value, type, 0.0f };
-    std::list<Repeat::Button>::iterator fit = std::find(m_repeat->buttons.begin(), m_repeat->buttons.end(), finder);
-    if (fit == m_repeat->buttons.end())
+    std::list<Repeat::Button>::iterator found = std::find(m_repeat->buttons.begin(), m_repeat->buttons.end(), finder);
+    if (found == m_repeat->buttons.end())
         return;
-    const Repeat::Button &repeatButton = *fit;
+    const Repeat::Button &repeatButton = *found;
     if (repeatButton.shiftBits)
         removeShiftBits(repeatButton.shiftBits);
     if (m_messageQueue && repeatButton.cmd)
         repeatButton.cmd->releaseEvent.execute(*m_messageQueue, nullptr);
-    m_repeat->buttons.erase(fit);
+    m_repeat->buttons.erase(found);
 }
 
 void InputMap::processJoystickPovHat(int joystickIndex, int hatNumber, float direction)
@@ -647,9 +654,16 @@ void InputMap::handleInputReset()
     activateNewShiftState();
 }
 
-// a held button leaves JustPressed once its countdown reaches <= 0 and from the NEXT call on repeats; POV hats pass their direction
+// a held button leaves JustPressed once its countdown reaches <= 0 and from the NEXT call on repeats; POV hats pass their direction.
+// Improvement, not in the original: the repeat of a command with a repeat start delay is the key's auto-repeat (the client's maps give the delay to the chat editing
+// keys, the UI's navigation keys of ui_inputmap and the ship's weapon group commands; each repeat is one more step of the command), sent once per call: 30 a second
+// at the original's 30 frames a second.  On the paced path (HighFrameRate active) it is sent only in a call in which a frame of the original's pacing ended, so the
+// auto-repeat keeps the original's rate.  The repeats of the commands without the delay are the "held" state of a key (walk, turn, the ship's stick and fire
+// keys, the camera keys) that their consumers read every frame (the counting ones among them, the throttle and the zoom keys, are paced by their consumers): sent
+// every call as before.  The countdown is time based.  Off: every call (v1.0)
 void InputMap::handleRepeats(float elapsedTime)
 {
+    const bool autoRepeatDue = !HighFrameRate::isActive() || m_repeat->repeatPacing.step(elapsedTime) > 0.0f;
     for (std::list<Repeat::Button>::iterator it = m_repeat->buttons.begin(); it != m_repeat->buttons.end(); ++it)
     {
         Repeat::Button &button = *it;
@@ -659,7 +673,7 @@ void InputMap::handleRepeats(float elapsedTime)
             if (button.repeatStartCountdown <= 0.0f)
                 button.state = Repeat::Repeating;
         }
-        else if (m_messageQueue && button.cmd && button.state == Repeat::Repeating)
+        else if (m_messageQueue && button.cmd && button.state == Repeat::Repeating && (autoRepeatDue || !button.cmd->repeatStartDelay))
             button.cmd->repeatEvent.execute(*m_messageQueue, nullptr);
     }
     for (int j = 0; j < MAX_JOYSTICKS; ++j)
@@ -673,7 +687,7 @@ void InputMap::handleRepeats(float elapsedTime)
                 if (hat.repeatStartCountdown <= 0.0f)
                     hat.state = Repeat::Repeating;
             }
-            else if (m_messageQueue && hat.state == Repeat::Repeating && hat.cmd)
+            else if (m_messageQueue && hat.state == Repeat::Repeating && hat.cmd && (autoRepeatDue || !hat.cmd->repeatStartDelay))
                 hat.cmd->repeatEvent.execute(*m_messageQueue, &hat.direction);
         }
     }
@@ -713,23 +727,23 @@ InputMap::uint32 InputMap::getCommandBindings(CommandBindInfoSet *&cmdBindInfoSe
         const Command *const theCmd = *it;
         if (cmd && cmd != theCmd)
             continue;
-        CommandBindInfoSet &cbis = cmdBindInfoSets[arrayIndex++];
-        cbis.cmd = theCmd;
-        std::vector<BindInfo> biv;
-        m_shifts->getCommandBindings(biv, theCmd);
+        CommandBindInfoSet &bindInfoSet = cmdBindInfoSets[arrayIndex++];
+        bindInfoSet.cmd = theCmd;
+        std::vector<BindInfo> bindInfos;
+        m_shifts->getCommandBindings(bindInfos, theCmd);
         for (SparseMap *sm = m_firstSparseMap; sm; sm = sm->next)
-            sm->getCommandBindings(biv, theCmd);
-        if (biv.empty())
+            sm->getCommandBindings(bindInfos, theCmd);
+        if (bindInfos.empty())
         {
-            cbis.binds = nullptr;
-            cbis.numBinds = 0;
+            bindInfoSet.binds = nullptr;
+            bindInfoSet.numBinds = 0;
         }
         else
         {
-            cbis.numBinds = static_cast<uint32>(biv.size());
-            cbis.binds = new BindInfo[cbis.numBinds];
-            for (uint32 j = 0; j < cbis.numBinds; ++j)
-                cbis.binds[j] = biv[j];
+            bindInfoSet.numBinds = static_cast<uint32>(bindInfos.size());
+            bindInfoSet.binds = new BindInfo[bindInfoSet.numBinds];
+            for (uint32 j = 0; j < bindInfoSet.numBinds; ++j)
+                bindInfoSet.binds[j] = bindInfos[j];
         }
     }
     return setSize;
@@ -772,41 +786,41 @@ const InputMap::Command *InputMap::getCommandByBinding(const BindInfo &binfo) co
 
 InputMap::BindInfo InputMap::getBindInfo() const
 {
-    BindInfo bi;
-    const Repeat::Button *btn = nullptr;
+    BindInfo bindInfo;
+    const Repeat::Button *shiftButton = nullptr;
     for (std::list<Repeat::Button>::const_reverse_iterator rit = m_repeat->buttons.rbegin(); rit != m_repeat->buttons.rend(); ++rit)
     {
         if (rit->shiftBits)
         {
-            if (btn == nullptr)
-                btn = &*rit;
+            if (shiftButton == nullptr)
+                shiftButton = &*rit;
         }
         else
         {
-            bi.shiftState = m_shiftState;
-            bi.type = rit->type;
-            bi.value = rit->value;
-            return bi;
+            bindInfo.shiftState = m_shiftState;
+            bindInfo.type = rit->type;
+            bindInfo.value = rit->value;
+            return bindInfo;
         }
     }
-    if (btn)
+    if (shiftButton)
     {
-        bi.shiftState = m_shiftState & ~(btn->shiftBits);
-        bi.value = btn->value;
-        bi.type = btn->type;
+        bindInfo.shiftState = m_shiftState & ~(shiftButton->shiftBits);
+        bindInfo.value = shiftButton->value;
+        bindInfo.type = shiftButton->type;
     }
-    if (bi.type == IT_None)
+    if (bindInfo.type == IT_None)
     {
-        for (uint32 j = 0; j < MAX_JOYSTICKS && bi.type == IT_None; ++j)
+        for (uint32 j = 0; j < MAX_JOYSTICKS && bindInfo.type == IT_None; ++j)
             for (uint32 i = 0; i < MAX_JOYSTICK_POV_HATS; ++i)
                 if (m_repeat->joystickPovHat[j][i].state != Repeat::Up)
                 {
-                    bi.value = static_cast<int32>(i);
-                    bi.type = IT_JoyPovHat;
+                    bindInfo.value = static_cast<int32>(i);
+                    bindInfo.type = IT_JoyPovHat;
                     break;
                 }
     }
-    return bi;
+    return bindInfo;
 }
 
 // replace this map's sparse maps with deep copies of rhs's
@@ -814,9 +828,9 @@ void InputMap::applyRebindingMapChanges(const InputMap &rhs)
 {
     while (m_firstSparseMap)
     {
-        SparseMap *tmp = m_firstSparseMap;
-        m_firstSparseMap = tmp->next;
-        delete tmp;
+        SparseMap *doomed = m_firstSparseMap;
+        m_firstSparseMap = doomed->next;
+        delete doomed;
     }
     m_firstSparseMap = nullptr;
     m_lastSparseMap = nullptr;
@@ -824,15 +838,15 @@ void InputMap::applyRebindingMapChanges(const InputMap &rhs)
 
     for (const SparseMap *sm = rhs.m_firstSparseMap; sm; sm = sm->next)
     {
-        SparseMap *nsm = new SparseMap;
-        nsm->copyFrom(*sm);
+        SparseMap *newMap = new SparseMap;
+        newMap->copyFrom(*sm);
         if (sm->shiftState == 0)
-            m_defaultSparseMap = nsm;
+            m_defaultSparseMap = newMap;
         if (m_lastSparseMap)
-            m_lastSparseMap->next = nsm;
+            m_lastSparseMap->next = newMap;
         else
-            m_firstSparseMap = nsm;
-        m_lastSparseMap = nsm;
+            m_firstSparseMap = newMap;
+        m_lastSparseMap = newMap;
     }
     activateNewShiftState();
 }
@@ -840,20 +854,20 @@ void InputMap::applyRebindingMapChanges(const InputMap &rhs)
 // a scratch map that shares the command vector (and does not own it)
 InputMap *InputMap::getRebindingMap() const
 {
-    InputMap *const rbm = new InputMap;
-    delete rbm->m_cmds;
-    rbm->m_cmds = m_cmds;
-    rbm->m_keyboardNumber = m_keyboardNumber;
-    rbm->m_mouseNumber = m_mouseNumber;
-    rbm->m_commandFilename = m_commandFilename;
-    rbm->m_customFilename = m_customFilename;
-    rbm->m_baseFilename = m_baseFilename;
-    *rbm->m_commandCategories = *m_commandCategories;
-    rbm->m_joystickNumber[0] = m_joystickNumber[0];
-    rbm->m_ownsCmds = false;
-    rbm->m_shifts->copy(*m_shifts);
-    rbm->applyRebindingMapChanges(*this);
-    return rbm;
+    InputMap *const rebindingMap = new InputMap;
+    delete rebindingMap->m_cmds;
+    rebindingMap->m_cmds = m_cmds;
+    rebindingMap->m_keyboardNumber = m_keyboardNumber;
+    rebindingMap->m_mouseNumber = m_mouseNumber;
+    rebindingMap->m_commandFilename = m_commandFilename;
+    rebindingMap->m_customFilename = m_customFilename;
+    rebindingMap->m_baseFilename = m_baseFilename;
+    *rebindingMap->m_commandCategories = *m_commandCategories;
+    rebindingMap->m_joystickNumber[0] = m_joystickNumber[0];
+    rebindingMap->m_ownsCmds = false;
+    rebindingMap->m_shifts->copy(*m_shifts);
+    rebindingMap->applyRebindingMapChanges(*this);
+    return rebindingMap;
 }
 
 bool InputMap::executeCommandByName(const char *name, const float *overrideValuePress, const float *overrideValueRepeat,
@@ -970,11 +984,11 @@ void InputMap::getRepeatDebug(std::vector<std::string> &lines) const
     }
     for (int h = 0; h < MAX_JOYSTICK_POV_HATS; ++h)
     {
-        const Repeat::PovHat &p = m_repeat->joystickPovHat[0][h];
+        const Repeat::PovHat &hat = m_repeat->joystickPovHat[0][h];
         uint32_t direction, countdown;
-        std::memcpy(&direction, &p.direction, 4);
-        std::memcpy(&countdown, &p.repeatStartCountdown, 4);
-        lines.push_back("P " + std::to_string(h) + " " + std::to_string(static_cast<int>(p.state)) + " " + (p.state != Repeat::Up && p.cmd ? p.cmd->name : std::string("-")) + " " +
+        std::memcpy(&direction, &hat.direction, 4);
+        std::memcpy(&countdown, &hat.repeatStartCountdown, 4);
+        lines.push_back("P " + std::to_string(h) + " " + std::to_string(static_cast<int>(hat.state)) + " " + (hat.state != Repeat::Up && hat.cmd ? hat.cmd->name : std::string("-")) + " " +
                         std::to_string(direction) + " " + std::to_string(countdown));
     }
 }

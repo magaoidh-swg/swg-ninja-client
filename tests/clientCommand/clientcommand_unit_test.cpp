@@ -1,6 +1,5 @@
 // clientcommand_unit_test.cpp -- behaviour of the clientGame command layer (ClientCommandQueue, ClientMacroManager, AwayFromKeyBoardManager, ChatLogManager,
-// AlarmManager) with expectations that follow the behaviour of the original.  The service seams (Host classes) are replaced by
-// recording fakes.
+// AlarmManager).  The service seams (Host classes) are replaced by recording fakes.
 #include "TestHarness.h"
 #include "Crc.h"
 

@@ -7,37 +7,37 @@
 namespace
 {
     // statics (values before install are the zero-initialised storage; install always runs first in SetupSharedGame)
-    bool s_sample = false;                                       // f74
-    std::string s_defaultLocale;                                 // f70
-    std::string s_fontLocale;                                    // f6c
-    bool s_debugStringIds = false;                               // f68
-    std::string s_schematicGroupDataTable;                       // f64
-    bool s_fatalOnBadFormData = false;                           // f49
-    bool s_spamAsteroidGenerationData = false;                   // f48
-    bool s_displayBadStringIds = false;                          // f60
-    int s_maxCreatureSkillModBonus = 0;                          // f5c
-    bool s_imageDesignerVerboseOutput = false;                   // f58
-    int s_imageDesignerCosmeticSessionTime = 0;                  // f54
-    int s_imageDesignerPhysicalSessionTime = 0;                  // f50
-    int s_imageDesignerStatMigrationSessionTime = 0;             // f4c
+    bool s_sample = false;
+    std::string s_defaultLocale;
+    std::string s_fontLocale;
+    bool s_debugStringIds = false;
+    std::string s_schematicGroupDataTable;
+    bool s_fatalOnBadFormData = false;
+    bool s_spamAsteroidGenerationData = false;
+    bool s_displayBadStringIds = false;
+    int s_maxCreatureSkillModBonus = 0;
+    bool s_imageDesignerVerboseOutput = false;
+    int s_imageDesignerCosmeticSessionTime = 0;
+    int s_imageDesignerPhysicalSessionTime = 0;
+    int s_imageDesignerStatMigrationSessionTime = 0;
 }
 
-void ConfigSharedGame::install(const ConfigFile &c)
+void ConfigSharedGame::install(const ConfigFile &config)
 {
     const char *const section = "SharedGame";
-    s_sample = c.getKeyBool(section, "sample", 0, false);
-    s_defaultLocale = c.getKeyString(section, "defaultLocale", 0, "en");
-    s_fontLocale = c.getKeyString(section, "fontLocale", 0, "en");
-    s_debugStringIds = c.getKeyBool(section, "debugStringIds", 0, true);
-    s_schematicGroupDataTable = c.getKeyString(section, "schematicGroupDataTable", 0, "datatables/crafting/schematic_group.iff");
-    s_fatalOnBadFormData = c.getKeyBool(section, "fatalOnBadFormData", 0, false);
-    s_spamAsteroidGenerationData = c.getKeyBool(section, "spamAsteroidGenerationData", 0, false);
-    s_displayBadStringIds = c.getKeyBool(section, "displayBadStringIds", 0, true);
-    s_maxCreatureSkillModBonus = c.getKeyInt(section, "maxCreatureSkillModBonus", 0, 25);
-    s_imageDesignerVerboseOutput = c.getKeyBool(section, "imageDesignerVerboseOutput", 0, false);
-    s_imageDesignerCosmeticSessionTime = c.getKeyInt(section, "imageDesignerCosmeticSessionTimeSeconds", 0, 0);
-    s_imageDesignerPhysicalSessionTime = c.getKeyInt(section, "imageDesignerPhysicalSessionTimeSeconds", 0, 0);
-    s_imageDesignerStatMigrationSessionTime = c.getKeyInt(section, "imageDesignerStatMigrationSessionTimeSeconds", 0, 240);
+    s_sample = config.getKeyBool(section, "sample", 0, false);
+    s_defaultLocale = config.getKeyString(section, "defaultLocale", 0, "en");
+    s_fontLocale = config.getKeyString(section, "fontLocale", 0, "en");
+    s_debugStringIds = config.getKeyBool(section, "debugStringIds", 0, true);
+    s_schematicGroupDataTable = config.getKeyString(section, "schematicGroupDataTable", 0, "datatables/crafting/schematic_group.iff");
+    s_fatalOnBadFormData = config.getKeyBool(section, "fatalOnBadFormData", 0, false);
+    s_spamAsteroidGenerationData = config.getKeyBool(section, "spamAsteroidGenerationData", 0, false);
+    s_displayBadStringIds = config.getKeyBool(section, "displayBadStringIds", 0, true);
+    s_maxCreatureSkillModBonus = config.getKeyInt(section, "maxCreatureSkillModBonus", 0, 25);
+    s_imageDesignerVerboseOutput = config.getKeyBool(section, "imageDesignerVerboseOutput", 0, false);
+    s_imageDesignerCosmeticSessionTime = config.getKeyInt(section, "imageDesignerCosmeticSessionTimeSeconds", 0, 0);
+    s_imageDesignerPhysicalSessionTime = config.getKeyInt(section, "imageDesignerPhysicalSessionTimeSeconds", 0, 0);
+    s_imageDesignerStatMigrationSessionTime = config.getKeyInt(section, "imageDesignerStatMigrationSessionTimeSeconds", 0, 240);
 }
 
 const std::string &ConfigSharedGame::getDefaultLocale() { return s_defaultLocale; }

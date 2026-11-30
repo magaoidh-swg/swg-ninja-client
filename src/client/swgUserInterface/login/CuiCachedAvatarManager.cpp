@@ -22,7 +22,7 @@ namespace
 
     SwgCuiLoginHost::Services &host() { return SwgCuiLoginHost::services(); }
 
-    std::string accountName()                         // GameNetwork +0x14
+    std::string accountName()                         // the account name GameNetwork keeps
     {
         return host().getLoginUserName ? host().getLoginUserName() : std::string();
     }
@@ -48,14 +48,18 @@ namespace
         s += children;
         return s;
     }
-    void putString(std::string &s, const std::string &v) { s += v; s += '\0'; }       // Iff::insertChunkString (NUL terminated)
+    void putString(std::string &s, const std::string &v)                              // Iff::insertChunkString (NUL terminated)
+    {
+        s += v;
+        s += '\0';
+    }
     void putInt32(std::string &s, int32_t v) { for (int i = 0; i < 4; ++i) s += static_cast<char>((static_cast<uint32_t>(v) >> (8 * i)) & 0xff); }   // little endian
 
     // ---- a minimal IFF reader --------------------------------------------------------------------------------------------------------------------------------
-    uint32_t rdBE32(const std::string &d, size_t o)
+    uint32_t rdBE32(const std::string &bytes, size_t offset)
     {
-        return (static_cast<uint32_t>(static_cast<uint8_t>(d[o])) << 24) | (static_cast<uint32_t>(static_cast<uint8_t>(d[o + 1])) << 16) |
-               (static_cast<uint32_t>(static_cast<uint8_t>(d[o + 2])) << 8) | static_cast<uint32_t>(static_cast<uint8_t>(d[o + 3]));
+        return (static_cast<uint32_t>(static_cast<uint8_t>(bytes[offset])) << 24) | (static_cast<uint32_t>(static_cast<uint8_t>(bytes[offset + 1])) << 16) |
+               (static_cast<uint32_t>(static_cast<uint8_t>(bytes[offset + 2])) << 8) | static_cast<uint32_t>(static_cast<uint8_t>(bytes[offset + 3]));
     }
 
     struct Node
@@ -66,92 +70,92 @@ namespace
     };
 
     // parses the children of [begin, end) into nodes; false on a malformed structure
-    bool children(const std::string &d, size_t begin, size_t end, std::vector<Node> &out)
+    bool children(const std::string &bytes, size_t begin, size_t end, std::vector<Node> &out)
     {
-        size_t o = begin;
-        while (o < end)
+        size_t offset = begin;
+        while (offset < end)
         {
-            if (o + 8 > end)
+            if (offset + 8 > end)
                 return false;
-            const uint32_t tag = rdBE32(d, o);
-            const uint32_t size = rdBE32(d, o + 4);
-            const size_t payload = o + 8;
+            const uint32_t tag = rdBE32(bytes, offset);
+            const uint32_t size = rdBE32(bytes, offset + 4);
+            const size_t payload = offset + 8;
             if (size > end - payload)
                 return false;
-            Node n;
+            Node node;
             if (tag == 0x464f524d && size >= 4)         // 'FORM'
             {
-                n.tag = rdBE32(d, payload);
-                n.isForm = true;
-                n.begin = payload + 4;
+                node.tag = rdBE32(bytes, payload);
+                node.isForm = true;
+                node.begin = payload + 4;
             }
             else
             {
-                n.tag = tag;
-                n.isForm = false;
-                n.begin = payload;
+                node.tag = tag;
+                node.isForm = false;
+                node.begin = payload;
             }
-            n.end = payload + size;
-            out.push_back(n);
-            o = payload + size;
+            node.end = payload + size;
+            out.push_back(node);
+            offset = payload + size;
         }
         return true;
     }
 
-    bool readString(const std::string &d, size_t &pos, size_t end, std::string &out)
+    bool readString(const std::string &bytes, size_t &pos, size_t end, std::string &out)
     {
-        const size_t z = d.find('\0', pos);
-        if (z == std::string::npos || z >= end)
+        const size_t terminator = bytes.find('\0', pos);
+        if (terminator == std::string::npos || terminator >= end)
             return false;
-        out.assign(d, pos, z - pos);
-        pos = z + 1;
+        out.assign(bytes, pos, terminator - pos);
+        pos = terminator + 1;
         return true;
     }
 
     // the DATA / PLAN / WEAR content of the CADF form
-    bool parseVersion0000(const std::string &d, const Node &ver, std::string &planetOut, void *creature, CuiCachedAvatarManager::CachedData *dataOut)
+    bool parseVersion0000(const std::string &bytes, const Node &version, std::string &planetOut, void *creature, CuiCachedAvatarManager::CachedData *dataOut)
     {
         std::vector<Node> kids;
-        if (!children(d, ver.begin, ver.end, kids))
+        if (!children(bytes, version.begin, version.end, kids))
             return false;
         CuiCachedAvatarManager::CachedData data;
         bool haveData = false;
         for (size_t i = 0; i < kids.size(); ++i)
         {
-            const Node &k = kids[i];
-            if (!k.isForm && k.tag == CuiCachedAvatarManager::TAG_DATA)
+            const Node &kid = kids[i];
+            if (!kid.isForm && kid.tag == CuiCachedAvatarManager::TAG_DATA)
             {
-                size_t p = k.begin;
+                size_t pos = kid.begin;
                 std::string tmpl, cust;
-                if (!readString(d, p, k.end, tmpl) || !readString(d, p, k.end, cust))
+                if (!readString(bytes, pos, kid.end, tmpl) || !readString(bytes, pos, kid.end, cust))
                     return false;
                 data.templateName = tmpl;
                 data.customization = cust;
                 haveData = true;
             }
-            else if (!k.isForm && k.tag == CuiCachedAvatarManager::TAG_PLAN)
+            else if (!kid.isForm && kid.tag == CuiCachedAvatarManager::TAG_PLAN)
             {
-                size_t p = k.begin;
+                size_t pos = kid.begin;
                 std::string planet;
-                if (!readString(d, p, k.end, planet))
+                if (!readString(bytes, pos, kid.end, planet))
                     return false;
                 data.planet = planet;
             }
-            else if (k.isForm && k.tag == CuiCachedAvatarManager::TAG_WEAR)
+            else if (kid.isForm && kid.tag == CuiCachedAvatarManager::TAG_WEAR)
             {
                 std::vector<Node> items;
-                if (!children(d, k.begin, k.end, items))
+                if (!children(bytes, kid.begin, kid.end, items))
                     return false;
                 for (size_t j = 0; j < items.size(); ++j)
                 {
                     if (items[j].isForm || items[j].tag != CuiCachedAvatarManager::TAG_ITEM)
                         continue;
-                    size_t p = items[j].begin;
+                    size_t pos = items[j].begin;
                     CuiCachedAvatarManager::CachedData::Item item;
-                    if (!readString(d, p, items[j].end, item.templateName) || !readString(d, p, items[j].end, item.customization) || p + 4 > items[j].end)
+                    if (!readString(bytes, pos, items[j].end, item.templateName) || !readString(bytes, pos, items[j].end, item.customization) || pos + 4 > items[j].end)
                         return false;
-                    item.arrangement = static_cast<int32_t>(static_cast<uint32_t>(static_cast<uint8_t>(d[p])) | (static_cast<uint32_t>(static_cast<uint8_t>(d[p + 1])) << 8) |
-                                                            (static_cast<uint32_t>(static_cast<uint8_t>(d[p + 2])) << 16) | (static_cast<uint32_t>(static_cast<uint8_t>(d[p + 3])) << 24));
+                    item.arrangement = static_cast<int32_t>(static_cast<uint32_t>(static_cast<uint8_t>(bytes[pos])) | (static_cast<uint32_t>(static_cast<uint8_t>(bytes[pos + 1])) << 8) |
+                                                            (static_cast<uint32_t>(static_cast<uint8_t>(bytes[pos + 2])) << 16) | (static_cast<uint32_t>(static_cast<uint8_t>(bytes[pos + 3])) << 24));
                     data.items.push_back(item);
                 }
             }
@@ -161,7 +165,7 @@ namespace
         planetOut = data.planet;
         if (creature)
         {
-            // when a creature is given: the DATA template must be the creature's own template ("Mismatched object template names."), then the customization is
+            // with an object: the DATA template must be the creature's own template ("Mismatched object template names."), then the customization is
             // applied and every ITEM is created and transferred into the player's equipment
             std::string ownTemplate = host().getObjectTemplateName ? host().getObjectTemplateName(creature) : std::string();
             CuiCachedAvatarManager::normalizePath(ownTemplate);
@@ -176,14 +180,14 @@ namespace
                 SwgCuiLoginHost::reportUnimplemented("CuiCachedAvatarManager: apply the cached customization data");
             for (size_t i = 0; i < data.items.size(); ++i)
             {
-                SwgCuiLoginHost::Services::WornItem w;
-                w.templateName = data.items[i].templateName;
-                w.customization = data.items[i].customization;
-                w.arrangement = data.items[i].arrangement;
+                SwgCuiLoginHost::Services::WornItem wornItem;
+                wornItem.templateName = data.items[i].templateName;
+                wornItem.customization = data.items[i].customization;
+                wornItem.arrangement = data.items[i].arrangement;
                 if (host().equipWornItem)
                 {
-                    if (!host().equipWornItem(creature, w))
-                        Warning("Unable to transfer inventory object '%s' to player", w.templateName.c_str());
+                    if (!host().equipWornItem(creature, wornItem))
+                        Warning("Unable to transfer inventory object '%s' to player", wornItem.templateName.c_str());
                 }
                 else
                     SwgCuiLoginHost::reportUnimplemented("CuiCachedAvatarManager: create and equip a cached inventory item");
@@ -278,14 +282,14 @@ std::string CuiCachedAvatarManager::buildFileName(const NetworkId &id, const std
     s += "/";
     s += clusterName;
     s += "/";
-    s += id.getValueString();                                                 // formatted as "%I64i"
+    s += id.getValueString();                                                 // the id as decimal text ("%I64i")
     s += ".ca";
-    return s;                                                                 // no normalizePath here: the name is used verbatim
+    return s;                                                                 // the name is used verbatim
 }
 
 bool CuiCachedAvatarManager::getFileName(const NetworkId &id, const std::string &account, const std::string &clusterName)
 {
-    const std::string unused = buildFileName(id, account, clusterName);      // built and freed; both exits return al = 0
+    const std::string unused = buildFileName(id, account, clusterName);      // built and freed; the original returns false on both exits
     (void)unused;
     return false;
 }
@@ -299,20 +303,20 @@ bool CuiCachedAvatarManager::loadFile(const std::string &fileName, void *creatur
         Warning("Data file %s does not exist for reading.", fileName.c_str());
         return false;
     }
-    const std::string d((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
-    if (d.size() < 12 || rdBE32(d, 0) != 0x464f524d)                          // Iff::isValid
+    const std::string bytes((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    if (bytes.size() < 12 || rdBE32(bytes, 0) != 0x464f524d)                  // Iff::isValid
     {
         Warning("Data file %s is not valid.", fileName.c_str());
         return false;
     }
     std::vector<Node> top;
-    if (!children(d, 0, d.size(), top) || top.empty() || !top[0].isForm || top[0].tag != TAG_CADF)
+    if (!children(bytes, 0, bytes.size(), top) || top.empty() || !top[0].isForm || top[0].tag != TAG_CADF)
     {
         Warning("Data file %s is not a Cached Avatar Data file.", fileName.c_str());
         return false;
     }
     std::vector<Node> kids;
-    if (!children(d, top[0].begin, top[0].end, kids) || kids.empty() || !kids[0].isForm)
+    if (!children(bytes, top[0].begin, top[0].end, kids) || kids.empty() || !kids[0].isForm)
     {
         Warning("Unable to load Cached Avatar Data %s.", fileName.c_str());
         return false;
@@ -330,7 +334,7 @@ bool CuiCachedAvatarManager::loadFile(const std::string &fileName, void *creatur
         Warning("unsupported Cached Avatar Data version [%s]", version);
         return false;
     }
-    if (!parseVersion0000(d, kids[0], planetOut, creature, dataOut))
+    if (!parseVersion0000(bytes, kids[0], planetOut, creature, dataOut))
     {
         Warning("Unable to load Cached Avatar Data %s.", fileName.c_str());
         return false;
@@ -418,10 +422,10 @@ std::string CuiCachedAvatarManager::getCachedPlanet(const NetworkId &id, const s
 
 bool CuiCachedAvatarManager::saveCurrentPlayer()
 {
-    // Game::getPlayer: without a player object nothing is saved and the character list is not touched
+    // Game::getPlayerCreature: without a player object nothing is saved and the character list is not touched
     if (!host().getPlayerCreature)
     {
-        SwgCuiLoginHost::reportUnimplemented("CuiCachedAvatarManager::saveCurrentPlayer: Game::getPlayer (hook not installed)");
+        SwgCuiLoginHost::reportUnimplemented("CuiCachedAvatarManager::saveCurrentPlayer: Game::getPlayerCreature (hook not installed)");
         return false;
     }
     void *const creature = host().getPlayerCreature();

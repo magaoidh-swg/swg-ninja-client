@@ -1,5 +1,5 @@
 // CrashTestSwitch.h -- TEST ONLY (not part of the original client): `SwgClient_r --crash-test <kind>` faults on purpose right after the crash capture is
-// installed, so that tests/w10j_04 can check in a child process that every kind of process death leaves its record in the log.
+// installed, so that a test can check in a child process that every kind of process death leaves its record in the log.
 //   kind                 what it does                                          exit code
 //   access-violation     writes through a null pointer                         0xC0000005
 //   divide-by-zero       integer division by zero                              0xC0000094

@@ -1,4 +1,6 @@
-// RenderWorld.h -- RenderWorld, the world draw: DPVS visibility per cell, visible appearances rendered into ShaderPrimitiveSorter.
+// RenderWorld (the world draw: DPVS visibility per cell, visible appearances rendered into ShaderPrimitiveSorter)
+// RenderWorld.h
+//
 //
 // What the original does:
 //   * install: DPVS::Library::init(matrix format 1, RenderWorldServices), a RenderWorldCommander, one DPVS::Camera (pixel centre 0/0, minimum object
@@ -76,7 +78,7 @@ public:
     // ---- the frame -------------------------------------------------------------------------------------------------------------------------------------------------
     static void drawScene(const Camera &camera);
     static void setClearDepthAndStencilBeforeResolve(bool enable);
-    static void setDpvsCameraFlag(bool flag);                               // inferred name: bit 1 of the DPVS camera flags is set when clear
+    static void setDpvsCameraFlag(bool flag);                               // bit 1 of the DPVS camera flags is set when clear
     static int  getCurrentCameraViewportX0();
     static int  getCurrentCameraViewportY0();
     static void getCurrentCameraPosition_w(Vector &position);
@@ -91,10 +93,10 @@ public:
     static void addObjectNotifications(Object &object);                     // OcclusionNotification unless the object already has the CellNotification
     static void addCellNotifications(Object &object);                       // CellNotification
 
-    // ---- objects that are rendered before the DPVS result (sky); lists are ObjectLists (inferred names) -------------------------------------------------------------------
+    // ---- objects that are rendered before the DPVS result (sky); the lists are ObjectLists -------------------------------------------------------------------
     static void addPreSceneObject(Object &object);                          // rendered as they are
     static void addPreSceneCameraObject(Object &object);                    // moved to the camera position while they are rendered
-    static void removePreSceneObject(Object &object);                       // from both lists
+    static void removePreSceneObject(Object &object);                       // removes it from both lists
     static void addPreSceneLight(Object &light);                            // regions of influence enabled while the pre scene objects are rendered
     static void removePreSceneLight(Object &light);
 
@@ -141,7 +143,7 @@ public:
     static DPVS::Camera *getDpvsCamera();
     static DPVS::Commander *getDpvsCommander();
 
-    // ---- recursive render of an object tree, used for the pre scene lists -----------------------------------------------------------------------------------------------
+    // recursive render of an object tree, used for the pre scene lists -
     static void renderObjectTree(Object &object);
 
 private:

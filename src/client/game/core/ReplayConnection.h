@@ -1,9 +1,10 @@
-// ReplayConnection.h -- test infrastructure with no original counterpart (the original reads the server stream from GameNetwork / ConnectionServerConnection).
+// no original counterpart (the original reads the server stream from GameNetwork / ConnectionServerConnection)
+// ReplayConnection.h
 //
-// Feeds the in-world server stream of a captured session of the ORIGINAL client <-> Core3 server to the game layer.  The input is a capture file
-// (*.bin, magic "SWGCAP01"): per SOE session the encryption parameters
+// Feeds the in-world server stream of a captured session of the ORIGINAL client <-> Core3 server to the game layer.  The input is the binary that
+// the capture extraction writes (*.bin, magic "SWGCAP01"): per SOE session the encryption parameters
 // and the raw datagrams in both directions.  The datagrams go through the UdpConnection receive path (decrypt, decompress, CRC, reliable channel
-// reordering, multi packets); the application messages of the server -> client direction are kept in order.
+// reordering, multi packets) exactly as tests/network/network_game_replay.cpp does, the application messages of the server -> client direction are kept in order.
 // The session that carries CmdStartScene (the connection server session; the login server session is skipped, it has credentials in it) is the one replayed.
 // Message contents are never logged, only counts.
 #ifndef SWG_CLIENT_GAME_CORE_REPLAYCONNECTION_H

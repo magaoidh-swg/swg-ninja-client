@@ -143,17 +143,17 @@ SwgCuiSkills2ProfessionGraph::SwgCuiSkills2ProfessionGraph(UIPage &page, int gra
     for (int r = 0; r < rows; ++r)
         for (int c = 0; c < getBoxCount(m_graphType, r); ++c)
         {
-            UIPage *const bar = static_cast<UIPage *>(barTemplate->DuplicateObject());     // vtable +0x6c
+            UIPage *const bar = static_cast<UIPage *>(barTemplate->DuplicateObject());
             m_bars[r][c] = bar;
-            getPage().InsertChildAfter(bar, nullptr);                               // vtable +0xe8
+            getPage().InsertChildAfter(bar, nullptr);
         }
     m_barNovice = static_cast<UIPage *>(barTemplate->DuplicateObject());
     getPage().InsertChildAfter(m_barNovice, nullptr);
     m_barMaster = static_cast<UIPage *>(barTemplate->DuplicateObject());
     getPage().InsertChildAfter(m_barMaster, nullptr);
-    barTemplate->SetVisible(false);                                                 // vtable +0xb4
+    barTemplate->SetVisible(false);
 
-    char name[0x80];
+    char name[128];
     for (int r = 0; r < rows; ++r)
     {
         for (int c = 0; c < getBoxCount(m_graphType, r); ++c)
@@ -194,11 +194,11 @@ SwgCuiSkills2ProfessionGraph::SwgCuiSkills2ProfessionGraph(UIPage &page, int gra
     SwgCuiSkills2ProfessionGraphDummyPage *const dummy = new SwgCuiSkills2ProfessionGraphDummyPage(this);
     dummy->SetName("DummyPage");
     dummy->SetVisible(true);
-    dummy->SetOpacity(1.0f);                                                        // [+0x1c] = 0x3f800000
+    dummy->SetOpacity(1.0f);
     dummy->SetBackgroundOpacity(0.0f);
     dummy->SetSize(UISize(100, 100));
     m_dummyPage = dummy;
-    getPage().AddChild(dummy);                                                      // vtable +0x40
+    getPage().AddChild(dummy);
 }
 
 SwgCuiSkills2ProfessionGraph::~SwgCuiSkills2ProfessionGraph()
@@ -296,10 +296,10 @@ void SwgCuiSkills2ProfessionGraph::onSelectedProfessionChanged(const std::string
         updateText(*m_textPrev[i], nullptr, false);
 
     // lay the boxes out
-    const SkillObject *grid[cs_maxRows][cs_maxColumns] = {};                        // local_e8 (40 pointers)
-    const SkillObject *noviceBox = nullptr;                                         // local_18
-    const SkillObject *masterBox = nullptr;                                         // local_30
-    int row = 0;                                                                    // local_2c
+    const SkillObject *grid[cs_maxRows][cs_maxColumns] = {};
+    const SkillObject *noviceBox = nullptr;
+    const SkillObject *masterBox = nullptr;
+    int row = 0;
     const SkillObject::SkillVector &boxes = profession->getNextSkillBoxes();
     for (SkillObject::SkillVector::const_iterator b = boxes.begin(); b != boxes.end(); ++b)
     {
@@ -324,7 +324,7 @@ void SwgCuiSkills2ProfessionGraph::onSelectedProfessionChanged(const std::string
         }
         else if (row < rows)
         {
-            int column = 0;                                                         // local_14
+            int column = 0;
             while (box)
             {
                 updateBox(*m_boxes[row][column], *m_bars[row][column], box);
@@ -349,7 +349,7 @@ void SwgCuiSkills2ProfessionGraph::onSelectedProfessionChanged(const std::string
     {
         SkillVector seen;
         const SkillObject::SkillVector &prerequisites = noviceBox->getPrerequisiteSkills();
-        int index = 0;                                                              // local_14
+        int index = 0;
         for (SkillObject::SkillVector::const_iterator p = prerequisites.begin(); p != prerequisites.end() && index <= 3; ++p, ++index)
         {
             const SkillObject *const owner = findProfession(*p);
@@ -418,7 +418,7 @@ void SwgCuiSkills2ProfessionGraph::updateText(UIText &text, const SkillObject *s
 {
     if (!skill)
     {
-        text.SetVisible(false);                                                     // vtable +0xb4
+        text.SetVisible(false);
         return;
     }
     text.SetVisible(true);
@@ -427,14 +427,14 @@ void SwgCuiSkills2ProfessionGraph::updateText(UIText &text, const SkillObject *s
     CuiSkillManager::localizeSkillName(*skill, name);
     Unicode::String label;
     if (first)
-        label = CuiStringIdsSkill::skill_to_prefix().localize() + name;
+        label = CuiStringIdsSkill::skill_to_prefix().localize() + name;             // StringId global
     else
         label = name;
     text.SetLocalText(label);
-    text.SetOpacity(1.0f);                                                          // [+0x1c] = 0x3f800000
+    text.SetOpacity(1.0f);
     text.SetVisible(true);
     Unicode::String tooltip;
-    CuiStringVariablesManager::process(CuiStringIdsSkill::tooltip_skill_link_prose(), name, Unicode::String(), Unicode::String(), tooltip);
+    CuiStringVariablesManager::process(CuiStringIdsSkill::tooltip_skill_link_prose(), name, Unicode::String(), Unicode::String(), tooltip);   // StringId global
     text.SetLocalTooltip(tooltip);
 }
 
@@ -510,7 +510,7 @@ void SwgCuiSkills2ProfessionGraph::updateBox(UIButton &button, UIPage &bar, cons
                 const SkillObject::ExperiencePair *const requirement = skill->getPrerequisiteExperience();
                 if (requirement)
                 {
-                    const int barHeight = bar.GetSize().y;                          // bar +0x38
+                    const int barHeight = bar.GetSize().y;
                     const int cost = requirement->second.first;
                     if (cost > 0)
                     {
@@ -520,14 +520,14 @@ void SwgCuiSkills2ProfessionGraph::updateBox(UIButton &button, UIPage &bar, cons
                         bar.SetVisible(true);
                         if (cost <= current)
                         {
-                            fill->SetHeight(barHeight);                             // vtable +0x80
+                            fill->SetHeight(barHeight);
                             fill->SetColor(UIColor::green, false);
                             fill->SetLocation(UIPoint(fill->GetLocation().x, 0), false);
                             button.SetEnabled(true);
-                            button.Link();                                          // vtable +0x68
+                            button.Link();
                             return;
                         }
-                        const int height = SwgCuiCharacterUtil::ftolMulDiv(current, barHeight, cost);   // fild; fimul; fidiv; __ftol
+                        const int height = SwgCuiCharacterUtil::ftolMulDiv(current, barHeight, cost);
                         fill->SetHeight(height);
                         fill->SetLocation(UIPoint(fill->GetLocation().x, barHeight - height), false);
                         fill->SetColor(UIColor::yellow, false);
@@ -537,12 +537,12 @@ void SwgCuiSkills2ProfessionGraph::updateBox(UIButton &button, UIPage &bar, cons
             button.SetEnabled(true);
         }
     }
-    button.Link();                                                                  // vtable +0x68
+    button.Link();
 }
 
 void SwgCuiSkills2ProfessionGraph::checkRelayout()
 {
-    const UISize &size = getPage().GetSize();                                       // page +0x34 / +0x38
+    const UISize &size = getPage().GetSize();
     if (size.x == m_lastPageSize.x && size.y == m_lastPageSize.y)
         return;
     m_lastPageSize = size;
@@ -561,7 +561,7 @@ void SwgCuiSkills2ProfessionGraph::relayout()
         {
             UIButton *const button = m_boxes[r][c];
             UIPage *const bar = m_bars[r][c];
-            bar->SetHeight(button->GetSize().y - 8);                                // vtable +0x80
+            bar->SetHeight(button->GetSize().y - 8);
             const UIPoint buttonLocation = button->GetWorldLocation();
             bar->SetLocation(UIPoint(buttonLocation.x - originX, buttonLocation.y - originY), false);
         }

@@ -10,7 +10,7 @@ namespace
 {
     std::vector<LightningBolt *> *s_bolts = nullptr;
     bool s_installed = false;
-    const int kBoltCount = 0x32;
+    const int kBoltCount = 50;
 }
 
 void LightningManager::install()

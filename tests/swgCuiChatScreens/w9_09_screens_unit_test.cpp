@@ -1,6 +1,5 @@
 // w9_09_screens_unit_test -- SwgCuiChatRooms, SwgCuiChatRoomsCreate / Who / Ban / Invite, SwgCuiChatWindowTabEditor and SwgCuiChatScreensSetup on pages built from text, with
-// expectations derived by hand from the behaviour of the original client.  The room manager runs on the recording host of tests/cuiChatRooms; UITreeView (not
-// implemented) is a stand-in.  No client install needed.
+// expectations derived by hand.  The room manager runs on the recording host of tests/cuiChatRooms; UITreeView is a stand-in.
 #include "ChatRoomTestSupport.h"
 #include "ChatScreensTestSupport.h"
 #include "CuiChatExternals.h"

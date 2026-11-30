@@ -11,11 +11,11 @@ public:
     struct Data
     {
         const ConfigFile *config;            // [ClientSkeletalAnimation] section (null: defaults)
-        int               memoryClass;       // MemoryManager limit in megabytes -> freeShaderPrimitiveFrameCount default
+        int               memoryClass;       // MemoryManager limit in megabytes; selects the freeShaderPrimitiveFrameCount default
         bool              installPlaybackActions;   // register the AMSG / SOAT playback action templates (needs PlaybackScriptTemplate to be installed)
         const char       *heldItemMapFileName;   // "animation/held_item_map.iff"; null skips the file
         const char       *postureMapFileName;    // "animation/posture_map.iff"; null skips the file
-        bool              installConfiguration;  // false: ConfigClientSkeletalAnimation::install already ran (the complete runs it first
+        bool              installConfiguration;  // false: ConfigClientSkeletalAnimation::install already ran (the complete SetupClientSkeletalAnimation::install runs it first,
                                                  // before the skeletal animation data layer that reads its values)
         Data() : config(nullptr), memoryClass(0), installPlaybackActions(true), heldItemMapFileName("animation/held_item_map.iff"), postureMapFileName("animation/posture_map.iff"),
                  installConfiguration(true) {}

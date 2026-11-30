@@ -108,9 +108,9 @@ void CuiDragInfo::setWidget(UIBaseObject &dragWidget) const
         dragWidget.PurgeProperty(Properties::CommandValue);
 
     if (name.empty())
-        dragWidget.RemoveProperty(Properties::DragInfoName);                   // virtual slot 9
+        dragWidget.RemoveProperty(Properties::DragInfoName);
     else
-        dragWidget.SetProperty(Properties::DragInfoName, name);                // virtual slot 11
+        dragWidget.SetProperty(Properties::DragInfoName, name);
 
     dragWidget.RemoveProperty(UIWidget::PropertyName::Tooltip);
 
@@ -185,7 +185,7 @@ void CuiDragInfo::set(const UIBaseObject &dragWidget)
             const Object *const dropped = source->getDragSourceObject();
             if (dropped)
             {
-                objectId = CachedNetworkId(dropped->getNetworkId());   // operator
+                objectId = CachedNetworkId(dropped->getNetworkId());
                 type = CuiDragInfoTypes::CDIT_object;
             }
         }
@@ -226,7 +226,7 @@ void CuiDragInfo::set(const UIBaseObject &dragWidget)
         commandValueValid = false;
         commandValue = 0.0f;
         cmd.clear();
-        m_attachmentData = createAttachmentDataFromOob(oob);   // new AttachmentData(oob)
+        m_attachmentData = createAttachmentDataFromOob(oob);
     }
 }
 

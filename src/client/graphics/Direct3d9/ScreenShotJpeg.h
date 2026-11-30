@@ -1,4 +1,4 @@
-// the JPEG branch of Direct3d9 screenShot
+// the JPEG branch of Direct3d9 screenShot (s207_r.dll)
 // ScreenShotJpeg.h
 //
 // The original plugin links the IJG libjpeg 6b statically and drives it with the stock compression sequence (the calls are listed in

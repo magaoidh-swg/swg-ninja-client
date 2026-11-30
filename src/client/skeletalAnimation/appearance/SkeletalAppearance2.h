@@ -19,6 +19,7 @@
 #include <vector>
 
 class AnimationEnvironment;
+class ConfigFile;
 class CollisionInfo;
 class CompositeMesh;
 class CustomizationData;
@@ -87,6 +88,22 @@ public:
     static void remove();
     static bool isInstalled();
 
+    // Improvement (no original counterpart): [ClientImprovements] fastAppearances (default on; enabled=0 or
+    // fastAppearances=0: the original behaviour).  SetupClientSkeletalAnimationFull::install reads it (a null configuration: on); it switches
+    //   * the level of detail clock: a level of detail that was not shown for freeShaderPrimitiveFrameCount frames gives up its primitives
+    //     (in unloadUnusedResources).  The original counts drawn frames, i.e. 1/30 s each; at a higher frame rate the same count is a shorter time, so a
+    //     level of detail is freed (and later rebuilt) more often the higher the frame rate.  With the key on, the frames are the frames of the
+    //     original's pacing (HighFrameRate::getOriginalFrameCount: every drawn frame at 30 frames a second, 1/30 s + 20 us of drawn frames above), so a level of
+    //     detail is kept as long in real time as the original keeps it;
+    //   * the graphics side (FastAppearances.h): the sorter's draws leave out the light list and alpha fade calls that hand the plugin what it holds already.
+    // Not the original's: the switch is meant to be set once at install (the level of detail stamps of the two clocks are not comparable).
+    static void configureFastAppearances(const ConfigFile *config);
+    static void setFastAppearancesForTesting(bool on);
+    [[nodiscard]] static bool isFastAppearancesEnabled();
+    // the clock of the level of detail bookkeeping (m_lodLastUsedFrame, unloadUnusedResources): Os::getNumberOfUpdates (the original) or, with fastAppearances, the frames
+    // of the original's pacing
+    [[nodiscard]] static int getLodFrameNumber();
+
     static void  setDetailLevelBias(float bias);
     [[nodiscard]] static float getDetailLevelBias();
     static void  setContainsDestroyedAttachmentWearableCallback(ContainsDestroyedAttachmentWearableCallback onDestroyed);
@@ -100,7 +117,7 @@ public:
     static void  setUiContextEnabled(bool on);
     [[nodiscard]] static bool  getUiContextEnabled();
     static CompositeMesh &getCompositeMesh();
-    // the screen fraction table install builds: entry i = {upper, lower} screen fraction of level i
+    // the screen fraction table install() builds: entry i = {upper, lower} screen fraction of level i
     static void  getLodScreenFractions(int lod, float &upper, float &lower);
     static void  buildLodScreenFractionTable(float lod1Fraction, float lod2Fraction, float lod3Fraction);
 
@@ -137,7 +154,7 @@ public:
     Skeleton       *getDisplayLodSkeleton();
     [[nodiscard]] int  getDetailLevelCount() const;
     bool isDetailLevelAvailable(int lod) const;
-    bool rebuildIfDirtyAndAvailable();                                         // for the shown level
+    bool rebuildIfDirtyAndAvailable();                                         // rebuilds the shown level
     void rebuildMesh(int lod);
 
     void setShowMesh(bool visible) { m_meshVisible = visible; }
@@ -268,11 +285,11 @@ private:
     SkeletonVector                           *m_lodSkeletons;           // +0x58
     MeshGeneratorVectorVector                *m_lodGenerators;          // +0x5c owned
     CustomizationData                        *m_customization;          // +0x60
-    CustomizationDataAdapter                 *m_customizationView;      // (not in the original) the CustomizationDataAccess face of m_customization
+    CustomizationDataAdapter                 *m_customizationView;      // the CustomizationDataAccess face of m_customization
     bool                                      m_meshVisible;            // +0x64
     bool                                      m_attachmentsVisible;     // +0x65
     TransformAnimationResolver               *m_resolver;               // +0x68
-    ResolverHost                             *m_resolverGlue;           // (not in the original) what the resolver asks this appearance for
+    ResolverHost                             *m_resolverGlue;           // what the resolver asks this appearance for
     mutable const TransformAnimationResolver *m_borrowedResolver;       // +0x6c
     LodPrimitiveTable                        *m_lodPrimitives;          // +0x70
     mutable std::vector<int>                 *m_lodLastUsedFrame;       // +0x74 (embedded in the original)

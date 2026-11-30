@@ -1,4 +1,4 @@
-// GroundScene.h -- GroundScene (derives NetworkScene), the scene of the game on a planet or in space.
+// GroundScene.h -- the GroundScene class (derives NetworkScene).
 //
 // Object layout of the original (offsets from the accesses): IoWin (+0 vptr, +4 name, +8 next); +0xc byte (the scene wants to be killed: processEvent returns 6);
 // +0x10 Receiver sub-object; +0x1c player; +0x40 / +0x48 NetworkScene bytes; +0x4c ground InputMap (shared, InputScheme::fetchGroundInputMap) and +0x50 / +0x54 /
@@ -7,11 +7,10 @@
 // argument 6); +0xa2 byte; +0xa3 byte "loading" (set by the constructor, cleared when the terrain around the player exists and the scene is ready: processEvent);
 // +0xa4 byte "ready sent"; +0xa5 byte; +0xc4 the cursor / mouse look helper; +0xd8 .. +0xe8 id sets and the destroy set; +0xec / +0xf0 a random
 // timer.
-// Cameras (seven; init calls the constructors in the order CockpitCamera, ShipTurretCamera, FreeChaseCamera, FreeCamera, DebugPortalCamera,
-// StructurePlacementCamera, FlyByCamera; the object
+// Cameras (seven; init calls the constructors in this order; the object
 // array +0x80 .. +0x98 holds them by camera index): 0 CockpitCamera, 1 ShipTurretCamera, 2 FreeChaseCamera, 3 FreeCamera,
 // 4 FlyByCamera, 5 DebugPortalCamera (+0x94: the intro camera; its ground input map is scene +0x50), 6 StructurePlacementCamera; every one gets
-// Object::setActive(false) (vtable +0x30) and ClientWorld::addCamera.
+// Object::setActive(false) and ClientWorld::addCamera.
 //
 // What this build does: create the player object from its template (ObjectTemplate::createObject), set its network id and
 // position, RenderWorld::addObjectNotifications, CellProperty::addPortalCrossingNotification, then init: ClientWorld::install is the
@@ -20,6 +19,7 @@
 #ifndef SWG_CLIENT_GAME_CORE_GROUNDSCENE_H
 #define SWG_CLIENT_GAME_CORE_GROUNDSCENE_H
 
+#include "GroundSceneInput.h"
 #include "NetworkScene.h"
 #include "NetworkId.h"
 #include "Vector.h"
@@ -52,7 +52,7 @@ public:
     static const int NUMBER_OF_CAMERAS = 7;
     enum CameraIndex { CI_cockpit = 0, CI_1 = 1, CI_freeChase = 2, CI_free = 3, CI_4 = 4, CI_5 = 5, CI_6 = 6 };
 
-    // The state of the CUI the mouse look reads (the smoothing and the axis lock flags of CuiManager); bound by the application that owns the CUI.  Missing:
+    // The state of the CUI the mouse look reads (and the flags of CuiManager); bound by the application that owns the CUI.  Missing
     // no smoothing, no locked axis (logged once)
     struct MouseLookServices
     {
@@ -61,12 +61,12 @@ public:
         std::function<bool()> getPitchLocked;
     };
     static MouseLookServices &mouseLookServices();
-    // the host's Escape (ends the --world-test / --world-replay run, which has no UI to quit through) is off while the CUI runs: Escape is the UI's and the input map's
+    // the test host's Escape (ends the --world-test / --world-replay run, which has no UI to quit through) is off while the CUI runs: Escape is the UI's and the input map's
     // (CMD_untarget, the game menu), it must not close the client.  Default on; CuiRuntime::install turns it off.
     static void setHostEscapeQuits(bool quits);
     static bool getHostEscapeQuits();
 
-    // the intro camera spin (the "loading screen render" hack).  A new scene (both constructors) sets the flag and zeroes the yaw;
+    // the intro camera spin (the "loading screen render" hack).  A new scene (both constructors) sets and zeroes
     // while it is set draw looks through camera 5 from above the player and turns it by 22.5 degrees per drawn frame once the preloads are done and the
     // terrain around the camera is fine (so the whole surrounding of the player is drawn before the loading screen goes away), then picks the camera of the player's posture
     // and clears it.  The scene is not ready (the loading flag stays) as long as it is set (processEvent).
@@ -127,7 +127,7 @@ public:
 
     // the init body included.  `terrainFileName` is "terrain/<scene>.trn"; the player is created from `playerTemplateName`.
     // `files` resolves the terrain file.  Throws nothing; check isValid() (an invalid terrain file is a Fatal in the original: "%s is not a valid terrain file").
-    // `disableWorldSnapshot` is the CmdStartScene flag (+0x38 of the message; it is handed to the sixth parameter and stored at +0xa0): when set,
+    // `disableWorldSnapshot` is the CmdStartScene flag (+0x38 of the message; GameNetwork::startScene hands it to the sixth parameter, stored at +0xa0): when set,
     // the scene does not load snapshot/<scene>.ws.
     // `timeInSeconds` is the server time of CmdStartScene (the third argument of the init that setupTerrain turns into the time of day:
     // fmod(timeInSeconds, cycle) / cycle).
@@ -140,8 +140,8 @@ public:
     // named [ClientGame] playerName (ClientObject::setObjectName and Object::setDebugName); CreatureObject::updateHeldItem
     // runs; the init gets ConfigClientTerrain::getEnvironmentStartTime as the time of day; then the player's baselines end (ClientObject
     // slot 31), it is added to the world when that did not do it (Object::isInWorld, slot 2), it is the collision player (+0x8c +0x7a := 1, after the init here)
-    // and its controller is authoritative (slot 7, NetworkController::setAuthoritative, with true).  +0xa0 (no world snapshot) is ConfigClientGame
-    // (always false in this build) and +0xa5 (the server's CmdSceneReady) starts set: there is no server to answer.
+    // and its controller is authoritative (slot 7, NetworkController::setAuthoritative, with true).  +0xa0 (no world snapshot) is ConfigClientGame's
+    // singlePlayerDisableWorldSnapshot (always false in this build) and +0xa5 (the server's CmdSceneReady) starts set: there is no server to answer.
     GroundScene(const char *terrainFileName, const char *playerTemplateName, Object *player, const TreeFile &files);
     virtual ~GroundScene();
 
@@ -159,7 +159,7 @@ public:
     Object *getCurrentCamera() const;
     void setCurrentCamera(int index);              // clamped to 0 .. 6; the previous camera is deactivated, the new one activated
     FreeCamera *getFreeCamera() const { return m_freeCamera; }
-    // camera 6 (object slot +0x98): the overhead camera of the structure placement mode
+    // camera 6 (object slot +0x98, constructor): the overhead camera of the structure placement mode
     StructurePlacementCamera *getPlacementCamera() const;
     FreeChaseCamera *getChaseCamera() const { return m_chaseCamera; }                 // camera 2 (+0x88): the third person camera that follows the player
     DebugPortalCamera *getPortalCamera() const;                                       // camera 5: the intro camera
@@ -171,7 +171,7 @@ public:
     // (FreeChaseCamera::setCallback), "overlayMap" asks for the next overhead map toggle (setModeCallback), "changeLookAtTarget" for the next change of the
     // player's look at target (PlayerCreatureController::setTargetChangedCallback); each report is a NewbieTutorialResponse with the request's name
     void onNewbieTutorialRequest(const std::string &request);
-    // the manager updates of GroundScene::alter that sit between ClientWorld::alter and the lightsaber collision manager:
+    // the manager updates of GroundScene::alter that sit between ClientWorld::alter and the lightsaber collision manager
     // CommunityManager::alter, MatchMakingManager::alter, AwayFromKeyBoardManager::alter, each only while the application installed it
     static void alterGameManagers(float elapsedTime);
     static void alterPlaybackScripts(float elapsedTime);   // PlaybackScriptManager::update, called once per frame right after the mouse look
@@ -184,7 +184,7 @@ public:
     // the ground input map (+0x4c) whose message queue is the player controller's queue; null before init / after the destructor
     InputMap *getGroundInputMap() const { return m_groundInputMap; }
     // the scene's ground input map is released (queue := null, InputScheme::releaseGroundInputMap) and fetched again with the player's profile
-    // (InputScheme::fetchGroundInputMap, its queue := the player controller's queue).  SwgCuiHudFactory::createHud calls it once the player's path exists.  Without a
+    // InputScheme::fetchGroundInputMap, its queue := the player controller's queue.  SwgCuiHudFactory::createHud calls it once the player's path exists.  Without a
     // profile (no Game::getPlayerPath) the map the constructor loaded from the base scheme file stays.
     void resetGroundInputScheme();
     bool groundInputMapIsShared() const { return m_groundInputMapShared; }
@@ -195,7 +195,7 @@ public:
     void placeFreeCameraAtPlayer(float eyeHeight);
     // places the free camera at a world position heading `yawRadians` (FreeCamera's yaw, atan2(forward.x, forward.z)), looking level
     void placeFreeCamera(const Vector &position_w, float yawRadians);
-    // a scripted look: appends a yaw / pitch message (FreeCamera::MSG_yaw 0x5a / MSG_pitch 0x5b, what updateMouseLook does for the mouse) to the camera's queue
+    // a scripted look: appends a yaw / pitch message (FreeCamera::MSG_yaw 0x5a / MSG_pitch 0x5b, what does for the mouse) to the camera's queue
     void lookAround(float yawRadians, float pitchRadians);
 
     // ---- loading (+0xa3) ----
@@ -205,7 +205,7 @@ public:
     // loader is idle (processEvent).
     bool isReadySent() const { return m_ready; }
     bool getServerSceneReady() const { return m_serverSceneReady; }
-    // the server's CmdSceneReady, a branch of GroundScene::receiveMessage: the cameras are given the player again and +0xa5 := 1
+    // the server's CmdSceneReady, branch of GroundScene::receiveMessage: the cameras are given the player again and +0xa5 := 1
     void onServerSceneReady();
     // CreateClientPathMessage / DestroyClientPathMessage: the path the server shows (path finding): the scene's path object (+0xd8) and the overhead map's path
     void createClientPath(const std::vector<Vector> &points);
@@ -223,6 +223,7 @@ public:
 
     // the sink of the server stream (GroundSceneMessages::handleMessage); not owned
     void setMessageSink(GroundSceneMessages *sink) { m_messages = sink; }
+    GroundSceneMessages *getMessageSink() const { return m_messages; }   // the stutter replay's report
 
     InputMap *getInputMap() const { return m_freeInputMap; }
 
@@ -232,13 +233,15 @@ private:
 
     void init(const TreeFile &files);
     void setupTerrain(const TreeFile &files);
-    void applyCameraSetup();                       // the camera loop of (near plane, far plane, field of view)
+    void applyCameraSetup();                       // the camera loop of setupTerrain (near plane, far plane, field of view)
     void updateTerrainAndWorld(float elapsedTime); // the Update branch
     void setTerrainReferences();                   // the terrain / environment / flora / music reference objects
-    void loadWorldSnapshot();                      // the clientGame WorldSnapshot
+    void loadWorldSnapshot();
     void processInputMessages();                   // the camera switch / overhead map messages of the active map's queue
     void updateIntroSpin(TerrainObject *terrain);  // the intro camera part of draw
-    void updateMouseLook();                        // GroundSceneInput::mouseLook fed with the mouse tracker and the camera viewport
+    // GroundSceneInput::mouseLook fed with the mouse tracker and the camera viewport.  Improvement: the frame time of the update
+    // event, for the smoothing on the frames of the original's pacing (GroundSceneInput::MouseLookPacing; the v1.0 path does not read it)
+    void updateMouseLook(float elapsedTime);
     void updateLoading(bool snapshot);             // the stage flags, the preload slices, the CmdSceneReady send and the end of loading
 
     std::string m_terrainFileName;
@@ -263,6 +266,7 @@ private:
     bool m_groundInputMapShared;                   // the map is InputScheme's held one (use counted), not a private copy of the base scheme file
     MouseCursor *m_mouseTracker;                   // +0x5c (style relative, mouse 0)
     float m_mouseDelta[2];                         // +0x60 (the previous frame's yaw / pitch of the mouse look)
+    GroundSceneInput::MouseLookPacing m_mouseLookPacing;   // improvement, no counterpart in the original: the smoothing on the original's frames
     bool m_flagA2;                                 // +0xa2
     float m_timeInSeconds;                         // the init argument: the server time
     bool m_disableWorldSnapshot;                   // +0xa0
@@ -277,8 +281,12 @@ private:
     int m_serverTimeOffset;                        // +0xc0
     GroundSceneReceiver *m_receiver;               // the scene MessageDispatch receiver (NetworkScene +0x10): ServerTimeMessage / ServerWeatherMessage
     SpaceSceneReceiver *m_spaceSceneReceiver;      // the space branches of the same receiver (projectiles, missiles, ship transforms / destruction, SpaceDeath, hyperspace)
-    // +0xd4, the ship target indicator of the cockpit / turret cameras
+    // +0xd4, the ship target indicator of the cockpit / turret cameras (operator new(1); the scene alters,
+    // draws and destroys it)
     SpaceTargetBracketOverlay *m_spaceTargetBracketOverlay;
+    // diagnostics (not in the original): the loading's start (RuntimeProbe::wallClockMilliseconds) and the stages already logged ("loading stage ... complete")
+    double m_loadingStartMs = 0.0;
+    unsigned m_loadStagesLogged = 0;
 };
 
 #endif

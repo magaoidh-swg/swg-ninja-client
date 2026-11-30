@@ -1,6 +1,7 @@
 // FileName.h -- asset file-name builder / stripper.
 #ifndef SWG_UTILITY_SERVICES_FILENAME_H
 #define SWG_UTILITY_SERVICES_FILENAME_H
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class FileName
 {
@@ -53,8 +54,6 @@ private:
     char *fullName;
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(FileName) == 4, "FileName is a single char * (heap string)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(FileName) == 4, "FileName is a single char * (heap string)");
 
 #endif

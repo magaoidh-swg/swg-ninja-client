@@ -1,4 +1,4 @@
-# Shadow tests.  Every test name starts with "w13_06_" (ctest -R w13_06_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
+# Tests (visible shadows).  Every test name starts with "w13_06_" (ctest -R w13_06_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
 #   w13_06_shadow_seams_test  the ClientObjectHost seams of the skeletal ShadowVolume as bound by SetupClientObjectSpecial, ShadowManager::updateShadows
 get_filename_component(SWG_W13_06_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_object_special OR NOT TARGET swg_client_object)

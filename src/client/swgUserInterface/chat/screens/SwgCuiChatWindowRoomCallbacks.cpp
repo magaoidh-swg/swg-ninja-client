@@ -50,7 +50,7 @@ namespace
     // the TabEditor of the window's workspace (with the type descriptor)
     SwgCuiChatWindowTabEditor *findTabEditor(SwgCuiChatWindowMediator &window)
     {
-        CuiWorkspaceHost *const workspace = window.getContainingWorkspace();           // +0x2c
+        CuiWorkspaceHost *const workspace = window.getContainingWorkspace();
         if (!workspace)
             return nullptr;
         return dynamic_cast<SwgCuiChatWindowTabEditor *>(workspace->findMediatorByType(typeid(SwgCuiChatWindowTabEditor)));
@@ -59,7 +59,7 @@ namespace
     // the root window of its scene type opens a tab on `type` when no window of the scene has one; `extra` (instant messages for the group tab) joins it
     void ensureChannelTab(SwgCuiChatWindowMediator &window, SwgCuiChatWindow::ChannelType type, SwgCuiChatWindow::ChannelType extra)
     {
-        const int sceneType = window.getSceneType();                                   // +0xe4
+        const int sceneType = window.getSceneType();
         if (!isRootOf(window, sceneType))
             return;
         const ChannelId channel(type);
@@ -70,7 +70,7 @@ namespace
         {
             SwgCuiChatWindow &core = windows[w]->getCore();
             for (int i = 0; i < core.getTabCount(); ++i)
-                if (core.getTab(i)->getDefaultChannel() == channel)                   // tab +0x14 type and +0x18 lower name
+                if (core.getTab(i)->getDefaultChannel() == channel)
                 {
                     found = true;
                     break;
@@ -78,7 +78,7 @@ namespace
         }
         if (!found)
         {
-            Tab *const tab = window.addTab(channel, Unicode::String());                // with an empty value
+            Tab *const tab = window.addTab(channel, Unicode::String());
             if (extra != SwgCuiChatWindow::CT_none)
                 tab->addChannel(ChannelId(extra));
         }
@@ -164,7 +164,7 @@ void SwgCuiChatWindowRoomCallbacks::onNamedRoomIdChanged(SwgCuiChatWindowMediato
         for (int i = 0; i < core.getTabCount(); ++i)
         {
             Tab *const tab = core.getTab(i);
-            if (tab->getDefaultChannel().type == named.type && tab->getDefaultChannel().getDisplayName() == named.getDisplayName())   // +0x14, +0x30
+            if (tab->getDefaultChannel().type == named.type && tab->getDefaultChannel().getDisplayName() == named.getDisplayName())
             {
                 tab->setDefaultChannel(named);
                 found = true;
@@ -194,7 +194,7 @@ void SwgCuiChatWindowRoomCallbacks::onMessageReceived(SwgCuiChatWindowMediator &
     static const Unicode::String s_separator = Unicode::narrowToWide("\\>032: ");     // built on first use
     text += CuiChatManager::getShortName(message.from.chatId);
     text += s_separator;
-    Unicode::String body = message.message;                                            // +0x38
+    Unicode::String body = message.message;
     ProsePackageManagerClient::appendAllProsePackages(message.outOfBand, body, -1, -1);
     const bool filtered = CuiChatHost::get().isProfanityFiltered();
     const uint32_t planetRoomId = CuiChatRoomManager::getPlanetRoomId();
@@ -220,11 +220,11 @@ void SwgCuiChatWindowRoomCallbacks::onMessageReceived(SwgCuiChatWindowMediator &
         core.appendTextToChannel(ChannelId(SwgCuiChatWindow::CT_chatRoom, node->getFullPath()), text, false);
 }
 
-// the room's channel (public: the room type +0x10 is 0) gets an empty line, which creates a tab for it when no tab shows it; a tab whose default channel is the
+// the room's channel (public: the room type is 0) gets an empty line, which creates a tab for it when no tab shows it; a tab whose default channel is the
 // room without a display name takes the channel again (its display name); "[path] self_join" goes to the default channel
 void SwgCuiChatWindowRoomCallbacks::onSelfEnteredNoEditor(SwgCuiChatWindowMediator &window, const CuiChatRoomDataNode &node)
 {
-    const bool isPublic = node.data.flags == 0;                                        // node +0x10
+    const bool isPublic = node.data.flags == 0;
     const ChannelId channel(SwgCuiChatWindow::CT_chatRoom, node.getFullPath(), isPublic);
     SwgCuiChatWindow &core = window.getCore();
     core.appendTextToChannel(channel, Unicode::String(), true);
@@ -234,7 +234,7 @@ void SwgCuiChatWindowRoomCallbacks::onSelfEnteredNoEditor(SwgCuiChatWindowMediat
     for (int i = 0; i < core.getTabCount(); ++i)
     {
         Tab *const tab = core.getTab(i);
-        if (tab->getDefaultChannel() == channel && tab->getDefaultChannel().getDisplayName().empty())   // +0x14 / +0x18 equal, +0x30 == +0x34
+        if (tab->getDefaultChannel() == channel && tab->getDefaultChannel().getDisplayName().empty())
             tab->setDefaultChannel(channel);
     }
     core.appendTextToDefaultChannel(text);
@@ -248,7 +248,7 @@ void SwgCuiChatWindowRoomCallbacks::onSelfEntered(SwgCuiChatWindowMediator &wind
     onSelfEnteredNoEditor(window, node);
 }
 
-// only a private room (+0x10 != 0) announces the avatar
+// only a private room (room type not 0) announces the avatar
 void SwgCuiChatWindowRoomCallbacks::onOtherEntered(SwgCuiChatWindowMediator &window, const CuiChatRoomDataNode &node, const ChatAvatarId &avatar)
 {
     if (node.data.flags == 0)
@@ -310,7 +310,7 @@ void SwgCuiChatWindowRoomCallbacks::onSelfLeftWithTabEditor(SwgCuiChatWindowMedi
     removeRoomChannel(window, node, announce);
 }
 
-// only a private room (+0x10 != 0) announces the avatar
+// only a private room (room type not 0) announces the avatar
 void SwgCuiChatWindowRoomCallbacks::onOtherLeft(SwgCuiChatWindowMediator &window, const CuiChatRoomDataNode &node, const ChatAvatarId &avatar)
 {
     if (node.data.flags == 0)

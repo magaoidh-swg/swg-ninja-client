@@ -58,7 +58,7 @@ void SwgCuiSkills2::performActivate()
     CuiManager::requestPointer(true);
     m_professionList->activate(nullptr);
     m_profession->activate(nullptr);
-    OnTabbedPaneChanged(m_tabs);                                                    // UIEventCallback slot 22
+    OnTabbedPaneChanged(m_tabs);
 }
 
 void SwgCuiSkills2::performDeactivate()
@@ -71,11 +71,11 @@ void SwgCuiSkills2::performDeactivate()
 
 void SwgCuiSkills2::OnTabbedPaneChanged(UIWidget *context)
 {
-    // ECX is the UIEventCallback subobject (+0x84): [ecx+4] = +0x88 the profession list, [ecx+8] = +0x8c the MY STATS page, [ecx+0x10] = +0x94 the tabs.
-    // The tab switches the stats page; the profession page (+0x90) stays up (performActivate / performDeactivate handle it).
+    // The tab shows or hides the MY STATS page and switches the profession list between owned professions and all of them; the profession page stays up
+    // (performActivate / performDeactivate handle it).
     if (context != m_tabs)
         return;
-    if (m_tabs->GetActiveTab() == 0)                                                // tabs +0x134
+    if (m_tabs->GetActiveTab() == 0)
     {
         m_professionList->setOwnedOnly(true);
         m_myStats->activate(nullptr);

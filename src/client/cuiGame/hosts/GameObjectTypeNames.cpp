@@ -1,4 +1,4 @@
-// GameObjectTypeNames.cpp -- see GameObjectTypeNames.h.
+// GameObjectTypeNames.cpp -- see GameObjectTypeNames.h.  The table reproduces the original's: 213 stores, 212 distinct keys (0x80005 is stored twice).
 #include "GameObjectTypeNames.h"
 
 #include "StringId.h"
@@ -258,7 +258,7 @@ const Unicode::String &GameObjectTypeNames::getLocalizedName(int type)
     const StringId id(kStringTable, getName(type));
     if (id.isInvalid())
         return seriousError;
-    return cache()[type] = id.localize();                        // inserted into and returned
+    return cache()[type] = id.localize();                        // inserted and returned
 }
 
 std::vector<int> GameObjectTypeNames::getKeys()                                 // the map's keys, ascending

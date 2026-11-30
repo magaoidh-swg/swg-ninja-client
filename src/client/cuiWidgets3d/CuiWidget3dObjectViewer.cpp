@@ -35,9 +35,7 @@
 namespace
 {
     // initialiser: pi * 0.125 (the default horizontal field of view)
-    float defaultFieldOfView() { return static_cast<float>(static_cast<double>(CuiWidget3d::kPi) * static_cast<double>(0.125f)); }
-
-    const float kPiF = 3.1415927f;
+    float defaultFieldOfView() { return static_cast<float>(static_cast<double>(SharedMath::PI) * static_cast<double>(0.125f)); }
 
     float F(double v) { return static_cast<float>(v); }
 }
@@ -70,7 +68,7 @@ CuiWidget3dObjectViewer::CuiWidget3dObjectViewer()
   m_objectOriginOffsetY(0.0f),
   m_cameraZoomedIn(0.0f, 0.0f, 0.0f),
   m_cameraZoomedOut(0.0f, 0.0f, 0.0f),
-  m_mouseDraggableByte(true),
+  m_allowMouseWheel(true),
   m_objectList(nullptr),
   m_keyLight(nullptr),
   m_ambientLight(nullptr),
@@ -111,7 +109,7 @@ CuiWidget3dObjectViewer::CuiWidget3dObjectViewer()
     m_camera->addObjectList(m_objectList);
 
     m_keyLight = new Light(Light::T_parallel, VectorArgb::solidWhite);
-    CuiWidget3d::setLightSpecular(*m_keyLight, VectorArgb::solidWhite);  // +0xd0 .. +0xf8 from the same white
+    CuiWidget3d::setLightSpecular(*m_keyLight, VectorArgb::solidWhite);  // the specular block, from the same white
     m_objectList->addObject(m_keyLight);
 
     m_ambientLight = new Light(Light::T_ambient, VectorArgb(1.0f, 0.2f, 0.2f, 0.2f));
@@ -136,7 +134,7 @@ CuiWidget3dObjectViewer::~CuiWidget3dObjectViewer()
     m_objectList = nullptr;
     m_camera = nullptr;
     if ((m_flags & F_OwnsObject) && m_sourceObject.getPointer())
-        delete m_sourceObject.getPointer();                   // the object in +0x124, deleting destructor
+        delete m_sourceObject.getPointer();
     m_sourceObject = nullptr;
     m_object = nullptr;
     setTextStyle(nullptr);
@@ -253,7 +251,7 @@ bool CuiWidget3dObjectViewer::SetProperty(const UILowerString &name, const UIStr
         if (object || value.empty())
         {
             setRStyleOverlay(static_cast<UIRectangleStyle *>(object));
-            RemoveProperty(name);       // vtable +0x24
+            RemoveProperty(name);
             return true;
         }
     }
@@ -328,7 +326,7 @@ void CuiWidget3dObjectViewer::updateAmbientLight()
 void CuiWidget3dObjectViewer::setMouseDraggable(bool b)
 {
     setFlag(F_MouseDraggable, b);
-    m_mouseDraggableByte = b;
+    m_allowMouseWheel = b;
 }
 
 void CuiWidget3dObjectViewer::setAutoComputeView(bool b)
@@ -340,7 +338,7 @@ void CuiWidget3dObjectViewer::setAutoComputeView(bool b)
 void CuiWidget3dObjectViewer::setRotatePitchByMouse(bool b)
 {
     setFlag(F_RotatePitchByMouse, b);
-    m_pitch = F(static_cast<double>(m_objectPitch) * static_cast<double>(kPiF));
+    m_pitch = F(static_cast<double>(m_objectPitch) * static_cast<double>(SharedMath::PI));
 }
 
 // clamp to [0, 1] and place the camera between the zoomed-out and the zoomed-in position.  The clamp is `0 < x ? x : 0`, then `1 < z ? 1 : z`
@@ -371,7 +369,7 @@ void CuiWidget3dObjectViewer::setListening(bool stopped)
         setFlag(F_ListenerStopped, stopped);
         UIClock &clock = UIClock::gUIClock();
         if (stopped)
-            clock.StopListening(this);
+            clock.StopListening(this);                  // the UINotification base
         else
             clock.ListenPerFrame(this);
     }
@@ -382,9 +380,9 @@ void CuiWidget3dObjectViewer::setTextStyle(UITextStyle *style)
     if (style == m_textStyle)
         return;
     if (style)
-        style->Attach(this);               // vtable +0x10
+        style->Attach(this);
     if (m_textStyle)
-        m_textStyle->Detach(this);         // vtable +0x14
+        m_textStyle->Detach(this);
     m_textStyle = style;
     updateTextExtent();
 }
@@ -430,23 +428,23 @@ Vector CuiWidget3dObjectViewer::computeCameraPosition(const Extent &extent)
     const BoxExtent *const box = dynamic_cast<const BoxExtent *>(&extent);
     if (!box)
     {
-        radiusH = sphere.getRadius();                               // [extent + 0x14]
+        radiusH = sphere.getRadius();
         sizeV = q(static_cast<double>(radiusH) + radiusH);
     }
     else
     {
         const Vector &mn = box->getMin();
         const Vector &mx = box->getMax();
-        const float first = F(q(std::sqrt(q(q(static_cast<double>(mx.x) * mx.x) + q(static_cast<double>(mx.z) * mx.z)))));   // fsqrt, fstp [ebp+0xc]
+        const float first = F(q(std::sqrt(q(q(static_cast<double>(mx.x) * mx.x) + q(static_cast<double>(mx.z) * mx.z)))));   // stored as a float
         const double secondRaw = q(std::sqrt(q(q(static_cast<double>(mn.x) * mn.x) + q(static_cast<double>(mn.z) * mn.z))));
-        radiusH = (secondRaw < first) ? first : F(secondRaw);       // fst [ebp-4]; fcomp [ebp+0xc]; test ah,5; jnp
-        sizeV = q(static_cast<double>(mx.y) - mn.y);                // *(+0x2c) - *(+0x20)
+        radiusH = (secondRaw < first) ? first : F(secondRaw);       // the second root is compared unrounded against the stored first
+        sizeV = q(static_cast<double>(mx.y) - mn.y);
     }
     const float sizeH = F(q(static_cast<double>(radiusH) + radiusH));
     const double nearPlane = m_camera->getNearPlane();
-    const double height = q(static_cast<double>(m_camera->getFrustumVertex(Camera::FV_NearUpperLeft).y) - m_camera->getFrustumVertex(Camera::FV_NearLowerLeft).y);   // +0x114 - +0x138
+    const double height = q(static_cast<double>(m_camera->getFrustumVertex(Camera::FV_NearUpperLeft).y) - m_camera->getFrustumVertex(Camera::FV_NearLowerLeft).y);
     const float distanceV = F(q(q(q(nearPlane / height) * sizeV) + radiusH));
-    const double width = q(static_cast<double>(m_camera->getFrustumVertex(Camera::FV_NearUpperRight).x) - m_camera->getFrustumVertex(Camera::FV_NearUpperLeft).x);   // +0x11c - +0x110
+    const double width = q(static_cast<double>(m_camera->getFrustumVertex(Camera::FV_NearUpperRight).x) - m_camera->getFrustumVertex(Camera::FV_NearUpperLeft).x);
     const double distanceHRaw = q(q(q(nearPlane / width) * sizeH) + radiusH);
     const float distance = (distanceHRaw < distanceV) ? distanceV : F(distanceHRaw);
     return Vector(sphere.getCenter().x, sphere.getCenter().y, F(q(static_cast<double>(sphere.getCenter().z) - distance)));
@@ -478,20 +476,20 @@ ClientObject *CuiWidget3dObjectViewer::setObject(ClientObject *object, const flo
     else
     {
         m_objectId = m_object->getNetworkId();
-        const Sphere *const sphere = appearance->getSphere();         // vtable +8: a pointer to the extent's sphere
+        const Sphere *const sphere = appearance->getSphere();         // a pointer to the extent's sphere
         m_sphere[0] = sphere->getCenter().x;
         m_sphere[1] = sphere->getCenter().y;
         m_sphere[2] = sphere->getCenter().z;
         m_sphere[3] = sphere->getRadius();
         if ((m_flags & F_AlterObject) && dynamic_cast<CreatureObject *>(object))
         {
-            if (m_object->alter(1.0f) == 0.0f)                        // vtable +0x10
+            if (m_object->alter(1.0f) == 0.0f)
                 m_object = nullptr;
             else
-                m_object->conclude();                                 // vtable +0x14
+                m_object->conclude();
         }
-        m_yaw = F(q(static_cast<double>(m_objectYaw) * static_cast<double>(kPiF)));
-        m_pitch = F(q(static_cast<double>(m_objectPitch) * static_cast<double>(kPiF)));
+        m_yaw = F(q(static_cast<double>(m_objectYaw) * static_cast<double>(SharedMath::PI)));
+        m_pitch = F(q(static_cast<double>(m_objectPitch) * static_cast<double>(SharedMath::PI)));
         const double scale = m_sphere[3];
         if (!(m_flags & F_AutoComputeView))
         {
@@ -527,13 +525,13 @@ UIWidget *CuiWidget3dObjectViewer::GetCustomDragWidget(const UIPoint &point, UIP
     if (!(m_flags & F_DragRemoveObject))
         return defaultCustomDragWidget(point, offset);
 
-    UIBaseObject *const duplicate = DuplicateObject();                       // vtable +0x6c
+    UIBaseObject *const duplicate = DuplicateObject();
     CuiWidget3dObjectViewer *const viewer = dynamic_cast<CuiWidget3dObjectViewer *>(duplicate);
     if (!viewer)
         return nullptr;                                                      // (the original uses the duplicate unchecked)
     viewer->SetLocation(point, false);
     viewer->SetParent(GetParent());
-    viewer->Link();                                                          // vtable +0x68
+    viewer->Link();
     viewer->SetParent(nullptr);
     const float zero[3] = { 0.0f, 0.0f, 0.0f };
     viewer->setObject(m_sourceObject.getPointer(), zero, zero);
@@ -563,7 +561,7 @@ bool CuiWidget3dObjectViewer::OnMessage(UIWidget *, const UIMessage &msg)
     switch (msg.Type)
     {
     case UIMessage::MouseWheel:
-        if ((m_flags & F_MouseDraggable) || m_mouseDraggableByte)
+        if ((m_flags & F_MouseDraggable) || m_allowMouseWheel)
         {
             setZoomTarget(F(q(static_cast<double>(m_zoomTarget) - q(static_cast<double>(static_cast<int>(msg.Data)) * static_cast<double>(0.1f)))));
             setZoomAnimating(true);
@@ -581,7 +579,7 @@ bool CuiWidget3dObjectViewer::OnMessage(UIWidget *, const UIMessage &msg)
             {
                 if (dx != 0.0f)
                 {
-                    // 0.01f * dx stays on the FPU stack: it is both divided by the frame time (fdivr st(1)) and added to the yaw unrounded
+                    // 0.01f * dx stays on the FPU stack: it is both divided by the frame time and added to the yaw unrounded
                     const double d = q(static_cast<double>(0.01f) * dx);
                     double speed = d;
                     if (frameTime != 0.0f)
@@ -656,13 +654,13 @@ void CuiWidget3dObjectViewer::Notify(UINotificationServer *, UIBaseObject *, Cod
 {
     if (!m_object.getPointer())
         return;
-    Attach(nullptr);          // the widget is kept alive across the callbacks below (vtable +0x10 / +0x14)
+    Attach(nullptr);          // the widget is kept alive across the callbacks below
     const X87::Rounder q;
     const float frameTime = Clock::frameTime();
     if (!(m_flags & F_Dragging))
     {
         if (5.0f < std::fabs(m_rotateSpeed))
-            m_rotateSpeed = F(q(static_cast<double>(m_rotateSpeed) * static_cast<double>(0.9f)));   // fmul dword (0x3f666666)
+            m_rotateSpeed = F(q(static_cast<double>(m_rotateSpeed) * static_cast<double>(0.9f)));   // * 0.9f
         m_yaw = F(q(q(static_cast<double>(frameTime) * m_rotateSpeed) + m_yaw));
     }
     if (m_flags & F_ZoomAnimating)
@@ -804,18 +802,18 @@ void CuiWidget3dObjectViewer::renderObject(UICanvas &canvas)
                 fieldOfView = F(q(q(static_cast<double>(static_cast<float>(w)) / static_cast<float>(h)) * fieldOfView));
             m_camera->setHorizontalFieldOfView(fieldOfView);
 
-            m_camera->resetRotateTranslate_o2p();                                   // with the rotation / position notification
-            m_camera->setTransform_o2p(object->getTransform_o2w());                  // the copy of the object's transform + notification (vtable +0x58)
+            m_camera->resetRotateTranslate_o2p();                                   // the reset + rotation / position notification
+            m_camera->setTransform_o2p(object->getTransform_o2w());                  // the copy of the object's transform + notification
             if (m_yaw != 0.0f)
                 m_camera->yaw_o(m_yaw);
             if (m_pitch != 0.0f)
                 m_camera->pitch_o(m_pitch);
 
             m_keyLight->setTransform_o2p(object->getTransform_o2w());
-            const float lightYaw = F(q(q(static_cast<double>(m_lightYaw) * static_cast<double>(kPiF)) + m_yaw));
+            const float lightYaw = F(q(q(static_cast<double>(m_lightYaw) * static_cast<double>(SharedMath::PI)) + m_yaw));
             if (lightYaw != 0.0f)
                 m_keyLight->yaw_o(lightYaw);
-            const float lightPitch = F(q(q(static_cast<double>(m_lightPitch) * static_cast<double>(kPiF)) + m_pitch));
+            const float lightPitch = F(q(q(static_cast<double>(m_lightPitch) * static_cast<double>(SharedMath::PI)) + m_pitch));
             if (lightPitch != 0.0f)
                 m_keyLight->pitch_o(lightPitch);
 
@@ -861,10 +859,10 @@ void CuiWidget3dObjectViewer::renderObject(UICanvas &canvas)
             {
                 const UIColor savedColor = canvas.GetColor();
                 const float savedOpacity = canvas.GetOpacity();
-                canvas.ModifyColor(m_rStyleOverlayColor);              // the inlined r / g / b = canvas * overlay * (1 / 255) (fild, fimul, fmul 0x3b808081, __ftol)
+                canvas.ModifyColor(m_rStyleOverlayColor);              // the inlined r / g / b = canvas * overlay * (1 / 255 as the float 0x3b808081), truncated
                 canvas.ModifyOpacity(m_rStyleOverlayOpacity);          // opacity *= overlay opacity, the alpha byte derived from it
                 UISize size;
-                GetScrollExtent(size);                                                // vtable +0x8c
+                GetScrollExtent(size);
                 m_rStyleOverlay->Render(UIManager::gUIManager().GetAnimationState(), canvas, size);
                 canvas.SetColor(savedColor);
                 canvas.SetOpacity(savedOpacity);

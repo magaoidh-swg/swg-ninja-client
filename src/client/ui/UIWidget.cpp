@@ -1,4 +1,4 @@
-// UIWidget.cpp -- see UIWidget.h for the layout and the list of UNIMPLEMENTED parts.
+// UIWidget.cpp -- see UIWidget.h for the recovered layout.
 #include "UIWidget.h"
 #include "UIBoundary.h"
 #include "UIEffector.h"
@@ -19,7 +19,7 @@
 #include <cstdio>
 
 // ------------------------------------------------------------------------------------------------------------------ names
-// Static UILowerString constants: initialised by the compiler-generated initialisers at (addresses of the statics
+// The static UILowerString property name constants.
 #define UI_WIDGET_NAME(n) const UILowerString UIWidget::PropertyName::n(#n)
 UI_WIDGET_NAME(AbsorbsInput);
 UI_WIDGET_NAME(AbsorbsTab);
@@ -122,7 +122,7 @@ namespace
 
     int clampMinMax(int v, int lo, int hi)
     {
-        // `piVar = &v; if (v <= lo) piVar = &lo; if (hi <= *piVar) piVar = &hi;`: ties pick the bound, which is value-identical
+        // ties pick the bound, which is value-identical
         const int a = (v <= lo) ? lo : v;
         return (hi <= a) ? hi : a;
     }
@@ -134,7 +134,7 @@ UIWidget::UIWidget()
     : mOpacity(1.0f), mOpacityRelativeMin(0.0f), mTextOpacityRelativeMin(0.0f), mColor(255, 255, 255, 255), mLocation(0, 0), mSize(0, 0),
       mScrollLocation(0, 0), mScrollExtent(0, 0), mRotation(0.0f), mCursor(nullptr), mDragBadCursor(nullptr), mDragGoodCursor(nullptr),
       mTooltip(), mLocalTooltip(), mTooltipStyle(nullptr), mCallbacks(nullptr), mAttributeBits(0x421105u), mBackgroundColor(0, 0, 0, 0),
-      mBackgroundTint(255, 255, 255, 0), mMinimumSize(0, 0), mMaximumSize(0x4000, 0x4000), mMinimumScrollExtent(0, 0), mSizeIncrement(1, 1),
+      mBackgroundTint(255, 255, 255, 0), mMinimumSize(0, 0), mMaximumSize(16384, 16384), mMinimumScrollExtent(0, 0), mSizeIncrement(1, 1),
       mCurrentUserModificationType(UMT_NONE), mUserModificationStartPoint(0, 0), mUserModificationStartWidgetRect(0, 0, 0, 0), mCursorSet(nullptr),
       mBoundaries(nullptr), mCustomDragWidget(nullptr), mPopupStyle(nullptr), mScrollSizePage(0, 0), mScrollSizeLine(1, 1), mTooltipDelay(true), mDeformer(nullptr),
       mTooltipCallback(nullptr)
@@ -386,7 +386,7 @@ void UIWidget::SendTreeRowExpansionToggledCallback(int row)
         copy[i]->OnTreeRowExpansionToggled(this, row);
 }
 
-// with an explicit context: the listeners are told about `context`; the script / effector tail is RunScriptAndEffector
+// SendCallback with an explicit context: the listeners are told about `context`; the script / effector tail is RunScriptAndEffector
 void UIWidget::SendCallback(void (UIEventCallback::*f)(UIWidget *), UIWidget *context, const UILowerString &scriptPropertyName)
 {
     if (mCallbacks)
@@ -401,7 +401,7 @@ void UIWidget::SendCallback(void (UIEventCallback::*f)(UIWidget *), UIWidget *co
 }
 
 // tail: `<Name>` (this widget's property, else the context's style's) is a script; `<Name>Effector` (same lookup) is the path of an effector
-// object that is started on the context. Scripts are executed by the reconstructed UIScriptEngine when installed.
+// object that is started on the context. Scripts are executed by the UIScriptEngine when installed.
 void UIWidget::RunScriptAndEffector(UIWidget *context, const UILowerString &scriptPropertyName)
 {
     UIStyle *const style = context->GetStyle();
@@ -757,7 +757,7 @@ UIWidget *UIWidget::FindFirstContextCapableWidget(bool primary)
     }
 }
 
-// drag and drop
+// ------------------------------------------------------------------------------------------------------------------- drag and drop
 
 // [53]: the DropFlagOk attribute (bit 12 of +0x7c)
 bool UIWidget::IsDropOk(const UIWidget &, const UIString &, const UIPoint &)
@@ -769,15 +769,15 @@ UIWidget *UIWidget::GetCustomDragWidget(const UIPoint &point, UIPoint &offset)
 {
     offset.x = -point.x;
     offset.y = -point.y;
-    // +0xe0 is linked with the widget type filter (SetProperty: TUIWidget); the IsA test only guards against a non-widget set through SetCustomDragWidget
+    // mCustomDragWidget is linked with the widget type filter (SetProperty: TUIWidget); the IsA test only guards against a non-widget set through SetCustomDragWidget
     if (!mCustomDragWidget || !mCustomDragWidget->IsA(TUIWidget))
-        return this;                                                              // mov eax, ebx
+        return this;                                                              // the widget drags itself
     UIWidget *const drag = static_cast<UIWidget *>(mCustomDragWidget);
-    const long width = drag->mSize.x;                                             // +0x34
-    const long height = drag->mSize.y;                                            // +0x38
-    if (!drag->GetParent())                                                       // +0x14
+    const long width = drag->mSize.x;
+    const long height = drag->mSize.y;
+    if (!drag->GetParent())
     {
-        offset.x = -(width / 2);                                                  // cdq; sub eax, edx; sar eax, 1: division rounding toward zero
+        offset.x = -(width / 2);                                                  // the division rounds toward zero
         offset.y = -(height / 2);
     }
     else
@@ -791,7 +791,7 @@ UIWidget *UIWidget::GetCustomDragWidget(const UIPoint &point, UIPoint &offset)
         offset.x = 0;
     if (offset.y >= 0)
         offset.y = 0;
-    offset.x = -((-offset.x < drag->mSize.x) ? -offset.x : drag->mSize.x);       // -min(-offset, size), the size read again from +0xe0
+    offset.x = -((-offset.x < drag->mSize.x) ? -offset.x : drag->mSize.x);       // -min(-offset, size), the size read again from the drag widget
     offset.y = -((-offset.y < drag->mSize.y) ? -offset.y : drag->mSize.y);
     return drag;
 }
@@ -839,7 +839,7 @@ void UIWidget::ParseDragList(const UIString &in, std::vector<UIString> &out)
 bool UIWidget::AcceptsDragType(const UIString &dragType) const
 {
     UIString accepts;
-    if (!GetProperty(PropertyName::DragAccepts, accepts))                          // vtable +0x34
+    if (!GetProperty(PropertyName::DragAccepts, accepts))
         return false;
     std::vector<UIString> types;
     ParseDragList(accepts, types);                                                // always answers true
@@ -1207,17 +1207,45 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
         return true;
     }
 
-    // -- references to objects of other packages: resolved by path; unresolved paths stay as plain strings until Link()
+    // -- references to other objects: resolved by path; unresolved paths stay as plain strings until Link()
     {
         UIBaseObject **target = nullptr;
         UITypeID type = TUIObject;
-        if (n == PropertyName::Cursor) { target = &mCursor; type = TUICursor; }
-        else if (n == PropertyName::DragBadCursor) { target = &mDragBadCursor; type = TUICursor; }
-        else if (n == PropertyName::DragGoodCursor) { target = &mDragGoodCursor; type = TUICursor; }
-        else if (n == PropertyName::CursorSet) { target = &mCursorSet; type = TUICursorSet; }
-        else if (n == PropertyName::TooltipStyle) { target = &mTooltipStyle; type = TUITooltipStyle; }
-        else if (n == PropertyName::PopupStyle) { target = &mPopupStyle; type = TUIPopupMenuStyle; }
-        else if (n == PropertyName::CustomDragWidget) { target = &mCustomDragWidget; type = TUIWidget; }
+        if (n == PropertyName::Cursor)
+        {
+            target = &mCursor;
+            type = TUICursor;
+        }
+        else if (n == PropertyName::DragBadCursor)
+        {
+            target = &mDragBadCursor;
+            type = TUICursor;
+        }
+        else if (n == PropertyName::DragGoodCursor)
+        {
+            target = &mDragGoodCursor;
+            type = TUICursor;
+        }
+        else if (n == PropertyName::CursorSet)
+        {
+            target = &mCursorSet;
+            type = TUICursorSet;
+        }
+        else if (n == PropertyName::TooltipStyle)
+        {
+            target = &mTooltipStyle;
+            type = TUITooltipStyle;
+        }
+        else if (n == PropertyName::PopupStyle)
+        {
+            target = &mPopupStyle;
+            type = TUIPopupMenuStyle;
+        }
+        else if (n == PropertyName::CustomDragWidget)
+        {
+            target = &mCustomDragWidget;
+            type = TUIWidget;
+        }
         if (target)
         {
             UIBaseObject *obj = GetObjectFromPath(UIUnicode::wideToNarrow(value).c_str(), type);
@@ -1285,7 +1313,10 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
     {
         UIPoint p = mLocation;
         const int v = UIUtils::CrtAtoi(UIUnicode::wideToNarrow(value).c_str());
-        if (n == PropertyName::LocationX) p.x = v; else p.y = v;
+        if (n == PropertyName::LocationX)
+            p.x = v;
+        else
+            p.y = v;
         SetLocation(p, false);
         return true;
     }
@@ -1301,7 +1332,10 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
     {
         UISize s = mSize;
         const int v = UIUtils::CrtAtoi(UIUnicode::wideToNarrow(value).c_str());
-        if (n == PropertyName::SizeX) s.x = v; else s.y = v;
+        if (n == PropertyName::SizeX)
+            s.x = v;
+        else
+            s.y = v;
         SetSize(s);
         return true;
     }
@@ -1324,8 +1358,14 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
         const bool isX = (n == PropertyName::MinimumSizeX || n == PropertyName::MaximumSizeX);
         UISize s = minimum ? mMinimumSize : mMaximumSize;
         const int v = UIUtils::CrtAtoi(UIUnicode::wideToNarrow(value).c_str());
-        if (isX) s.x = v; else s.y = v;
-        if (minimum) SetMinimumSize(s); else SetMaximumSize(s);
+        if (isX)
+            s.x = v;
+        else
+            s.y = v;
+        if (minimum)
+            SetMinimumSize(s);
+        else
+            SetMaximumSize(s);
         return true;
     }
     if (n == PropertyName::ScrollLocation)
@@ -1342,8 +1382,16 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
     if (n == PropertyName::Rotation) return UIUtils::ParseFloat(value, mRotation);
 
     // -- tooltips
-    if (n == PropertyName::Tooltip) { SetTooltip(value); return true; }
-    if (n == PropertyName::LocalTooltip) { SetLocalTooltip(value); return true; }
+    if (n == PropertyName::Tooltip)
+    {
+        SetTooltip(value);
+        return true;
+    }
+    if (n == PropertyName::LocalTooltip)
+    {
+        SetLocalTooltip(value);
+        return true;
+    }
 
     // -- packing
     if (n == PropertyName::PackSize || n == PropertyName::PackLocation)
@@ -1407,7 +1455,7 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
     // -- methods
     if (n == MethodName::EffectorExecute || n == MethodName::EffectorCancel)
     {
-        // the method properties of the .ui files: the value is the path of an effector object (UIWidget::SetProperty, typed lookup)
+        // the method properties of the .ui files: the value is the path of an effector object (typed lookup)
         UIBaseObject *const effector = GetObjectFromPath(UIUnicode::wideToNarrow(value).c_str(), TUIEffector);
         if (!effector)
             return false;
@@ -1426,9 +1474,10 @@ bool UIWidget::SetProperty(const UILowerString &name, const UIString &value)
     // UIWidgetRectangleStyles properties: the RStyle* names resolve to UIRectangleStyle objects; an empty value clears the style
     if (mRectangleStyles && mRectangleStyles->SetProperty(*this, name, value))
         return true;
-    if (UIPalette::TrySetProperty(*this, name, value))
-        return true;
-
+    // a palette property (Pal*) sets its target colour from the active palette; the result is IGNORED and the property is stored like any
+    // other (UIBaseObject::SetProperty), so UIPalette::ApplyToUI finds it again when the palette changes.  A widget whose palette
+    // properties are set while a palette is active (every page duplicated at run time: workspace windows, server windows, the HUD) would otherwise keep that palette.
+    UIPalette::TrySetProperty(*this, name, value);
     return UIBaseObject::SetProperty(name, value);
 }
 
@@ -1521,8 +1570,16 @@ bool UIWidget::GetProperty(const UILowerString &name, UIString &value) const
         return UIUtils::FormatPoint(value, e);
     }
     if (n == PropertyName::ScrollLocation) return UIUtils::FormatPoint(value, mScrollLocation);
-    if (n == PropertyName::Tooltip) { value = mTooltip; return true; }
-    if (n == PropertyName::LocalTooltip) { value = mLocalTooltip; return true; }
+    if (n == PropertyName::Tooltip)
+    {
+        value = mTooltip;
+        return true;
+    }
+    if (n == PropertyName::LocalTooltip)
+    {
+        value = mLocalTooltip;
+        return true;
+    }
     if (n == PropertyName::BackgroundColor) return UIUtils::FormatColor(value, mBackgroundColor);
     if (n == PropertyName::BackgroundColorA) return UIUtils::FormatLong(value, mBackgroundColor.a);
     if (n == PropertyName::BackgroundColorR) return UIUtils::FormatLong(value, mBackgroundColor.r);
@@ -1595,7 +1652,7 @@ void UIWidget::CopyPropertiesFrom(const UIBaseObject &rhs)
     if (mPackLocations[1] && w.mPackLocations[1]) *mPackLocations[1] = *w.mPackLocations[1];
 }
 
-// ----------------------------------------------------------------------------------------------------------- hooks (stubs)
+// ----------------------------------------------------------------------------------------------------------- message hooks
 
 bool UIWidget::WantsMessage(const UIMessage &) const
 {
@@ -1619,7 +1676,7 @@ bool UIWidget::ProcessMessage(const UIMessage &msg)
         SetUnderMouse(false);                                         // falls into the MouseExit case in the original
         break;
     case UIMessage::MouseExit:
-        SetUnderMouse(false);                                         // vtable +0xb8
+        SetUnderMouse(false);
         break;
     case UIMessage::MouseEnter:
         SetUnderMouse(true);
@@ -1627,9 +1684,9 @@ bool UIWidget::ProcessMessage(const UIMessage &msg)
     case UIMessage::MouseWheel:
     {
         UISize extent(0, 0), pageSize(0, 0), lineSize(0, 0);
-        GetScrollExtent(extent);                                      // vtable +0x8c
+        GetScrollExtent(extent);
         const UIPoint location = mScrollLocation;
-        GetScrollSizes(pageSize, lineSize);                           // vtable +0x90
+        GetScrollSizes(pageSize, lineSize);
         const long delta = -static_cast<long>(msg.Data);
         if (mSize.y != extent.y)
         {
@@ -1694,10 +1751,10 @@ bool UIWidget::ProcessUserMessage(const UIMessage &msg)
     return false;
 }
 
-// which edge / corner the point grabs (resize), the whole widget (move), the scroll content (drag scroll), or nothing
+// Returns which edge / corner the point grabs (resize), the whole widget (move), the scroll content (drag scroll), or nothing.
 int UIWidget::GetUserModificationType(const UIPoint &pt) const
 {
-    UIWidget *const hit = GetWidgetFromPoint(pt, true);                // vtable +0xa0
+    UIWidget *const hit = GetWidgetFromPoint(pt, true);
     if (hit)
     {
         for (const UIWidget *w = hit; w && w != this; w = w->GetParentWidget())
@@ -1718,7 +1775,7 @@ int UIWidget::GetUserModificationType(const UIPoint &pt) const
 
     int type = UMT_MOVE;
     UISize extent(0, 0);
-    GetScrollExtent(extent);                                          // vtable +0x8c
+    GetScrollExtent(extent);
     if (IsUserResizable())
     {
         const long margin = 8;                                        // RESIZE_MARGIN
@@ -1876,9 +1933,9 @@ bool UIWidget::ProcessUserMouseMove(const UIMessage &msg)
         {
             const std::vector<UIEventCallback *> copy(*mCallbacks);
             for (size_t i = 0; i < copy.size(); ++i)
-                copy[i]->OnWidgetRectChanging(this, rect);            // slot 25
+                copy[i]->OnWidgetRectChanging(this, rect);
         }
-        SetRect(rect);                                                // vtable +0x74
+        SetRect(rect);
         SendCallback(&UIEventCallback::OnWidgetRectChanged, UILowerString::null);
     }
     return true;

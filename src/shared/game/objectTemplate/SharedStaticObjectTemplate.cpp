@@ -1,4 +1,4 @@
-// SharedStaticObjectTemplate.cpp -- generated from the object template specification; see SharedStaticObjectTemplate.h.
+// SharedStaticObjectTemplate.cpp -- generated code (see SharedStaticObjectTemplate.h).
 #include "SharedStaticObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

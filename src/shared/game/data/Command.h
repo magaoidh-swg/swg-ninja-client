@@ -17,7 +17,7 @@ public:
     static const int NumberOfStates = 34;           // range check (value < 0x22)
 
     // opaque handle for the client-side C++ implementation looked up by name in the CommandTable function map (CommandCppFunc.def
-    // in the original; client-side command execution is out of this package)
+    // in the original; client-side command execution lives outside this library)
     typedef void *CppFunc;
 
     Command();
@@ -54,8 +54,8 @@ public:
 // swgSharedUtility name tables used to build the "L:<name>" / "S:<name>" column names of the command tables.
 namespace CommandNames
 {
-    const char *getLocomotionName(int index);       // table at (22 entries)
-    const char *getStateName(int index);            // table at (34 entries)
+    const char *getLocomotionName(int index);       // table (22 entries)
+    const char *getStateName(int index);            // table (34 entries)
 }
 
 #endif

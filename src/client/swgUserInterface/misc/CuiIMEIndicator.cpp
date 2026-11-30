@@ -2,12 +2,11 @@
 #include "CuiIMEIndicator.h"
 
 #include "CuiMediatorFactory.h"
-#include "UIIMEManager.h"
-#include "UIManager.h"
 
 namespace
 {
     std::string s_indicatorName;     // CuiIMEManager +4 (the original keeps the caller's string pointer; the callers pass literals)
+    bool s_imeEnabled = false;       // the Win32 IME's own enabled flag (GetEnabled), set only by its SetEnabled
 }
 
 void CuiIMEIndicator::setIndicator(const char *windowName)
@@ -22,7 +21,7 @@ void CuiIMEIndicator::activate(bool activateIt)
 {
     if (s_indicatorName.empty())
         return;
-    if (activateIt && UIManager::gUIManager().getUIIMEManager().GetEnabled())    // vtable +0x18
+    if (activateIt && s_imeEnabled)    // this manager's own GetEnabled, NOT the UI's IME manager
     {
         CuiMediatorFactory::activateInWorkspace(s_indicatorName.c_str(), false, true);
         return;
@@ -32,4 +31,8 @@ void CuiIMEIndicator::activate(bool activateIt)
 
 const std::string &CuiIMEIndicator::getIndicatorName() { return s_indicatorName; }
 
-void CuiIMEIndicator::reset() { s_indicatorName.clear(); }
+bool CuiIMEIndicator::isEnabled() { return s_imeEnabled; }
+
+void CuiIMEIndicator::setEnabled(bool enabled) { s_imeEnabled = enabled; }
+
+void CuiIMEIndicator::reset() { s_indicatorName.clear(); s_imeEnabled = false; }

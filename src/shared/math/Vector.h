@@ -4,6 +4,7 @@
 
 #include "MathCommon.h"
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Vector
 {
@@ -76,6 +77,6 @@ public:
     static Vector perpendicular(const Vector &direction);
 };
 
-static_assert(sizeof(Vector) == 12, "Vector layout (x@0,y@4,z@8) recovered");
+SWG_PORTABLE_LAYOUT(sizeof(Vector) == 12, "Vector layout (x@0,y@4,z@8) recovered");
 
 #endif

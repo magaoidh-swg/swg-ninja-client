@@ -1,4 +1,3 @@
-// CuiCharacterHairManager.cpp -- see CuiCharacterHairManager.h.
 #include "CuiCharacterHairManager.h"
 #include "ClientObject.h"
 #include "Container.h"
@@ -53,12 +52,25 @@ bool CuiCharacterHairManager::loadHairStyles(const std::string &playerTemplate, 
     while (!found && iff.enterForm(TAG_STR("PTMP")))
     {
         std::string name;
-        if (iff.enterChunk(TAG_STR("NAME"))) { name = iff.read_string(); iff.exitChunk(); }
+        if (iff.enterChunk(TAG_STR("NAME")))
+        {
+            name = iff.read_string();
+            iff.exitChunk();
+        }
         if (name == playerTemplate)
         {
             found = true;
-            if (iff.enterChunk(TAG_STR("DEFA"))) { defaultHair = iff.read_string(); iff.exitChunk(); }
-            if (iff.enterChunk(TAG_STR("ITMS"))) { while (iff.getChunkLengthLeft()) iff.read_string(); iff.exitChunk(); }
+            if (iff.enterChunk(TAG_STR("DEFA")))
+            {
+                defaultHair = iff.read_string();
+                iff.exitChunk();
+            }
+            if (iff.enterChunk(TAG_STR("ITMS")))
+            {
+                while (iff.getChunkLengthLeft())
+                    iff.read_string();
+                iff.exitChunk();
+            }
         }
         iff.exitForm();
     }
@@ -73,7 +85,11 @@ bool CuiCharacterHairManager::setupDefaultHair(Object &object)
     if (!loadHairStyles(object.getObjectTemplateName(), styles, name, 0)) return false;
     if (name.empty()) return true;
     ClientObject *hair = dynamic_cast<ClientObject *>(ObjectTemplateList::createObject(name));
-    if (!hair) { Warning("Invalid hair template: '%s'", name.c_str()); return false; }
+    if (!hair)
+    {
+        Warning("Invalid hair template: '%s'", name.c_str());
+        return false;
+    }
     hair->endBaselines();
     SlottedContainer *slots = ContainerInterface::getSlottedContainer(object);
     if (slots)

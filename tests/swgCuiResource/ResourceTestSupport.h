@@ -1,5 +1,5 @@
-// ResourceTestSupport.h -- TEST-ONLY helpers shared by the survey and harvester tests: a page loader that knows the widgets the survey and harvester pages use (the pie, runner and tree widgets
-// are recording stand-ins: they are not implemented), the recording hosts, the object world (an InstallationObject with its synchronized ui) and the wire encoders for the
+// ResourceTestSupport.h -- TEST-ONLY helpers shared by the tests: a page loader that knows the widgets the survey and harvester pages use (the pie, runner and tree widgets
+// are recording stand-ins), the recording hosts, the object world (an InstallationObject with its synchronized ui) and the wire encoders for the
 // harvester baseline.
 #ifndef SWG_TESTS_SWGCUIRESOURCE_SUPPORT_H
 #define SWG_TESTS_SWGCUIRESOURCE_SUPPORT_H

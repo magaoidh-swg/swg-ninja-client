@@ -7,6 +7,7 @@
 
 #include "Object.h"
 #include "Vector.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AppearanceTemplate;
 
@@ -32,8 +33,6 @@ private:
     unsigned m_unusedAc;   // +0xac (never written)
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Countermeasure) == 0xb0, "Countermeasure is 0xb0 bytes (operator new 0xb0 in MissileManager::launchCountermeasure)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Countermeasure) == 0xb0, "Countermeasure is 0xb0 bytes (operator new 0xb0 in MissileManager::launchCountermeasure)");
 
 #endif

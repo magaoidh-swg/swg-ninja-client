@@ -1,6 +1,6 @@
 // CuiWidget3dObjectListViewerCamera.cpp -- the camera / extent half of CuiWidget3dObjectListViewer: extents of the shown objects, the fit distance, the orbit camera
-// transform, picking and projection.
-// x87: every expression is replayed in the operation order of the original; X87::Rounder q() rounds an intermediate to the precision control, F() is
+// transform, picking and projection.  See CuiWidget3dObjectListViewer.h.
+// x87: every expression is replayed in the machine-code order of the listed function; X87::Rounder q() rounds an intermediate to the precision control, F() is
 // the fstp to a float.  fptan / fpatan are not affected by the precision control (the C library tan / atan2 stand in for them).
 #include "CuiWidget3dObjectListViewer.h"
 
@@ -73,7 +73,7 @@ namespace
         std::memcpy(c, corners, sizeof(corners));
     }
 
-    // the eight corners of an AxialBox in the order of the inlined loops of (min = a0..a2, max = a3..a5)
+    // the eight corners of an AxialBox in the order of the inlined loops (min = a0..a2, max = a3..a5)
     // (a0 a1 a2) (a3 a1 a2) (a0 a1 a5) (a3 a1 a5) (a0 a4 a2) (a3 a4 a2) (a0 a4 a5) (a3 a4 a5)
     Vector axialCorner(const AxialBox &box, int i)
     {
@@ -173,7 +173,7 @@ void Viewer::computeObjectExtent(Object *object, BoxExtent &out, bool drawDebug)
         Warning("CuiWidget3dObjectListViewer::computeTransformedBoxExtent with appearanceless object");
         return;
     }
-    if (object->getAppearance()->asSkeletalAppearance2())                     // vtable +0x74
+    if (object->getAppearance()->asSkeletalAppearance2())
     {
         // the static work stack of (object, object-to-root transform) entries; it is cleared on entry
         struct Item { Object *object; Transform transform; };
@@ -182,8 +182,8 @@ void Viewer::computeObjectExtent(Object *object, BoxExtent &out, bool drawDebug)
         first.object = object;
         first.transform = (m_flags & F_TransformToObject) ? Transform::identity : object->getTransform_o2w();
         stack.push_back(first);
-        ClientObject *const clientObject = object->asClientObject();          // vtable +0x40
-        const bool creature = clientObject && clientObject->asCreatureObject();   // vtable +0x5c
+        ClientObject *const clientObject = object->asClientObject();
+        const bool creature = clientObject && clientObject->asCreatureObject();
         bool firstObject = true;
         while (!stack.empty())
         {
@@ -336,12 +336,12 @@ void Viewer::collectExtentCorners(std::vector<float> &corners, bool &ready)
 double Viewer::computeFitDistance(bool &ready)
 {
     const X87::Rounder q;
-    const double kOneHundredth = static_cast<double>(0.01f);
+    const double kPercentToFraction = static_cast<double>(0.01f);
     const double kHalf = 0.5;
     const double kOne = 1.0;
     // the horizontal and vertical fractions of the widget the FitRect covers, scaled by the deformation of the canvas
-    const double fitH = q(q(static_cast<double>((m_fitRect.right - m_fitRect.left) * GetWidth()) * m_deformScale[0]) * kOneHundredth);
-    const double fitV = q(q(static_cast<double>((m_fitRect.bottom - m_fitRect.top) * GetHeight()) * m_deformScale[1]) * kOneHundredth);
+    const double fitH = q(q(static_cast<double>((m_fitRect.right - m_fitRect.left) * GetWidth()) * m_deformScale[0]) * kPercentToFraction);
+    const double fitV = q(q(static_cast<double>((m_fitRect.bottom - m_fitRect.top) * GetHeight()) * m_deformScale[1]) * kPercentToFraction);
     const double angleV = q(q(static_cast<double>(m_camera->getVerticalFieldOfView()) * kHalf) / static_cast<double>(GetHeight()));
     const float tanV = F(std::tan(q(std::atan2(q(std::tan(angleV) * fitV), 1.0) * kOne)));
     const double angleH = q(q(static_cast<double>(m_camera->getHorizontalFieldOfView()) * kHalf) / static_cast<double>(GetWidth()));
@@ -514,9 +514,10 @@ void Viewer::updatePitchLimit()
         else
         {
             const int type = clientObject->getGameObjectType();
-            wholeList = !(GameObjectTypes::isTypeOf(type, 0x4000) || GameObjectTypes::isTypeOf(type, 5) || type == 0x2006 || type == 0x200b);
+            wholeList = !(GameObjectTypes::isTypeOf(type, GameObjectTypes::GOT_terminal) || GameObjectTypes::isTypeOf(type, GameObjectTypes::GOT_static) ||
+                          type == GameObjectTypes::GOT_misc_crafting_station || type == GameObjectTypes::GOT_misc_furniture);
         }
-        if (GameObjectTypes::isTypeOf(clientObject->getGameObjectType(), 0x200000))
+        if (GameObjectTypes::isTypeOf(clientObject->getGameObjectType(), GameObjectTypes::GOT_jewelry))
             m_maxDetailLevel = 1;
     }
     if (wholeList)
@@ -603,7 +604,7 @@ void Viewer::updateCameraTransform(bool forPicking)
     }
 
     if (m_flags & F_TransformToObject)
-        m_camera->setTransform_o2p(last->getTransform_o2w());                  // the copy + positionAndRotationChanged (vtable +0x58)
+        m_camera->setTransform_o2p(last->getTransform_o2w());                  // the copy + positionAndRotationChanged
     Vector offset;
     if (!forPicking)
     {
@@ -768,7 +769,7 @@ Object *Viewer::pickObject(const UIPoint &point)
         };
         const Vector begin = toLocal(start);
         const Vector finish = toLocal(end);
-        const Extent *const extent = clientObject->getAppearance()->getExtent();   // vtable +0x14
+        const Extent *const extent = clientObject->getAppearance()->getExtent();
         float time = 0.0f;
         if (!extent || !extent->intersect(begin, finish, &time))
             continue;

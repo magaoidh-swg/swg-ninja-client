@@ -1,4 +1,4 @@
-# Tests of the swept collision tests (Intersect3d and its chain), the contacts (Contact3d) and the 24-bit precision of the shared
+# Tests: the swept collision tests (Intersect3d and its chain), the contacts (Contact3d) and the 24-bit precision of the shared
 # collision leaf code.  One ctest regex selects them all:  ^w18_05_
 #   w18_05_unit_test     geometric expectations worked out by hand, at 53 and 24 bits
 cmake_minimum_required(VERSION 3.16)

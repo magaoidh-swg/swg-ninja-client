@@ -55,17 +55,17 @@ void DeltasMessage::init()
 // ---- field readers ------------------------------------------------------------------------------------------------------
 namespace
 {
-    typedef Archive::ReadIterator RI;
+    typedef Archive::ReadIterator ReadIterator;
 
     template <typename T>
-    T rd(RI &s)
+    T readValue(ReadIterator &s)
     {
         T v = T();
         Archive::get(s, v);
         return v;
     }
 
-    void getStringId(RI &s, StringIdRef &v)
+    void getStringId(ReadIterator &s, StringIdRef &v)
     {
         Archive::get(s, v.table);
         Archive::get(s, v.spacer);
@@ -74,9 +74,9 @@ namespace
 
     // DeltaVector<T> baseline form: u32 size, u32 updateCounter, size x element
     template <typename T, typename F>
-    void getDeltaVector(RI &s, uint32_t &counter, std::vector<T> &out, F elem)
+    void getDeltaVector(ReadIterator &s, uint32_t &counter, std::vector<T> &out, F elem)
     {
-        const uint32_t n = rd<uint32_t>(s);
+        const uint32_t n = readValue<uint32_t>(s);
         Archive::get(s, counter);
         if (n > s.getSize())
             throw Archive::ReadException("DeltaVector - size exceeds stream");
@@ -86,26 +86,26 @@ namespace
             out.push_back(elem(s));
     }
 
-    void getTangible3(RI &s, TangibleShared3 &v)
+    void getTangible3(ReadIterator &s, TangibleShared3 &v)
     {
         Archive::get(s, v.complexity);
         getStringId(s, v.objectName);
         Archive::get(s, v.customName);
         Archive::get(s, v.volume);
         Archive::get(s, v.appearanceData);
-        getDeltaVector(s, v.componentsCounter, v.visibleComponents, [](RI &r) { return rd<int32_t>(r); });
+        getDeltaVector(s, v.componentsCounter, v.visibleComponents, [](ReadIterator &r) { return readValue<int32_t>(r); });
         Archive::get(s, v.optionsBitmask);
         Archive::get(s, v.useCount);
         Archive::get(s, v.conditionDamage);
         Archive::get(s, v.maxCondition);
-        v.visible = rd<uint8_t>(s) != 0;
+        v.visible = readValue<uint8_t>(s) != 0;
     }
-    void getTangible6(RI &s, TangibleShared6 &v)
+    void getTangible6(ReadIterator &s, TangibleShared6 &v)
     {
         Archive::get(s, v.unknown0);
-        getDeltaVector(s, v.defendersCounter, v.defenders, [](RI &r) { return rd<int64_t>(r); });
+        getDeltaVector(s, v.defendersCounter, v.defenders, [](ReadIterator &r) { return readValue<int64_t>(r); });
     }
-    void getIntangible3(RI &s, Intangible3 &v)
+    void getIntangible3(ReadIterator &s, Intangible3 &v)
     {
         Archive::get(s, v.complexity);
         getStringId(s, v.objectName);
@@ -113,7 +113,7 @@ namespace
         Archive::get(s, v.volume);
         Archive::get(s, v.status);
     }
-    void getWaypoint(RI &s, BaselineWaypointData &v)
+    void getWaypoint(ReadIterator &s, BaselineWaypointData &v)
     {
         Archive::get(s, v.cellId);
         get(s, v.position);
@@ -124,7 +124,7 @@ namespace
         Archive::get(s, v.color);
         Archive::get(s, v.active);
     }
-    void getLocation(RI &s, Mission3::Location &l)
+    void getLocation(ReadIterator &s, Mission3::Location &l)
     {
         Archive::get(s, l.x);
         Archive::get(s, l.z);
@@ -132,19 +132,19 @@ namespace
         Archive::get(s, l.objectId);
         Archive::get(s, l.planetCrc);
     }
-    void getBitArray(RI &s, std::vector<uint32_t> &v)
+    void getBitArray(ReadIterator &s, std::vector<uint32_t> &v)
     {
-        const uint32_t n = rd<uint32_t>(s);
-        rd<uint32_t>(s); // update counter
+        const uint32_t n = readValue<uint32_t>(s);
+        readValue<uint32_t>(s); // update counter
         if (n > s.getSize())
             throw Archive::ReadException("BitArray - size exceeds stream");
         v.resize(n);
         for (uint32_t &d : v)
             Archive::get(s, d);
     }
-    void getU32Counted(RI &s, std::vector<uint32_t> &v) // u32 count + values, no update counter (PLAY3 bitmasks)
+    void getU32Counted(ReadIterator &s, std::vector<uint32_t> &v) // u32 count + values, no update counter (PLAY3 bitmasks)
     {
-        const uint32_t n = rd<uint32_t>(s);
+        const uint32_t n = readValue<uint32_t>(s);
         if (n > s.getSize())
             throw Archive::ReadException("u32 array - size exceeds stream");
         v.resize(n);
@@ -153,16 +153,16 @@ namespace
     }
 
     // ---- package parsers ----
-    void parseCreature1(RI &s, ParsedBaseline &o)
+    void parseCreature1(ReadIterator &s, ParsedBaseline &o)
     {
         Creature1 v;
         Archive::get(s, v.bankCredits);
         Archive::get(s, v.cashCredits);
-        getDeltaVector(s, v.baseHamCounter, v.baseHam, [](RI &r) { return rd<int32_t>(r); });
-        getDeltaVector(s, v.skillsCounter, v.skills, [](RI &r) { return rd<std::string>(r); });
+        getDeltaVector(s, v.baseHamCounter, v.baseHam, [](ReadIterator &r) { return readValue<int32_t>(r); });
+        getDeltaVector(s, v.skillsCounter, v.skills, [](ReadIterator &r) { return readValue<std::string>(r); });
         o.data = std::move(v);
     }
-    void parseCreature3(RI &s, ParsedBaseline &o)
+    void parseCreature3(ReadIterator &s, ParsedBaseline &o)
     {
         Creature3 v;
         getTangible3(s, v.tangible);
@@ -172,16 +172,16 @@ namespace
         Archive::get(s, v.height);
         Archive::get(s, v.shockWounds);
         Archive::get(s, v.stateBitmask);
-        getDeltaVector(s, v.woundsCounter, v.wounds, [](RI &r) { return rd<int32_t>(r); });
+        getDeltaVector(s, v.woundsCounter, v.wounds, [](ReadIterator &r) { return readValue<int32_t>(r); });
         o.data = std::move(v);
     }
-    void parseCreature4(RI &s, ParsedBaseline &o)
+    void parseCreature4(ReadIterator &s, ParsedBaseline &o)
     {
         Creature4 v;
         Archive::get(s, v.accelerationBase);
         Archive::get(s, v.accelerationMod);
-        getDeltaVector(s, v.encumbrancesCounter, v.encumbrances, [](RI &r) { return rd<int32_t>(r); });
-        getDeltaVector(s, v.skillModsCounter, v.skillMods, [](RI &r) {
+        getDeltaVector(s, v.encumbrancesCounter, v.encumbrances, [](ReadIterator &r) { return readValue<int32_t>(r); });
+        getDeltaVector(s, v.skillModsCounter, v.skillMods, [](ReadIterator &r) {
             SkillModEntry e;
             Archive::get(r, e.flag);
             Archive::get(r, e.name);
@@ -198,14 +198,14 @@ namespace
         Archive::get(s, v.turnScale);
         Archive::get(s, v.walkSpeed);
         Archive::get(s, v.waterModPercent);
-        getDeltaVector(s, v.spaceMissionCounter, v.spaceMissionObjects, [](RI &r) {
-            const int64_t a = rd<int64_t>(r);
-            const int64_t b = rd<int64_t>(r);
+        getDeltaVector(s, v.spaceMissionCounter, v.spaceMissionObjects, [](ReadIterator &r) {
+            const int64_t a = readValue<int64_t>(r);
+            const int64_t b = readValue<int64_t>(r);
             return std::make_pair(a, b);
         });
         o.data = std::move(v);
     }
-    void parseCreature6(RI &s, ParsedBaseline &o)
+    void parseCreature6(ReadIterator &s, ParsedBaseline &o)
     {
         Creature6 v;
         getTangible6(s, v.tangible);
@@ -221,9 +221,9 @@ namespace
         Archive::get(s, v.moodId);
         Archive::get(s, v.performanceStartTime);
         Archive::get(s, v.performanceType);
-        getDeltaVector(s, v.hamCounter, v.ham, [](RI &r) { return rd<int32_t>(r); });
-        getDeltaVector(s, v.maxHamCounter, v.maxHam, [](RI &r) { return rd<int32_t>(r); });
-        getDeltaVector(s, v.equipmentCounter, v.equipment, [](RI &r) {
+        getDeltaVector(s, v.hamCounter, v.ham, [](ReadIterator &r) { return readValue<int32_t>(r); });
+        getDeltaVector(s, v.maxHamCounter, v.maxHam, [](ReadIterator &r) { return readValue<int32_t>(r); });
+        getDeltaVector(s, v.equipmentCounter, v.equipment, [](ReadIterator &r) {
             EquipmentEntry e;
             Archive::get(r, e.customization);
             Archive::get(r, e.slotArrangement);
@@ -232,10 +232,10 @@ namespace
             return e;
         });
         Archive::get(s, v.alternateAppearance);
-        v.frozen = rd<uint8_t>(s) != 0;
+        v.frozen = readValue<uint8_t>(s) != 0;
         o.data = std::move(v);
     }
-    void parsePlayer3(RI &s, ParsedBaseline &o)
+    void parsePlayer3(ReadIterator &s, ParsedBaseline &o)
     {
         Player3 v;
         getIntangible3(s, v.intangible);
@@ -248,17 +248,17 @@ namespace
             Archive::get(s, u);
         o.data = std::move(v);
     }
-    void parsePlayer8(RI &s, ParsedBaseline &o)
+    void parsePlayer8(ReadIterator &s, ParsedBaseline &o)
     {
         Player8 v;
         {
-            const uint32_t n = rd<uint32_t>(s);
+            const uint32_t n = readValue<uint32_t>(s);
             Archive::get(s, v.xpCounter);
             if (n > s.getSize())
                 throw Archive::ReadException("xp map size");
             for (uint32_t i = 0; i < n; ++i)
             {
-                rd<uint8_t>(s); // map command (ADD)
+                readValue<uint8_t>(s); // map command (ADD)
                 XpEntry e;
                 Archive::get(s, e.type);
                 Archive::get(s, e.value);
@@ -266,13 +266,13 @@ namespace
             }
         }
         {
-            const uint32_t n = rd<uint32_t>(s);
+            const uint32_t n = readValue<uint32_t>(s);
             Archive::get(s, v.waypointCounter);
             if (n > s.getSize())
                 throw Archive::ReadException("waypoint map size");
             for (uint32_t i = 0; i < n; ++i)
             {
-                rd<uint8_t>(s);
+                readValue<uint8_t>(s);
                 WaypointEntry e;
                 Archive::get(s, e.key);
                 getWaypoint(s, e.waypoint);
@@ -284,7 +284,7 @@ namespace
         getBitArray(s, v.completedQuests);
         getBitArray(s, v.activeQuests);
         {
-            const uint32_t n = rd<uint32_t>(s);
+            const uint32_t n = readValue<uint32_t>(s);
             Archive::get(s, v.questCounter);
             if (n != 0)
                 throw Archive::ReadException("PlayerQuestData entries: layout not recovered (non-empty quest map)");
@@ -293,23 +293,23 @@ namespace
         Archive::get(s, v.unknown1);
         o.data = std::move(v);
     }
-    void parsePlayer9(RI &s, ParsedBaseline &o)
+    void parsePlayer9(ReadIterator &s, ParsedBaseline &o)
     {
         Player9 v;
-        getDeltaVector(s, v.abilitiesCounter, v.abilities, [](RI &r) { return rd<std::string>(r); });
+        getDeltaVector(s, v.abilitiesCounter, v.abilities, [](ReadIterator &r) { return readValue<std::string>(r); });
         Archive::get(s, v.craftingState0);
         Archive::get(s, v.craftingState1);
         Archive::get(s, v.nearestCraftingStation);
-        getDeltaVector(s, v.schematicsCounter, v.draftSchematics, [](RI &r) {
-            const uint32_t a = rd<uint32_t>(r);
-            const uint32_t b = rd<uint32_t>(r);
+        getDeltaVector(s, v.schematicsCounter, v.draftSchematics, [](ReadIterator &r) {
+            const uint32_t a = readValue<uint32_t>(r);
+            const uint32_t b = readValue<uint32_t>(r);
             return std::make_pair(a, b);
         });
         Archive::get(s, v.unknown0);
         Archive::get(s, v.unknown1);
         uint32_t c = 0;
-        getDeltaVector(s, c, v.friends, [](RI &r) { return rd<std::string>(r); });
-        getDeltaVector(s, c, v.ignored, [](RI &r) { return rd<std::string>(r); });
+        getDeltaVector(s, c, v.friends, [](ReadIterator &r) { return readValue<std::string>(r); });
+        getDeltaVector(s, c, v.ignored, [](ReadIterator &r) { return readValue<std::string>(r); });
         Archive::get(s, v.language);
         Archive::get(s, v.foodFilling);
         Archive::get(s, v.foodMax);
@@ -320,7 +320,7 @@ namespace
         Archive::get(s, v.jediState);
         o.data = std::move(v);
     }
-    void parseMission3(RI &s, ParsedBaseline &o)
+    void parseMission3(ReadIterator &s, ParsedBaseline &o)
     {
         Mission3 v;
         Archive::get(s, v.complexity);
@@ -342,21 +342,21 @@ namespace
         getWaypoint(s, v.waypoint);
         o.data = std::move(v);
     }
-    void parseGuild3(RI &s, ParsedBaseline &o)
+    void parseGuild3(ReadIterator &s, ParsedBaseline &o)
     {
         Guild3 v;
         Archive::get(s, v.complexity);
         getStringId(s, v.objectName);
         Archive::get(s, v.customName);
         Archive::get(s, v.volume);
-        const uint32_t n = rd<uint32_t>(s);
+        const uint32_t n = readValue<uint32_t>(s);
         Archive::get(s, v.guildSetCounter);
         if (n > s.getSize())
             throw Archive::ReadException("guild set size");
         for (uint32_t i = 0; i < n; ++i)
         {
-            rd<uint8_t>(s);
-            v.guildSet.push_back(rd<std::string>(s));
+            readValue<uint8_t>(s);
+            v.guildSet.push_back(readValue<std::string>(s));
         }
         o.data = std::move(v);
     }
@@ -368,7 +368,7 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
     out.tag = tag;
     out.package = package;
     using namespace ObjectTag;
-    typedef void (*Parser)(RI &, ParsedBaseline &);
+    typedef void (*Parser)(ReadIterator &, ParsedBaseline &);
     Parser parser = nullptr;
     const uint32_t key = tag;
     switch (package)
@@ -377,10 +377,10 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
         if (key == CREO) parser = parseCreature1;
         break;
     case 3:
-        if (key == TANO || key == WEAO) parser = [](RI &s, ParsedBaseline &o) { TangibleShared3 v; getTangible3(s, v); o.data = std::move(v); };
+        if (key == TANO || key == WEAO) parser = [](ReadIterator &s, ParsedBaseline &o) { TangibleShared3 v; getTangible3(s, v); o.data = std::move(v); };
         else if (key == CREO) parser = parseCreature3;
-        else if (key == ONTI) parser = [](RI &s, ParsedBaseline &o) { Intangible3 v; getIntangible3(s, v); o.data = std::move(v); };
-        else if (key == OATS) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == ONTI) parser = [](ReadIterator &s, ParsedBaseline &o) { Intangible3 v; getIntangible3(s, v); o.data = std::move(v); };
+        else if (key == OATS) parser = [](ReadIterator &s, ParsedBaseline &o) {
             StaticObject3 v;
             Archive::get(s, v.complexity);
             getStringId(s, v.objectName);
@@ -391,8 +391,8 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
         else if (key == PLAY) parser = parsePlayer3;
         else if (key == MISO) parser = parseMission3;
         else if (key == GILD) parser = parseGuild3;
-        else if (key == FCYT) parser = [](RI &s, ParsedBaseline &o) { TangibleShared3 v; getTangible3(s, v); o.data = std::move(v); };
-        else if (key == INSO) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == FCYT) parser = [](ReadIterator &s, ParsedBaseline &o) { TangibleShared3 v; getTangible3(s, v); o.data = std::move(v); };
+        else if (key == INSO) parser = [](ReadIterator &s, ParsedBaseline &o) {
             Installation3 v;
             getTangible3(s, v.tangible);
             Archive::get(s, v.active);
@@ -400,7 +400,7 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
             Archive::get(s, v.energyRate);
             o.data = std::move(v);
         };
-        else if (key == MSCO) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == MSCO) parser = [](ReadIterator &s, ParsedBaseline &o) {
             ManufactureSchematic3 v;
             Archive::get(s, v.complexity);
             getStringId(s, v.objectName);
@@ -419,7 +419,7 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
             Archive::get(s, v.unknown3);
             o.data = std::move(v);
         };
-        else if (key == RCNO) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == RCNO) parser = [](ReadIterator &s, ParsedBaseline &o) {
             ResourceContainer3 v;
             getTangible3(s, v.tangible);
             Archive::get(s, v.quantity);
@@ -431,21 +431,21 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
         if (key == CREO) parser = parseCreature4;
         break;
     case 6:
-        if (key == TANO || key == WEAO) parser = [](RI &s, ParsedBaseline &o) { TangibleShared6 v; getTangible6(s, v); o.data = std::move(v); };
+        if (key == TANO || key == WEAO) parser = [](ReadIterator &s, ParsedBaseline &o) { TangibleShared6 v; getTangible6(s, v); o.data = std::move(v); };
         else if (key == CREO) parser = parseCreature6;
-        else if (key == ONTI) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == ONTI) parser = [](ReadIterator &s, ParsedBaseline &o) {
             Intangible6 v;
             Archive::get(s, v.unknown0);
             Archive::get(s, v.itemIdentifier);
             Archive::get(s, v.detailedDescription);
             o.data = std::move(v);
         };
-        else if (key == OATS) parser = [](RI &s, ParsedBaseline &o) { StaticObject6 v; Archive::get(s, v.unknown0); getStringId(s, v.stringId); o.data = std::move(v); };
-        else if (key == PLAY) parser = [](RI &s, ParsedBaseline &o) { Player6 v; Archive::get(s, v.unknown0); Archive::get(s, v.privilegeFlag); o.data = std::move(v); };
-        else if (key == MISO) parser = [](RI &s, ParsedBaseline &o) { Mission6 v; Archive::get(s, v.unknown0); o.data = std::move(v); };
-        else if (key == GILD) parser = [](RI &s, ParsedBaseline &o) { Guild6 v; Archive::get(s, v.unknown0); o.data = std::move(v); };
-        else if (key == INSO) parser = [](RI &s, ParsedBaseline &o) { TangibleShared6 v; getTangible6(s, v); o.data = std::move(v); };
-        else if (key == FCYT) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == OATS) parser = [](ReadIterator &s, ParsedBaseline &o) { StaticObject6 v; Archive::get(s, v.unknown0); getStringId(s, v.stringId); o.data = std::move(v); };
+        else if (key == PLAY) parser = [](ReadIterator &s, ParsedBaseline &o) { Player6 v; Archive::get(s, v.unknown0); Archive::get(s, v.privilegeFlag); o.data = std::move(v); };
+        else if (key == MISO) parser = [](ReadIterator &s, ParsedBaseline &o) { Mission6 v; Archive::get(s, v.unknown0); o.data = std::move(v); };
+        else if (key == GILD) parser = [](ReadIterator &s, ParsedBaseline &o) { Guild6 v; Archive::get(s, v.unknown0); o.data = std::move(v); };
+        else if (key == INSO) parser = [](ReadIterator &s, ParsedBaseline &o) { TangibleShared6 v; getTangible6(s, v); o.data = std::move(v); };
+        else if (key == FCYT) parser = [](ReadIterator &s, ParsedBaseline &o) {
             FactoryCrate6 v;
             Archive::get(s, v.header);
             for (uint32_t &u : v.values)
@@ -453,7 +453,7 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
             Archive::get(s, v.flag);
             o.data = std::move(v);
         };
-        else if (key == MSCO) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == MSCO) parser = [](ReadIterator &s, ParsedBaseline &o) {
             ManufactureSchematic6 v;
             Archive::get(s, v.unknown0);
             Archive::get(s, v.unknown1);
@@ -461,7 +461,7 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
             Archive::get(s, v.active);
             o.data = std::move(v);
         };
-        else if (key == RCNO) parser = [](RI &s, ParsedBaseline &o) {
+        else if (key == RCNO) parser = [](ReadIterator &s, ParsedBaseline &o) {
             ResourceContainer6 v;
             Archive::get(s, v.resourceClassStf);
             Archive::get(s, v.spacer);
@@ -475,11 +475,11 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
         break;
     case 8:
         if (key == PLAY) parser = parsePlayer8;
-        else if (key == MSCO) parser = [](RI &, ParsedBaseline &o) { o.data = EmptyPackage(); };
+        else if (key == MSCO) parser = [](ReadIterator &, ParsedBaseline &o) { o.data = EmptyPackage(); };
         break;
     case 9:
         if (key == PLAY) parser = parsePlayer9;
-        else if (key == MSCO) parser = [](RI &, ParsedBaseline &o) { o.data = EmptyPackage(); };
+        else if (key == MSCO) parser = [](ReadIterator &, ParsedBaseline &o) { o.data = EmptyPackage(); };
         break;
     default:
         break;
@@ -490,10 +490,10 @@ void parseBaselinePackage(uint32_t tag, uint8_t package, const uint8_t *payload,
         return;
     }
     out.known = true;
-    RI s(payload, size);
+    ReadIterator s(payload, size);
     try
     {
-        out.operandCount = rd<uint16_t>(s);
+        out.operandCount = readValue<uint16_t>(s);
         parser(s, out);
         out.ok = true;
     }
@@ -583,22 +583,22 @@ namespace
 
     // Walk one DeltaVector update list (cmd 0 remove u16 idx; 1 add / 2 change u16 idx + element; 3 reset u16 n + n elements; 4 clear).
     template <typename Elem>
-    void walkList(RI &s, DeltaField &f, Elem elem)
+    void walkList(ReadIterator &s, DeltaField &f, Elem elem)
     {
         Archive::get(s, f.listUpdates);
         Archive::get(s, f.listCounter);
         const uint8_t *start = s.getBuffer();
         for (uint32_t i = 0; i < f.listUpdates; ++i)
         {
-            const uint8_t cmd = rd<uint8_t>(s);
+            const uint8_t cmd = readValue<uint8_t>(s);
             switch (cmd)
             {
-            case 0: rd<uint16_t>(s); break;
+            case 0: readValue<uint16_t>(s); break;
             case 1:
-            case 2: rd<uint16_t>(s); elem(s); break;
+            case 2: readValue<uint16_t>(s); elem(s); break;
             case 3:
             {
-                const uint16_t n = rd<uint16_t>(s);
+                const uint16_t n = readValue<uint16_t>(s);
                 for (uint16_t k = 0; k < n; ++k)
                     elem(s);
                 break;
@@ -611,14 +611,14 @@ namespace
     }
     // DeltaVectorMap update list: cmd 0 ADD / 1 DROP / 2 SET, each followed by key and value (Core3 drop() also writes the value).
     template <typename Key, typename Val>
-    void walkMap(RI &s, DeltaField &f, Key key, Val val)
+    void walkMap(ReadIterator &s, DeltaField &f, Key key, Val val)
     {
         Archive::get(s, f.listUpdates);
         Archive::get(s, f.listCounter);
         const uint8_t *start = s.getBuffer();
         for (uint32_t i = 0; i < f.listUpdates; ++i)
         {
-            const uint8_t cmd = rd<uint8_t>(s);
+            const uint8_t cmd = readValue<uint8_t>(s);
             if (cmd > 2)
                 throw Archive::ReadException("DeltaVectorMap - unknown update command");
             key(s);
@@ -639,14 +639,14 @@ void parseDeltaPackage(uint32_t tag, uint8_t package, const uint8_t *payload, si
         return;
     }
     out.known = true;
-    RI s(payload, size);
+    ReadIterator s(payload, size);
     try
     {
-        out.updateCount = rd<uint16_t>(s);
+        out.updateCount = readValue<uint16_t>(s);
         for (uint16_t u = 0; u < out.updateCount; ++u)
         {
             DeltaField f;
-            f.index = rd<uint16_t>(s);
+            f.index = readValue<uint16_t>(s);
             if (!findOperand(tag, package, f.index, f.kind))
             {
                 out.error = "unsupported delta operand " + std::to_string(f.index);
@@ -655,14 +655,14 @@ void parseDeltaPackage(uint32_t tag, uint8_t package, const uint8_t *payload, si
             }
             switch (f.kind)
             {
-            case K::U8: f.u = rd<uint8_t>(s); break;
-            case K::U16: f.u = rd<uint16_t>(s); break;
-            case K::U32: f.u = rd<uint32_t>(s); break;
-            case K::I32: f.u = static_cast<uint32_t>(rd<int32_t>(s)); break;
-            case K::U64: f.u = rd<uint64_t>(s); break;
-            case K::F32: f.f = rd<float>(s); break;
-            case K::Ascii: f.s = rd<std::string>(s); break;
-            case K::Unicode: f.us = rd<std::u16string>(s); break;
+            case K::U8: f.u = readValue<uint8_t>(s); break;
+            case K::U16: f.u = readValue<uint16_t>(s); break;
+            case K::U32: f.u = readValue<uint32_t>(s); break;
+            case K::I32: f.u = static_cast<uint32_t>(readValue<int32_t>(s)); break;
+            case K::U64: f.u = readValue<uint64_t>(s); break;
+            case K::F32: f.f = readValue<float>(s); break;
+            case K::Ascii: f.s = readValue<std::string>(s); break;
+            case K::Unicode: f.us = readValue<std::u16string>(s); break;
             case K::StringId: { StringIdRef r; getStringId(s, r); f.s = r.table + ":" + r.key; break; }
             case K::U32Array:
             {
@@ -673,16 +673,16 @@ void parseDeltaPackage(uint32_t tag, uint8_t package, const uint8_t *payload, si
                 f.raw.assign(start, s.getBuffer());
                 break;
             }
-            case K::PairU64U64: f.u = rd<uint64_t>(s); rd<uint64_t>(s); break;
-            case K::ListI32: walkList(s, f, [](RI &r) { rd<int32_t>(r); }); break;
-            case K::ListU64: walkList(s, f, [](RI &r) { rd<uint64_t>(r); }); break;
-            case K::ListU64Pair: walkList(s, f, [](RI &r) { rd<uint64_t>(r); rd<uint64_t>(r); }); break;
-            case K::ListU32Pair: walkList(s, f, [](RI &r) { rd<uint32_t>(r); rd<uint32_t>(r); }); break;
-            case K::ListString: walkList(s, f, [](RI &r) { rd<std::string>(r); }); break;
-            case K::MapSkillMod: walkMap(s, f, [](RI &r) { rd<std::string>(r); }, [](RI &r) { rd<int32_t>(r); rd<int32_t>(r); }); break;
-            case K::ListEquipment: walkList(s, f, [](RI &r) { rd<std::string>(r); rd<uint32_t>(r); rd<uint64_t>(r); rd<uint32_t>(r); }); break;
-            case K::MapXp: walkMap(s, f, [](RI &r) { rd<std::string>(r); }, [](RI &r) { rd<int32_t>(r); }); break;
-            case K::MapWaypoint: walkMap(s, f, [](RI &r) { rd<uint64_t>(r); }, [](RI &r) { BaselineWaypointData w; getWaypoint(r, w); }); break;
+            case K::PairU64U64: f.u = readValue<uint64_t>(s); readValue<uint64_t>(s); break;
+            case K::ListI32: walkList(s, f, [](ReadIterator &r) { readValue<int32_t>(r); }); break;
+            case K::ListU64: walkList(s, f, [](ReadIterator &r) { readValue<uint64_t>(r); }); break;
+            case K::ListU64Pair: walkList(s, f, [](ReadIterator &r) { readValue<uint64_t>(r); readValue<uint64_t>(r); }); break;
+            case K::ListU32Pair: walkList(s, f, [](ReadIterator &r) { readValue<uint32_t>(r); readValue<uint32_t>(r); }); break;
+            case K::ListString: walkList(s, f, [](ReadIterator &r) { readValue<std::string>(r); }); break;
+            case K::MapSkillMod: walkMap(s, f, [](ReadIterator &r) { readValue<std::string>(r); }, [](ReadIterator &r) { readValue<int32_t>(r); readValue<int32_t>(r); }); break;
+            case K::ListEquipment: walkList(s, f, [](ReadIterator &r) { readValue<std::string>(r); readValue<uint32_t>(r); readValue<uint64_t>(r); readValue<uint32_t>(r); }); break;
+            case K::MapXp: walkMap(s, f, [](ReadIterator &r) { readValue<std::string>(r); }, [](ReadIterator &r) { readValue<int32_t>(r); }); break;
+            case K::MapWaypoint: walkMap(s, f, [](ReadIterator &r) { readValue<uint64_t>(r); }, [](ReadIterator &r) { BaselineWaypointData w; getWaypoint(r, w); }); break;
             default: throw Archive::ReadException("delta kind without decoder");
             }
             out.fields.push_back(std::move(f));

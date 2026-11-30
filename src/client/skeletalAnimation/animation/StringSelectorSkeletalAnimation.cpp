@@ -80,7 +80,7 @@ void StringSelectorSkeletalAnimation::startNewCycle()
         m_currentAnimation->startNewCycle();
 }
 
-// the original forwards to TransformNameMap::getTransformCount (vtable +0xc of the name map at +0x1c)
+// the original forwards to TransformNameMap::getTransformCount
 int StringSelectorSkeletalAnimation::getTransformCount() const { return m_transformNameMap->getTransformCount(); }
 
 void StringSelectorSkeletalAnimation::evaluateTransformComponents(int index, Quaternion &rotation, Vector &translation)

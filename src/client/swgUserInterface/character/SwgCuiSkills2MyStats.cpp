@@ -143,14 +143,14 @@ void SwgCuiSkills2MyStats::updateMods()
     if (!model)
         return;
 
-    std::vector<SwgCuiCharacterHost::SkillMod> mods;                                // creature +0x77c, copied first
+    std::vector<SwgCuiCharacterHost::SkillMod> mods;                                // the creature's skill mods, copied first
     host.getSkillMods(mods);
     for (std::vector<SwgCuiCharacterHost::SkillMod>::const_iterator i = mods.begin(); i != mods.end(); ++i)
     {
         if (startsWithPrivate(i->name))
             continue;
-        const int value = i->value;                                                 // node +0x1c
-        const int bonus = i->bonus;                                                 // node +0x20
+        const int value = i->value;
+        const int bonus = i->bonus;
         Unicode::String name;
         CuiSkillManager::localizeSkillModName(i->name, name);
         UIData *const cell = SwgCuiCharacterTable::appendCell(*model, 0, i->name.c_str(), name);
@@ -174,7 +174,7 @@ void SwgCuiSkills2MyStats::updateExperience()
     if (!model)
         return;
 
-    std::vector<SwgCuiCharacterHost::Experience> experience;                        // PlayerObject +0x310
+    std::vector<SwgCuiCharacterHost::Experience> experience;
     host.getExperience(experience);
     for (std::vector<SwgCuiCharacterHost::Experience>::const_iterator i = experience.begin(); i != experience.end(); ++i)
     {
@@ -201,7 +201,7 @@ void SwgCuiSkills2MyStats::updateCertifications()
     if (!model)
         return;
 
-    std::vector<std::string> commands;                                              // PlayerObject +0x2a0
+    std::vector<std::string> commands;
     host.getCommands(commands);
     const size_t prefixLength = std::strlen(cs_certPrefix);
     for (std::vector<std::string>::const_iterator i = commands.begin(); i != commands.end(); ++i)

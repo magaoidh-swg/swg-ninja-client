@@ -1,14 +1,15 @@
-// SharedWeaponObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedWeaponObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SWOT   operator new size 0x45c
 //   base class: SharedTangibleObjectTemplate   highest known template version: 0004
 //   parameters (name : kind : original offset):
 //     weaponEffect                             String         +0x408
 //     weaponEffectIndex                        Integer        +0x424
 //     attackType                               Integer        +0x43c
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 #ifndef SWG_SHARED_GAME_SHAREDWEAPONOBJECTTEMPLATE_H
 #define SWG_SHARED_GAME_SHAREDWEAPONOBJECTTEMPLATE_H
 

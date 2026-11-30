@@ -18,7 +18,7 @@ public:
     bool getHaveLastMarket() const { return m_haveLastMarket; }
     bool getLastWasOwner() const { return m_lastWasOwner; }
 
-    // the tab tables of (owner) and (customer): three entries each
+    // the tab tables of the owner and of a customer: three entries each
     static const TabInfo *getOwnerTabs();
     static const TabInfo *getCustomerTabs();
 

@@ -1,12 +1,10 @@
 # clientGraphics shader system tests.  Standalone:
-#   cmake -S tests/clientShader -B build/clientShader -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/clientShader -B build/clientShader -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/clientShader && ctest --test-dir build/clientShader --output-on-failure
 # As part of the top-level build: add_subdirectory(src/client/graphics/shader) and add_subdirectory(tests/clientShader).
 #
 #   shader_unit_test        behaviour tests on hand-built IFF images (all IMPL / PASS / STAG / PFFP / EFCT / SSHT versions, capability selection,
 #                           copy-on-write StaticShader overrides, switch shaders, list reference counting, Gl_api binding with a recording table)
-#
-# ShaderIffBuilders.h and ShaderTestSupport.h are helper headers that other test directories include.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_client_shader_tests CXX)
@@ -30,7 +28,7 @@ endif()
 if(NOT TARGET swg_shared_math)
     add_subdirectory(${SWG_SHD_ROOT}/src/shared/math ${CMAKE_BINARY_DIR}/src_shared_math)
 endif()
-if(NOT TARGET swg_shared_localization)   # the graphics core needs StringId
+if(NOT TARGET swg_shared_localization)   # client-graphics-core needs StringId
     add_subdirectory(${SWG_SHD_ROOT}/src/shared/localization ${CMAKE_BINARY_DIR}/src_shared_localization)
 endif()
 if(NOT TARGET swg_client_graphics_core)  # GraphicsOptionTags, Graphics, TextureList

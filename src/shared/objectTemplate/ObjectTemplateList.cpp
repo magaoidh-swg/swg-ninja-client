@@ -1,5 +1,6 @@
 // ObjectTemplateList.cpp -- see ObjectTemplateList.h.
 #include "ObjectTemplateList.h"
+#include "FrameStutter.h"
 #include "Log.h"
 
 namespace
@@ -29,6 +30,7 @@ ObjectTemplateList::CreateDataResourceFunc ObjectTemplateList::removeBinding(Tag
 const ObjectTemplate *ObjectTemplateList::fetch(const std::string &filename)
 {
     if (g_logFetch) Log::write("[fetch] ObjectTemplateList::fetch: %s", filename.c_str());
+    FrameStutter::Scope stutterScope("objectTemplate");          // diagnostics: object template fetches (and loads) of a long frame
     return OTDataResourceList::fetch(filename);
 }
 

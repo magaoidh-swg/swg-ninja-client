@@ -5,6 +5,7 @@
 
 #include "AppearanceTemplate.h"
 #include "Tag.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 class Iff;
@@ -24,7 +25,7 @@ public:
     static void remove();
     static bool isInstalled();
     static Tag  getTag();
-    static void setCreateAppearanceFunction(CreateAppearanceFunction f);   // seam for ParticleEffectAppearance (package A07)
+    static void setCreateAppearanceFunction(CreateAppearanceFunction factory);   // seam for ParticleEffectAppearance (particle runtime)
 
     bool isInfiniteLooping() const;
     const ParticleEffectDescription *getParticleEffectDescription() const { return m_particleEffectDescription; }
@@ -36,8 +37,6 @@ private:
     ParticleEffectDescription *m_particleEffectDescription;   // +0x20
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ParticleEffectAppearanceTemplate) == 0x24, "ParticleEffectAppearanceTemplate is 0x24 bytes in the original (operator new(0x24))");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ParticleEffectAppearanceTemplate) == 0x24, "ParticleEffectAppearanceTemplate is 0x24 bytes in the original (operator new(0x24))");
 
 #endif

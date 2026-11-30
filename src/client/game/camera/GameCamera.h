@@ -6,6 +6,7 @@
 
 #include "RenderWorldCamera.h"
 #include "Colors.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Shader;
 
@@ -64,8 +65,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(GameCamera) == 0x248, "GameCamera is 0x248 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(GameCamera) == 0x248, "GameCamera is 0x248 bytes");
 
 #endif

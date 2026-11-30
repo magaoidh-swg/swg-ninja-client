@@ -71,7 +71,7 @@ bool AnimationStatePath::isEqualTo(const AnimationStatePath &rhs, int rhsLength)
 
 std::string AnimationStatePath::getPathString() const { return getPathString(static_cast<int>(m_path.size())); }
 
-// The names are joined with '.'.  The length is clamped with an UNSIGNED comparison
+// names joined with '.'.  The length is clamped with an UNSIGNED comparison
 // (cmp size, partialPathLength / jb), so a negative partialPathLength selects the whole path.
 std::string AnimationStatePath::getPathString(int partialPathLength) const
 {

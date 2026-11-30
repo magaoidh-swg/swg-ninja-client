@@ -5,6 +5,7 @@
 
 #include <cstdint>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 class CrcLowerString;
@@ -74,8 +75,6 @@ private:
     mutable PreloadManager *m_preloadManager;   // +0x1c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(AppearanceTemplate) == 0x20, "AppearanceTemplate is 0x20 bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(AppearanceTemplate) == 0x20, "AppearanceTemplate is 0x20 bytes (allocation size)");
 
 #endif

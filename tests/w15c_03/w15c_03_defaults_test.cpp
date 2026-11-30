@@ -30,7 +30,7 @@ int main()
     FoundationDebug::setThrowOnFatal(true);
     PerThreadData::install();
 
-    // the original Data constructor leaves +0x15 true for WinMain; the generic default here stays false for the older tests, SwgClient sets it (ClientMain.cpp)
+    // the original Data constructor leaves +0x15 true for WinMain; the generic default here stays false for the tests, SwgClient sets it (ClientMain.cpp)
     SetupSharedObjectCore::Data data;
     check(!data.ensureDefaultAppearanceExists, "SetupSharedObjectCore::Data generic default unchanged (false)");
     SetupClientObject::Data clientData;

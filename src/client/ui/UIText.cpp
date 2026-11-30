@@ -254,8 +254,8 @@ void UIText::AppendLocalText(const UIString &text)
         for (size_t i = 0; i < mLines->starts.size(); ++i)
             mLines->starts[i] = newBegin + (mLines->starts[i] - oldBegin);
 
-    const int marginsY = mMargin.bottom + mMargin.top;                         // +0x140 + +0x138
-    const int marginsX = mMargin.right + mMargin.left;                         // +0x13c + +0x134
+    const int marginsY = mMargin.bottom + mMargin.top;
+    const int marginsX = mMargin.right + mMargin.left;
     if (!mTextStyle)
         return;
     Lines &lines = *mLines;
@@ -359,7 +359,7 @@ void UIText::SetTextUnroll(bool on)
 
 namespace
 {
-    // the colour escapes the IME composition attributes map to (the strings the static initialiser builds) and the escape that ends them
+    // the colour escapes the IME composition attributes map to and the escape that ends them
     const char16_t *const kCompositionEscape[6] = { u"\\#DDDD00", u"\\#00DD00", u"\\#DDDDDD", u"\\#0000DD", u"\\#DD0000", u"\\#DDDDDD" };
     const char16_t *const kCompositionEscapeEnd = u"\\#.";
 }
@@ -914,14 +914,14 @@ bool UIText::ProcessMessage(const UIMessage &msg)
     {
         target = 0;
         if (!control)
-            target = MoveCaretVertically(UIPoint(-0x4000, 0));
+            target = MoveCaretVertically(UIPoint(-16384, 0));
         homeKey = true;
     }
     else if (key == UIMessage::End)
     {
         target = length;
         if (!control)
-            target = MoveCaretVertically(UIPoint(0x4000, 0));
+            target = MoveCaretVertically(UIPoint(16384, 0));
     }
     else if (key == UIMessage::Enter)
     {
@@ -1408,7 +1408,7 @@ void UIText::Render(UICanvas &canvas) const
     }
 }
 
-// additive setters: the list / table renderers set these directly on the style's default text object
+// the list / table renderers set these directly on the style's default text object
 void UIText::SetPreLocalized(bool preLocalized)
 {
     SetFlag(F_PreLocalized, preLocalized);

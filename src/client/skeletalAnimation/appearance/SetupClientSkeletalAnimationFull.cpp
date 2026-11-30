@@ -48,6 +48,8 @@ void SetupClientSkeletalAnimationFull::install(const Data &data)
     SkeletalAppearanceTemplate::install();
     SkeletalAppearance2::install();
     SoftwareBlendSkeletalShaderPrimitive::install();
+    SoftwareBlendSkeletalShaderPrimitive::configureGpuSkinning(data.config);            // improvement: [ClientImprovements] gpuSkinning
+    SkeletalAppearance2::configureFastAppearances(data.config);                         // improvement: [ClientImprovements] fastAppearances
     MeshGeneratorTemplateList::install();
     SkeletalMeshGenerator::install();
     SkeletalMeshGeneratorTemplate::install();
@@ -55,6 +57,7 @@ void SetupClientSkeletalAnimationFull::install(const Data &data)
     OwnerProxyShaderTemplate::install();
     OwnerProxyShader::install(data.ownerProxyStitchedSkinInheritsFromSelf);
     FullGeometrySkeletalAppearanceBatchRenderer::install();                             // used when disableBatcher is off
+    FullGeometrySkeletalAppearanceBatchRenderer::configureGpuBatchSkinning(data.config); // improvement: [ClientImprovements] gpuBatchSkinning
     CharacterLodManager::install();
     s_installed = true;
 }

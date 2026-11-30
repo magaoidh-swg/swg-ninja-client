@@ -5,18 +5,19 @@
 #include "Fatal.h"
 #include "MemoryBlockManager.h"
 #include <cstring>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // object sizes of the original (the MemoryBlockManager element sizes passed to the pool constructors, see FileClasses.h)
-static_assert(sizeof(AbstractFile) == 0x8, "AbstractFile: vptr + priority");
-static_assert(sizeof(MemoryFile) == 0x14, "MemoryFile element size 0x14");
-static_assert(sizeof(ZlibFile) == 0x1c, "ZlibFile element size 0x1c");
-static_assert(sizeof(FileStreamerFile) == 0x1c, "FileStreamerFile element size 0x1c");
-static_assert(sizeof(FileStreamer::File) == 0x8, "FileStreamer::File element size 8");
-static_assert(sizeof(FileStreamerThread::Request) == 0x28, "FileStreamerThread::Request element size 0x28");
-static_assert(sizeof(TreeFile::SearchTree::TableOfContentsEntry) == 0x18, "TRE TOC record");
-static_assert(sizeof(TreeFile::SearchTree::Header) == 0x24, "TRE header");
-static_assert(sizeof(TreeFile::SearchTOC::TableOfContentsEntry) == 0x18, "TOC record");
-static_assert(sizeof(TreeFile::SearchTOC::Header) == 0x24, "TOC header");
+SWG_ORIGINAL_LAYOUT(sizeof(AbstractFile) == 0x8, "AbstractFile: vptr + priority");
+SWG_ORIGINAL_LAYOUT(sizeof(MemoryFile) == 0x14, "MemoryFile element size 0x14");
+SWG_ORIGINAL_LAYOUT(sizeof(ZlibFile) == 0x1c, "ZlibFile element size 0x1c");
+SWG_ORIGINAL_LAYOUT(sizeof(FileStreamerFile) == 0x1c, "FileStreamerFile element size 0x1c");
+SWG_ORIGINAL_LAYOUT(sizeof(FileStreamer::File) == 0x8, "FileStreamer::File element size 8");
+SWG_ORIGINAL_LAYOUT(sizeof(FileStreamerThread::Request) == 0x28, "FileStreamerThread::Request element size 0x28");
+SWG_PORTABLE_LAYOUT(sizeof(TreeFile::SearchTree::TableOfContentsEntry) == 0x18, "TRE TOC record");
+SWG_PORTABLE_LAYOUT(sizeof(TreeFile::SearchTree::Header) == 0x24, "TRE header");
+SWG_PORTABLE_LAYOUT(sizeof(TreeFile::SearchTOC::TableOfContentsEntry) == 0x18, "TOC record");
+SWG_PORTABLE_LAYOUT(sizeof(TreeFile::SearchTOC::Header) == 0x24, "TOC header");
 
 static MemoryBlockManager *s_memoryFileManager;
 static MemoryBlockManager *s_zlibFileManager;
@@ -28,7 +29,7 @@ static MemoryBlockManager *s_fileStreamerFileManager;
 
 void MemoryFile::install()
 {
-    s_memoryFileManager = new MemoryBlockManager("MemoryFile::memoryBlockManager", true, 0x14, 0, 0, 0);
+    s_memoryFileManager = new MemoryBlockManager("MemoryFile::memoryBlockManager", true, memoryBlockElementSize<MemoryFile>(0x14), 0, 0, 0);
     ExitChain::add(&MemoryFile::remove, "MemoryFile::remove", 0, false);
 }
 
@@ -43,7 +44,7 @@ void MemoryFile::operator delete(void *pointer) { s_memoryFileManager->free(poin
 
 MemoryFile::MemoryFile(unsigned char *data, int length) : AbstractFile(PriorityData), m_data(data), m_length(length), m_offset(0) {}
 
-// length first, then the data via readEntireFileAndClose (vtable +0x24)
+// length first, then the data via readEntireFileAndClose
 MemoryFile::MemoryFile(AbstractFile &file) : AbstractFile(PriorityData), m_data(nullptr), m_length(file.length()), m_offset(0)
 {
     m_data = file.readEntireFileAndClose();
@@ -104,7 +105,7 @@ unsigned char *MemoryFile::readEntireFileAndClose()
 
 void ZlibFile::install()
 {
-    s_zlibFileManager = new MemoryBlockManager("ZlibFile::memoryBlockManager", true, 0x1c, 0, 0, 0);
+    s_zlibFileManager = new MemoryBlockManager("ZlibFile::memoryBlockManager", true, memoryBlockElementSize<ZlibFile>(0x1c), 0, 0, 0);
     ExitChain::add(&ZlibFile::remove, "ZlibFile::remove", 0, false);
 }
 
@@ -209,7 +210,7 @@ void ZlibFile::getZlibCompressedDataAndClose(unsigned char *&compressedBuffer, i
 
 void FileStreamerFile::install()
 {
-    s_fileStreamerFileManager = new MemoryBlockManager("FileStreamerFile::memoryBlockManager", true, 0x1c, 0, 0, 0);
+    s_fileStreamerFileManager = new MemoryBlockManager("FileStreamerFile::memoryBlockManager", true, memoryBlockElementSize<FileStreamerFile>(0x1c), 0, 0, 0);
     ExitChain::add(&FileStreamerFile::remove, "FileStreamerFile::remove", 0, false);
 }
 

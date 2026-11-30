@@ -13,6 +13,7 @@
 #include "CuiSystemMessageManager.h"
 #include "GameMessages.h"
 #include "GameNetwork.h"
+#include "GameObjectTypes.h"
 #include "InventoryHost.h"
 #include "InventoryStringIds.h"
 #include "SharedObjectTemplate.h"
@@ -50,7 +51,6 @@ namespace
     bool s_rangeChecked = false;
     float s_containerRange = 0.0f;
 
-    const int kBankTerminalGameObjectType = 0x4001;          // GOT_terminal_bank
     const int kItemOpenMenuType = 16;                        // Cui::MenuInfoTypes::ITEM_OPEN
 
     // the sort column and direction of the container view, as two CuiSettings integers
@@ -90,7 +90,7 @@ void SwgCuiInventory::checkRange()
         return;
     s_rangeChecked = true;
     if (InventoryHost::get().getRangeForMenuType(kItemOpenMenuType, s_containerRange))
-        s_containerRange = s_containerRange * 1.2f;                                       // fmul dword
+        s_containerRange = s_containerRange * 1.2f;                                       // times the float
     else
         InventoryHost::warning("SwgCuiInventory RadialMenuManager::getRangeForMenuType failed");
 }
@@ -142,7 +142,7 @@ SwgCuiInventory::SwgCuiInventory(UIPage &page, ClientObject *container, const st
     registerMediatorObject(*m_togglePaperdollButton, true);
     registerMediatorObject(*m_toggleExamineButton, true);
 
-    m_togglePaperdollButton->RemoveProperty(UIButton::PropertyName::OnPress);   // virtual slot 9
+    m_togglePaperdollButton->RemoveProperty(UIButton::PropertyName::OnPress);
     m_toggleExamineButton->RemoveProperty(UIButton::PropertyName::OnPress);
 
     containerPage->SetVisible(false);
@@ -261,7 +261,7 @@ void SwgCuiInventory::performActivate()
     }
 
     if (UIPage *const parent = dynamic_cast<UIPage *>(m_containerMediator->getPage().GetParentWidget()))
-        parent->Pack();   // virtual slot 59 (0xEC): UIPage::Pack
+        parent->Pack();   // UIPage::Pack
 
     m_callback->connect(m_containerMediator->getTransceiverSelection(), *this, &SwgCuiInventory::onSelectionChanged);
 
@@ -368,7 +368,7 @@ void SwgCuiInventory::setContainerObject(ClientObject *containerObject, const st
                     if (!object)
                         continue;
                     const SharedObjectTemplate *const objectTemplate = dynamic_cast<const SharedObjectTemplate *>(object->getObjectTemplate());
-                    if (objectTemplate && objectTemplate->getGameObjectType() == kBankTerminalGameObjectType)
+                    if (objectTemplate && objectTemplate->getGameObjectType() == GameObjectTypes::GOT_terminal_bank)   // the test
                     {
                         setAssociatedObjectId(object->getNetworkId());
                         setMaxRangeFromObject(32.0f);
@@ -472,7 +472,7 @@ void SwgCuiInventory::update(float deltaTimeSecs)
         return;
     }
 
-    // fld dt; fadd [timer]; fst [timer]; fcomp 3.3f: single precision (the retail x87 runs at 24 bit precision)
+    // the timer grows by dt and is compared with 3.3f in single precision (the retail x87 runs at 24 bit precision)
     m_timeSinceLastRangeCheck = deltaTimeSecs + m_timeSinceLastRangeCheck;
     if (m_timeSinceLastRangeCheck > 3.3f)
     {

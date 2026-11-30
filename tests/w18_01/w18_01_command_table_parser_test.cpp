@@ -2,7 +2,7 @@
 //
 //   * rebuild: one sub parser per command of the command table, except the display groups crc("hidden") (unless the debug flag ClientUserInterface /
 //     showHiddenCommands is set), crc("jedi") (unless the player's PlayerObject has a jedi state) and crc("csr") (unless the CSR configuration is on);
-//   * a typed command (the sub parser): the first token (the command's name) is dropped, the rest -- trimmed of " \n\r\t" -- are the parameters,
+//   * a typed command (the sub parser): the first token (the command's name) is dropped, the rest -- trimmed of " \n\r\t" -- are the parameters;
 //     the command is queued without a target (ClientCommandQueue::enqueueCommand, which sends it to the server through the queue's host);
 //   * the jedi state callback: only the player's own PlayerObject rebuilds the parser (a jedi player sees the jedi commands);
 //   * through the chat window's strategy: "/sit on chair" typed into the window reaches the command queue (Hooks::createAuxParser bound by SwgCuiChatWindowBindings).
@@ -209,7 +209,7 @@ int main()
 
     // ---- the queued command: the name dropped, the rest trimmed, no target ---------------------------------------------------------------------------------------
     {
-        ClientCommandQueue::install();                                                 // the found probes above queued commands: the pressure starts again
+        ClientCommandQueue::install();                                                 // the found() probes above queued commands: the pressure starts again
         CuiCommandTableParser parser;
         queueHost.sent.clear();
         Unicode::String result;

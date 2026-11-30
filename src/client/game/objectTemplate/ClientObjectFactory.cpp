@@ -60,7 +60,7 @@ Object *ClientObjectFactory::create(Kind kind, const SharedObjectTemplate *objec
     text += s_kinds[kind].name;
     text += " (ctor 0x";
     text += buffer;
-    text += "): the object class belongs to another part of the client, no create function registered";
+    text += "): the object class belongs to another library, no create function registered";
     ObjectExternals::unimplemented(text.c_str());
     return 0;
 }
@@ -84,7 +84,7 @@ void ClientObjectFactory::applyInstallationStructureFootprint(InstallationObject
     const SharedTangibleObjectTemplate *const tangible = dynamic_cast<const SharedTangibleObjectTemplate *>(&objectTemplate);
     if (!tangible || tangible->getStructureFootprintFileName().empty())
         return;
-    // the footprint is present: the notification and the outline child object come from other packages
+    // the footprint is present: the notification and the outline child object come from other libraries
     const ObjectNotification *const notification = ClientObjectExternals::hooks().getStructureFootprintNotification();
     if (notification)
         object.addNotification(*notification);

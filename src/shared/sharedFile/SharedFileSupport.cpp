@@ -1,6 +1,6 @@
 // SharedFileSupport.cpp -- see SharedFileSupport.h.
-// the configuration source (SharedFileConfig) and the heap helpers (sfAlloc / sfFree / sfDuplicateString) moved to
-// asynchronousLoader/SharedFileConfig.cpp, the library both file libraries share (swg_shared_asynchronous_loader); the zlib expansion stays
+// The configuration source (SharedFileConfig) and the heap helpers (sfAlloc / sfFree / sfDuplicateString) live in
+// asynchronousLoader/SharedFileConfig.cpp, the library both file libraries share (swg_shared_asynchronous_loader); the zlib expansion is
 // here because it needs the inflater this library compiles (../file/Inflate.cpp).
 #include "SharedFileSupport.h"
 #include "../file/Inflate.h"

@@ -81,6 +81,7 @@ public:
     static bool hasActiveQuestInGroup(const std::string &rootName);
     static std::vector<QuestRecord *> getGroupQuests(const std::string &rootName, bool excludeCompleted);   // the table quests of the group, then the task records
 
+    // the queries over the sharedGame Quest / QuestTask objects
     static std::vector<Unicode::String> getCategories(bool excludeCompleted);
     static std::vector<QuestRecord *> getQuestsOfCategory(const Unicode::String &category, bool excludeCompleted);
     static Unicode::String getQuestDescription(const std::string &questName);

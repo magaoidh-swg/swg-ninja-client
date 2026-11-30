@@ -13,10 +13,10 @@ swg_target_warnings(swg_client_memory_limit)
 add_executable(SwgClient WIN32 CrashTestSwitch.cpp AutomatedRunErrorReporting.cpp ProfileRoot.cpp ClientMain.cpp ClientGraphicsSetup.cpp CommandLine.cpp EngineExports.cpp GameScene.cpp SmokeDraw.cpp CuiRuntime.cpp CuiLoginNetwork.cpp CuiSelfTestServer.cpp ClientGameHosts.cpp CuiInputScript.cpp CuiTargetScript.cpp FlowProbe.cpp CuiRenderCheck.cpp CuiFadeProbe.cpp
     RuntimeProbeCounters.cpp)   # the counts of the "[perf]" run time probe
 set_target_properties(SwgClient PROPERTIES OUTPUT_NAME SwgClient_r)
-target_link_libraries(SwgClient PRIVATE swg_shared_runtime_probe swg_client_game_core swg_client_object_setup swg_client_object swg_client_graphics swg_client_graphics_render swg_client_graphics_core swg_client_shader swg_shared_utility_services swg_shared_utility swg_shared_file swg_shared_config swg_shared_debug swg_shared_foundation swg_client_game_network
+target_link_libraries(SwgClient PRIVATE swg_shared_client_improvements swg_shared_runtime_probe swg_client_game_core swg_client_object_setup swg_client_object swg_client_graphics swg_client_graphics_render swg_client_graphics_core swg_client_shader swg_shared_utility_services swg_shared_utility swg_shared_file swg_shared_config swg_shared_debug swg_shared_foundation swg_client_game_network
     swg_client_creation_flow_bindings
     swg_client_game_camera swg_client_directInput swg_shared_ioWin swg_shared_inputMap swg_shared_object swg_shared_container swg_shared_customization swg_shared_math
-    swg_client_game_effect swg_client_game_combat_playback    # a09 client effects / combat playback (installed by SetupClientGame / Game::install)
+    swg_client_game_effect swg_client_game_combat_playback    # client effects / combat playback (installed by SetupClientGame / Game::install)
     # the WinMain installs of SetupSharedPathfinding, SetupClientAnimation, SetupClientSkeletalAnimation (complete), SetupClientParticle and the
     # customization data / TrackingDynamics steps of SetupSharedObject
     swg_shared_pathfinding swg_client_animation swg_client_skeletal_appearance swg_client_particle_runtime swg_shared_customization_data swg_shared_object_dynamics swg_client_audio swg_shared_diagnostics
@@ -70,5 +70,8 @@ target_link_libraries(SwgClient PRIVATE swg_shared_runtime_probe swg_client_game
     # the MemoryManager counters fed by the client's global operator new / delete (an object library: its operators replace the CRT's), the limit
     swg_shared_memory swg_shared_memory_operator_new swg_client_memory_limit)
 add_dependencies(SwgClient recon_s207_r)
+if(TARGET swg_ship_hlsl_helper)
+    add_dependencies(SwgClient swg_ship_hlsl_helper)   # x64 tree only: the x86 hlslHelper.exe beside the x64 exe (src/tools/hlslHelper/ShipHlslHelper.cmake)
+endif()
 target_link_options(SwgClient PRIVATE /DEBUG /MAP /LARGEADDRESSAWARE)   # pdb in Release too, so Package.ps1 can ship it; /MAP: SwgClient_r.map names every function, also the ones with internal linkage, for the module+offset lines of crash reports
 swg_target_warnings(SwgClient)

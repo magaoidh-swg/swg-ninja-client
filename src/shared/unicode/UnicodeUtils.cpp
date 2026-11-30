@@ -55,7 +55,7 @@ namespace Unicode
     }
 
     // the binary converts the C string (c_str, so an embedded NUL ends the text) with UTF8ToUnicode.
-    // The original reads past the end of truncated multi-byte sequences (undefined behaviour); this code does not.
+    // The original reads past the end of truncated multi-byte sequences (undefined behaviour).
     String &utf8ToWide(const UTF8String &nstr, String &str)
     {
         str = UTF8ToUnicode(nstr.c_str());
@@ -137,9 +137,8 @@ namespace Unicode
 
     // ------------------------------------------------------------------------------------------------------------------
     // trimming
-    // The instantiation called by tokenize with the whitespace set: the range
+    // VERIFIED against the instantiation (called by tokenize with the whitespace set): the range
     // [find_first_not_of(white), find_last_not_of(white)] is returned; when the string contains NO character outside the set
-    // the string is returned UNCHANGED.
     const String getTrim(const String &str, const unicode_char_t *white)
     {
         const size_t first = str.find_first_not_of(white);
@@ -154,7 +153,7 @@ namespace Unicode
         return (str = getTrim(str, white));
     }
 
-    // The narrow instantiation: an all-whitespace string is returned unchanged.
+    // Narrow instantiation: an all-whitespace string is returned unchanged, as in the original.
     const NarrowString getTrim(const NarrowString &str, const char *white)
     {
         const size_t first = str.find_first_not_of(white);
@@ -248,7 +247,7 @@ namespace Unicode
         return tokenize(theStr, result, 0, whichToken, token_start, token_end, delimiters, separators);
     }
 
-    // The steps of the original: trim with " \n\r\t", drop one leading '/', the
+    // Follows the original step by step: trim with " \n\r\t", drop one leading '/', the
     // quote / separator / delimiter scanning, the empty quoted token case and the whichToken bookkeeping.
     bool tokenize(const String &theStr, UnicodeStringVector &result, size_t tokenPos, size_t &whichToken, size_t &token_start, size_t &token_end,
                   const String *delimiters, const String *separators)

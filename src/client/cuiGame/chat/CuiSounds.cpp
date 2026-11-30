@@ -1,4 +1,4 @@
-// CuiSounds.cpp -- see CuiSounds.h (GENERATED).
+// CuiSounds.cpp -- generated code (see CuiSounds.h).
 #include "CuiSounds.h"
 
 namespace CuiSounds

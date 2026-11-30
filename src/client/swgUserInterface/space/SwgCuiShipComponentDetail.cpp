@@ -71,11 +71,11 @@ SwgCuiShipComponentDetail::SwgCuiShipComponentDetail(UIPage &page)
     m_shipViewer->setAlterObjects(false);
 
     getCodeDataObject(TUIPage, m_detailsPage, "sampledetails", false);
-    m_detailsPage->SetVisible(false);                                                               // vtable +0xB4
+    m_detailsPage->SetVisible(false);
     getCodeDataObject(TUIPage, m_indicatorLine, "indicator", false);
     m_indicatorLine->SetVisible(false);
     getCodeDataObject(TUIComposite, m_slotsComposite, "slots", false);
-    m_slotsComposite->Clear();                                                                      // vtable +0xF0
+    m_slotsComposite->Clear();
     getCodeDataObject(TUIPage, m_slotSample, "slotsample", false);
     m_slotSample->SetVisible(false);
     getCodeDataObject(TUIText, m_slotInfoText, "slotinfotext", false);
@@ -139,7 +139,7 @@ void SwgCuiShipComponentDetail::OnButtonPressed(UIWidget *context)
     if (!button)
         return;
     UIString slotName;
-    if (button->GetProperty(s_slotNameProperty, slotName))                                          // vtable +0x34
+    if (button->GetProperty(s_slotNameProperty, slotName))
     {
         m_detailsPage->SetVisible(true);
         m_selectedSlotName = Unicode::wideToNarrow(slotName);
@@ -205,16 +205,16 @@ void SwgCuiShipComponentDetail::populateUI()
             continue;
 
         const std::string &name = ShipChassisSlotType::getNameFromType(slot.getSlotType());
-        UIPage *const newSlotPage = dynamic_cast<UIPage *>(m_slotSample->DuplicateObject());        // vtable +0x6C
+        UIPage *const newSlotPage = dynamic_cast<UIPage *>(m_slotSample->DuplicateObject());
         if (!newSlotPage)
             continue;
 
         if (UIButton *const newSlotButton = getButtonFromSlotPage(*newSlotPage))
         {
-            newSlotButton->SetProperty(s_slotNameProperty, Unicode::narrowToWide(name));            // vtable +0x2C
+            newSlotButton->SetProperty(s_slotNameProperty, Unicode::narrowToWide(name));
             newSlotButton->SetText(slot.getLocalizedSlotName());
             newSlotButton->SetTooltip(slot.getLocalizedSlotDescription());
-            newSlotButton->Attach(nullptr);                                                         // vtable +0x10
+            newSlotButton->Attach(nullptr);
             if (isActive())
                 newSlotButton->AddCallback(this);
             s_slotButtons.push_back(newSlotButton);
@@ -226,9 +226,9 @@ void SwgCuiShipComponentDetail::populateUI()
         if (UIImage *const disabledImage = getDisabledImageFromSlotPage(*newSlotPage))
             disabledImage->SetVisible(false);
         newSlotPage->SetVisible(true);
-        m_slotsComposite->AddChild(newSlotPage);                                                    // vtable +0x40
+        m_slotsComposite->AddChild(newSlotPage);
     }
-    m_slotsComposite->Link();                                                                       // vtable +0x68
+    m_slotsComposite->Link();
 }
 
 void SwgCuiShipComponentDetail::clearUI()
@@ -242,8 +242,8 @@ void SwgCuiShipComponentDetail::clearUI()
             button->RemoveCallback(this);
         UIBaseObject *const parent = button->GetParent();
         if (parent && parent->IsA(TUIPage))
-            parent->RemoveChild(button);                                                            // vtable +0x44
-        button->Detach(nullptr);                                                                    // vtable +0x14
+            parent->RemoveChild(button);
+        button->Detach(nullptr);
     }
     s_slotButtons.clear();
 }
@@ -256,7 +256,7 @@ UIImage *SwgCuiShipComponentDetail::getDisabledImageFromSlotPage(UIBaseObject &s
 void SwgCuiShipComponentDetail::appendShipItemToText(Unicode::String &text, const StringId &preLabel, float value, const StringId &units)
 {
     text += preLabel.localize() + s_colon + s_space;
-    text += Unicode::narrowToWide(crtFixed(value, 1));                                              // "%.1f"
+    text += Unicode::narrowToWide(crtFixed(value, 1));                                              // the original formats with "%.1f"
     if (!units.isInvalid())
         text += s_space + units.localize();
     text += s_newline;
@@ -316,7 +316,7 @@ void SwgCuiShipComponentDetail::updateUI()
         if (data)
         {
             ShipComponentData::AttributeVector attributes;
-            data->getAttributes(attributes);                                                        // vtable +0x18
+            data->getAttributes(attributes);
             Unicode::String result;
             ObjectAttributeManager::formatAttributes(attributes, result, false);
             m_slotInfoText->SetLocalText(result);
@@ -329,9 +329,9 @@ void SwgCuiShipComponentDetail::updateUI()
                 {
                     const float ratio = data->m_hitpointsCurrent / data->m_hitpointsMaximum;
                     const long holsterLength = m_healthBarHolster->GetWidth();
-                    m_healthBar->SetWidth(static_cast<long>(static_cast<float>(holsterLength) * ratio));    // vtable +0x7C, __ftol
+                    m_healthBar->SetWidth(static_cast<long>(static_cast<float>(holsterLength) * ratio));    // truncated by __ftol
                     const float ratioPercent = ratio * 100.0f;
-                    m_damageText->SetLocalText(Unicode::narrowToWide(crtFixed(ratioPercent, 0) + "%"));     // "%.0f%%"
+                    m_damageText->SetLocalText(Unicode::narrowToWide(crtFixed(ratioPercent, 0) + "%"));     // the original formats with "%.0f%%"
                 }
             }
             delete data;
@@ -340,7 +340,7 @@ void SwgCuiShipComponentDetail::updateUI()
 
     // the status icons of every slot page
     UIBaseObject::UIObjectList children;
-    m_slotsComposite->GetChildren(children);                                                        // vtable +0x50
+    m_slotsComposite->GetChildren(children);
     for (UIBaseObject::UIObjectList::iterator i = children.begin(); i != children.end(); ++i)
     {
         UIBaseObject *const page = *i;

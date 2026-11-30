@@ -14,6 +14,7 @@
 #include "DynamicVertexBuffer.h"
 #include "ExitChain.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "Graphics.h"
 #include "GroundScene.h"
 #include "GroupObject.h"
@@ -50,7 +51,6 @@ namespace
     NetworkId s_targetId;
     std::vector<SpaceTargetBracketOverlay::Bracket> s_brackets;
 
-    const int cms_space_station = 0x20000003;    // the game object type whose "bridge1" hardpoint is the bracket centre
     const int cms_noTargetSlot = 0x70;           // CreatureObject::getLookAtTargetSlot: no component
 
     inline double D(float v) { return static_cast<double>(v); }
@@ -88,8 +88,8 @@ namespace
     {
         if (!object)
             return nullptr;
-        ClientObject *const clientObject = object->asClientObject();          // vtable +0x40
-        return clientObject ? clientObject->asShipObject() : nullptr;           // vtable +0x74
+        ClientObject *const clientObject = object->asClientObject();
+        return clientObject ? clientObject->asShipObject() : nullptr;
     }
 }
 
@@ -126,7 +126,7 @@ SpaceTargetBracketOverlay::SpaceTargetBracketOverlay() {}
 
 SpaceTargetBracketOverlay::~SpaceTargetBracketOverlay() {}
 
-// fld timer; fadd elapsed; fst timer; fcomp period -- the comparison uses the register value
+// the timer advances by the elapsed time and is stored; the comparison with the period uses the register value
 void SpaceTargetBracketOverlay::alter(float elapsedTime)
 {
     X87::Rounder r;
@@ -150,12 +150,11 @@ void SpaceTargetBracketOverlay::setDisabled(bool disabled) { s_disabled = disabl
 // pure parts
 // ======================================================================================================================================================
 
-// ((active ? 6 : 0) + 4) * 4
 int SpaceTargetBracketOverlay::getNumberOfLineVertices(const Bracket &bracket) { return ((bracket.active ? 6 : 0) + 4) * 4; }
 
 int SpaceTargetBracketOverlay::getNumberOfTriangleVertices() { return 12; }
 
-// head: fld size; fmul 0.33f; 10 when below 10, 20 when above 20
+// head: size * 0.33f; 10 when below 10, 20 when above 20
 float SpaceTargetBracketOverlay::getDecorationSize(float size)
 {
     const float scaled = size * 0.33f;
@@ -190,8 +189,8 @@ uint32_t SpaceTargetBracketOverlay::getBlinkColor(uint32_t color)
 int SpaceTargetBracketOverlay::writeLines(const Bracket &b, Vertex *out)
 {
     Vertex *const start = out;
-    const float length = b.size * 0.33f;                                    // [ebp-8] (fst before the clamp)
-    const float d = getDecorationSize(b.size);                              // [ebp-4]
+    const float length = b.size * 0.33f;                                    // stored before the clamp
+    const float d = getDecorationSize(b.size);
     const uint32_t color = b.active ? getBlinkColor(b.color) : b.color;
 
     // top left
@@ -311,7 +310,7 @@ int SpaceTargetBracketOverlay::writeTriangles(const Bracket &b, Vertex *out)
     return static_cast<int>(out - start);
 }
 
-// fld (enlarged ? 5 : 0); the radius clamped to 10 .. 100; fadd; fstp
+// The bracket radius is (enlarged ? 5 : 0) plus the screen radius clamped to 10 .. 100.
 SpaceTargetBracketOverlay::Bracket SpaceTargetBracketOverlay::makeBracket(float screenX, float screenY, float screenRadius, uint32_t color, bool active, bool enlarged)
 {
     const float add = enlarged ? 5.0f : 0.0f;
@@ -336,9 +335,9 @@ void SpaceTargetBracketOverlay::clipToRectangle(const Rectangle2d &rect, const V
     if (x < rect.x0 || x > rect.x1)
     {
         const float edge = x < rect.x0 ? rect.x0 : rect.x1;
-        const double dx = r(D(x) - center.x);                            // fsub [ecx] (kept in st(1))
-        const double f = r(r(D(edge) - center.x) / dx);                  // fld edge; fsub cx; fdiv st(1)
-        const float nx = F(r(r(dx * f) + center.x));                     // fxch; fmul st(1); fadd cx; fstp
+        const double dx = r(D(x) - center.x);                            // kept in the register
+        const double f = r(r(D(edge) - center.x) / dx);
+        const float nx = F(r(r(dx * f) + center.x));
         const float ny = F(r(r(r(D(y) - center.y) * f) + center.y));
         x = nx;
         y = ny;
@@ -347,7 +346,7 @@ void SpaceTargetBracketOverlay::clipToRectangle(const Rectangle2d &rect, const V
     if (y < rect.y0 || y > rect.y1)
     {
         const float edge = y < rect.y0 ? rect.y0 : rect.y1;
-        const double f = r(r(D(edge) - center.y) / r(D(y) - center.y));  // fld edge; fsub cy; fld y; fsub cy; fdivp
+        const double f = r(r(D(edge) - center.y) / r(D(y) - center.y));
         const float nx = F(r(r(r(D(x) - center.x) * f) + center.x));
         const float ny = F(r(r(r(D(y) - center.y) * f) + center.y));
         x = nx;
@@ -435,8 +434,8 @@ void SpaceTargetBracketOverlay::clearLastArrow()
 // world parts
 // ======================================================================================================================================================
 
-// Game::getPlayerCreature; the object as TangibleObject (isEnemyFlagSet reads the pvp flags); the group through the player's
-// m_group id (+0x7b8, CachedNetworkId::getObject): the leader or a member (findMember != 0)
+// The colour inputs: the object as a TangibleObject (isEnemyFlagSet reads the pvp flags), the player's mission critical set, and the group found
+// through the player's m_group id, in which the object is the leader or a member (findMember != 0).
 uint32_t SpaceTargetBracketOverlay::computeColor(const Object &object)
 {
     ColorInputs in = {};
@@ -494,7 +493,7 @@ void SpaceTargetBracketOverlay::addObjectBrackets(const Camera &camera, Object *
         return;
 
     const CreatureObject *const player = Game::getPlayerCreature();
-    const bool isLookAtTarget = player && player->getLookAtTarget() == ship->getNetworkId();         // on +0x598
+    const bool isLookAtTarget = player && player->getLookAtTarget() == ship->getNetworkId();
 
     // the centre of the box in the world and a sixth of the summed box dimensions as the radius
     X87::Rounder r;
@@ -506,11 +505,11 @@ void SpaceTargetBracketOverlay::addObjectBrackets(const Camera &camera, Object *
     Vector position_w = CameraMath::rotateTranslateL2P_53dda0(ship->getTransform_o2w(), center_o);
     const float radius = F(r(r(r(r(D(mx.z) - mn.z) + r(D(mx.y) - mn.y)) + r(D(mx.x) - mn.x)) * D(0.16666667f)));
 
-    // a space station: the centre is its "bridge1" hardpoint
-    if (ship->getGameObjectType() == cms_space_station)
+    // a space station: the centre is its "bridge1" hardpoint (the type test)
+    if (ship->getGameObjectType() == GameObjectTypes::GOT_ship_station)
     {
         Transform hardpoint;
-        if (ship->getAppearance()->findHardpoint(ConstCharCrcString("bridge1"), hardpoint))          // vtable +0x38
+        if (ship->getAppearance()->findHardpoint(ConstCharCrcString("bridge1"), hardpoint))
         {
             const Vector h = hardpoint.getPosition_p();
             const float(&m)[3][4] = ship->getTransform_o2w().matrix;
@@ -670,7 +669,7 @@ void SpaceTargetBracketOverlay::draw() const
         return;
     v.normalize();
     v.z = -v.y;
-    const float angle = CameraMath::x87Atan2(v.x, v.z);                                              // fld x; fld -y; fpatan
+    const float angle = CameraMath::x87Atan2(v.x, v.z);                                              // atan2(x, -y)
     Transform2d transform;
     transform.yaw_l(angle);
     const int width = Graphics::getCurrentRenderTargetWidth();

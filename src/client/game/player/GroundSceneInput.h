@@ -1,5 +1,5 @@
 // GroundSceneInput.h -- the two input helpers of the GroundScene (mouse look and the routing of the input events) as functions GroundScene calls; GroundScene itself
-// (src/client/game/core) is not edited by this package.
+// lives in src/client/game/core.
 //
 #ifndef SWG_CLIENT_GAME_PLAYER_GROUNDSCENEINPUT_H
 #define SWG_CLIENT_GAME_PLAYER_GROUNDSCENEINPUT_H
@@ -42,6 +42,26 @@ namespace GroundSceneInput
 
     // Runs once: `previous` is the pair of floats at scene +0x60 (updated), `output` receives up to two messages; returns how many.
     int mouseLook(const MouseLookInput &input, float previous[2], MouseLookOutput output[2]);
+
+    // New code, no counterpart in the original: for a frame of `frameTime` seconds with the smoothing run on the frames of the
+    // original's 30 frames a second pacing (see GroundSceneInput.cpp): the camera gets, over every frame of the original's pacing, exactly what the original's
+    // smoothing gives that frame's movement, spread over the real frames as the frame elapses.  Off (HighFrameRate inactive), and for a real frame that is a whole
+    // frame of the original's pacing on its own: mouseLook itself.  One per scene (GroundScene +0x60's companion).
+    class MouseLookPacing
+    {
+    public:
+        MouseLookPacing();
+        int step(const MouseLookInput &input, float frameTime, float previous[2], MouseLookOutput output[2]);
+        void reset();
+
+    private:
+        void target(const MouseLookInput &input, double part, const float previous[2], double &yaw, double &pitch) const;
+
+        double m_carry;          // OriginalPacing's carry: the part of the current frame of the original's pacing elapsed
+        double m_movement[2];    // the device movement gathered into that frame
+        double m_given[2];       // the yaw / pitch the camera got for it so far
+        double m_quiet[2];       // per axis: the time since a real frame last brought a movement (at most a frame of the original's pacing)
+    };
 
     // the mouse sensitivity (initially 1.0)
     float getMouseSensitivity();

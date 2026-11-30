@@ -1,6 +1,5 @@
 // hud_radial_unit_test -- behaviour of CuiMenuInfoHelper and the CuiRadialMenuManager menu cache (request / response / timeout handling).
-// Every expected value is derived by hand from the behaviour of the original client.  populateMenu and the selection flow are tested by
-// hud_menu_unit_test.
+// Every expected value is derived by hand from the behaviour of the original.  populateMenu and the selection flow are tested by hud_menu_unit_test.
 #include "TestHarness.h"
 #include "HudTestSupport.h"
 

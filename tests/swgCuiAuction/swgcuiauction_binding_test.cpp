@@ -46,7 +46,7 @@ int main()
     h.handleItemRetrieve(NetworkId(5));
     CHECK_EQ(CuiAuctionManager::getOutstandingRetrieveRequestCount(), 0);
 
-    // the binding does not create item preview objects: no object
+    // the binding creates no item preview objects
     CHECK(h.createObject("object/tangible/test.iff") == nullptr);
 
     // a second install is ignored; remove drops both managers and the host

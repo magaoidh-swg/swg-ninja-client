@@ -1,8 +1,8 @@
-// SwgCuiTravelHost.h -- the neighbours the travel terminal window (SwgCuiTicketPurchase) cannot reach without packages that are not reconstructed: the scheduler that
+// SwgCuiTravelHost.h -- the neighbours the travel terminal window (SwgCuiTicketPurchase) reaches through a seam instead of calling them directly: the scheduler that
 // delays the offline (single player) answers, the terrain object whose map width places the travel points on the planet page, and the space group launch window whose
 // accepted members go into the launch command.  The game and network side (player id, command queue, GameNetwork::send, offline flag) goes through CuiManagersHost.
 //
-// Every method has a default; the application (or a test) installs a host with SwgCuiTravelHost::setHost.  The defaults read the reconstructed TerrainObject when this
+// Every method has a default; the application (or a test) installs a host with SwgCuiTravelHost::setHost.  The defaults read the TerrainObject when this
 // library was built with it and log UNIMPLEMENTED (once per distinct text) otherwise.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TRAVEL_SWGCUITRAVELHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TRAVEL_SWGCUITRAVELHOST_H
@@ -25,7 +25,7 @@ public:
     virtual bool scheduleCallback(const std::function<void()> &callback);
 
     // SwgCuiSpaceGroupLaunch::getAcceptedMembers (the std::set<NetworkId> of the group members that accepted the launch): ascending order of the set.  The
-    // default is an empty set; SpaceRadarGroupSetup installs a host that overrides it.
+    // default is an empty set; SpaceRadarGroupSetup::installLaunchBindings installs a host that answers from the launch window.
     virtual void getSpaceGroupLaunchMembers(std::vector<NetworkId> &members);
 
     static void setHost(SwgCuiTravelHost *host);        // nullptr restores the default; the caller keeps ownership

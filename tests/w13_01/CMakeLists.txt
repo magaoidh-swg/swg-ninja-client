@@ -1,6 +1,6 @@
-# Tests of entering buildings: the cell permission.  Every test name starts with "w13_01_" (ctest -R w13_01_).  Part of the
+# Tests (entering buildings: the cell permission).  Every test name starts with "w13_01_" (ctest -R w13_01_).  Part of the
 # top-level build: add_subdirectory(tests/w13_01) (after tests/w12_04).
-#   w13_01_cell_permission_test  UpdateCellPermissionMessage reaches the cell object through the GroundScene seam (no install)
+#   w13_01_cell_permission_test  UpdateCellPermissionMessage reaches the cell object through the GroundScene seam
 get_filename_component(SWG_W13_01_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_game_network)
     message(STATUS "tests/w13_01: swg_client_game_network not configured -- skipped")

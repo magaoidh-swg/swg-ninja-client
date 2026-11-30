@@ -1,8 +1,8 @@
 // SwgCuiChatRoomsNodeQueries.h -- the room data node queries the chat room screens use: whether a (short or full) avatar name is a member, an invitee, a moderator or banned
 // in a room.  CuiChatRoomDataNode::isMember (list +0xa0), isInvitee (+0xac), isModerator (+0xb8), isBanned
 // (+0xc4).  Each parses the name with ChatAvatarId(const std::string &), wraps it in a CuiChatAvatarId with the invalid NetworkId and searches the list
-// with findAvatarInList -- which CuiChatRoomDataNode::findAvatarInRoom does for the same lists, so these are its four list faces.  (The four
-// functions sit in the plan range of next to CuiPopupHelp, "chat room data node translation unit", unclaimed there.)
+// with findAvatarInList -- which CuiChatRoomDataNode::findAvatarInRoom does for the same lists, so these are its four list faces.  (In the original the four
+// functions sit next to CuiPopupHelp, in the chat room data node translation unit.)
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHAT_SCREENS_SWGCUICHATROOMSNODEQUERIES_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHAT_SCREENS_SWGCUICHATROOMSNODEQUERIES_H
 

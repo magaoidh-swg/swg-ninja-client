@@ -1,7 +1,7 @@
-# Tests of the combat visuals: the remaining ground combat playback actions -- GrenadeLob, HomingTarget, WaitForBolt, FaceTarget, ChangeScale, ArcTarget,
-# AlignToHardpoint, StartTrails / StopTrails -- and their bindings.  Every test name starts with "w20_01_" (ctest -R ^w20_01_).
+# Tests (combat visuals: the ground combat playback actions GrenadeLob, HomingTarget, WaitForBolt, FaceTarget, ChangeScale, ArcTarget,
+# AlignToHardpoint, StartTrails / StopTrails, and their bindings).  Every test name starts with "w20_01_" (ctest -R ^w20_01_).
 # Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
-#   w20_01_actions_test        the actions on real objects / scripts / templates (synthetic skeleton, synthetic .pst) with expectations derived by hand
+#   w20_01_actions_test        the actions on real objects / scripts / templates (synthetic skeleton, synthetic .pst), expectations derived by hand
 get_filename_component(SWG_W20_01_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_game_combat_actions OR NOT TARGET swg_client_skeletal_appearance OR NOT TARGET swg_client_particle_runtime)
     message(STATUS "tests/w20_01: swg_client_game_combat_actions / swg_client_skeletal_appearance / swg_client_particle_runtime not configured -- skipped")

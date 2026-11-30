@@ -1,8 +1,8 @@
-# Structure and harvester tests.  Every test name starts with "w13_04_" (ctest -R w13_04_).  Part of the top-level build:
+# Tests (running structures and harvesters live).  Every test name starts with "w13_04_" (ctest -R w13_04_).  Part of the top-level build:
 # add_subdirectory(tests/w13_04) (after tests/w12_04).
 #   w13_04_core3_wire_test    the harvester messages as the Core3 server writes them (HarvesterObjectMessage7 / InstallationObjectDeltaMessage7 / HarvesterResourceDataMessage /
 #                             EmptyHopperCallback / ResourceHarvesterActivatePageMessage / PermissionListCreateMessage, encoders written from Core3's packet classes) through the
-#                             ClientInstallationSynchronizedUi, CuiResourceManager and the message classes; the synchronized ui hook of the InstallationObject.  No install needed
+#                             ClientInstallationSynchronizedUi, CuiResourceManager and the message classes; the synchronized ui hook of the InstallationObject
 get_filename_component(SWG_W13_04_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_swgcui_resource OR NOT TARGET swg_client_swgcui_structure)
     message(STATUS "tests/w13_04: swg_client_swgcui_resource / swg_client_swgcui_structure not configured -- skipped")

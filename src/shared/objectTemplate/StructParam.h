@@ -1,10 +1,9 @@
 // StructParam.h -- StructParam<ObjectTemplate>: a template parameter whose value is a nested ObjectTemplate "struct".
 //
-// Layout and behaviour
-//   StructParam<ObjectTemplate>: element size 0x14:
+// Original class:
+//   StructParam<ObjectTemplate>, element size 0x14:
 //     +0 vptr, +4 ObjectTemplate* single, +8 dataType, +0xc weighted list*, +0x10 loaded.
-//     Members: loadFromIff, saveToIff, the deleting dtor (cleanData), cleanSingleParam
-//     (delete single), createNewParam and the helper cleanData.
+//     Members: loadFromIff, saveToIff, the destructor (cleanData), cleanSingleParam (delete single), createNewParam.
 //   loadFromIff: int8 dataType; 0 -> cleanData; 1 (SINGLE) -> int32 struct tag, exitChunk, create the struct through
 //     the ObjectTemplate binding map with an empty filename, loadFromIff(file) (the struct's own FORM),
 //     then enterChunk() to re-enter the chunk that follows the FORM ("XXXX" in saved files; the save routine
@@ -58,7 +57,11 @@ public:
             else
             {
                 ObjectTemplateSupport::reportLoadProblem("StructParam: no binding for struct tag " + tagToString(tag));
-                if (file.isCurrentForm()) { file.enterForm(); file.exitForm(); }
+                if (file.isCurrentForm())
+                {
+                    file.enterForm();
+                    file.exitForm();
+                }
             }
             file.enterChunk();
             this->cleanData();

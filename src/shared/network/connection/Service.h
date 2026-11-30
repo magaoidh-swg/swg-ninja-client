@@ -44,8 +44,8 @@ public:
     Service(const ConnectionAllocatorBase &connectionAllocator, const NetworkSetupData &setupData);
     virtual ~Service();
 
-    void onConnectionOpened(TcpClient *t);
-    void onConnectionOpened(Connection *c);
+    void onConnectionOpened(TcpClient *accepted);
+    void onConnectionOpened(Connection *opened);
     virtual void onConnectionOpened(UdpConnectionMT *udpConnection);
     virtual void onConnectionClosed(Connection *connection);
     void logBackloggedPackets();
@@ -59,7 +59,7 @@ public:
     int flushAndConfirmAllData();
     void removeConnection(Connection *c);
     void updateTcp();
-    void broadcast(Archive::ByteStream const &bs, bool reliable);
+    void broadcast(Archive::ByteStream const &message, bool reliable);
 
     // test access
     int getConnectionCountForTesting() const { return static_cast<int>(connections.size()); }

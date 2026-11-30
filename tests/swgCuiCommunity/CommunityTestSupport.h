@@ -1,4 +1,4 @@
-// CommunityTestSupport.h -- TEST-ONLY helpers of the community window tests: a page loader with the widgets the six community pages use, the page documents, synthetic data tables, and the
+// CommunityTestSupport.h -- TEST-ONLY helpers of the tests: a page loader with the widgets the six community pages use, the page documents, synthetic data tables, and the
 // recording hosts (SwgCuiCommunityHost, SwgCuiCharacterHost, CuiManagersHost, CommunityManager::Host through tests/communityManagers).
 #ifndef SWG_TESTS_SWGCUICOMMUNITY_SUPPORT_H
 #define SWG_TESTS_SWGCUICOMMUNITY_SUPPORT_H

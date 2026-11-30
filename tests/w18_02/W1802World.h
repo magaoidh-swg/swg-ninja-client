@@ -1,5 +1,5 @@
-// W1802World.h -- TEST-ONLY object world of the command handler tests: the hooks SetupClientGame binds for the sharedObject classes (ClientObjectExternals), items, holders, slotted and
-// volume containers, and the slot definitions file.
+// W1802World.h -- TEST-ONLY object world of the command handler tests: the hooks SetupClientGame binds for the sharedObject classes (ClientObjectExternals), items, holders,
+// slotted and volume containers, and the slot definitions file, as the container tests of tests/w11_02 build them.
 #ifndef SWG_TESTS_W18_02_WORLD_H
 #define SWG_TESTS_W18_02_WORLD_H
 

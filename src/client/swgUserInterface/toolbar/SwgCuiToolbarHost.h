@@ -1,9 +1,9 @@
-// SwgCuiToolbarHost.h -- the seams between the HUD toolbar package (SwgCuiToolbar, SwgCuiButtonBar, SwgCuiAttributeModifiers, SwgCuiHudActionGround,
-// SwgCuiHudWindowManager(Ground)) and the packages that own what they call: the Game singleton and the player objects (Game::getPlayerCreature
-// getConstPlayerObject, isHudSceneTypeSpace), CuiPreferences, CuiSettings, CuiActionManager (no class in this repository yet), the UI effector
-// system (UIEffector::Execute / Cancel: the UI library has no effector class yet), CuiSystemMessageManager (sendFakeSystemMessage)
+// SwgCuiToolbarHost.h -- the seams between the HUD toolbar library (SwgCuiToolbar, SwgCuiButtonBar, SwgCuiAttributeModifiers, SwgCuiHudActionGround,
+// SwgCuiHudWindowManager(Ground)) and the libraries that own what they call: the Game singleton and the player objects (Game::getPlayerCreature,
+// getConstPlayerObject, isHudSceneTypeSpace), CuiPreferences, CuiSettings, CuiActionManager, the UI effector
+// system (UIEffector::Execute / Cancel), CuiSystemMessageManager (sendFakeSystemMessage),
 // CuiPersistentMessageManager (hasNewMail), the input map and the command executor (CuiMessageQueueManager) and the mediators the
-// window manager creates directly (SwgCuiChatWindow, SwgCuiTargets, SwgCuiCombatQueue, SwgCuiIncap, SwgCuiSystemMessage belong to other packages and are reached
+// window manager creates directly (SwgCuiChatWindow, SwgCuiTargets, SwgCuiCombatQueue, SwgCuiIncap, SwgCuiSystemMessage live in other libraries and are reached
 // through factory hooks).
 // Nothing here is a stand-in for behaviour: when a hook is not installed the call does nothing and the first use of each missing hook is logged as UNIMPLEMENTED
 // (SwgCuiToolbarHost::unimplementedReports()).
@@ -54,7 +54,7 @@ namespace SwgCuiToolbarHost
         std::function<bool()> isSpaceScene;                            // the scene type the window manager passes to the toolbar
         std::function<void(const Unicode::String &text)> showSystemStatusString;   // CuiSystemMessageManager::sendFakeSystemMessage
 
-        // ---- CuiPreferences ("showModifiersWindow": setter, getter, the change Callback) --------------------------------------------------------------
+        // CuiPreferences ("showModifiersWindow": setter, getter, the change Callback)
         std::function<bool()> getShowModifiersWindow;
         std::function<void(bool)> setShowModifiersWindow;
         std::function<Callback *()> getPreferencesCallback;
@@ -81,7 +81,7 @@ namespace SwgCuiToolbarHost
         std::function<bool()> hasGameInputMap;                                          // Game::getGameInputMap() != 0
 
         // the local player creature's command list (CreatureObject +0x2ac, std::find) holds `commandName`; SwgCuiToolbar::onCommandRemoved keeps the
-        // toolbar entries of a command the player still has.  (The command table test of uses CommandTable directly.)
+        // toolbar entries of a command the player still has.  (The command table test of SwgCuiToolbar::isToolbarCommand uses CommandTable directly.)
         std::function<bool(const std::string &commandName)> playerHasCommand;
         std::function<void(const std::string &commandName)> showCommandAcquiredMessage;   // ui_skl:command_acquired_prose
         std::function<void(const std::string &response)> sendNewbieTutorialResponse;   // GameNetwork::send of NewbieTutorialResponse
@@ -92,13 +92,13 @@ namespace SwgCuiToolbarHost
         std::function<bool()> getShowWaypointMonitor;
         std::function<bool()> isDebugInfoPageEnabled;
         std::function<float()> getHudOpacity;
-        std::function<void(const char *name)> activateImeIndicator;     // vtable +0x44
-        // the mediators of other packages that the window manager constructs directly: kind is "SwgCuiSystemMessage" (flag: noob window), "SwgCuiTargets"
-        // "SwgCuiCombatQueue", "SwgCuiIncap", "SwgCuiChatWindow", "SwgCuiGroundRadar", "SwgCuiAllTargetsGround"
-        // "SwgCuiStatusGround" (cast of the "MfdStatusPage" mediator), "SwgCuiGroup"; null when the package is not present
+        std::function<void(const char *name)> activateImeIndicator;
+        // the mediators of other libraries that the window manager constructs directly: kind is "SwgCuiSystemMessage" (flag: noob window), "SwgCuiTargets",
+        // "SwgCuiCombatQueue", "SwgCuiIncap", "SwgCuiChatWindow", "SwgCuiGroundRadar", "SwgCuiAllTargetsGround",
+        // "SwgCuiStatusGround" (cast of the "MfdStatusPage" mediator), "SwgCuiGroup"; null when the library is not present
         std::function<CuiMediator *(const char *kind, UIPage &page, bool flag)> createHudMediator;
-        std::function<void(CuiMediator &status)> setStatusPlayer;       // the status mediator's vtable +0x34 with Game::getPlayer
-        // follow-up calls on windows of other packages (survey, ship choose / view, droid command, group loot lottery, permission list, consent, structure placement ...)
+        std::function<void(CuiMediator &status)> setStatusPlayer;       // a virtual of the status mediator, with Game::getPlayer
+        // follow-up calls on windows of other libraries (survey, ship choose / view, droid command, group loot lottery, permission list, consent, structure placement ...)
         std::function<void(const char *what, CuiMediator *mediator, const NetworkId &a, const NetworkId &b)> windowAction;
         std::function<CuiMediator *(const char *kind, const NetworkId &a, const NetworkId &b)> createWindow;   // creates (or finds) the window in the game workspace
         std::function<bool(const NetworkId &id)> objectExists;           // NetworkIdManager::getObjectById -> asClientObject
@@ -112,9 +112,9 @@ namespace SwgCuiToolbarHost
         std::function<void()> doSurvey;                                  // CuiSurveyManager::doSurvey
         // the survey part of SwgCuiHudWindowManagerGround::update: with a procedural terrain (TerrainObject, dynamic_cast of its appearance) and a
         // player, the survey window of the workspace (+0x28, findMediatorByType) that is active (+0x1c & 0x800) and has a survey redraws its
-        // map (SwgCuiSurvey::updateMap).  Bound by the survey package.
+        // map (SwgCuiSurvey::updateMap).  Bound by the survey library.
         std::function<void(CuiWorkspace *workspace)> updateSurveyWindow;
-        // the terminal search of the "shipChoose" branch: ClientWorld::findObjectsInRange around the player creature
+        // the terminal search of the "shipChoose" branch: ClientWorld::findObjectsInRange around the player creature,
         // then -- when Game::getPlayer is not NULL -- the nearest object of GOT_terminal_space 0x400b.  The answer tells the action what the original
         // did next: STS_noPlayer = nothing at all, STS_none = the "You must be near a terminal to do this." system message, STS_found = the request and the window.
         enum SpaceTerminalSearch { STS_noPlayer = -1, STS_none = 0, STS_found = 1 };
@@ -126,15 +126,15 @@ namespace SwgCuiToolbarHost
         // found in the workspace and toggled, else created, centred, added, activated, focused and enabled; false when the host does not know `window`
         std::function<bool(const char *window, SwgCuiHudWindowManager &windowManager)> toggleHudWindow;
 
-        // the routes of the base router that open or toggle windows and managers of other packages (gameMenuActivate, planetMap, holocron, the pointer / object name
+        // the routes of the base router that open or toggle windows and managers of other libraries (gameMenuActivate, planetMap, holocron, the pointer / object name
         // key pairs, chat bubbles, console, the mission browser refresh, service, ticket submission, harassment message, new macro, mission details, command browser ...).  The router calls it
         // first; true = the id was handled here (the router answers true), false = the router goes on with its own routes.  Bound by GroundHudBindings (GroundHudRoutes.cpp).
         std::function<bool(const std::string &id, const Unicode::String &params, SwgCuiHud *hud, SwgCuiHudWindowManager *windowManager)> routeAction;
 
-        // ---- SwgCuiHudWindowManager::update(float) / toggleInventory and the transceivers of activate -------------------------------------------------
-        std::function<int()> getFrameNumber;                            // Graphics::getFrameNumber: compares it with the frame stamp at +0x2c
+        // ---- SwgCuiHudWindowManager::update(float) / toggleInventory and the transceivers of activate -----------------------------------------------------
+        std::function<int()> getFrameNumber;                            // Graphics::getFrameNumber: compared with the frame stamp at +0x2c
         std::function<void(CuiMediator &combatQueue)> updateCombatQueueTarget;   // SwgCuiCombatQueue::updateTargetName (while the queue is active)
-        std::function<void()> showInspectTarget;                        // the object of the global inspect target id gets the examine line of the system message
+        std::function<void()> showInspectTarget;                        // the inspect target (a global CachedNetworkId) -> its object -> the examine line of the system message
         std::function<bool(const NetworkId &object)> isNestedInventory;   // CuiInventoryManager::isNestedInventory (the player's inventory, nested or not)
         std::function<CuiMediator *()> findSelectedInventory;           // SwgCuiInventory::findSelectedInventoryPage
         std::function<CuiMediator *(const NetworkId &container, const std::string &slotName)> findInventoryByContainer;
@@ -150,15 +150,15 @@ namespace SwgCuiToolbarHost
         // SwgCuiHudWindowManager::startChat -- the chat window's updateInput(true, force, false) (the window class lives in another library)
         std::function<void(CuiMediator &chatWindow, bool force)> focusChatInput;
         // the callback of the chat window that the HUD routes startChat / startChatCommand / startChatGroup / startChatTell reach (through the static transceiver
-        // in the original): updateInput(true, true, false), then the text goes into Input and the caret to its end.  the production binding emits the message
+        // in the original): updateInput(true, true, false), then the text goes into Input and the caret to its end.  The production binding emits the message
         // (SwgCuiChatMessages::emitChatStartInput), so the receiver of EVERY chat window runs; `chatWindow` is only the proof that the HUD made a chat window
         std::function<void(CuiMediator &chatWindow, const Unicode::String &text)> startChatText;
         // the text startChatReply hands to that callback, "/tell <last sender> " built by the branch from CuiInstantMessageManager::getLastChatId
         // and the cluster name (GameNetwork); unset: the route logs UNIMPLEMENTED.  Answers whether there was a last sender: without one the original
-        // still hands "/tell  " to the chat window but the action answers false (xor al,al)
+        // still hands "/tell  " to the chat window but the action answers false
         std::function<bool(Unicode::String &text)> getReplyChatText;
 
-        // ---- the effector system (no UIEffector class in the UI library yet) -----------------------------------------------------------------------------
+        // ---- the effector system (optional overrides, used by tests; unset, the real UIEffector / UIColorEffector of the UI library are used) -------------
         std::function<void(UIBaseObject &effector)> executeEffector;   // UIEffector::Execute
         std::function<void(UIBaseObject &effector)> cancelEffector;    // UIEffector::Cancel
         std::function<UIBaseObject *(const UIColor &color, float duration)> createColorEffector;     // UIColorEffector constructor
@@ -171,7 +171,7 @@ namespace SwgCuiToolbarHost
     const std::set<std::string> &unimplementedReports();
     void clearUnimplementedReports();
 
-    // the wrappers every class of the package goes through (hook, else the UNIMPLEMENTED log and the neutral answer)
+    // the wrappers every class of the library goes through (hook, else the UNIMPLEMENTED log and the neutral answer)
     // UIWidget::ExecuteEffector / CancelEffector of `effector` on `target` (the real calls unless a hook is installed)
     void executeEffector(UIBaseObject *effector, UIWidget *target);
     void cancelEffector(UIBaseObject *effector, UIWidget *target);

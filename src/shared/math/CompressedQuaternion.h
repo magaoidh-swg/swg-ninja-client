@@ -5,6 +5,7 @@
 #include "Quaternion.h"
 #include <cstdint>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CompressedQuaternion
 {
@@ -33,6 +34,6 @@ private:
     uint32_t m_data;
 };
 
-static_assert(sizeof(CompressedQuaternion) == 4, "CompressedQuaternion is one packed dword");
+SWG_PORTABLE_LAYOUT(sizeof(CompressedQuaternion) == 4, "CompressedQuaternion is one packed dword");
 
 #endif

@@ -7,7 +7,7 @@ namespace
 {
     bool        s_disableFileCaching = false;
     std::string s_cache;                        // a char const * in the original; the ConfigFile owns the text there
-    int         s_chunkSize = 0x20;
+    int         s_chunkSize = 32;
     bool        s_logOptionManager = false;
 }
 
@@ -15,7 +15,7 @@ void ConfigSharedUtility::install(const ConfigFile &config)
 {
     s_disableFileCaching = config.getKeyBool("SharedUtility", "disableFileCaching", 0, false);
     s_cache = config.getKeyString("SharedUtility", "cache", 0, "");
-    s_chunkSize = config.getKeyInt("SharedUtility", "chunkSize", 0, 0x20);
+    s_chunkSize = config.getKeyInt("SharedUtility", "chunkSize", 0, 32);
     s_logOptionManager = config.getKeyBool("SharedUtility", "logOptionManager", 0, false);
 }
 

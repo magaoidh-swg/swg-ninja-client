@@ -1,6 +1,5 @@
 # clientObject special appearance / object / shadow tests.  Part of the top level build.
-#   object_special_unit_test  ShadowManager, ShadowVolume, ShadowBlobManager, ObjectListCamera, the wind controllers and GlowAppearance against expectations computed by
-#                              hand or by an independent brute force oracle (no game data needed)
+#   object_special_unit_test   behaviour tests of the special appearances and shadows with hand-computed expectations
 cmake_minimum_required(VERSION 3.16)
 
 if(NOT TARGET swg_client_object_special)

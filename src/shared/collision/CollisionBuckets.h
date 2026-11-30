@@ -26,6 +26,24 @@ public:
     const AxialBox &getBounds() const { return m_bounds; }
     // the triangle indices stored in bucket (x, y, z), or nullptr for an empty bucket; *bounds receives the bucket box
     const std::vector<int> *getBucket(unsigned x, unsigned y, unsigned z, AxialBox *bounds = nullptr) const;
+    // the boxes of the buckets findCandidateBucketsToTestClosestToFarthest returns for (begin, end), in its order
+    void getCandidateBucketBounds(const Vector &begin, const Vector &end, std::vector<AxialBox> &bounds) const;
+
+    // New code, no counterpart in the original ([ClientImprovements] fastGroundLoad through GroundLoadWork::isOn): build's triangle tests run on the
+    // GroundLoadWork workers when a mesh needs at least cms_minimumParallelTests of them.  Each worker takes whole buckets and tests every face against them
+    // in the faces' order, so every bucket gets the same indices in the same order as the original loop; the buckets' boxes are the same expressions.  With
+    // the key off, a smaller mesh or a mesh with an index outside its vertices (the original loop throws there, part way through) runs the original loop.
+    static const unsigned cms_minimumParallelTests = 16384;
+    struct BuildStatistics
+    {
+        unsigned long long builds = 0;              // build calls that built a matrix
+        unsigned long long parallelBuilds = 0;      // ... on the workers
+        unsigned long long triangleTests = 0;       // intersectTriangleBox calls of those builds
+        unsigned long long parallelTriangleTests = 0;
+        double milliseconds = 0.0;                  // the calling thread's time in build
+        double parallelMilliseconds = 0.0;
+    };
+    static BuildStatistics getBuildStatistics();
 
 private:
     struct Node
@@ -39,6 +57,8 @@ private:
     typedef std::vector<NodeColumn> NodeMatrix;
 
     void findCandidateBucketsToTestClosestToFarthest(const Vector &begin, const Vector &end, std::vector<Node *> &nodes) const;
+    // fastGroundLoad: the triangle tests of build on the workers; false when the mesh is not one for them (build then runs the original loop)
+    bool buildOnWorkers(const Vector &minimumBounds, const std::vector<Vector> &vertices, const std::vector<int32_t> &indices);
 
     const IndexedTriangleList *m_list;
     AxialBox m_bounds;

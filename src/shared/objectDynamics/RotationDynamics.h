@@ -5,6 +5,7 @@
 
 #include "StateDynamics.h"
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class RotationDynamics : public StateDynamics
 {
@@ -26,8 +27,6 @@ private:
     bool m_rotateAroundAppearanceCenter;       // +0x20
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(RotationDynamics) == 0x24, "RotationDynamics is 0x24 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(RotationDynamics) == 0x24, "RotationDynamics is 0x24 bytes");
 
 #endif

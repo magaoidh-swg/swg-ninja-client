@@ -318,7 +318,7 @@ namespace
         g_events.clear();
         CHECK(!World::removeObject(b, WOL_Intangible));
         CHECK(g_events.size() == 1 && g_events[0] == "alterRemove");
-        CHECK(!World::existsInWorld(b));   // the set entry is erased regardless (erases first)
+        CHECK(!World::existsInWorld(b));   // the set entry is erased regardless (the erase comes first)
         CHECK_EQ(World::getNumberOfObjects(WOL_Tangible), 2);
 
         // an uninitialised object is not scheduled

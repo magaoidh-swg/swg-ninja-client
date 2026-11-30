@@ -1,4 +1,4 @@
-// SharedBattlefieldMarkerObjectTemplate.cpp -- generated from the object template specification; see SharedBattlefieldMarkerObjectTemplate.h.
+// SharedBattlefieldMarkerObjectTemplate.cpp -- generated code (see SharedBattlefieldMarkerObjectTemplate.h).
 #include "SharedBattlefieldMarkerObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

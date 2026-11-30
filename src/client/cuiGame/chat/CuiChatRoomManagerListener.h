@@ -23,7 +23,7 @@ namespace MessageDispatch { class Receiver; }
 class CuiChatRoomManagerListener
 {
 public:
-    // The entry points of CuiChatRoomManager (package) the listener calls.  The default implementation of every method logs UNIMPLEMENTED once.
+    // The entry points of CuiChatRoomManager the listener calls.  The default implementation of every method logs UNIMPLEMENTED once.
     class RoomManager
     {
     public:

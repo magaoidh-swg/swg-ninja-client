@@ -7,6 +7,7 @@
 #include "Shapes3d.h"
 #include "Sphere.h"
 #include "Vector.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BaseExtent;
 class Object;
@@ -26,7 +27,7 @@ public:
     const BaseExtent *extentB;
 };
 
-static_assert(sizeof(DetectResult) == 0x14 || sizeof(void *) != 4, "DetectResult is five words");
+SWG_ORIGINAL_LAYOUT(sizeof(DetectResult) == 0x14, "DetectResult is five words");
 
 namespace CollisionDetect
 {

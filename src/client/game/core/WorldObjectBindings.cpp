@@ -105,7 +105,7 @@ namespace
     }
 
     // ---- ClientObjectExternals --------------------------------------------------------------------------------------------------------------------------------
-    // a new RotationDynamics(object, {x, y, z}), then setState(true); the caller installs it with Object::setDynamics
+    // a RotationDynamics (object, {x, y, z}) with setState(true); the caller installs it with Object::setDynamics
     Dynamics *createRotatingDynamics(Object &owner, float x, float y, float z)
     {
         RotationDynamics *const dynamics = new RotationDynamics(&owner, Vector(x, y, z));
@@ -113,7 +113,7 @@ namespace
         return dynamics;
     }
 
-    // the icon of a resource container, applied after the validity checks of ResourceContainerObject::alter
+    // after the validity checks of ResourceContainerObject::alter
     void resourceContainerApplyIcon(ClientObject &container, const NetworkId &resourceType)
     {
         const Texture *texture = nullptr;
@@ -135,7 +135,7 @@ namespace
             }
         }
         if (Appearance *const appearance = container.getAppearance())
-            appearance->setTexture(0x52455030, *texture);   // vtable slot 25, tag 'RES0'
+            appearance->setTexture(0x52455030, *texture);   // tag 'RES0'
         texture->release();
     }
 

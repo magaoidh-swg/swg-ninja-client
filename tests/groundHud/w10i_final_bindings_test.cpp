@@ -1,5 +1,5 @@
-// w10i_final_bindings_test -- the bindings between the ground HUD libraries and the older screen libraries, with expectations derived by
-// hand from the behaviour of the original client (no client install needed):
+// w10i_final_bindings_test -- the bindings between the ground HUD packages and the older screen libraries, with expectations derived by
+// hand from the behaviour of the original (no client install needed):
 //   * the profanity flag: Game::isProfanityFiltered / setProfanityFiltered, the one value the combat HUD, the default command
 //     parser ("filter") and the bazaar client read;
 //   * ConfigClientGame's profanityFiltered (default true), targetingRangeGround / Space (160 / 2048) and Game::getTargetingRange

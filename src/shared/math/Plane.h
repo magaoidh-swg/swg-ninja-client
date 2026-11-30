@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_PLANE_H
 
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Transform;
 
@@ -43,6 +44,6 @@ private:
     float  m_d;
 };
 
-static_assert(sizeof(Plane) == 16, "Plane is {Vector normal; float d}");
+SWG_PORTABLE_LAYOUT(sizeof(Plane) == 16, "Plane is {Vector normal; float d}");
 
 #endif

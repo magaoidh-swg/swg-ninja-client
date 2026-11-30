@@ -11,6 +11,7 @@
 #include "CuiDamageManager.h"
 #include "CuiGameColorManager.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "GroupObject.h"
 #include "Graphics.h"
 #include "ShaderTemplateList.h"
@@ -35,8 +36,8 @@
 namespace
 {
     const unsigned int kTagWaypoint = 0x53574159u;                    // 'SWAY'
-    const unsigned int kGotShipCapital = 0x20000002u;
-    const unsigned int kGotShipStation = 0x20000003u;
+    const unsigned int kGotShipCapital = GameObjectTypes::GOT_ship_capital;
+    const unsigned int kGotShipStation = GameObjectTypes::GOT_ship_station;
 
     UICanvas *s_maskCanvas = nullptr;                                 // UIManager::GetCanvas("uicanvas_filtered_clamped:ui_radar_mask")
     const char *const kMaskCanvasName = "uicanvas_filtered_clamped:ui_radar_mask";
@@ -44,7 +45,7 @@ namespace
     // ---- the statics of the translation unit ------------------------------------------------------------------------------------------------------------------------------
     float s_searchTimer = 0.0f;                                       // the update adds the frame time, the search resets it
     typedef std::map<NetworkId, bool> GroupMemberMap;
-    GroupMemberMap s_groupMembers;                                    // the members of the player's group and their ships -> is the leader
+    GroupMemberMap s_groupMembers;                                    // maps the members of the player's group and their ships to whether each is the leader
     CachedNetworkId s_groupLeader;
     CachedNetworkId s_groupId;                                        // the player's group
     std::vector<CachedNetworkId> s_searchedObjects;                   // the ids of the last search
@@ -53,10 +54,10 @@ namespace
     DrawListMap s_drawList;                                           // ascending by key, the last entry draws last
 }
 
-const float SwgCuiSpaceRadarSpherical::BlipPane::BlinkTimer = 3.0f;               // 0x40400000 stored
+const float SwgCuiSpaceRadarSpherical::BlipPane::BlinkTimer = 3.0f;
 const float SwgCuiSpaceRadarSpherical::BlipPane::MaxBlinkDuration = 15.0f;
-const float SwgCuiSpaceRadarSpherical::BlipPane::BlinkInterval = 0.2f;            // 0x3e4ccccd stored at +0x124
-const float SwgCuiSpaceRadarSpherical::BlipPane::SearchInterval = 0.5f;           // 0x3f000000 stored at by the static initialiser
+const float SwgCuiSpaceRadarSpherical::BlipPane::BlinkInterval = 0.2f;
+const float SwgCuiSpaceRadarSpherical::BlipPane::SearchInterval = 0.5f;
 
 UICanvas *SwgCuiSpaceRadarSpherical::BlipPane::getMaskCanvas() { return s_maskCanvas; }
 float SwgCuiSpaceRadarSpherical::BlipPane::getSearchTimer() { return s_searchTimer; }
@@ -99,14 +100,14 @@ SwgCuiSpaceRadarSpherical::BlipPane::BlipPane(UIImage &blipImage, UIImage &blipI
 {
     SetName("BlipPane");
 
-    m_blipImage.Attach(nullptr);                                                          // vtable +0x10
+    m_blipImage.Attach(nullptr);
     m_blipImageCorpse.Attach(nullptr);
     m_blipImageWaypoint.Attach(nullptr);
     m_blipImageStructure.Attach(nullptr);
     m_blipImageGroup.Attach(nullptr);
     m_blipImageTargetBracket.Attach(nullptr);
 
-    m_blipImage.SetVisible(false);                                                        // vtable +0xb4
+    m_blipImage.SetVisible(false);
     m_blipImageCorpse.SetVisible(false);
     m_blipImageWaypoint.SetVisible(false);
     m_blipImageStructure.SetVisible(false);
@@ -123,14 +124,14 @@ SwgCuiSpaceRadarSpherical::BlipPane::~BlipPane()
     // the receiver of the damage callback is found, deleted and removed first (the Callback destructor would delete it as well)
     m_callback->disconnect(*this, &BlipPane::onShipDamaged, static_cast<CuiDamageManager::Messages::ShipDamage *>(nullptr));
 
-    m_blipImage.Detach(nullptr);                                                          // vtable +0x14
+    m_blipImage.Detach(nullptr);
     m_blipImageCorpse.Detach(nullptr);
     m_blipImageWaypoint.Detach(nullptr);
     m_blipImageStructure.Detach(nullptr);
     m_blipImageGroup.Detach(nullptr);
     m_blipImageTargetBracket.Detach(nullptr);
 
-    delete m_callback;                                                                    // vtable +0 (deleting)
+    delete m_callback;
     m_callback = nullptr;
     delete m_damagers;
     m_damagers = nullptr;
@@ -151,7 +152,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderBlip(const Object *ship, UICanva
 void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, UICanvas &canvas, const ClientObject &object, const NetworkId &lookAtTargetGroupId) const
 {
     const unsigned int gameObjectType = static_cast<unsigned int>(object.getGameObjectType());
-    const TangibleObject *const tangible = object.asTangibleObject();                              // vtable +0x6c
+    const TangibleObject *const tangible = object.asTangibleObject();
     const ClientWaypointObject *waypoint = nullptr;
     if (!tangible)
     {
@@ -164,13 +165,13 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, 
         return;
 
     const X87::Rounder r;
-    int type = 0;                                                                                  // [ebp-0x18]: the category of the object (2 / 3 for a group member)
-    int nonTargetType = 0;                                                                         // ebx
-    bool isTarget = false;                                                                         // [ebp-1]
-    UIColor color(0, 0, 0, 0);                                                                     // [ebp-0xc]
-    float maxRangeSquared = 0.0f;                                                                  // [ebp-0x14]
-    UIImage *blip = nullptr;                                                                       // [ebp-8]
-    bool isLargeShip = false;                                                                      // [ebp-0x1c]
+    int type = 0;                                                                                  // the category of the object (2 / 3 for a group member)
+    int nonTargetType = 0;
+    bool isTarget = false;
+    UIColor color(0, 0, 0, 0);
+    float maxRangeSquared = 0.0f;
+    UIImage *blip = nullptr;
+    bool isLargeShip = false;
 
     if (tangible)
     {
@@ -186,7 +187,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, 
             return;
 
         if (nonTargetType == CuiGameColorManager::T_corpse || nonTargetType == CuiGameColorManager::T_yourCorpse)       // 13, 14
-            blip = &m_blipImageCorpse;                                                            // +0x108
+            blip = &m_blipImageCorpse;
 
         // the group members (and their ships) are drawn as group (2) or group leader (3)
         const GroupMemberMap::const_iterator groupMember = s_groupMembers.find(object.getNetworkId());
@@ -203,7 +204,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, 
     }
     else if (waypoint)
     {
-        maxRangeSquared = 16384.0f;                                                                // 0x46800000
+        maxRangeSquared = 16384.0f;
         color = SwgCuiGroundRadarColors::convertColor(waypoint->getColorArgb());
     }
 
@@ -211,7 +212,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, 
     {
         if (gameObjectType == kGotShipCapital || gameObjectType == kGotShipStation)
         {
-            blip = &m_blipImageStructure;                                                         // +0x110
+            blip = &m_blipImageStructure;
             isLargeShip = true;
         }
         else
@@ -220,10 +221,10 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, 
             {
                 const CreatureObject *const creature = object.asCreatureObject();
                 if (creature && creature->getGroup() == lookAtTargetGroupId)
-                    blip = &m_blipImageGroup;                                                     // +0x114
+                    blip = &m_blipImageGroup;
             }
             if (!blip)
-                blip = &m_blipImage;                                                              // +0x104
+                blip = &m_blipImage;
         }
     }
 
@@ -251,7 +252,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::renderWorldObject(const Object *ship, 
     if (!isTarget && missionCritical)
     {
         drawBracket = true;
-        bracketType = CuiGameColorManager::T_combatTarget;                                        // 0xc
+        bracketType = CuiGameColorManager::T_combatTarget;
     }
     if (drawBracket)
         renderBlip(ship, canvas, objectPosition, sphereRadius, m_blipImageTargetBracket, CuiGameColorManager::getColorForType(static_cast<CuiGameColorManager::Type>(bracketType)), true,
@@ -322,7 +323,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::Render(UICanvas &canvas) const
             if (!waypoint)
                 continue;
             const UIColor color = SwgCuiGroundRadarColors::convertColor(waypoint->getColorArgb());
-            renderBlip(ship, canvas, waypoint->getLocation(), 3.0f, m_blipImageWaypoint, color, true, true, false, false, false, false);     // +0x10c
+            renderBlip(ship, canvas, waypoint->getLocation(), 3.0f, m_blipImageWaypoint, color, true, true, false, false, false, false);
         }
     }
 
@@ -337,7 +338,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::Render(UICanvas &canvas) const
         s_foundObjects.clear();
         float maxRange = Game::getSpaceRadarRange();
         if (!(maxRange < 8192.0f))
-            maxRange = 8192.0f;                                                                   // 0x46000000
+            maxRange = 8192.0f;
         ClientWorld::findObjectsInRange(shipPosition, maxRange, s_foundObjects);
         s_searchedObjects.clear();
         for (std::vector<Object *>::const_iterator it = s_foundObjects.begin(); it != s_foundObjects.end(); ++it)
@@ -350,20 +351,20 @@ void SwgCuiSpaceRadarSpherical::BlipPane::Render(UICanvas &canvas) const
     {
         const std::set<CreatureObject::NetworkIdPair> &critical = player->getMissionCriticalObjects();
         for (std::set<CreatureObject::NetworkIdPair>::const_iterator it = critical.begin(); it != critical.end(); ++it)
-            s_drawList.insert(std::make_pair(FLT_MIN, CachedNetworkId(it->second)));              // FLT_MIN is 0x00800000
+            s_drawList.insert(std::make_pair(FLT_MIN, CachedNetworkId(it->second)));
     }
 
     // the searched objects sorted by their negated squared distance; capital ships and stations go to the very front (drawn first)
     for (std::vector<CachedNetworkId>::const_iterator it = s_searchedObjects.begin(); it != s_searchedObjects.end(); ++it)
     {
         Object *const found = it->getObject();
-        ClientObject *const clientObject = found ? found->asClientObject() : nullptr;             // vtable +0x40
-        if (!clientObject || !clientObject->isActive() || !clientObject->getAppearance())         // the appearance is +0x28
+        ClientObject *const clientObject = found ? found->asClientObject() : nullptr;
+        if (!clientObject || !clientObject->isActive() || !clientObject->getAppearance())
             continue;
         if (static_cast<unsigned int>(clientObject->getObjectType()) == kTagWaypoint)
             continue;
 
-        // -((dz^2 + dy^2) + dx^2) of (ship - object), dx stored as a float
+        // the negated squared distance -((dz^2 + dy^2) + dx^2) of (ship - object), dx stored as a float
         const Vector objectPosition = clientObject->getTransform_o2w().getPosition_p();
         const double dx = static_cast<float>(r(static_cast<double>(shipPosition.x) - objectPosition.x));
         const double dy = r(static_cast<double>(shipPosition.y) - objectPosition.y);
@@ -371,7 +372,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::Render(UICanvas &canvas) const
         float key = static_cast<float>(-r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx)));
         const int gameObjectType = clientObject->getGameObjectType();
         if (gameObjectType == static_cast<int>(kGotShipCapital) || gameObjectType == static_cast<int>(kGotShipStation))
-            key = -FLT_MAX;                                                                       // 0xff7fffff
+            key = -FLT_MAX;
         s_drawList.insert(std::make_pair(key, *it));
     }
 
@@ -386,7 +387,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::Render(UICanvas &canvas) const
 
 void SwgCuiSpaceRadarSpherical::BlipPane::onShipDamaged(const ShipDamageMessage &message)
 {
-    damagerAdd(message.attacker);                                                                 // the attacker of the message
+    damagerAdd(message.attacker);
 }
 
 void SwgCuiSpaceRadarSpherical::BlipPane::damagerAdd(const NetworkId &attacker)
@@ -424,7 +425,7 @@ void SwgCuiSpaceRadarSpherical::BlipPane::update(float deltaSeconds)
     }
 
     const X87::Rounder r;
-    s_searchTimer = static_cast<float>(r(static_cast<double>(s_searchTimer) + deltaSeconds));
+    s_searchTimer = static_cast<float>(r(static_cast<double>(s_searchTimer) + deltaSeconds));      // the frame time is added
 }
 
 bool SwgCuiSpaceRadarSpherical::BlipPane::isDamager(const NetworkId &id) const

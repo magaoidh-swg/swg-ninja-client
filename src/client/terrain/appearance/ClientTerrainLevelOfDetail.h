@@ -5,11 +5,11 @@
 //   +0x00 appearance (the Owner)      +0x04 std::vector<Request> * (the chunks to create this frame)    +0x08 const Object * player      +0x0c const Volume * frustum
 //   +0x10 bool forceUpdate            +0x14 float maxDistanceSquared     +0x18/+0x1c/+0x20 vector<Node *> current   +0x24/+0x28/+0x2c vector<Node *> next
 //   +0x30 float invThreshold          +0x34 int heightBiasScale          +0x38 float forceHigh       +0x3c float forceHighSquared
-// Statics (.bss): 0c heightBiasMax (int), 10 heightBiasFactor (float), 14 threshold (float), 18 forceHighThreshold (float), 1c useHeightBias (byte)
-//   20 float sqrt(2.0), 24 "options initialised" byte.
+// Statics (.bss), in this order: heightBiasMax (int), heightBiasFactor (float), threshold (float), forceHighThreshold (float), useHeightBias (byte),
+//   float sqrt(2.0), "options initialised" byte.
 //
 // What the original reads from the appearance (injected here through Owner so that the selector can be tested on its own and so that it does not depend on the
-// appearance's construction): the chunk width (vtable +0xe8), Graphics::getFrameNumber and three ClientChunk members: add to the world,
+// appearance's construction): the chunk width, Graphics::getFrameNumber and three ClientChunk members: add to the world,
 // remove from the world and the neighbour mask.
 #ifndef SWG_CLIENT_TERRAIN_CLIENTTERRAINLEVELOFDETAIL_H
 #define SWG_CLIENT_TERRAIN_CLIENTTERRAINLEVELOFDETAIL_H
@@ -36,7 +36,7 @@ public:
     {
     public:
         virtual ~Owner() {}
-        virtual float getChunkWidthInMeters() const = 0;                       // appearance vtable +0xe8 (slot 58)
+        virtual float getChunkWidthInMeters() const = 0;                       // the appearance's getChunkWidthInMeters (slot 58)
         virtual int getFrameNumber() const = 0;                                // Graphics::getFrameNumber
         virtual void addChunkToWorld(Chunk *chunk) = 0;                        // ClientChunk
         virtual void removeChunkFromWorld(Chunk *chunk) = 0;                   // ClientChunk
@@ -67,8 +67,12 @@ public:
     std::vector<Request> &getRequests() { return m_requests; }               // a pointer to the vector in the original
     const std::vector<Request> &getRequests() const { return m_requests; }
 
-    // the stores of update() into +0x08 / +0x0c (the node decisions read the player and the frustum from there); public so that the decisions can be driven one node at a time
-    void setReference(const Object *player, const Volume *frustum) { m_player = player; m_frustum = frustum; }
+    // what update() stores for the node decisions (the player and the frustum); public so that the decisions can be driven one node at a time
+    void setReference(const Object *player, const Volume *frustum)
+    {
+        m_player = player;
+        m_frustum = frustum;
+    }
 
     // the per-instance derived values (for the tests)
     float getMaxDistanceSquared() const { return m_maxDistanceSquared; }
@@ -100,7 +104,7 @@ public:
     void selectNode(Node *node);                 // the chunk joins the world, the node is selected for render
     void deselectNode(Node *node);               // the chunk leaves the world, the node is deselected
     void deselectChildren(Node *node);           // deselect the whole subtree below the node
-    static void pruneSubNodes(Node *node);       // free the sub nodes of a node that is smaller than 3 chunks wide ... see the .cpp
+    static void pruneSubNodes(Node *node);       // a node more than 2 chunks wide that holds more than one chunk drops everything below its sub nodes
 
 private:
     LevelOfDetail(const LevelOfDetail &);

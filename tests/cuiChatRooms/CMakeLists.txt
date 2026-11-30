@@ -1,5 +1,5 @@
 # Tests of the chat room manager (CuiChatRoomManager, CuiChatRoomDataNode, CuiChatAvatarId).  One ctest regex selects them all: w9_07_
-#   w9_07_chat_room_unit_test  every branch of the manager with a recording host (expectations derived by hand)
+#   w9_07_chat_room_unit_test  every branch of the manager with a recording host
 #   w9_07_chat_room_host_test  the CuiChatHost binding (sendToRoom / findChatRoomShortPath / enterChatRoom reach the manager)
 get_filename_component(SWG_W907_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

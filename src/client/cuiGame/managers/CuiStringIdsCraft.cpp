@@ -1,4 +1,4 @@
-// CuiStringIdsCraft.cpp -- see CuiStringIdsCraft.h (GENERATED).
+// CuiStringIdsCraft.cpp -- generated code (see CuiStringIdsCraft.h).
 #include "CuiStringIdsCraft.h"
 
 namespace CuiStringIdsCraft

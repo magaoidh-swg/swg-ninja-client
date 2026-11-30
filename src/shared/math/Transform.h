@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_TRANSFORM_H
 
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Transform
 {
@@ -107,7 +108,7 @@ public:
     matrix_t matrix;   // public for the Quaternion/SseMath/renderer friends of the original (kept simple here)
 };
 
-static_assert(sizeof(Transform) == 48, "Transform is a 3x4 float matrix (Object::getTransform_o2w)");
+SWG_PORTABLE_LAYOUT(sizeof(Transform) == 48, "Transform is a 3x4 float matrix (Object::getTransform_o2w)");
 
 // static validate: checks |a| within 1e-4 of 1 and angle(a,b) < 0.05 degrees, Fatal unless allowFail.
 // Exposed for the tests.

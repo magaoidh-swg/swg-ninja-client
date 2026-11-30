@@ -59,12 +59,12 @@ BeamAppearance::LocalShaderPrimitive::~LocalShaderPrimitive()
 
 float BeamAppearance::LocalShaderPrimitive::alter(float time)
 {
-    return m_shader->alter(time);                  // Shader slot 4
+    return m_shader->alter(time);
 }
 
 const StaticShader &BeamAppearance::LocalShaderPrimitive::prepareToView() const
 {
-    return m_shader->prepareToView();              // Shader slot 5
+    return m_shader->prepareToView();
 }
 
 const Vector BeamAppearance::LocalShaderPrimitive::getPosition_w() const
@@ -96,7 +96,7 @@ Transform BeamAppearance::LocalShaderPrimitive::computeRolledTransform() const
     const Vector &center = m_sphere.getCenter();
     const Vector camera = ShaderPrimitiveSorter::getCurrentCameraPosition();
 
-    // objPos = rotateTranslate_l2p(centre): the z / y / x rows in the order the machine code evaluates them
+    // objPos = rotateTranslate_l2p(centre): the z / y / x rows in the order the original evaluates them
     const float objectZ = f(rd(rd(rd(rd(d(m[2][0]) * center.x) + rd(d(m[2][2]) * center.z)) + rd(d(m[2][1]) * center.y)) + m[2][3]));
     const float objectY = f(rd(rd(rd(rd(d(m[1][0]) * center.x) + rd(d(m[1][2]) * center.z)) + rd(d(m[1][1]) * center.y)) + m[1][3]));
     const float objectX = f(rd(rd(rd(rd(d(m[0][0]) * center.x) + rd(d(m[0][2]) * center.z)) + rd(d(m[0][1]) * center.y)) + m[0][3]));
@@ -110,7 +110,7 @@ Transform BeamAppearance::LocalShaderPrimitive::computeRolledTransform() const
     const float localX = f(rd(rd(rd(d(m[1][0]) * dy) + rd(d(m[2][0]) * dz)) + rd(dx * m[0][0])));
     (void)localZ;
 
-    transform.roll_l(SpecialSupport::x87NegatedAtan2(localX, localY));   // rolls by -fpatan(x', y')
+    transform.roll_l(SpecialSupport::x87NegatedAtan2(localX, localY));   // the roll is -fpatan(x', y')
     return transform;
 }
 
@@ -178,7 +178,7 @@ void BeamAppearance::LocalShaderPrimitive::setAlphaByte(uint8_t alpha)
 
 void BeamAppearance::install()
 {
-    s_pool.install("BeamAppearance::memoryBlockManager", 0x5c);
+    s_pool.install("BeamAppearance::memoryBlockManager", memoryBlockElementSize<BeamAppearance>(0x5c));
     ExitChain::add(&BeamAppearance::remove, "BeamAppearance::remove", 0, false);
 }
 

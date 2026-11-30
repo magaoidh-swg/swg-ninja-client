@@ -1,4 +1,4 @@
-// Controller.h -- base class of the per-object message driven controllers (NetworkController etc. derive from it, NOT in this package).
+// Controller.h -- base class of the per-object message driven controllers (NetworkController etc. derive from it).
 //
 #ifndef SWG_SHARED_OBJECT_CONTROLLER_H
 #define SWG_SHARED_OBJECT_CONTROLLER_H
@@ -6,6 +6,7 @@
 #include "MessageQueue.h"
 
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 class TangibleController;
@@ -48,8 +49,6 @@ private:
     Object       *m_owner;          // +8
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Controller) == 0xc, "Controller is 0xc bytes (vptr, message queue, owner)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Controller) == 0xc, "Controller is 0xc bytes (vptr, message queue, owner)");
 
 #endif

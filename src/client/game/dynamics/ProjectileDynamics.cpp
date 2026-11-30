@@ -11,7 +11,7 @@ namespace
 
 void ProjectileDynamics::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("ProjectileDynamics memoryBlockManager", true, 0x18, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("ProjectileDynamics memoryBlockManager", true, memoryBlockElementSize<ProjectileDynamics>(0x18), 0, 0, 0);
     ExitChain::add(&ProjectileDynamics::remove, "ProjectileDynamics::remove", 0, false);
 }
 

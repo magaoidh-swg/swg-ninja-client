@@ -151,7 +151,7 @@ private:
     SoundId m_testSound;                                                   // +0xdc the sound of the "test" button
 };
 
-// completed the colour picker and the chat colour tables of this pane: the picker (CuiColorPicker over "colorPicker", palette "palette/ui.pal", 16 columns)
+// The colour picker and the chat colour tables of this pane: the picker (CuiColorPicker over "colorPicker", palette "palette/ui.pal", 16 columns)
 // the three lists filled from ClientTextManager (game text, words, sentences), the colour change of the selected row, the add
 // remove buttons (with the row recolour) and the save on deactivation.
 class SwgCuiOptChatColors : public SwgCuiOptBase

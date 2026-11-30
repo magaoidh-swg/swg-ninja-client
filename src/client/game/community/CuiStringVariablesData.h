@@ -1,5 +1,5 @@
-// CuiStringVariablesData.h -- the variables a CuiStringVariablesManager::process call substitutes into a localized string (the user interface class is not part of
-// this package; only its data record, which the managers fill, is reconstructed).
+// CuiStringVariablesData.h -- the variables a CuiStringVariablesManager::process call substitutes into a localized string (the manager itself is
+// src/client/cuiGame/text/CuiStringVariablesManager; this is only its data record, which the managers here fill).
 //
 #ifndef SWG_CLIENT_GAME_COMMUNITY_CUISTRINGVARIABLESDATA_H
 #define SWG_CLIENT_GAME_COMMUNITY_CUISTRINGVARIABLESDATA_H

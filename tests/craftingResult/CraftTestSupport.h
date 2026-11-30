@@ -1,4 +1,4 @@
-// CraftTestSupport.h -- TEST-ONLY helpers of the tests: a page loader that knows the control widgets of the crafting pages (and recording stand-ins for the 3D object
+// CraftTestSupport.h -- TEST-ONLY helpers of the crafting result tests: a page loader that knows the control widgets of the crafting pages (and recording stand-ins for the 3D object
 // list viewer and the UIRunner, which the UI library does not have), a scripted CraftResultHost (the CuiCraftManager statics and the object services), a recording colour
 // picker, an in-memory string table set and a recording workspace that lets CuiMediatorFactory::activateInWorkspace create stub mediators.
 #ifndef SWG_TESTS_CRAFTINGRESULT_SUPPORT_H
@@ -207,8 +207,8 @@ namespace CraftTest
                "<Composite Name='content' Size='300,200'/><Text Name='label'/><Text Name='textAttribs'/><Text Name='textDesc'/></Page>";
     }
 
-    // buttonNext, buttonExperiment, attribSample, compositeAttribs, runnerRisk, textRiskPercent, ComplexityCur, textPointsCur, textComplexityCur, compositePoints,
-    // sampleExpPoint, pageMediatorInfo.  attribSample is the page the attribute row binds: pageCur / pageMax / pageResourceMax / pageExp (ten percent pages with a button "b") / pageInner /
+    // the widgets SwgCuiCraftExperiment binds: buttonNext, buttonExperiment, attribSample, compositeAttribs, runnerRisk, textRiskPercent, ComplexityCur, textPointsCur, textComplexityCur,
+    // compositePoints, sampleExpPoint, pageMediatorInfo.  attribSample is the page each Attrib binds: pageCur / pageMax / pageResourceMax / pageExp (ten percent pages with a button "b") / pageInner /
     // textName / textValue.
     inline std::string experimentDoc()
     {
@@ -236,7 +236,7 @@ namespace CraftTest
                infoPageDoc("pageMediatorInfo") + "</Page></Page>";
     }
 
-    // ButtonSchematic, buttonPrototype, buttonExperiment
+    // the widgets SwgCuiCraftOption binds: ButtonSchematic, buttonPrototype, buttonExperiment
     inline std::string optionDoc()
     {
         return "<Page Name='top' Size='800,600'><Page Name='option' Size='400,300'>"
@@ -265,7 +265,7 @@ namespace CraftTest
                infoPageDoc("info") + "</Page></Page>";
     }
 
-    // buttonNext, table, pageSampleBar, textSuccess, pageMediatorInfo
+    // the widgets SwgCuiCraftSummary binds: buttonNext, table, pageSampleBar, textSuccess, pageMediatorInfo
     inline std::string summaryDoc()
     {
         return "<Page Name='top' Size='800,600'><Page Name='summary' Size='800,600'>"

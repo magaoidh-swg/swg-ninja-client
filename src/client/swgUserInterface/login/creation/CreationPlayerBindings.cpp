@@ -70,7 +70,7 @@ void CreationPlayerBindings::install(const ConfigFile &config)
     const std::string playerName = config.getKeyString("ClientGame", "playerName", 0, "player");
     c.getDefaultStartLocation = [defaultLocation]() { return defaultLocation; };
     c.getPlayerName = [playerName]() { return playerName; };
-    c.isAdminEnabled = &ConfigClientGame::getAdminEnabled;          // [ClientGame] 0fd345d9, read by ConfigClientGame::install (the biography / creation screens)
+    c.isAdminEnabled = &ConfigClientGame::getAdminEnabled;          // [ClientGame] 0fd345d9, read by ConfigClientGame::install (asked by the biography / creation screens)
     installBiographyEditor();
     u.getCharacterCreationLoadoutsEnabled = &PlayerCreationManagerClient::getLoadoutsEnabled;
     u.getSkillStatisticModifiers = [](const std::string &name, std::vector<std::pair<std::string, int> > &out) {
@@ -84,7 +84,7 @@ void CreationPlayerBindings::install(const ConfigFile &config)
     s_installed = true;
 }
 
-// the biography editor (SwgCuiBiographyEdit, opened by the "editBiography" action) talks to the player objects through these eight hooks
+// The biography editor (SwgCuiBiographyEdit, opened by the "editBiography" action) talks to the player objects through these eight hooks
 void CreationPlayerBindings::installBiographyEditor()
 {
     if (s_biographyInstalled) return;

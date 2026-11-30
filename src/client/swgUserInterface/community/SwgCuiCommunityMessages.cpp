@@ -29,11 +29,11 @@ void SwgCuiCommunityMessages::convertResults(const MatchMakingCharacterResultsDa
         id.setBits(source.values);                                       // MatchMakingId::setBits
         result.setMatchMakingId(id);
         result.setName(Unicode::String(source.name.begin(), source.name.end()));
-        result.setCity(source.text0);                                    // +0x1c
-        result.setPlanet(source.text1);                                  // +0x28
-        result.setSpecies(static_cast<int>(source.value));               // +0x34
-        result.setGuildAbbrev(source.text2);                             // +0x38
-        result.setTitle(source.text3);                                   // +0x44
+        result.setCity(source.text0);
+        result.setPlanet(source.text1);
+        result.setSpecies(static_cast<int>(source.value));
+        result.setGuildAbbrev(source.text2);
+        result.setTitle(source.text3);
         out.push_back(result);
     }
 }

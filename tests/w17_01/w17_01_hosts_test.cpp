@@ -1,12 +1,12 @@
 // w17_01_hosts_test.cpp -- the production ManagersHost of the client application (src/game/client/application/SwgClient/ClientGameHosts.cpp, compiled into this test):
-// its members reach the function that implements them instead of staying on their logging defaults ("CuiManagersHost: ... not available").
-//   printConsole                              -> the chat system host's printToChat
-//   add / removeConversationActions           conversationResponse0 .. 5 are registered in the CuiActionManager (CuiConversationManager::install)
-//   performAction                             -> CuiActionManager::performAction
-//   askConfirmDelete                          -> CuiPreferences::getConfirmObjDelete
-//   alterOpenContainer / getSplittableContainer   a vanished object answers false
-//   getPlayerGroupMemberNames                 without a player nobody
-//   getCreatureAppearanceInventory
+// the members reach the function that implements them instead of staying on their logging defaults ("CuiManagersHost: ... not available").
+//   printConsole                     -> the chat system host's printToChat
+//   add / removeConversationActions  conversationResponse0 .. 5 are registered in the CuiActionManager (CuiConversationManager::install)
+//   performAction                    -> CuiActionManager::performAction
+//   askConfirmDelete                 -> CuiPreferences::getConfirmObjDelete
+//   alterOpenContainer / getSplittableContainer  a vanished object answers false
+//   getPlayerGroupMemberNames        without a player nobody
+//   getCreatureBank
 #include "TestHarness.h"
 
 #include "AbstractFile.h"
@@ -119,7 +119,7 @@ namespace
         std::vector<std::string> names;
         host.getPlayerGroupMemberNames(names);
         CHECK(names.empty());
-        CHECK(host.getCreatureAppearanceInventory(nullptr) == nullptr);
+        CHECK(host.getCreatureBank(nullptr) == nullptr);
 
         ClientGameHosts::removeManagersHost();
     }

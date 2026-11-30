@@ -1,4 +1,4 @@
-// ZoneMapObject.cpp -- see ZoneMapObject.h.  The floating point expressions keep the operation order of the original; every operation rounds to a float (the retail x87
+// ZoneMapObject.cpp -- the floating point expressions keep the operand order of the original client; every operation rounds to a float (the retail x87
 // precision control is 24 bits), which plain float arithmetic does.
 #include "ZoneMapObject.h"
 
@@ -238,7 +238,7 @@ using namespace ZoneMapObjectNamespace;
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 // the ray (in the parent space of the object) is moved into the object's space with the object-to-parent matrix of the object (+0x50) and tested against the sphere of the
-// appearance (slot 2).  The summation orders are the ones of the machine code: the direction rows are (y, z, x) / (x, y, z) / (x, y, z), the translated point (z, y, x).
+// appearance (slot 2).  The summation orders are the ones of the original: the direction rows are (y, z, x) / (x, y, z) / (x, y, z), the translated point (z, y, x).
 bool ZoneMapObject::testObjectForIntersection(const Object *object, const Ray3d &ray_p, float &length)
 {
     if (!object)
@@ -611,13 +611,12 @@ Transform ZoneMapObject::worldTransformToZoneTransform(const Transform &worldTra
     return transform;
 }
 
-// (scale / zoneSize) * 40
 float ZoneMapObject::worldScaleToZoneScale(float worldScale) const
 {
     return worldScale / m_actualZoneSize * cs_scaledZoneSize;
 }
 
-// (40 * component) * (1 / zoneSize)
+// Each component is (40 * component) * (1 / zoneSize), in that order.
 Vector ZoneMapObject::worldScaleToZoneScale(const Vector &worldScale) const
 {
     const float x40 = cs_scaledZoneSize * worldScale.x;

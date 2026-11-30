@@ -3,6 +3,7 @@
 
 #include "CuiIconManager.h"
 #include "CuiMediatorHost.h"
+#include "CuiTextUtils.h"
 #include "StringId.h"
 #include "SwgCuiToolbarHost.h"
 #include "Transceiver.h"
@@ -38,16 +39,16 @@ namespace
 {
     const char *const cs_settingEverBeenOpened = "everBeenOpened";
 
-    UIString wide(const char *s) { return UIUnicode::narrowToWide(s); }
+    using CuiTextUtils::narrowToUi;
 
     const UIString &colorOn()                                                    // "\#pcontrast1 "
     {
-        static const UIString s = wide("\\#pcontrast1 ");
+        static const UIString s = narrowToUi("\\#pcontrast1 ");
         return s;
     }
     const UIString &colorOff()
     {
-        static const UIString s = wide("\\#.");
+        static const UIString s = narrowToUi("\\#.");
         return s;
     }
 
@@ -70,9 +71,9 @@ namespace
 
     UIString number(int v)                                                        // sprintf("%d")
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), "%d", v);
-        return wide(buffer);
+        return narrowToUi(buffer);
     }
 
     void appendUnit(UIString &out, const char *token)
@@ -93,9 +94,9 @@ SwgCuiAttributeModifiers::SwgCuiAttributeModifiers(UIPage &page)
   m_preferencesReceiver(new ShowModifiersWindowCallbackReceiver(*this))
 {
     getCodeDataObject(TUIVolumePage, m_volumePage, "VolumePage", false);
-    m_volumePage->Clear();                                                       // vtable +0xf0
+    m_volumePage->Clear();
     getCodeDataObject(TUIImage, m_sampleIcon, "sampleicon", false);
-    m_sampleIcon->SetVisible(false);                                             // vtable +0xb4
+    m_sampleIcon->SetVisible(false);
     setSettingsAutoSizeLocation(true, true);
     setIsUpdating(true);
     setState(MS_closeable);
@@ -220,7 +221,7 @@ void SwgCuiAttributeModifiers::addIcon(CuiModifierManager::ModId modId)
     const CuiModifierManager::ModifierInfo *const info = CuiModifierManager::getModifierInfo(modId);
     if (!info)
         return;
-    UIImage *const icon = dynamic_cast<UIImage *>(m_sampleIcon->DuplicateObject());      // vtable +0x6c, RTTI cast to UIImage
+    UIImage *const icon = dynamic_cast<UIImage *>(m_sampleIcon->DuplicateObject());
     if (!icon)
         return;
     icon->SetName(info->m_internalName);
@@ -231,9 +232,9 @@ void SwgCuiAttributeModifiers::addIcon(CuiModifierManager::ModId modId)
     if (style)
         icon->SetStyle(style);
 
-    m_volumePage->AddChild(icon);                                                 // vtable +0x40
-    icon->Link();                                                                 // vtable +0x68
-    icon->SetVisible(true);                                                       // vtable +0xb4
+    m_volumePage->AddChild(icon);
+    icon->Link();
+    icon->SetVisible(true);
     icon->SetEnabled(false);
     icon->SetEnabled(true);
     updateTooltip(*icon);
@@ -250,8 +251,8 @@ void SwgCuiAttributeModifiers::removeIcon(CuiModifierManager::ModId modId)
     const CuiModifierManager::ModifierInfo *const info = CuiModifierManager::getModifierInfo(modId);
     if (!info)
         return;
-    if (UIBaseObject *const child = m_volumePage->GetChild(info->m_internalName.c_str()))     // vtable +0x4c
-        m_volumePage->RemoveChild(child);                                         // vtable +0x44
+    if (UIBaseObject *const child = m_volumePage->GetChild(info->m_internalName.c_str()))
+        m_volumePage->RemoveChild(child);
 }
 
 // The text is "<label colour>Name<off> <modifier name>\n<on>Description<off> <modifier description>[\n<on>Time Left<off> <duration>]".
@@ -281,7 +282,7 @@ void SwgCuiAttributeModifiers::updateTooltip(UIImage &icon)
         text += labelTimeLeft();
         text += colorOff();
         UIString duration;
-        formatDuration(duration, UIFtol(timeLeft));                               // truncated (__ftol)
+        formatDuration(duration, UIFtol(timeLeft));                               // truncated, then formatted
         text += duration;
     }
     icon.SetLocalTooltip(text);
@@ -294,7 +295,7 @@ void SwgCuiAttributeModifiers::formatDuration(Unicode::String &out, int seconds)
     const int rest = (seconds % 86400) % 3600;
     const int minutes = rest / 60;
     const int secs = rest % 60;
-    const UIString comma = wide(", ");
+    const UIString comma = narrowToUi(", ");
 
     bool toMinutes = false;
     if (days != 0)

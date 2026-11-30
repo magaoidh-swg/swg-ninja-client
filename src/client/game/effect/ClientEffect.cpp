@@ -16,10 +16,11 @@
 #include "ParticleEffectAppearance.h"
 #include "ParticleMath.h"
 #include "RenderWorld.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
-    const float cms_unsetScaleOverride = -1.0f;
+    const float cms_unsetScaleOverride = -1.0f;   // 0xbf800000 in the constructor
 
     // The attenuation block of a Light is not exposed by Light.h; the offsets are public constants (Light::OffsetAttenuation = 0x100), the original
     // constructor writes them directly: [0x40] constant, [0x41] linear, [0x42] quadratic.
@@ -146,16 +147,16 @@ void PositionClientEffect::execute()
         //-- create the object
         Object *const object = new MemoryBlockManagedObject();
         object->setAppearance(appearance);
-        object->setParentCell(const_cast<CellProperty *>(m_cell));        // virtual slot 13
+        object->setParentCell(const_cast<CellProperty *>(m_cell));
         CellProperty::setPortalTransitionsEnabled(false);
         object->setPosition_p(m_position);
         CellProperty::setPortalTransitionsEnabled(true);
         RenderWorld::addObjectNotifications(*object);
         object->addNotification(ClientWorld::getIntangibleNotification());
-        object->addToWorld();                                             // virtual slot 2
+        object->addToWorld();
 
         const float finalScale = chooseScale(m_scaleOverride, i->minScale, i->maxScale);
-        appearance->setScale(Vector(finalScale, finalScale, finalScale)); // slot 18
+        appearance->setScale(Vector(finalScale, finalScale, finalScale));
 
         applyPlaybackRate(*i, particleEffectAppearance);
 
@@ -309,8 +310,6 @@ void ObjectClientEffect::execute()
         playForceFeedbackEffect(m_object->getTransform_o2w().getPosition_p(), currentPlayerObject->getTransform_o2w().getPosition_p(), i->forceFeedbackTemplate, i->iterations, i->range);
 }
 
-#if defined(_M_IX86)
-static_assert(sizeof(ClientEffect) == 0x10, "ClientEffect is 0x10 bytes");
-static_assert(sizeof(PositionClientEffect) == 0x2c, "PositionClientEffect is 0x2c bytes (MemoryBlockManager element size)");
-static_assert(sizeof(ObjectClientEffect) == 0x48, "ObjectClientEffect is 0x48 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ClientEffect) == 0x10, "ClientEffect is 0x10 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(PositionClientEffect) == 0x2c, "PositionClientEffect is 0x2c bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(ObjectClientEffect) == 0x48, "ObjectClientEffect is 0x48 bytes (MemoryBlockManager element size)");

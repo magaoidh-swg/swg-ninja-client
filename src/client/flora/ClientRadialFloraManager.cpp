@@ -1,4 +1,4 @@
-// ClientRadialFloraManager.cpp -- see ClientRadialFloraManager.h.  Addresses are those.
+// ClientRadialFloraManager.cpp -- see ClientRadialFloraManager.h.
 #include "ClientRadialFloraManager.h"
 
 #include "BoxExtent.h"
@@ -210,13 +210,13 @@ ClientRadialFloraManager::~ClientRadialFloraManager()
         delete m_radialNodeList[i].nodePointer;
 }
 
-void ClientRadialFloraManager::_constructRadialNodeReference(RadialNodeReference &o, RadialNode *node)
+void ClientRadialFloraManager::_constructRadialNodeReference(RadialNodeReference &reference, RadialNode *node)
 {
     const Vector position = node->getPosition();
-    o.nodePointer = node;
-    o.position_x = position.x;
-    o.position_z = position.z;
-    o.flags = static_cast<uint8_t>((node->getFloraAllowed() ? 1 : 0) | (node->getHasFlora() ? 2 : 0));
+    reference.nodePointer = node;
+    reference.position_x = position.x;
+    reference.position_z = position.z;
+    reference.flags = static_cast<uint8_t>((node->getFloraAllowed() ? 1 : 0) | (node->getHasFlora() ? 2 : 0));
 }
 
 void ClientRadialFloraManager::_addRadialNode(RadialNode *newRadialNode)

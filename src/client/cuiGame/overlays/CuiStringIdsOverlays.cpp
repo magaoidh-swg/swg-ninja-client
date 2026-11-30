@@ -1,4 +1,4 @@
-// CuiStringIdsOverlays.cpp -- see CuiStringIdsOverlays.h (GENERATED).
+// CuiStringIdsOverlays.cpp -- generated code (see CuiStringIdsOverlays.h).
 #include "CuiStringIdsOverlays.h"
 
 namespace CuiStringIdsAvatarUi

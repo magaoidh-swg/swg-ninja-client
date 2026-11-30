@@ -15,7 +15,7 @@ namespace
 
 void ConfigSharedTerrain::install(const ConfigFile &config)
 {
-    s_maximumNumberOfChunksAllowed = config.getKeyInt("SharedTerrain", "maximumNumberOfChunksAllowed", 0, 0xa000);
+    s_maximumNumberOfChunksAllowed = config.getKeyInt("SharedTerrain", "maximumNumberOfChunksAllowed", 0, 40960);
     s_disableGetHeight = config.getKeyBool("SharedTerrain", "disableGetHeight", 0, false);
     s_debugReportInstall = config.getKeyBool("SharedTerrain", "debugReportInstall", 0, false);
     s_debugReportLogPrint = config.getKeyBool("SharedTerrain", "debugReportLogPrint", 0, false);

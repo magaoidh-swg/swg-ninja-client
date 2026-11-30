@@ -1,4 +1,4 @@
-// w23_05_nebula_test -- the "/nebula" command parser (SwgCuiCommandParserNebula: constructor, performParsing) on a real player
+// w23_05_nebula_test -- the "/nebula" command parser (SwgCuiCommandParserNebula constructor, performParsing) on a real player
 // creature in a NetworkScene: the sub-parser table (only "info" is registered, as in the original), every branch of performParsing against NebulaManagerClient::Config and
 // CuiPreferences, the argument rules (atof / atoi, the "0" test of renderNear / renderFar) and the answers for no player, no argument and unknown commands.
 #include "TestHarness.h"
@@ -65,7 +65,7 @@ namespace
             CHECK_STR(names[i], expected[i]);
 
         // Through the tree (this node is the root of the parse) only the registered row "info" is reachable: the other names are not sub-commands, so the command line
-        // "regenerate" never reaches performParsing (the branches below are the original's dead code behind the single table row, kept as they are)
+        // "regenerate" never reaches performParsing (the branches below are the image's dead code behind the single table row, kept as they are)
         resetConfig();
         CommandParser::String_t result;
         CHECK_EQ(static_cast<int>(parser.parse(NetworkId(1), W("info"), result)), static_cast<int>(CommandParser::ERR_SUCCESS));
@@ -130,7 +130,7 @@ namespace
         CHECK(sameBits(NebulaManagerClient::Config::getQuadGenerationRadius(), 250.5f));
         CHECK(NebulaManagerClient::Config::getRegenerate());
 
-        // renderNear / renderFar: on unless the argument starts with '0' (the original compares the first wide character with 0x30; no regenerate)
+        // renderNear / renderFar: on unless the argument starts with '0' (the image compares the first wide character with 0x30; no regenerate)
         NebulaManagerClient::Config::setRegenerate(false);
         CHECK(parse(parser, { "renderNear", "1" }));
         CHECK(NebulaManagerClient::Config::getRenderNear());
@@ -146,7 +146,7 @@ namespace
         CHECK(!NebulaManagerClient::Config::getRenderFar());
         CHECK(!NebulaManagerClient::Config::getRegenerate());
 
-        // a missing argument reads as the empty string: 0 / 0.0 (the original reads past the vector, this code does not)
+        // a missing argument reads as the empty string: 0 / 0.0 (the original reads past the vector, this implementation does not)
         CHECK(parse(parser, { "numShells" }));
         CHECK_EQ(NebulaManagerClient::Config::getNumShells(), 0);
         CHECK(parse(parser, { "orientedPercent" }));

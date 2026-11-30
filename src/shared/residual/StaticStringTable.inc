@@ -1,4 +1,4 @@
-// StaticStringTable.inc -- GENERATED; do not edit.
+// StaticStringTable.inc -- generated table; do not edit.
 // { initialiser address, global address of the std::string, literal }
     { 0x00acaf20, 0x01946468, "20050408-18:00" },
     { 0x00afe870, 0x01946590, "system" },
@@ -38,13 +38,13 @@
     { 0x00b1d920, 0x01946740, "GuildChat" },
     { 0x0119cd40, 0x01998e20, "datatables/questlist/" },
     { 0x0119ce40, 0x01998e14, "datatables/questtask/" },
-    { 0x011a0750, 0x01998ec0, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x011a1390, 0x01998efc, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x011a5320, 0x01998f3c, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x011acbe0, 0x01999098, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
+    { 0x011a0750, 0x01998ec0, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x011a1390, 0x01998efc, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x011a5320, 0x01998f3c, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x011acbe0, 0x01999098, "" },   // copies the zero-initialised .bss char: the empty string
     { 0x011b1b80, 0x019990e8, "got_n" },
     { 0x011b1c80, 0x019990dc, "unknown" },
-    { 0x011b8930, 0x01999168, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
+    { 0x011b8930, 0x01999168, "" },   // copies the zero-initialised .bss char: the empty string
     { 0x011c99a0, 0x01999d6c, "datatables/questlist/" },
     { 0x011c9aa0, 0x01999d60, "datatables/questtask/" },
     { 0x011c9ba0, 0x01999d54, "JOURNAL_ENTRY_TITLE" },
@@ -65,7 +65,7 @@
     { 0x011cb780, 0x01999d90, "ALLOW_REPEATS" },
     { 0x011cb880, 0x01999d84, "MUSIC_ON_ACTIVATE" },
     { 0x011ce870, 0x01999e58, "chat/mood_types.iff" },
-    { 0x011cf300, 0x01999eb0, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
+    { 0x011cf300, 0x01999eb0, "" },   // copies the zero-initialised .bss char: the empty string
     { 0x011e5f60, 0x0199afa0, ".iff" },
     { 0x01201ea0, 0x0199b140, "datatables/form/" },
     { 0x01201fa0, 0x0199b134, ".iff" },
@@ -73,24 +73,24 @@
     { 0x01202440, 0x0199b0ec, "<none>" },
     { 0x0120b310, 0x0199b194, ".iff" },
     { 0x012156e0, 0x0199b33c, "/private/" },
-    { 0x01224cf0, 0x0199b3dc, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x01225260, 0x0199b418, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x012257d0, 0x0199b454, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122b750, 0x0199b490, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122bcc0, 0x0199b4cc, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122de60, 0x0199b508, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122e3d0, 0x0199b544, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122e940, 0x0199b580, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122eeb0, 0x0199b5bc, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122f420, 0x0199b5f8, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122f990, 0x0199b634, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x0122ff00, 0x0199b670, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x01230470, 0x0199b6ac, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x012309e0, 0x0199b6e8, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x01230f50, 0x0199b724, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x012314c0, 0x0199b760, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x01231db0, 0x0199b79c, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
-    { 0x01232d10, 0x0199b7d8, "" },   // copies the zero-initialised .bss char: the empty string (no write reference to it in the export)
+    { 0x01224cf0, 0x0199b3dc, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x01225260, 0x0199b418, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x012257d0, 0x0199b454, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122b750, 0x0199b490, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122bcc0, 0x0199b4cc, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122de60, 0x0199b508, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122e3d0, 0x0199b544, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122e940, 0x0199b580, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122eeb0, 0x0199b5bc, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122f420, 0x0199b5f8, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122f990, 0x0199b634, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x0122ff00, 0x0199b670, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x01230470, 0x0199b6ac, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x012309e0, 0x0199b6e8, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x01230f50, 0x0199b724, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x012314c0, 0x0199b760, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x01231db0, 0x0199b79c, "" },   // copies the zero-initialised .bss char: the empty string
+    { 0x01232d10, 0x0199b7d8, "" },   // copies the zero-initialised .bss char: the empty string
     { 0x012418e0, 0x0199c6d4, "obj_attr_n" },
     { 0x012419e0, 0x0199c6c8, "obj_attr_d" },
     { 0x01241ae0, 0x0199c6bc, "craft_tool_status" },

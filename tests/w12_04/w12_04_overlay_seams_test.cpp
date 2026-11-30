@@ -1,4 +1,4 @@
-// w12_04_overlay_seams_test -- the target bracket seams of SwgCuiAllTargets bound to the world (src/client/cuiGame/hosts/CombatHudSeams.cpp), with expectations
+// w12_04_overlay_seams_test -- the target bracket seams of SwgCuiAllTargets bound to the game world (src/client/cuiGame/hosts/CombatHudSeams.cpp), with expectations
 // derived by hand (no client install needed):
 //   * every seam has a function after the installs: getTargetingCamera, getTargetScreenCenter,
 //     findObjectsInSphere, getTargetCandidate, isTargetSeenFromCamera, projectTargetToScreen, get / setTargetTextHeight,
@@ -103,7 +103,7 @@ namespace
         CHECK(radar.empty());
     }
 
-    // the tables (nine floats each) per posture group, hand-decoded from the image
+    // the tables (nine floats each) per posture group
     void testPostureModifier()
     {
         std::printf("-- the posture / movement modifier and its four tables\n");
@@ -136,7 +136,7 @@ namespace
         CHECK(isClose(postureModifier(13, t, false, false), 0.0f));
         CHECK(isClose(postureModifier(14, t, false, false), 0.0f));
 
-        // the values themselves (the IEEE words read from the image)
+        // the values themselves
         CHECK(isClose(kShooterRanged[1], -0.06f) && isClose(kShooterRanged[2], -0.2f) && isClose(kShooterRanged[3], -0.3f) && isClose(kShooterRanged[4], 0.15f) && isClose(kShooterRanged[6], 0.3f));
         CHECK(isClose(kShooterOther[1], -0.2f) && isClose(kShooterOther[2], -0.5f) && isClose(kShooterOther[3], -0.15f) && isClose(kShooterOther[4], 0.1f) && isClose(kShooterOther[7], -0.4f));
         CHECK(isClose(kTargetRanged[0], 0.1f) && isClose(kTargetRanged[3], -0.15f) && isClose(kTargetRanged[6], -0.15f));

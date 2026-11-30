@@ -26,7 +26,7 @@ namespace Crafting
 
     enum CraftingStage { CS_none, CS_selectDraftSchematic, CS_assembly, CS_experiment, CS_customize, CS_finish };
 
-    // the order is that of the original's name table (critical_success .. critical_failure), -1 = internal_failure
+    // order verified by the name table (critical_success .. critical_failure), -1 = internal_failure
     enum CraftingResult
     {
         CR_internalFailure = -1,

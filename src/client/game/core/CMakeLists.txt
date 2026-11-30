@@ -24,6 +24,10 @@ add_library(swg_client_game_core STATIC
     WalkSeams.cpp
     WalkReplay.cpp
     WorldReplay.cpp
+    # the long session soak of the world replay (SWG_W31_05_SOAK: windows, chat, scene changes, a census after every cycle)
+    WorldReplaySoak.cpp
+    # improved: the stutter replay of the world replay (SWG_W33_04_STUTTER: windows, chat, a crowd, new creature types, a ride; the long frames per phase)
+    WorldReplayStutter.cpp
     GroundSceneReceiver.cpp
     GameNetworkBindings.cpp
     CombatEffectBindings.cpp
@@ -52,6 +56,14 @@ target_link_libraries(swg_client_game_core PUBLIC
     swg_shared_memory
     # the "[perf]" run time probe sampled from Game::runGameLoopOnce, the scene change timings
     swg_shared_runtime_probe
+    # improved: the [ClientImprovements] boundedCaches state in the log
+    swg_shared_bounded_caches
+    # improved: the "[stutter]" lines of the main loop's long frames, the stutter replay; [ClientImprovements] smoothPlay
+    swg_shared_frame_stutter swg_shared_client_improvements
+    # improved: the loading frames' parts and the loading screen's pacing of [ClientImprovements] fastLoadingScreen (src/client/game/loadingScreenPace)
+    swg_client_game_loading_screen_pace
+    # improved: the work of a ground scene's loading, [ClientImprovements] fastGroundLoad, and its measurement (src/client/game/fastGroundLoad)
+    swg_client_game_fast_ground_load
     swg_client_game_network swg_client_game_world swg_client_game_object swg_client_game_object_template swg_client_game_camera swg_client_object_special
     swg_client_render_world swg_client_object swg_client_terrain swg_client_graphics_render swg_client_graphics_core swg_client_shader
     swg_shared_ioWin swg_shared_inputMap swg_shared_object swg_shared_terrain swg_shared_file swg_shared_network_messages swg_shared_config swg_shared_utility_services swg_shared_collision

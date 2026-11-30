@@ -11,8 +11,6 @@
 
 namespace
 {
-    typedef SwgCuiMissionBrowser::TableModel TM;
-
     // the column table (initialises the four entries at + 0x20 * id)
     enum ColumnId { I_creator = 0, I_title = 1, I_payment = 2, I_start = 3, I_none = 4 };
 
@@ -26,7 +24,7 @@ namespace
     {
         { &CuiStringIdsMission::table_creator, UITableTypes::CT_text },
         { &CuiStringIdsMission::table_title, UITableTypes::CT_text },
-        { &CuiStringIdsMission::table_payment, UITableTypes::CT_integer },     // cell type 5
+        { &CuiStringIdsMission::table_payment, UITableTypes::CT_integer },
         { &CuiStringIdsMission::table_start, UITableTypes::CT_text },
     };
 
@@ -44,8 +42,8 @@ namespace
         0, 1, 2, 3,         // Assassin
         0, 1, 2, 3          // Recon
     };
-    const int s_columnBase[TM::T_Count] = { 0, 4, 8, 11, 15, 19, 23, 27, 31, 35 };
-    const int s_columnCount[TM::T_Count] = { 4, 4, 3, 4, 4, 4, 4, 4, 4, 4 };
+    const int s_columnBase[SwgCuiMissionBrowser::TableModel::T_Count] = { 0, 4, 8, 11, 15, 19, 23, 27, 31, 35 };
+    const int s_columnCount[SwgCuiMissionBrowser::TableModel::T_Count] = { 4, 4, 3, 4, 4, 4, 4, 4, 4, 4 };
 
     const ColumnData *columnOf(int id)
     {
@@ -117,7 +115,7 @@ bool SwgCuiMissionBrowser::TableModel::GetValueAtText(int row, int col, UIString
     const StringId sid("planet_n", planet);
     if (planet.empty())
     {
-        value = CuiStringIdsMission::table_unknown_planet().localize();                 // ECX
+        value = CuiStringIdsMission::table_unknown_planet().localize();
         return true;
     }
 
@@ -233,8 +231,8 @@ void SwgCuiMissionBrowser::TableModel::clearAll()
 
 void SwgCuiMissionBrowser::TableModel::updateTableColumnSizes(UITable &table) const
 {
-    UITable::ColumnSizeInfoVector csiv = table.GetColumnSizeInfo();                     // a copy of the table's vector (+0x138)
-    const int columnCount = FindColumnCount();                                          // vtable +0xd0
+    UITable::ColumnSizeInfoVector csiv = table.GetColumnSizeInfo();                     // a copy of the table's vector
+    const int columnCount = FindColumnCount();
     csiv.resize(static_cast<size_t>(columnCount));                                      // erases the tail or inserts default entries
 
     // divide the width: the third column has a fixed width of 60, every other column gets an equal share of what is left
@@ -244,7 +242,7 @@ void SwgCuiMissionBrowser::TableModel::updateTableColumnSizes(UITable &table) co
         if (i == 2)
         {
             csiv[2].constant = true;
-            csiv[2].width = 0x3c;
+            csiv[2].width = 60;
             --numToDivide;
         }
         if (numToDivide != 0)

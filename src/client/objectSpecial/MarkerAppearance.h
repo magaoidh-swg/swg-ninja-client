@@ -13,6 +13,7 @@
 #include "Vector.h"
 #include "clientGraphics/DynamicVertexBuffer.h"
 #include "clientGraphics/ShaderPrimitive.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MarkerAppearanceTemplate;
 class Shader;
@@ -98,9 +99,7 @@ private:
     DPVS::Object         *m_dpvsObject;             // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(MarkerAppearance) == 0x5c, "MarkerAppearance is 0x5c bytes (MemoryBlockManager element size)");
-static_assert(sizeof(MarkerAppearance::LocalShaderPrimitive) == 0x68, "MarkerAppearance::LocalShaderPrimitive is 0x68 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MarkerAppearance) == 0x5c, "MarkerAppearance is 0x5c bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(MarkerAppearance::LocalShaderPrimitive) == 0x68, "MarkerAppearance::LocalShaderPrimitive is 0x68 bytes (operator new)");
 
 #endif

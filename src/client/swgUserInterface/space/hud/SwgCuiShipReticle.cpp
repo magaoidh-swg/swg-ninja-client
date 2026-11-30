@@ -14,7 +14,7 @@ namespace
 {
     bool s_disableReticleInThirdPerson = false;
 
-    SpaceHud::Host &h() { return SpaceHud::host(); }
+    SpaceHud::Host &hudHost() { return SpaceHud::host(); }
 }
 
 bool &SwgCuiShipReticle::getDisableReticleInThirdPerson() { return s_disableReticleInThirdPerson; }
@@ -27,7 +27,7 @@ CuiArcGuage *SwgCuiShipReticle::createGauge(const char *name)
     if (!page)
         return nullptr;
     page->SetEnabled(true);
-    CuiArcGuage *const gauge = new CuiArcGuage(*page);                          // operator new(0xb4)
+    CuiArcGuage *const gauge = new CuiArcGuage(*page);
     gauge->fetch();
     gauge->setStickyVisible(true);
     gauge->activate();
@@ -48,7 +48,7 @@ SwgCuiShipReticle::SwgCuiShipReticle(UIPage &page)
     m_weaponGauge = createGauge("WeaponGauge");
     m_boosterGauge = createGauge("BoosterGauge");
 
-    // "Reticles": every UIImage child (IsA 0x16) is one reticle, in the page's child order (vtable +0x50 GetChildren into a list)
+    // "Reticles": every UIImage child is one reticle, in the page's child order
     UIPage *reticles = nullptr;
     getCodeDataObject(TUIPage, reticles, "Reticles", false);
     if (reticles)
@@ -60,15 +60,15 @@ SwgCuiShipReticle::SwgCuiShipReticle(UIPage &page)
                 m_reticles.push_back(static_cast<UIImage *>(*i));
     }
 
-    setReticle(h().getReticleSelect());                                         // this, CuiPreferences::getReticleSelect
-    h().connectReticleSelectChanged(this, [this]() { onReticleSelectChanged(); });          // Callback::attachReceiver(this + 0x84)
+    setReticle(hudHost().getReticleSelect());
+    hudHost().connectReticleSelectChanged(this, [this]() { onReticleSelectChanged(); });    // Callback::attachReceiver
     registerMediatorObject(getPage(), true);
     DebugFlags::registerFlag(s_disableReticleInThirdPerson, "SwgClientUserInterface", "disableReticleInThirdPerson");
 }
 
 SwgCuiShipReticle::~SwgCuiShipReticle()
 {
-    h().disconnectReticleSelectChanged(this);
+    hudHost().disconnectReticleSelectChanged(this);
     if (m_speedGauge)
         m_speedGauge->release();
     m_speedGauge = nullptr;
@@ -79,21 +79,21 @@ SwgCuiShipReticle::~SwgCuiShipReticle()
         m_boosterGauge->release();
     m_boosterGauge = nullptr;
     m_currentReticle = nullptr;
-    m_reticles.clear();                                                         // the heap vector +0x94 is freed
+    m_reticles.clear();
 }
 
 void SwgCuiShipReticle::performActivate() { setIsUpdating(true); }
 void SwgCuiShipReticle::performDeactivate() { setIsUpdating(false); }
 
-void SwgCuiShipReticle::onReticleSelectChanged()                                // this = the receiver at +0x84
+void SwgCuiShipReticle::onReticleSelectChanged()                                // in the original a method of the embedded callback receiver
 {
-    setReticle(h().getReticleSelect());
+    setReticle(hudHost().getReticleSelect());
 }
 
 void SwgCuiShipReticle::setReticleVisible(bool visible)
 {
     if (m_currentReticle)
-        m_currentReticle->SetVisible(visible);                                  // vtable +0xb4
+        m_currentReticle->SetVisible(visible);
 }
 
 void SwgCuiShipReticle::setReticle(int index)
@@ -125,38 +125,38 @@ void SwgCuiShipReticle::update(float deltaTimeSecs)
     CuiMediator::update(deltaTimeSecs);
 
     // the flag hides the reticle while the free camera is on
-    bool show = !(s_disableReticleInThirdPerson && h().isFreeCameraActive());
+    bool show = !(s_disableReticleInThirdPerson && hudHost().isFreeCameraActive());
 
-    SpaceHud::ObjectHandle const ship = h().getPlayerContainingShip();
+    SpaceHud::ObjectHandle const ship = hudHost().getPlayerContainingShip();
     if (ship)
     {
-        // a docking ship (TangibleObject condition 0x10000, the byte +0x38e bit 0) shows no reticle
-        show = show && (h().getCondition(ship) & SpaceHud::kConditionDocking) == 0;
+        // a docking ship (TangibleObject condition 0x10000) shows no reticle
+        show = show && (hudHost().getCondition(ship) & SpaceHud::kConditionDocking) == 0;
 
         const X87::Rounder q;
         // speed: maximum = engine efficiency * chassis speed modifier * engine maximum (each product stored as a float), the tick is the throttle
-        const float efficiency = h().getComponentEfficiencyGeneral(ship, SpaceHud::kSlotEngine);                          // stored as a float
-        const float scaled = static_cast<float>(q(static_cast<double>(h().getChassisSpeedMaximumModifier(ship)) * efficiency));   // fmul; fstp
-        const float speedMaximum = static_cast<float>(q(static_cast<double>(h().getEngineSpeedMaximum(ship)) * scaled));     // fmul; fstp
+        const float efficiency = hudHost().getComponentEfficiencyGeneral(ship, SpaceHud::kSlotEngine);
+        const float scaled = static_cast<float>(q(static_cast<double>(hudHost().getChassisSpeedMaximumModifier(ship)) * efficiency));
+        const float speedMaximum = static_cast<float>(q(static_cast<double>(hudHost().getEngineSpeedMaximum(ship)) * scaled));
         if (m_speedGauge)
         {
             m_speedGauge->setMaxValue(speedMaximum);
-            m_speedGauge->setValue(h().getCurrentSpeed(ship));
+            m_speedGauge->setValue(hudHost().getCurrentSpeed(ship));
             float throttle = 0.0f;
             float tick = 0.0f;
-            if (h().getThrottlePosition(ship, throttle))                       // dynamic_cast<PlayerShipController *>
-                tick = static_cast<float>(q(static_cast<double>(throttle) * speedMaximum));                                   // fmul [ebp-4]
+            if (hudHost().getThrottlePosition(ship, throttle))                 // dynamic_cast<PlayerShipController *>
+                tick = static_cast<float>(q(static_cast<double>(throttle) * speedMaximum));
             m_speedGauge->setTickValue(tick);
         }
 
         // weapon capacitor (slot 6); a demolished capacitor shows an empty gauge
         if (m_weaponGauge)
         {
-            if (!h().isComponentDemolished(ship, SpaceHud::kSlotCapacitor))
+            if (!hudHost().isComponentDemolished(ship, SpaceHud::kSlotCapacitor))
             {
-                m_weaponGauge->setMaxValue(h().getCapacitorEnergyMaximum(ship));
-                m_weaponGauge->setValue(h().getCapacitorEnergyCurrent(ship));
-                m_weaponGauge->setTickValue(h().getCapacitorEnergyCurrent(ship));
+                m_weaponGauge->setMaxValue(hudHost().getCapacitorEnergyMaximum(ship));
+                m_weaponGauge->setValue(hudHost().getCapacitorEnergyCurrent(ship));
+                m_weaponGauge->setTickValue(hudHost().getCapacitorEnergyCurrent(ship));
             }
             else
             {
@@ -169,12 +169,12 @@ void SwgCuiShipReticle::update(float deltaTimeSecs)
         // booster (slot 7): the page shows only with a booster installed; the value is the energy scaled by the booster's efficiency
         if (m_boosterGauge)
         {
-            m_boosterGauge->getPage().SetVisible(h().isSlotInstalled(ship, SpaceHud::kSlotBooster));                 // page vtable +0xb4
-            m_boosterGauge->setMaxValue(h().getBoosterEnergyMaximum(ship));
-            const float boosterEfficiency = h().getComponentEfficiencyGeneral(ship, SpaceHud::kSlotBooster);          // stored as a float
-            m_boosterGauge->setValue(static_cast<float>(q(static_cast<double>(h().getBoosterEnergyCurrent(ship)) * boosterEfficiency)));   // fmul
-            m_boosterGauge->setTickValue(h().getBoosterEnergyCurrent(ship));
+            m_boosterGauge->getPage().SetVisible(hudHost().isSlotInstalled(ship, SpaceHud::kSlotBooster));
+            m_boosterGauge->setMaxValue(hudHost().getBoosterEnergyMaximum(ship));
+            const float boosterEfficiency = hudHost().getComponentEfficiencyGeneral(ship, SpaceHud::kSlotBooster);
+            m_boosterGauge->setValue(static_cast<float>(q(static_cast<double>(hudHost().getBoosterEnergyCurrent(ship)) * boosterEfficiency)));
+            m_boosterGauge->setTickValue(hudHost().getBoosterEnergyCurrent(ship));
         }
     }
-    getPage().SetVisible(show);                                                 // vtable +0xb4
+    getPage().SetVisible(show);
 }

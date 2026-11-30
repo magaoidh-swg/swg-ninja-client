@@ -1,8 +1,9 @@
 // blueprint_unit_test.cpp -- behaviour tests of the blueprint texture renderer ('BTRT' / .trt) on hand-built images.
 //
-// Expected values come from the file format (the shipped .trt files), the behaviour of the original loader and literal numbers
-// chosen here; they are never produced by running the code under test on itself.
+// Expected values come from the file format (the shipped .trt files) and literal numbers chosen here; they are never produced by running the code
+// under test on itself.
 #include "BlueprintTestSupport.h"
+#include "../common/ContextRegs.h"   // SWG_CTX_* register names per architecture
 
 #include "BasicRangedIntCustomizationVariable.h"
 #include "BlueprintSharedTextureRenderer.h"
@@ -188,7 +189,7 @@ namespace
 
         CHECK_EQ(t.getDestinationPreferredWidth(), 128);
         CHECK_EQ(t.getDestinationPreferredHeight(), 256);
-        // the loader ignores the formats the DEST chunk lists and records the single format TF_ARGB_8888
+        // ignores the formats the DEST chunk lists and records the single format TF_ARGB_8888
         CHECK_EQ(t.getDestinationRuntimeFormatCount(), 1);
         CHECK_EQ(t.getDestinationRuntimeFormat(0), TF_ARGB_8888);
         CHECK_STR(t.getCrcName().getString(), "texturerenderer/rich.trt");
@@ -717,7 +718,7 @@ namespace
             expectFatal("version", s, "render blueprint template version [0003] not supported");
         }
         {
-            // the retail 0002 loader enters a FORM 0001 (copy of the 0001 code) and so cannot read a version 0002 file; here that is a Fatal (see the deviation note)
+            // the retail 0002 loader enters a FORM 0001 (copy of the 0001 code) and so cannot read a version 0002 file; here that is a Fatal (see the deviations listed at the top of BlueprintTextureRendererTemplate.cpp)
             TrtSpec s = base;
             s.version = "0002";
             expectFatal("version 0002", s, "expected FORM 0001");
@@ -757,7 +758,7 @@ namespace
         CHECK(!ConfigClientTextureRenderer::getDisableTextureBaking());
     }
 
-    // SetupClientTextureRenderer::install with the two hooks of this library bound: config, list, blueprint template (loader + camera), shader primitive, manager
+    // SetupClientTextureRenderer::install with the two hooks of this package bound: config, list, blueprint template (loader + camera), shader primitive, manager
     void testSetup()
     {
         std::printf("== SetupClientTextureRenderer with the blueprint hooks\n");
@@ -810,7 +811,7 @@ LONG WINAPI crashFilter(EXCEPTION_POINTERS *e)
                 e->ExceptionRecord->NumberParameters > 1 ? reinterpret_cast<void *>(e->ExceptionRecord->ExceptionInformation[1]) : nullptr);
     // stack scan: every word that points into the image's text section (the build uses /O2 without frame pointers)
     const uintptr_t base = reinterpret_cast<uintptr_t>(GetModuleHandleA(nullptr));
-    const uintptr_t *sp = reinterpret_cast<const uintptr_t *>(e->ContextRecord->Esp);
+    const uintptr_t *sp = reinterpret_cast<const uintptr_t *>(SWG_CTX_SP(*e->ContextRecord));
     int printed = 0;
     for (int k = 0; k < 600 && printed < 60; ++k)
         if (sp[k] > base + 0x1000 && sp[k] < base + 0x300000)

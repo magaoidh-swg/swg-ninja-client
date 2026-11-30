@@ -40,7 +40,7 @@ namespace
     // the page names of the five graph layouts (pointer table, entries 1 .. 5)
     const char *const cs_graphPageNames[6] = {"", "pageGraph1x4", "pageGraph2x4", "pageGraph3x4", "pageGraph4x4", "pageGraphPyramid"};
 
-    const int cs_maxSkillPoints = 250;                  // CreatureObject::getMaxSkillPoints (mov eax, 0xfa)
+    const int cs_maxSkillPoints = 250;                  // CreatureObject::getMaxSkillPoints (returns the constant)
 
     // 0 -- the first eight characters equal "private_" without regard to case
     bool startsWithPrivate(const std::string &name)
@@ -57,16 +57,16 @@ namespace
         return true;
     }
 
-    // fild numerator; fdiv dword [total as float]; fstp dword: the ratios of the skill point bars are stored as floats.  The total was converted with
-    // fild qword (an unsigned 32 bit value with a zero high dword) and stored as a float first; the quotient is rounded to the precision of the control word.
+    // The ratios of the skill point bars are stored as floats.  The original converts the total (an unsigned 32 bit value) to a float first, divides the
+    // numerator by it on the x87 stack and stores the quotient as a float; the quotient is rounded to the precision of the control word.
     float pointsRatio(double numerator, unsigned int denominator)
     {
-        const double total = static_cast<double>(static_cast<float>(static_cast<double>(denominator)));   // fild qword; fstp dword [ebp-0x14]
+        const double total = static_cast<double>(static_cast<float>(static_cast<double>(denominator)));   // the total is rounded to a float first
         const double q = X87::precision24() ? X87::div24(numerator, total) : numerator / total;
         return static_cast<float>(q);
     }
 
-    // fld width(float); fmul ratio(float); __ftol -- the product is rounded to the precision of the control word (24 bits in the retail client)
+    // trunc(width * ratio), both as floats -- the product is rounded to the precision of the control word (24 bits in the retail client)
     int barWidth(int width, float ratio)
     {
         X87::Rounder r;
@@ -93,7 +93,7 @@ SwgCuiSkills2Profession::SwgCuiSkills2Profession(UIPage &page)
   m_iconPathDraftGranted(),
   m_iconPathDraftRevoked(),
   m_barExp(nullptr),
-  m_graphType(4)                                                                    // mov [esi+0xf0], 4 (the 4x4 graph until a profession says otherwise)
+  m_graphType(4)                                                                    // the 4x4 graph until a profession says otherwise
 {
     for (int i = 0; i < 6; ++i)
         m_graphs[i] = nullptr;
@@ -120,7 +120,7 @@ SwgCuiSkills2Profession::SwgCuiSkills2Profession(UIPage &page)
     getCodeDataObject(TUIText, m_textExpRequired, "textExpRequired", false);
     getCodeDataObject(TUIPage, m_barExp, "barExp", false);
 
-    // the draft schematic icons (vtable slot 13 of the code data: GetProperty); the original resolves both paths as image styles and drops the result
+    // the draft schematic icons (GetProperty on the code data); the original resolves both paths as image styles and drops the result
     if (const UIBaseObject *const codeData = getCodeData())
     {
         codeData->GetProperty(UILowerString("iconPathDraftGranted"), m_iconPathDraftGranted);
@@ -276,7 +276,7 @@ void SwgCuiSkills2Profession::onSelectedSkillChanged(const std::string &skillNam
     updateSkillMods();
     updateCommands();
 
-    m_textSurrender->SetVisible(false);                                             // vtable +0xb4
+    m_textSurrender->SetVisible(false);
     m_textAcquire->SetVisible(false);
     m_textExpRequired->SetVisible(false);
     m_barExp->SetVisible(false);
@@ -284,23 +284,23 @@ void SwgCuiSkills2Profession::onSelectedSkillChanged(const std::string &skillNam
     m_pageLearningCost->SetEnabled(false);
     m_pageLearningRecover->SetEnabled(false);
 
-    if (!game.hasPlayerCreature())                                                  // je -- return, the graph is not told either
+    if (!game.hasPlayerCreature())                                                  // the original returns here, the graph is not told either
         return;
     {
         const int total = cs_maxSkillPoints;
         const int remaining = total - host.getTotalSkillPoints();
-        // both are converted with fild qword over an unsigned dword and a zero high dword
+        // both are converted as unsigned 32 bit values
         const float ratio = pointsRatio(static_cast<double>(static_cast<unsigned int>(remaining)), static_cast<unsigned int>(total));
         const UIWidget *const currentParent = m_pageLearningCurrent->GetParentWidget();
         const int parentWidth = currentParent ? currentParent->GetSize().x : 0;
-        m_pageLearningCurrent->SetWidth(barWidth(parentWidth, ratio));              // vtable +0x7c
+        m_pageLearningCurrent->SetWidth(barWidth(parentWidth, ratio));
         m_textSkillPoints->SetLocalText(SwgCuiCharacterUtil::formatInt("%d/%d", remaining, total));   // "%d/%d" (remaining, total)
 
         const SkillObject *const skill = SkillManager::getInstance().getSkill(skillName);
         if (skill)
         {
-            const float costRatio = pointsRatio(static_cast<double>(skill->getPointsRequired()), static_cast<unsigned int>(total));   // fild dword (signed)
-            const int currentWidth = m_pageLearningCurrent->GetSize().x;            // +0x34, after the SetWidth above
+            const float costRatio = pointsRatio(static_cast<double>(skill->getPointsRequired()), static_cast<unsigned int>(total));   // converted as a signed int
+            const int currentWidth = m_pageLearningCurrent->GetSize().x;            // read after the SetWidth above
             if (game.playerHasSkill(skill))
             {
                 m_buttonSurrender->SetEnabled(true);
@@ -322,7 +322,7 @@ void SwgCuiSkills2Profession::onSelectedSkillChanged(const std::string &skillNam
 
                 CuiSkillManager::StringVector experience;
                 CuiSkillManager::formatSkillExpDescriptions(*skill, experience, true, false);
-                // je: without an experience requirement text the rest (surrender button, cost bar) is skipped and only the graph is told
+                // without an experience requirement text the rest (surrender button, cost bar) is skipped and only the graph is told
                 if (!experience.empty())
                 {
                     m_textExpRequired->SetVisible(true);
@@ -343,7 +343,7 @@ void SwgCuiSkills2Profession::onSelectedSkillChanged(const std::string &skillNam
                                 m_barExp->SetVisible(true);
                                 if (current < cost)
                                 {
-                                    m_barExp->SetWidth(SwgCuiCharacterUtil::ftolMulDiv(current, barParentWidth, cost));   // fild; fimul; fidiv; __ftol
+                                    m_barExp->SetWidth(SwgCuiCharacterUtil::ftolMulDiv(current, barParentWidth, cost));
                                     m_barExp->SetColor(UIColor::yellow, false);
                                 }
                                 else

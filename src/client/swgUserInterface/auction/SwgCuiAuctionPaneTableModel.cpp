@@ -21,7 +21,7 @@ namespace
     int s_selfRefcount = 0;
     UIImageStyle *s_premiumImageStyle = nullptr;     // "/styles.icon.misc.star"
 
-    // the id arrays of the original
+    // the id arrays
     const int c_all[7] = { 12, 2, 1, 3, 8, 9, 10 };
     const int c_mySales[7] = { 12, 2, 1, 3, 8, 9, 10 };
     const int c_myBids[7] = { 2, 1, 3, 8, 5, 7, 10 };
@@ -55,7 +55,7 @@ namespace
     const char *const c_retrieving[4] = { "\\#pcontrast1 Retrieving", "\\#pcontrast1 Retrieving .", "\\#pcontrast1 Retrieving . .", "\\#pcontrast1 Retrieving . . ." };
     const char *const c_withdrawing[4] = { "\\#pcontrast1 Withdrawing", "\\#pcontrast1 Withdrawing .", "\\#pcontrast1 Withdrawing . .", "\\#pcontrast1 Withdrawing . . ." };
 
-    // __ftol(elapsed) & 0x80000003 with the compiler's sign fix is elapsed % 4; the elapsed time is never negative (the original would read the string slot before
+    // the original's (int)elapsed & 0x80000003 with the compiler's sign correction is elapsed % 4; the elapsed time is never negative (the original would read the string slot before
     // the array for a negative one, this keeps the index inside the four strings)
     int animationIndex()
     {
@@ -208,7 +208,7 @@ bool SwgCuiAuctionPaneTableModel::GetValueAtText(int row, int col, UIString &val
         return true;
     case I_saleType:
         if (!waitingText(cache->id, value))
-            value = (elem->header.byte20 != 0) ? CuiStringIdsAuction::sale_type_instant().localize() : CuiStringIdsAuction::sale_type_auction().localize();   // Data + 0x28
+            value = (elem->header.byte20 != 0) ? CuiStringIdsAuction::sale_type_instant().localize() : CuiStringIdsAuction::sale_type_auction().localize();
         return true;
     case I_location:
         if (!waitingText(cache->id, value))
@@ -262,7 +262,7 @@ bool SwgCuiAuctionPaneTableModel::GetValueAtImage(int row, int col, UIImageStyle
         return false;
     if (getColumnId(m_type, col) != I_premium)
         return false;
-    value = (AuctionHeader::flags(elem->header) & AuctionHeader::FLAG_PREMIUM_AUCTION) ? s_premiumImageStyle : nullptr;       // Data + 0x70, bit 10
+    value = (AuctionHeader::flags(elem->header) & AuctionHeader::FLAG_PREMIUM_AUCTION) ? s_premiumImageStyle : nullptr;
     return true;
 }
 
@@ -287,9 +287,9 @@ bool SwgCuiAuctionPaneTableModel::GetValueAtInteger(int row, int col, int &value
     switch (getColumnId(m_type, col))
     {
     case I_bid:
-    case I_price: value = elem->header.highBid; return true;         // Data + 0x20
-    case I_myBid: value = elem->header.myBid; return true;           // Data + 0x68
-    case I_myProxy: value = elem->header.maxProxyBid; return true;   // Data + 0x64
+    case I_price: value = elem->header.highBid; return true;
+    case I_myBid: value = elem->header.myBid; return true;
+    case I_myProxy: value = elem->header.maxProxyBid; return true;
     default: return false;
     }
 }
@@ -317,40 +317,40 @@ int SwgCuiAuctionPaneTableModel::FindRowCount() const { return static_cast<int>(
 
 void SwgCuiAuctionPaneTableModel::refreshDisplayCache()
 {
-    std::vector<DisplayCache> &dcv = *m_displayCache;
-    dcv.clear();
-    dcv.reserve(m_data->size());
+    std::vector<DisplayCache> &displayCache = *m_displayCache;
+    displayCache.clear();
+    displayCache.reserve(m_data->size());
 
     for (DataVector::const_iterator it = m_data->begin(); it != m_data->end(); ++it)
     {
         const Data &data = *it;
-        DisplayCache dc;
-        dc.last_timer = 0;
-        dc.id = AuctionHeader::itemId(data.header);                                            // Data + 8
-        dc.position_w[0] = dc.position_w[1] = dc.position_w[2] = 0.0f;
-        dc.entranceFee = 0;
-        dc.isOnSamePlanet = false;
+        DisplayCache entry;
+        entry.last_timer = 0;
+        entry.id = AuctionHeader::itemId(data.header);
+        entry.position_w[0] = entry.position_w[1] = entry.position_w[2] = 0.0f;
+        entry.entranceFee = 0;
+        entry.isOnSamePlanet = false;
 
-        dc.typeName = SwgCuiAuctionHost::get().getGameObjectTypeLocalizedName(data.header.itemType);
-        data.constructLocalizedName(dc.itemName);
-        dc.ownerName = UIUnicode::narrowToWide(data.header.ownerName);
-        dc.highBidder = UIUnicode::narrowToWide(data.header.highBidderName);                   // Data + 0x58
-        dc.last_timer = data.header.timer;                                                     // Data + 0x24
-        CuiUtils::FormatTimeDuration(dc.timeRemaining, static_cast<time_t>(data.header.timer), true, true, true, false, true);
+        entry.typeName = SwgCuiAuctionHost::get().getGameObjectTypeLocalizedName(data.header.itemType);
+        data.constructLocalizedName(entry.itemName);
+        entry.ownerName = UIUnicode::narrowToWide(data.header.ownerName);
+        entry.highBidder = UIUnicode::narrowToWide(data.header.highBidderName);
+        entry.last_timer = data.header.timer;
+        CuiUtils::FormatTimeDuration(entry.timeRemaining, static_cast<time_t>(data.header.timer), true, true, true, false, true);
 
-        if (!AuctionManagerClient::localizeLocation(data.header.location, dc.location, true, false))
-            dc.location = UIUnicode::narrowToWide(data.header.location);
+        if (!AuctionManagerClient::localizeLocation(data.header.location, entry.location, true, false))
+            entry.location = UIUnicode::narrowToWide(data.header.location);
 
         int x = 0;
         int z = 0;
         const bool onSamePlanet = findPositionOnSamePlanet(data.header.location, x, z);
-        dc.position_w[0] = static_cast<float>(x);
-        dc.position_w[1] = 0.0f;
-        dc.position_w[2] = static_cast<float>(z);
-        dc.entranceFee = data.header.flags;                                                    // Data + 0x74 (the entrance charge; named `flags` in the message class)
-        dc.isOnSamePlanet = onSamePlanet;
+        entry.position_w[0] = static_cast<float>(x);
+        entry.position_w[1] = 0.0f;
+        entry.position_w[2] = static_cast<float>(z);
+        entry.entranceFee = data.header.flags;                                                 // the entrance charge (the header member is named `flags`)
+        entry.isOnSamePlanet = onSamePlanet;
 
-        dcv.push_back(dc);
+        displayCache.push_back(entry);
     }
 }
 
@@ -457,7 +457,7 @@ void SwgCuiAuctionPaneTableModel::updateTableColumnSizes(UITable &table)
         case I_time:
         case I_owner:
             csi.constant = true;
-            csi.width = 0x60;
+            csi.width = 96;
             --numToDivide;
             break;
         case I_name:
@@ -472,7 +472,7 @@ void SwgCuiAuctionPaneTableModel::updateTableColumnSizes(UITable &table)
         case I_myProxy:
         case I_saleType:
             csi.constant = true;
-            csi.width = 0x40;
+            csi.width = 64;
             --numToDivide;
             break;
         default:

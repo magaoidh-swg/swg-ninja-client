@@ -1,17 +1,17 @@
-// ChatPrefsHooks.cpp -- the production bindings of the chat log, the chat window's command line, the preference callbacks of the tangible objects and
-// the HUD's reply / inspection routes.  Everything in here forwards to a real function; nothing answers on its own.
+// ChatPrefsHooks.cpp -- the production bindings of the chat log, the chat window's command line, the preference callbacks of the tangible objects,
+// the HUD's reply / inspection routes.  Everything in here forwards to a reconstructed function; nothing answers on its own.
 //
-//   ChatLogManager::Host (ChatLogManager.h)      Game::getPlayerPath, ConfigClientGame::getEnableChatLogging ([ClientGame] enableChatLogging, default false),
+//   ChatLogManager::Host (ChatLogManager.h)  Game::getPlayerPath, ConfigClientGame::getEnableChatLogging ([ClientGame] enableChatLogging, default false),
 //                                                CuiUtils::GetSystemSeconds / FormatDate, TextIterator::getPrintableText, StringId::localize,
 //                                                CuiStringVariablesManager::process (the size text is the target name, +0x20 of the data record), ClientTextManager::colorText
 //                                                (type 0xb = system message), CuiChatRoomManager::sendPrelocalizedChat (the chat system host's printToChat)
-//   CuiChatParserStrategy::Host                  three callouts: CuiSocialsParser::preparseEmoticons, CuiChatRoomManager::parse (non zero = handled),
-//                                                CuiChatRoomManager::sendPrelocalizedChat for the result line of onCommand
-//   SwgCuiChatWindowMediator::Hooks::createSocialsParser   the CuiSocialsParser constructor
-//   TangibleObject (ClientObjectExternals)       the CuiPreferences interesting appearance flag; the receiver at TangibleObject +0x288 (performCallback) is attached to and
-//                                                detached from CuiPreferences::getShowInterestingAppearanceCallback (singleton);
+//   CuiChatParserStrategy::Host  the three callouts: CuiSocialsParser::preparseEmoticons, CuiChatRoomManager::parse (non zero = handled) and
+//                                                the chat line for the result of onCommand
+//   SwgCuiChatWindowMediator::Hooks::createSocialsParser (the CuiSocialsParser constructor)
+//   TangibleObject (ClientObjectExternals) the CuiPreferences interesting appearance flag; the receiver at TangibleObject +0x288 (performCallback) is attached to and
+//                                                detached from CuiPreferences::getShowInterestingAppearanceCallback while the preferences are installed;
 //                                                CuiObjectTextManager::getCurrentObjectHeadPoint_o for the disk placement of TangibleObject::alter
-//   SwgCuiToolbarHost::Services::getReplyChatText   the startChatReply branch: "/tell <last sender> "
+//   SwgCuiToolbarHost::Services::getReplyChatText  the startChatReply branch: "/tell <last sender> "
 //   SwgCuiToolbarHost::Services::showInspectTarget  ClientSecureTradeManager::getRequestInitiator -> CachedNetworkId::getObject -> ClientObject cast ->
 //                                                the "requested_prose" system message, the sibling of CuiSecureTradeManager::initiateTrade
 #include "ScreenHostsInternal.h"

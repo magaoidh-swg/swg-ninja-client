@@ -35,7 +35,11 @@ namespace
     void removeSpatialChat() { SpatialChatManager::remove(); }
     void removeMood() { MoodManager::remove(); }
     void removeAtExit() { SetupSharedGame::remove(); }
-    void removeLocalization() { GameDataLocalization::setLocalizer(0); LocalizationManager::remove(); }
+    void removeLocalization()
+    {
+        GameDataLocalization::setLocalizer(0);
+        LocalizationManager::remove();
+    }
 
     // the sharedGame managers' localize seam (GameDataLocalization.h) served by the real StringId: StringId(table, name).localize
     // the by-value form the managers call: an unknown id yields what getLocalizedStringValue left in the result)
@@ -110,7 +114,7 @@ void SetupSharedGame::install(const Data &data, const ConfigFile &config)
     ShipSlotIdManager::install();
     ShipTurretManager::install();
     if (data.getInstallAssetCustomizationManager())
-        data.getInstallAssetCustomizationManager()();       // AssetCustomizationManager::install with "customization/asset_customization_manager.iff"
+        data.getInstallAssetCustomizationManager()();       // AssetCustomizationManager::install ("customization/asset_customization_manager.iff")
     else
         UtilityDiag::unimplemented("SetupSharedGame::install: AssetCustomizationManager::install -- no install function given (Data::setCustomizationInstallFunctions)");
 

@@ -5,6 +5,7 @@
 #include "UITypes.h"
 
 #include <cstddef>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class UIWidget;
 
@@ -106,8 +107,8 @@ private:
     bool IsKeyCommand(unsigned short lowerCode) const;
 };
 
-static_assert(sizeof(UIMessage) == 0x28 && offsetof(UIMessage, Modifiers) == 0x04 && offsetof(UIMessage, Keystroke) == 0x0e && offsetof(UIMessage, Data) == 0x10 &&
+SWG_ORIGINAL_LAYOUT(sizeof(UIMessage) == 0x28 && offsetof(UIMessage, Modifiers) == 0x04 && offsetof(UIMessage, Keystroke) == 0x0e && offsetof(UIMessage, Data) == 0x10 &&
                   offsetof(UIMessage, MouseCoords) == 0x14,
-              "UIMessage layout (binary: type +0, modifier bytes +4, keystroke +0xe, data +0x10, mouse +0x14)");
+                    "UIMessage layout (binary: type +0, modifier bytes +4, keystroke +0xe, data +0x10, mouse +0x14)");
 
 #endif

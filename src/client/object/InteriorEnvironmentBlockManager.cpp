@@ -1,5 +1,4 @@
-// InteriorEnvironmentBlockManager.cpp -- InteriorEnvironmentBlockManager; see InteriorEnvironmentBlockManager.h.
-// The original's own map / set instantiations are replaced by the std types.
+// InteriorEnvironmentBlockManager.cpp -- see InteriorEnvironmentBlockManager.h
 #include "InteriorEnvironmentBlockManager.h"
 
 #include "Colors.h"
@@ -112,7 +111,7 @@ const InteriorEnvironmentBlock *InteriorEnvironmentBlockManager::getEnvironmentB
 
 const InteriorEnvironmentBlock *InteriorEnvironmentBlockManager::getDefaultEnvironmentBlock()
 {
-    return getEnvironmentBlock("default", "default");           // twice
+    return getEnvironmentBlock("default", "default");
 }
 
 void InteriorEnvironmentBlockManager::load(const char *fileName)

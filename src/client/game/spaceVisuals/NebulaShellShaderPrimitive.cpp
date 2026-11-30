@@ -1,4 +1,4 @@
-// NebulaShellShaderPrimitive.cpp -- see NebulaShellShaderPrimitive.h.  The float expressions keep the operand order of the original.
+// NebulaShellShaderPrimitive.cpp -- the float expressions keep the operand order of the original client.
 #include "NebulaShellShaderPrimitive.h"
 
 #include "Camera.h"
@@ -71,7 +71,7 @@ namespace
         return value;
     }
 
-    // What the first pass of prepareToDraw keeps per camera: the position, the frame K and the far shell scale.
+    // What the first pass of the draw keeps per camera: the position, the frame K and the far shell scale.
     struct View
     {
         Vector eye_w;

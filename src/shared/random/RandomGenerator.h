@@ -3,12 +3,13 @@
 #define SWG_SHARED_RANDOM_RANDOMGENERATOR_H
 
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class RandomGenerator
 {
 public:
     enum { IM = 2147483647, NTAB = 322, IA = 16807, IQ = 127773, IR = 2836 };
-    static constexpr float NDIV = 6669205.0f;
+    static constexpr float NDIV = 6669205.0f;   // value read
 
     // Default ctor: seeds from the global generator (idnum = 1 - Random::random).
     RandomGenerator();
@@ -31,7 +32,7 @@ public:
     int32_t getSeed() const { return iy; }
     void    setSeed(uint32_t newSeed) { iy = 0; idnum = -static_cast<int32_t>(newSeed); }
 
-    // Raw state access for the layout/differential tests.
+    // Raw state access for the tests.
     int32_t rawIdnum() const { return idnum; }
     const int32_t *rawTable() const { return iv; }
 
@@ -41,6 +42,6 @@ private:
     int32_t iv[NTAB];
 };
 
-static_assert(sizeof(RandomGenerator) == 0x510, "RandomGenerator size recovered from operator new(0x510)");
+SWG_ORIGINAL_LAYOUT(sizeof(RandomGenerator) == 0x510, "RandomGenerator size recovered from operator new(0x510)");
 
 #endif

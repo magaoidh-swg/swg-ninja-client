@@ -20,7 +20,7 @@ namespace
     const Tag TAG_0000 = TAG_STR("0000");
     const Tag TAG_0001 = TAG_STR("0001");
 
-    // Reads an array of nodes (with PathNode::read_0000) or of edges (with PathEdge::read_0000):
+    // Used for the nodes (with PathNode::read_0000) and the edges (with PathEdge::read_0000):
     // chunk { int32 count; count records }; the vector is resized to the count (default constructed elements) first
     template <class T>
     void readArrayClass(Iff &iff, std::vector<T> &array, Tag tag, void (T::*reader)(Iff &))

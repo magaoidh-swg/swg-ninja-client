@@ -1,4 +1,4 @@
-// SharedBuildingObjectTemplate.cpp -- generated from the object template specification; see SharedBuildingObjectTemplate.h.
+// SharedBuildingObjectTemplate.cpp -- generated code (see SharedBuildingObjectTemplate.h).
 #include "SharedBuildingObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

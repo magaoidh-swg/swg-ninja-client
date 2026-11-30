@@ -5,6 +5,7 @@
 #include "Shapes3d.h"
 #include "AxialBox.h"
 #include "Transform.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct OrientedCylinder;
 struct YawedBox;
@@ -71,7 +72,7 @@ private:
     float m_extentZ;
 };
 
-static_assert(sizeof(MultiShape) == 0x44, "MultiShape is 0x44 bytes (SimpleExtent copies 0x11 dwords from +8)");
+SWG_ORIGINAL_LAYOUT(sizeof(MultiShape) == 0x44, "MultiShape is 0x44 bytes (SimpleExtent copies 0x11 dwords from +8)");
 
 namespace ShapeUtils
 {

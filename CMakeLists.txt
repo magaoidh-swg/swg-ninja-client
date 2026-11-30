@@ -1,9 +1,8 @@
-# SWG Pre-CU client -- top-level build.
-# Configure: scripts\build\Configure.ps1   (or: cmake --preset x86-release after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
-# User configuration (cache variables): SWG_BUILD_TESTS, SWG_USE_SCCACHE, SWG_CLIENT_DIR.
+# Star Wars Galaxies Pre-CU client -- top-level build.
+# Configure: scripts\build\Configure.ps1 [-Arch x86|x64]   (or: cmake --preset x64-release after dot-sourcing scripts\setup\Enter-DevEnv.ps1 -Arch x64)
 cmake_minimum_required(VERSION 3.20)
 
-# Compiler cache (sccache, installed by scripts\setup\Install-Toolchain.ps1 into tools\bin\sccache).  A cache hit needs the debug info
+# Compiler cache (sccache; optional, scripts\setup\Install-Toolchain.ps1 -Sccache installs it into tools\bin\sccache).  A cache hit needs the debug info
 # inside the object file: /Z7 (Embedded) instead of /Zi (a shared .pdb per target, which sccache cannot cache).  CMP0141 + the variable
 # must be set before project().  Executables and DLLs still get their .pdb: the linker's /DEBUG (added by CMake for Debug, set explicitly
 # on SwgClient) writes it from the /Z7 data.  Release objects carry no debug info, so they are unaffected.
@@ -11,9 +10,9 @@ cmake_policy(SET CMP0141 NEW)
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 option(SWG_USE_SCCACHE "Use sccache as compiler launcher when found (tools/bin/sccache or PATH)" ON)
 if(SWG_USE_SCCACHE)
-    # This checkout's own tools/bin/sccache first, then the main checkout's (the environment variable SWG_BIN, set by Enter-DevEnv.ps1;
-    # a git worktree has no tools/bin of its own), then PATH.  Searched again at every configure (Build.ps1 configures every time), so
-    # installing or removing sccache needs no clean build directory.  Same order as Get-SwgSccache in Sccache-Env.ps1.
+    # This checkout's own tools/bin/sccache first, then the tools\bin directory that Enter-DevEnv.ps1 uses (SWG_BIN: a git worktree has no
+    # tools/bin of its own), then PATH.  Searched again at every configure (Build.ps1 configures every time), so installing or removing it
+    # needs no -Clean.  Same order as Get-SwgSccache in Sccache-Env.ps1.  -DSWG_USE_SCCACHE=OFF builds without it.
     get_filename_component(_swg_root "${CMAKE_CURRENT_LIST_DIR}" ABSOLUTE)
     unset(SWG_SCCACHE CACHE)
     find_program(SWG_SCCACHE sccache
@@ -34,50 +33,54 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-# The original client is a 32-bit (x86) binary; only the x86 MSVC toolchain is supported.
+# The original client is a 32-bit (x86) binary; this tree builds the x64 port (docs/x64.md).  cmake/SwgArch.cmake derives SWG_ARCH from the compiler
+# and refuses a preset that does not match it.  The x86 presets remain for hlslHelper.exe only (scripts\build\Build-HlslHelper.ps1).
 if(NOT MSVC)
-    message(FATAL_ERROR "SwgPreCU requires MSVC (x86). Run scripts\\setup\\Enter-DevEnv.ps1 first.")
+    message(FATAL_ERROR "SwgPreCU requires MSVC (x86 or x64). Run scripts\\setup\\Enter-DevEnv.ps1 first.")
 endif()
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
-    message(FATAL_ERROR "SwgPreCU must be built for x86 (32-bit), but the active compiler has ${CMAKE_SIZEOF_VOID_P}-byte pointers. "
-                        "Dot-source scripts\\setup\\Enter-DevEnv.ps1 (x86 environment) and reconfigure in a clean build directory.")
-endif()
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/SwgArch.cmake")
 
 # Static CRT (/MT, /MTd): exe and plugin DLL run without the VC redistributable. Each module carries its own CRT copy;
 # the plugin ABI (GraphicsApi.h) passes no CRT-owned objects across the boundary.
 set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
 
 option(SWG_BUILD_TESTS "Build and register tests (ctest)" ON)
-
-# The directory of the user's game installation (the one that holds swgemu.cfg and the .tre files).  The build does not need it.  When
-# it is set, SwgClientSetup takes its application icon from the SWGEmu_Setup.exe found there and the terrain_heightmap tool uses the
-# directory as its default.  The first configure takes the value of the environment variable SWG_CLIENT_DIR; set the cache variable
-# to change it later (cmake -DSWG_CLIENT_DIR=<dir>, or scripts\build\Configure.ps1 -ClientDir <dir>).
-file(TO_CMAKE_PATH "$ENV{SWG_CLIENT_DIR}" _swg_client_dir_default)
-set(SWG_CLIENT_DIR "${_swg_client_dir_default}" CACHE PATH "Directory of the game installation (optional; see the top-level CMakeLists.txt)")
-if(SWG_CLIENT_DIR AND NOT IS_DIRECTORY "${SWG_CLIENT_DIR}")
-    message(WARNING "SWG_CLIENT_DIR is set to \"${SWG_CLIENT_DIR}\", which is not a directory. Set it to the directory of your game installation, or to an empty value.")
-endif()
+# Where the things outside the repository are, defined ONCE: the user's game installation (SWG_CLIENT_DIR, optional for the build) and the
+# Python of the tests (SWG_PYTHON).  See cmake/SwgInstall.cmake.  Read before the first directory is added.
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/SwgInstall.cmake")
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
-# /W4 for the targets that call this function (the other libraries set their own flags).
+# /W4 for the targets that call it (the other libraries set their own flags).
 function(swg_target_warnings target)
     target_compile_options(${target} PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 endfunction()
 
+# The Vulkan renderer choice ([ClientImprovements] renderer=vulkan: the Direct3D 9 plugin on DXVK's library instead of the system's Direct3D 9, see
+# src/client/graphics/Direct3d9/Direct3d9Renderer.cpp).  SWG_VULKAN is ON by default.  It builds no Vulkan code:
+# DXVK is loaded at run time from the directory dxvk beside the client executable (dxvk/d3d9.dll), where the build copies the vendored third_party/dxvk.
+option(SWG_VULKAN "Build the Vulkan (DXVK) renderer choice (x64 only)" ON)
+
 add_subdirectory(third_party/libjpeg-6b)       # IJG libjpeg 6b (swg_libjpeg6b), the JPEG encoder of the Direct3d9 plugin's screenShot (before src/client)
 add_subdirectory(src/shared)
+add_subdirectory(src/third_party/dpvs)            # swg_third_party_dpvs, the replacement for dpvs.dll in the x64 build (database part; before src/client)
+add_subdirectory(src/shared/clientImprovements)   # the one exe-side reader of [ClientImprovements] (enabled, the keys, SWG_CLIENT_IMPROVEMENTS)
+add_subdirectory(src/shared/fastAlters)           # the [ClientImprovements] fastAlters switch of the objects' alter paths (sharedObject links it)
+add_subdirectory(src/shared/groundLoadWork)       # the [ClientImprovements] fastGroundLoad switch and workers of the shared libraries (sharedCollision links it)
+add_subdirectory(src/shared/frameStutter)         # the "[stutter]" lines -- which step / loader took the time of a long frame (diagnostics, both paths)
+add_subdirectory(src/shared/file/parallelLoading)   # the faster loading of the client's TreeFile ([ClientImprovements] parallelLoading); links swg_shared_file to it
 add_subdirectory(src/shared/foundation)
 add_subdirectory(src/shared/memory)               # MemoryManager counters / limit, the counting operator new, the debug heap checks
 add_subdirectory(src/shared/runtimeProbe)         # the "[perf]" run time probe (frame time, process memory / handles / threads, object counts)
+add_subdirectory(src/shared/boundedCaches)        # [ClientImprovements] boundedCaches, the long session memory growth fixes
 add_subdirectory(src/shared/thread)             # sharedThread Thread / runThread / SetupSharedThread (after src/shared/foundation)
-add_subdirectory(src/shared/residual)           # class pools, static strings, ConfigFile (after src/shared/foundation)
-add_subdirectory(src/shared/sharedFile)          # sharedFile as the original implements it (swg_shared_file_bound; same class names as src/shared/file: never link both)
+add_subdirectory(src/shared/residual)           # class pools, static strings, BoundConfigFile (after src/shared/foundation)
+add_subdirectory(src/shared/sharedFile)          # swg_shared_file_bound, the sharedFile library that follows the original implementation (same class names as src/shared/file: never link both)
 add_subdirectory(src/shared/random)
 add_subdirectory(src/shared/math)
 add_subdirectory(src/shared/collision)
+add_subdirectory(src/shared/collision/fastCollision)   # the [ClientImprovements] fastCollision switch and the triangle tree of the mesh collision tests
 add_subdirectory(src/shared/objectTemplate)
 add_subdirectory(src/shared/game/objectTemplate)
 add_subdirectory(src/shared/utility)
@@ -122,10 +125,15 @@ add_subdirectory(src/shared/commandParser)      # sharedCommandParser
 add_subdirectory(src/shared/lotManager)         # LotManager, StructureFootprint, NoBuildNotification, LotManagerNotification (after src/shared/object, collision, math, utility, diagnostics)
 add_subdirectory(src/client/game/command)       # clientGame command layer (queue, macros, AFK, chat log, alarms)
 add_subdirectory(src/client)
+add_subdirectory(src/tools/hlslHelper)           # the HLSL compiler helper (hlslHelper, an x86 exe that runs the D3DXCompileShader of the game installation's s207_r.dll for the x64 client) and its client library (after src/client: shader cache, assembler, graphics stand-ins)
+add_subdirectory(src/client/game/loadingScreenPace)   # the loading screen's frames not paced by the frame rate limit ([ClientImprovements] fastLoadingScreen); game/core links it
+add_subdirectory(src/client/game/fastGroundLoad)      # the work of a ground scene's loading ([ClientImprovements] fastGroundLoad); game/core links it
 add_subdirectory(src/client/skeletalAnimation)
 add_subdirectory(src/client/skeletalAnimation/mesh)  # after src/client (graphics core + shader)
 add_subdirectory(src/client/skeletalAnimation/stateGraph)
 add_subdirectory(src/client/directInput)
+add_subdirectory(src/third_party/minimp3)    # the vendored MP3 decoder (CC0) of the Miles replacement back end
+add_subdirectory(src/client/audio/backend)   # the Miles replacement back end (2D samples, streams, mixer, sinks); src/client/audio links it
 add_subdirectory(src/client/audio)
 add_subdirectory(src/client/game/crafting)    # ClientUniverse, ResourceIconManager, DraftSchematicManager/Info (after src/shared/game/resource)
 add_subdirectory(src/client/game/crafting/bindings)   # ResourceIconBinding, the engine IconAssetProvider of ResourceIconManager (after src/client: objectSpecial, shader, graphics core)
@@ -144,7 +152,7 @@ add_subdirectory(src/client/animation)          # clientAnimation PlaybackScript
 add_subdirectory(src/client/game/playback)      # clientGame playback action templates
 add_subdirectory(src/client/skeletalAnimation/controller)   # Track / Transform / StateHierarchy controllers, notifications, modifiers (after stateGraph + src/client/animation)
 add_subdirectory(src/client/skeletalAnimation/appearance)   # Skeleton, SkeletalAppearanceTemplate, SkeletalAppearance2 logic, CharacterLodManager (after controller + mesh)
-add_subdirectory(src/client/game/combatPlayback) # ClientCombatPlaybackManager (after src/client/game/playback and src/client/skeletalAnimation/appearance)
+add_subdirectory(src/client/game/combatPlayback) # ClientCombatPlaybackManager (after src/client/game/playback and src/client/skeletalAnimation/appearance: it tests for SkeletalAppearance2)
 add_subdirectory(src/client/game/effect)        # ClientEffectTemplate(List), ClientEffect, ClientEffectManager, ClientEventManager (after src/client + src/client/particle/runtime)
 add_subdirectory(src/client/game/dynamics)   # clientGame dynamics + dead reckoning (after src/shared/objectDynamics + src/client/audio)
 add_subdirectory(src/client/game/ship)       # ShipObject client side (after game/dynamics, game/object, shipComponent, shared/game/space, environment)
@@ -233,8 +241,21 @@ add_subdirectory(src/client/game/player/bindings)   # PlayerMessageBindings: the
 # The callback manager seams of TangibleObject have one owner, cuiGame/hosts ChatPrefsHooks.
 add_subdirectory(src/client/cuiGame/hosts)   # ClientScreenHosts (production hosts of the game screens), RadialMenuRanges, GameObjectTypeNames (after every screen library and swgUserInterface/core)
 add_subdirectory(src/game/client/application/SwgClient)
-add_subdirectory(src/game/client/application/SwgClientSetup)   # the options editor and launcher (the counterpart of SWGEmu_Setup.exe) -> SwgClientSetup_r.exe
+add_subdirectory(src/game/client/application/SwgClientSetup)   # SwgClientSetup_r.exe, the options editor / launcher (the replacement for SWGEmu_Setup.exe)
+# The Vulkan renderer is DXVK's d3d9.dll, vendored in third_party/dxvk (version and checksums in its README.md).  The plugin loads it from dxvk\d3d9.dll
+# beside SwgClient_r.exe, so the build copies it there together with its licence.  Copied again whenever the vendored file changes.
+if(SWG_VULKAN AND SWG_ARCH STREQUAL "x64")
+    set(SWG_DXVK_SOURCE "${CMAKE_CURRENT_SOURCE_DIR}/third_party/dxvk")
+    set(SWG_DXVK_DESTINATION "${CMAKE_RUNTIME_OUTPUT_DIRECTORY}/dxvk")
+    add_custom_target(swg_ship_dxvk ALL
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${SWG_DXVK_DESTINATION}"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SWG_DXVK_SOURCE}/d3d9.dll" "${SWG_DXVK_DESTINATION}/d3d9.dll"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${SWG_DXVK_SOURCE}/LICENSE" "${SWG_DXVK_DESTINATION}/LICENSE.txt"
+        COMMENT "DXVK d3d9.dll (third_party/dxvk) into bin/dxvk" VERBATIM)
+    add_dependencies(SwgClient swg_ship_dxvk)
+endif()
 
+# The tests (ctest).  -DSWG_BUILD_TESTS=OFF configures the product targets only.
 if(SWG_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)

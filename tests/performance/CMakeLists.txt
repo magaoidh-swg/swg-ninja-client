@@ -1,4 +1,4 @@
-# entertainer music tests.
+# Entertainer music tests.
 #   w12_06_performance_test   PlayerMusicManager::Musician / ParticleSystem and the band logic (alter, queueFlourish, start / stopPerformance, checkStatus) on real
 #                             CreatureObjects and particle effect appearances, with the song / particle tables as DTII data tables and a recording clientAudio
 cmake_minimum_required(VERSION 3.16)

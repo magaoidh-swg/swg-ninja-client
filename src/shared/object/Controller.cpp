@@ -6,12 +6,13 @@
 #include "Object.h"
 
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 Controller::Controller(Object *owner)
-: m_messageQueue(new MessageQueue(0x10)),
+: m_messageQueue(new MessageQueue(16)),
   m_owner(owner)
 {
-    static_assert(offsetof(Controller, m_messageQueue) == 0x04 && offsetof(Controller, m_owner) == 0x08, "Controller layout recovered");
+    SWG_ORIGINAL_LAYOUT(offsetof(Controller, m_messageQueue) == 0x04 && offsetof(Controller, m_owner) == 0x08, "Controller layout recovered");
 }
 
 Controller::~Controller()
@@ -23,7 +24,7 @@ Controller::~Controller()
 float Controller::alter(float time)
 {
     m_messageQueue->beginFrame();
-    return realAlter(time);         // vtable +0x14
+    return realAlter(time);
 }
 
 void Controller::conclude() {}
@@ -39,7 +40,7 @@ float Controller::realAlter(float) { return AlterResult::cms_keepNoAlter; }
 void Controller::notifyOwnerOfMessage()
 {
     if (m_owner && m_owner->isInitialized())   // vtable +4
-        m_owner->scheduleForAlter();           // vtable +0x3c
+        m_owner->scheduleForAlter();
 }
 
 void Controller::appendMessage(int message, float value, uint32_t flags)

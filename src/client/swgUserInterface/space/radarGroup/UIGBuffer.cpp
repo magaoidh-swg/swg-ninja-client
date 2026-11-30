@@ -21,8 +21,8 @@ void UIGBuffer::ClearBuffer()
         UIWidget *const widget = i->second;                               // the primitive destructor(null)
         if (widget)
         {
-            widget->SetVisible(false);                                    // vtable +0xb4
-            widget->Detach(nullptr);                                      // vtable +0x14
+            widget->SetVisible(false);
+            widget->Detach(nullptr);
         }
     }
     m_primitives.clear();
@@ -32,7 +32,7 @@ void UIGBuffer::AddWidget(UIWidget *widget, float depth)
 {
     if (!widget)
         return;
-    widget->Attach(nullptr);                                              // vtable +0x10
+    widget->Attach(nullptr);
     m_primitives.insert(std::make_pair(depth, widget));                   // multimap insert: after the equal keys
 }
 

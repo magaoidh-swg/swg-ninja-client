@@ -1,4 +1,5 @@
 // CuiSocialsManager.h -- receives the social (emote) messages, prints their text, shows the bubble and plays the animation; sends the player's socials.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUISOCIALSMANAGER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUISOCIALSMANAGER_H
 

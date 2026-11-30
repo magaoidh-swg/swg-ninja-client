@@ -1,5 +1,5 @@
 // w23_03_blip_tests.cpp -- unit tests of the radar arithmetic and the blip drawing (SpaceRadarBlip, UIGBuffer, the planar radar's view math and blip pool).  Expectations are hand
-// derived from the behaviour of the original client.
+// derived from the original's arithmetic.
 #include "TestHarness.h"
 
 #include "W2303Support.h"

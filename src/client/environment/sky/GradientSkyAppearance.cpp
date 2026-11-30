@@ -52,7 +52,7 @@ public:
         if (appearanceTemplate)
         {
             ClientObjectHost::get().asynchronousLoaderDisable();
-            MeshAppearance *const meshAppearance = static_cast<MeshAppearance *>(appearanceTemplate->createAppearance());   // slot 1
+            MeshAppearance *const meshAppearance = static_cast<MeshAppearance *>(appearanceTemplate->createAppearance());
             ClientObjectHost::get().asynchronousLoaderEnable();
             if (meshAppearance)
             {

@@ -6,7 +6,7 @@
 //   +44 std::set<Unicode::String> * (the aliases being executed: the recursion guard) | +48 std::string alias file name ("aliases.txt") | +54 strategy (a
 //   CuiChatParserStrategy / CuiConsoleHelperParserStrategy through which an expanded alias is parsed; null: the parser parses the text itself).
 //
-// Everything the commands reach outside this package (Game, the graphics layer, the matchmaking and mail managers, the CuiSocials parser ...) goes through
+// Everything the commands reach outside this library (Game, the graphics layer, the matchmaking and mail managers, the CuiSocials parser ...) goes through
 // SwgCuiCommandParserDefault::Host; a hook that is not installed logs UNIMPLEMENTED once and the command does nothing.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHAT_SWGCUICOMMANDPARSERDEFAULT_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHAT_SWGCUICOMMANDPARSERDEFAULT_H

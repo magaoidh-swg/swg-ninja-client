@@ -130,7 +130,7 @@ namespace
         into.push_back(command);
     }
 
-    // the body shared by (0001) (0002) and (0003): the commands in file order until the form ends
+    // the body shared by the versions 0001, 0002 and 0003: the commands in file order until the form ends
     void readVersionForm(Iff &iff, Tag versionTag, int version, Sinks const &sinks)
     {
         requireForm(iff, versionTag);

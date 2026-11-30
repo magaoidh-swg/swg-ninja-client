@@ -9,7 +9,7 @@
 
 namespace
 {
-    // Float constants of the exe's .rdata, from their bit patterns (so the reconstruction cannot drift from them).
+    // The original's float constants, given by their bit patterns so that this code cannot drift from them.
     float bitsToFloat(uint32_t u)
     {
         float f;
@@ -165,12 +165,24 @@ void PackedVelocity::set(const Vector &v)
 
     // PackedUnitVector::set
     uint16_t value = 0;
-    if (ux < 0.0f) { ux = -ux; value = 0x8000; }
-    if (uy < 0.0f) { uy = -uy; value = static_cast<uint16_t>(value | 0x4000); }
-    if (uz < 0.0f) { uz = -uz; value = static_cast<uint16_t>(value | 0x2000); }
+    if (ux < 0.0f)
+    {
+        ux = -ux;
+        value = 0x8000;
+    }
+    if (uy < 0.0f)
+    {
+        uy = -uy;
+        value = static_cast<uint16_t>(value | 0x4000);
+    }
+    if (uz < 0.0f)
+    {
+        uz = -uz;
+        value = static_cast<uint16_t>(value | 0x2000);
+    }
     const double sum = (static_cast<double>(uz) + static_cast<double>(uy)) + static_cast<double>(ux);
     const double w = kUnitVectorSum / sum;
-    const uint32_t a = static_cast<uint32_t>(static_cast<uint64_t>(ftol(w * static_cast<double>(ux))) & 0xFFFFu); // MOV SI,AX
+    const uint32_t a = static_cast<uint32_t>(static_cast<uint64_t>(ftol(w * static_cast<double>(ux))) & 0xFFFFu); // the original keeps the low 16 bits
     const uint32_t b = static_cast<uint32_t>(static_cast<uint64_t>(ftol(w * static_cast<double>(uy))) & 0xFFFFFFFFu);
     value = static_cast<uint16_t>(value | static_cast<uint16_t>((a << 6) | b));
     direction = value;
@@ -218,6 +230,7 @@ float PackedRotationRate::get() const
 }
 
 // ---- NebulaLightningData ---------------------------------------------------------------------------------------------------
+// AutoVariable pack / unpack
 void put(Archive::ByteStream &target, const NebulaLightningData &v)
 {
     Archive::put(target, v.lightningId);
@@ -256,6 +269,7 @@ void get(Archive::ReadIterator &source, StringIdWire &v)
 }
 
 // ---- AIPathNode / BoolByte ------------------------------------------------------------------------------------------------------
+// pack / unpack
 void put(Archive::ByteStream &target, const AIPathNode &v)
 {
     Archive::put(target, v.nodeId);

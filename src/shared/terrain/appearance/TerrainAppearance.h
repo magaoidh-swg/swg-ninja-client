@@ -9,6 +9,7 @@
 
 #include <utility>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BoxExtent;
 class Camera;
@@ -98,8 +99,6 @@ private:
     ObjectList *const m_referenceObjectList;                        // +0x54
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TerrainAppearance) == 0x58, "TerrainAppearance is 0x58 bytes (Appearance + the reference object list)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TerrainAppearance) == 0x58, "TerrainAppearance is 0x58 bytes (Appearance + the reference object list)");
 
 #endif

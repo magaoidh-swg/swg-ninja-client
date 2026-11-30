@@ -1,8 +1,8 @@
-// CuiDialogsHost.h -- what the generic dialogs of this library (CuiBackdrop, CuiColorPicker, CuiHueObject, CuiNotepad, CuiTransition, CuiConversationMenu) need from
-// the rest of the client and that no reconstructed package provides yet: the customization variables of a tangible object, the volume page widget, the sound and scene
+// CuiDialogsHost.h -- what the generic dialogs (CuiBackdrop, CuiColorPicker, CuiHueObject, CuiNotepad, CuiTransition, CuiConversationMenu) need from
+// the rest of the client: the customization variables of a tangible object, the volume page widget, the sound and scene
 // of the transition / backdrop, the camera of the conversation menu and the player's profile directory.
 //
-// Same convention as the Host classes of the earlier packages (SwgCuiCharacterHost, CuiManagersHost): every method has a default that logs "UNIMPLEMENTED: ..." once and
+// Same convention as the other Host classes (SwgCuiCharacterHost, CuiManagersHost): every method has a default that logs "UNIMPLEMENTED: ..." once and
 // answers neutrally; the executable (or a test) installs a host with CuiDialogsHost::setHost.  The original function behind every method is named.
 #ifndef SWG_CLIENT_CUIGAME_DIALOGS_CUIDIALOGSHOST_H
 #define SWG_CLIENT_CUIGAME_DIALOGS_CUIDIALOGSHOST_H
@@ -51,13 +51,13 @@ public:
     virtual CuiPaletteVariable *findPaletteVariable(const NetworkId &object, const std::string &fullName, bool &found);
     virtual CuiPaletteVariable *findPaletteVariable(const Object &object, const std::string &fullName, bool &found);
 
-    // CuiVolumePage (UIVolumePage; no reconstructed widget yet)
+    // CuiVolumePage (UIVolumePage; bound by the production host)
     virtual int volumePageGetSelectedIndex(UIWidget &volumePage);
     virtual void volumePageSetSelectedIndex(UIWidget &volumePage, int index);
     virtual void volumePageSetCellSize(UIWidget &volumePage, const UISize &cellSize);
     virtual void volumePageSetCellPadding(UIWidget &volumePage, const UISize &padding);
-    virtual void volumePageGetItems(UIWidget &volumePage, std::vector<UIWidget *> &out);       // vtable +0x50 (the swatch widgets in order)
-    virtual void volumePageUpdateLayout(UIWidget &volumePage);                                 // vtable +0x68 (Link)
+    virtual void volumePageGetItems(UIWidget &volumePage, std::vector<UIWidget *> &out);       // the swatch widgets in order
+    virtual void volumePageUpdateLayout(UIWidget &volumePage);                                 // UIWidget::Link
 
     // CuiNotepad (the file under profiles/)
     // the first output of the player profile query (the directory name below profiles/ of the current character); false when there is no character
@@ -71,7 +71,7 @@ public:
     virtual int getFrameNumber();
     virtual float getFrameTime();
 
-    // CuiConversationMenu -
+    // CuiConversationMenu
     enum ConversationAnchorStatus { CAS_onScreen, CAS_offScreen, CAS_noObject, CAS_notInWorld };
     // The two projections: the head of the conversation partner (CuiObjectTextManager head point, its height scaled by 1.05, into the camera space of
     // `camera`, Camera::projectInCameraSpace) gives (x1, y1); the point at 0.75 of that height above the object origin gives (x2, y2).  CAS_noObject: the object is

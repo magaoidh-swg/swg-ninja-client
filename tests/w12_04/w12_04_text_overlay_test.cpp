@@ -1,4 +1,4 @@
-// w12_04_text_overlay_test -- the screen space text of the world overlays with expectations derived by hand
+// w12_04_text_overlay_test -- the screen space text of the world overlays, with expectations derived by hand
 // (no client install needed):
 //   * CuiTextManager: enqueueText (depth key, the truncated screen point, the distance), getTextStyle (the first font not below
 //     the height, else the biggest, per weight), render (far to near, the font size and opacity from the distance, empty texts / chat bubbles / missing fonts skipped,
@@ -213,7 +213,7 @@ namespace
         CuiTextManager::services().isAdmin = []() { return false; };
         canvas.SetOpacity(1.0f);
 
-        // the system status string: middle of the screen as the last render saw it (the cached value, no query), 180 down, red, heavy, size 3,
+        // the system status string: middle of the screen as the last render saw it (the cached value is read, no query), 180 down, red, heavy, size 3,
         // distance 0
         CuiTextManager::resetQueue();
         CuiTextManager::services().getRenderTargetSize = [](int &w, int &h) { w = 1000; h = 700; };

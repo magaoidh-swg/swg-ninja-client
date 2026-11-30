@@ -1,7 +1,7 @@
 // Missile.cpp -- see Missile.h for the layout.
 //
-// x87: the expressions keep the order and the stores of the machine code (X87::Rounder models the precision control: 24 bit in the retail client, 53 bit in
-// the unit tests).  A value the machine code keeps on the FPU stack is a double here, a value it stores (fstp dword) is rounded to a float.
+// x87: the expressions keep the order and the stores of the original (X87::Rounder models the precision control: 24 bit in the retail client, 53 bit in
+// the unit tests).  A value the original keeps on the FPU stack is a double here, a value it stores as a 32 bit float is rounded to a float.
 #include "Missile.h"
 
 #include "AppearanceTemplate.h"
@@ -33,13 +33,13 @@ namespace
     inline double D(float v) { return static_cast<double>(v); }
     inline float F(double v) { return static_cast<float>(v); }
 
-    // the static initialisers (fld 15; fmul 15; fstp) and (5 * 5)
+    // the static initialisers (15 * 15) and (5 * 5)
     const float cs_countermeasureDistanceSquared = 15.0f * 15.0f;
     const float cs_targetDistanceSquared = 5.0f * 5.0f;
     const float cs_maximumLaunchTime = 2.0f;
-    const float cs_unusedE8 = 25.0f;                                // 0x41c80000
+    const float cs_unusedE8 = 25.0f;
     const float cs_minimumSideLengthSquared = 0.01f;
-    const float cs_collisionRadius = 1.0f;                          // 0x3f800000
+    const float cs_collisionRadius = 1.0f;
     const int cs_collisionQueryMask = 3;                            // SpatialDatabase::queryFor(3, ...)
 
     // Transform::rotate_l2p, the copy with this evaluation order: every row is (m_i2 * z + m_i0 * x) + m_i1 * y, the first one
@@ -57,7 +57,7 @@ namespace
     // the position column of a transform read as three floats (Vector(x, y, z) of +0xc / +0x1c / +0x2c)
     inline Vector positionOf(const Transform &t) { return Vector(t.matrix[0][3], t.matrix[1][3], t.matrix[2][3]); }
 
-    // the client effect at a point of a cell: createClientEffect (cell, position, up), execute (vtable +4), delete (vtable 0 with 1)
+    // the client effect at a point of a cell: createClientEffect (cell, position, up), execute, delete
     void playEffectAt(const ClientEffectTemplate &effectTemplate, const CellProperty *cell, const Vector &position)
     {
         ClientEffect *const effect = effectTemplate.createClientEffect(cell, position, Vector::unitY);
@@ -83,7 +83,7 @@ Missile::Missile(int missileId, int missileTypeId, Object *targetObject, const N
       m_state(foundLauncher ? S_launch : S_tracking),   // sete: a missile without a launcher hardpoint starts homing at once
       m_target(targetObject),
       m_targetPosition_w(targetPosition_w),
-      m_timeToImpact(static_cast<float>(impactTime)),   // fild, fst dword
+      m_timeToImpact(static_cast<float>(impactTime)),   // the integer converted and stored as a float
       m_impactTime(impactTime),
       m_launchTime(0.0f),
       m_speed(speed),
@@ -97,7 +97,7 @@ Missile::Missile(int missileId, int missileTypeId, Object *targetObject, const N
       m_targetComponent(targetComponent),
       m_source(source)
 {
-    // fild impactTime; fmul 0.5 (exact) ; fcomp 2.0: the smaller of the two (2 when equal or unordered)
+    // impactTime * 0.5 (exact) against 2.0: the smaller of the two (2 when equal or unordered)
     const float halfImpactTime = F(static_cast<double>(impactTime) * 0.5);
     m_launchTime = (static_cast<double>(impactTime) * 0.5 < D(cs_maximumLaunchTime)) ? halfImpactTime : cs_maximumLaunchTime;
 
@@ -109,7 +109,7 @@ Missile::Missile(int missileId, int missileTypeId, Object *targetObject, const N
     if (missileAppearance)
         setAppearance(missileAppearance->createAppearance());
 
-    // the inline setTransform_o2p: the transform is copied, then positionAndRotationChanged(false, old position) (vtable +0x58)
+    // the inline setTransform_o2p: the transform is copied, then positionAndRotationChanged(false, old position)
     setTransform_o2p(sourceLocation_w);
 
     // the launch velocity: the K axis of the launcher at the missile's speed
@@ -205,7 +205,7 @@ bool Missile::isCloseToTarget(const Transform &transform_o2w, const Vector &targ
     const double dy = r(D(targetPosition_w.y) - position.y);
     const double dz = r(D(targetPosition_w.z) - position.z);
     const double distanceSquared = r(r(r(dz * dz) + r(dy * dy)) + r(D(dx) * dx));
-    return distanceSquared < D(cs_targetDistanceSquared);   // test ah, 5; jp: unordered is "not close"
+    return distanceSquared < D(cs_targetDistanceSquared);   // unordered is "not close"
 }
 
 // unitZ * speed (three float products), then with the object to parent transform
@@ -242,7 +242,7 @@ void Missile::explode(bool hit)
         playCountermeasureEffect();
         removeTrail();
     }
-    kill();                                               // vtable +0x18
+    kill();
 }
 
 void Missile::computeVelocity(Vector &velocity, float &speedOut) const
@@ -255,7 +255,7 @@ void Missile::computeVelocity(const Transform &transform_o2w, const Vector &targ
                               Vector &velocity, float &speedOut)
 {
     const X87::Rounder r;
-    // fcomp 0; test ah, 0x41; jnp: nothing when the time to impact is negative or zero (an unordered time goes on)
+    // nothing when the time to impact is negative or zero (an unordered time goes on)
     if (timeToImpact < 0.0f || timeToImpact == 0.0f)
         return;
 
@@ -263,7 +263,7 @@ void Missile::computeVelocity(const Transform &transform_o2w, const Vector &targ
     const double dx = r(D(targetPosition_w.x) - position.x);
     const double dy = r(D(targetPosition_w.y) - position.y);
     const float dz = F(r(D(targetPosition_w.z) - position.z));
-    // fdivr 1.0; fst [inverse]: x is multiplied with the unrounded quotient, y and z with the stored float
+    // 1.0 / the time to impact: x is multiplied with the unrounded quotient, y and z with the stored float
     const double inverse = r(1.0 / D(timeToImpact));
     const float inverseFloat = F(inverse);
     velocity.x = F(r(inverse * dx));
@@ -273,7 +273,7 @@ void Missile::computeVelocity(const Transform &transform_o2w, const Vector &targ
     // (y * y + z * z) + x * x, stored as a float
     const float magnitudeSquared = F(r(r(r(D(velocity.y) * velocity.y) + r(D(velocity.z) * velocity.z)) + r(D(velocity.x) * velocity.x)));
     const double speedSquared = r(D(speed) * speed);
-    // fcompp; test ah, 5; jp: only a velocity slower than the missile's speed is widened
+    // only a velocity slower than the missile's speed is widened
     if (!(D(magnitudeSquared) < speedSquared))
     {
         speedOut = F(r.sqrt(r.e(D(magnitudeSquared))).v);
@@ -288,7 +288,7 @@ void Missile::computeVelocity(const Transform &transform_o2w, const Vector &targ
         const float sy = F(r(r(D(p.z) * velocity.x) - r(D(velocity.z) * p.x)));
         const double szFull = r(r(D(p.x) * velocity.y) - r(D(velocity.x) * p.y));
         const float sz = F(szFull);
-        // fst [z]; fmul [z]: the unrounded z times the stored z, then + y * y + x * x
+        // the unrounded z times the stored z, then + y * y + x * x
         const double lengthSquared = r(r(r(szFull * D(sz)) + r(D(sy) * sy)) + r(D(sx) * sx));
         side = Vector(sx, sy, sz);
         if (lengthSquared < D(cs_minimumSideLengthSquared))
@@ -361,7 +361,7 @@ bool Missile::checkForCollision(float elapsedTime) const
     const Object *const source = m_source.getObject();
     for (size_t i = 0; i < results.size(); ++i)
     {
-        const Object *const owner = results[i] ? &results[i]->getOwner() : 0;   // CollisionProperty +4
+        const Object *const owner = results[i] ? &results[i]->getOwner() : 0;
         if (owner != source && owner != m_target.getPointer())
             return true;
     }
@@ -374,13 +374,13 @@ Capsule Missile::makeCollisionCapsule(const Vector &position, const Vector &velo
     const X87::Rounder r;
     // this frame's movement: elapsed * velocity (z, y, x evaluated, stored as floats)
     const Vector delta(F(r(D(elapsedTime) * velocity_w.x)), F(r(D(elapsedTime) * velocity_w.y)), F(r(D(elapsedTime) * velocity_w.z)));
-    // (delta + position), every sum stored
+    // delta + position, every sum stored
     const Vector end(F(r(D(delta.x) + position.x)), F(r(D(delta.y) + position.y)), F(r(D(delta.z) + position.z)));
-    // (z * z + x * x) + y * y on the FPU stack, fsqrt; the length is stored, the comparison uses the register
+    // (z * z + x * x) + y * y on the FPU stack, the square root; the length is stored, the comparison uses the register
     const double length = r.sqrt(r.e(r(r(r(D(delta.z) * delta.z) + r(D(delta.x) * delta.x)) + r(D(delta.y) * delta.y)))).v;
     const float lengthFloat = F(length);
     Vector normal(Vector::zero);
-    if (length > 0.0)                                     // test ah, 0x41; jne: negative, zero and unordered lengths give the zero normal
+    if (length > 0.0)                                     // negative, zero and unordered lengths give the zero normal
     {
         // delta * (1 / length): z with the unrounded reciprocal, y and x with the stored float
         const double inverse = r(1.0 / D(lengthFloat));
@@ -417,8 +417,8 @@ float Missile::alter(float elapsedTime)
     // position keeps the old target position.
     if (Object *const target = m_target.getPointer())
     {
-        ClientObject *const targetClientObject = target->asClientObject();                     // vtable +0x40
-        ShipObject *const targetShip = targetClientObject ? targetClientObject->asShipObject() : 0;   // vtable +0x74
+        ClientObject *const targetClientObject = target->asClientObject();
+        ShipObject *const targetShip = targetClientObject ? targetClientObject->asShipObject() : 0;
         if (targetShip && m_targetComponent != static_cast<int>(ShipChassisSlotType::SCST_invalid))
         {
             Vector componentPosition_w(0.0f, 0.0f, 0.0f);
@@ -442,19 +442,19 @@ float Missile::alter(float elapsedTime)
             m_velocity_w.y = F(r(r(r(D(homing.y) - m_launchVelocity_w.y) * f) + m_launchVelocity_w.y));
             m_velocity_w.z = F(r(r(r(D(homing.z) - m_launchVelocity_w.z) * f) + m_launchVelocity_w.z));
             m_launchTime = F(r(D(m_launchTime) - elapsedTime));
-            // test ah, 0x41; jp: tracking when the launch time is negative or zero
+            // tracking when the launch time is negative or zero
             if ((m_launchTime < 0.0f) != (m_launchTime == 0.0f))
                 m_state = S_tracking;
         }
         break;
 
     case S_tracking:
-        // fld elapsed; fcomp [timeToImpact]; test ah, 1; je: out of time (an unordered comparison sets C0 and keeps flying)
+        // out of time (an unordered comparison keeps flying)
         if (isCloseToTarget() || elapsedTime >= m_timeToImpact)
         {
             removeTrail();
             playHitEffect();
-            kill();                                       // vtable +0x18
+            kill();
             Object *const target = m_target.getPointer();
             if (target == ShipObject::getPlayerContainingShip())
                 ClientShipTargeting::onPlayerShipHit(target);
@@ -484,7 +484,7 @@ float Missile::alter(float elapsedTime)
             const double dy = r(D(m_targetPosition_w.y) - position.y);
             const double dz = r(D(m_targetPosition_w.z) - position.z);
             const double distanceSquared = r(r(r(dz * dz) + r(dy * dy)) + r(D(dx) * dx));
-            // test ah, 0x41; jnp: within 15 m (or exactly at it) the countermeasure took it; out of time as well
+            // within 15 m (or exactly at it) the countermeasure took it; out of time as well
             const bool atCountermeasure = (distanceSquared < D(cs_countermeasureDistanceSquared)) != (distanceSquared == D(cs_countermeasureDistanceSquared));
             if (atCountermeasure || elapsedTime >= m_timeToImpact)
             {
@@ -506,6 +506,6 @@ float Missile::alter(float elapsedTime)
     }
 
     moveAlongVelocity(elapsedTime);
-    static_cast<void>(Object::alter(elapsedTime));        // fstp st(0): the base result is dropped
+    static_cast<void>(Object::alter(elapsedTime));        // the base result is dropped
     return 0.0f;                                          // alter again next frame
 }

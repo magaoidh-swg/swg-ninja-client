@@ -1,9 +1,9 @@
-// w10j_01_chat_input_test -- ground input, movement and the chat Enter key: the chat window's command line as the live chain drives it.
+// w10j_01_chat_input_test -- the chat window's command line as the live chain drives it.
 //   * the Enter that reaches the PAGE (UIPage::ProcessMessage -> the CuiConsoleHelper callback, then SwgCuiChatWindow::OnMessage) sends the typed line and gives the
 //     keyboard back -- before the page route dropped the focus without sending ("text stays")
 //   * the 23 chat actions of SwgCuiChatWindowAction (chatCursor*, chatHistory*, chatBackspace / chatDelete, chatEnter, chatCollapse, chatTabNext / Prev)
 //   * startChatWithText (the HUD routes startChat*), the root window's CommandParserRequest receiver (CuiChatParserStrategy ctor)
-// No assets: the page is built from text.
+// No assets: the page is built from text, like tests/hudGroundChat/w8_21_chat_window_test.
 #include "AbstractFile.h"
 #include "CrashTrace.h"
 #include "CuiManager.h"

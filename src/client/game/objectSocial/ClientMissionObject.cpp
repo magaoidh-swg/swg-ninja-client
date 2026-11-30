@@ -66,16 +66,28 @@ namespace
 
     typedef MessageDispatch::Transceiver<const ClientMissionObject::Messages::EnteredMissionBag::Payload &, ClientMissionObject::Messages::EnteredMissionBag> EnteredMissionBagTransceiver;
     typedef MessageDispatch::Transceiver<const ClientMissionObject::Messages::LeftMissionBag::Payload &, ClientMissionObject::Messages::LeftMissionBag> LeftMissionBagTransceiver;
-    EnteredMissionBagTransceiver &enteredMissionBag() { static EnteredMissionBagTransceiver *const t = new EnteredMissionBagTransceiver; return *t; }
-    LeftMissionBagTransceiver &leftMissionBag() { static LeftMissionBagTransceiver *const t = new LeftMissionBagTransceiver; return *t; }
+    EnteredMissionBagTransceiver &enteredMissionBag()
+    {
+        static EnteredMissionBagTransceiver *const t = new EnteredMissionBagTransceiver;
+        return *t;
+    }
+    LeftMissionBagTransceiver &leftMissionBag()
+    {
+        static LeftMissionBagTransceiver *const t = new LeftMissionBagTransceiver;
+        return *t;
+    }
 
-    // map<Watcher<ClientMissionObject>, NetworkId> ordered by the watched pointer
+    // map<Watcher<ClientMissionObject>, NetworkId> ordered by the watched pointer (the comparison makes)
     struct WatcherLess
     {
         bool operator()(const Watcher<ClientMissionObject> &a, const Watcher<ClientMissionObject> &b) const { return a.getPointer() < b.getPointer(); }
     };
     typedef std::map<Watcher<ClientMissionObject>, NetworkId, WatcherLess> DeferredMap;
-    DeferredMap &deferredMap() { static DeferredMap m; return m; }
+    DeferredMap &deferredMap()
+    {
+        static DeferredMap m;
+        return m;
+    }
 }
 
 uint32_t ClientMissionObject::getTypeCrc(const char *typeName)
@@ -101,7 +113,7 @@ const char *ClientMissionObject::getTypeAppearancePath(uint32_t value)
         value == t.spaceRecovery || value == t.spaceRecoveryDuty || value == t.spaceRescue || value == t.spaceRescueDuty || value == t.spaceBattle ||
         value == t.spaceSurvival)
         return kEscortIcon;
-    return kDestroyIcon;   // the destroy icon, set before the chain, is used when nothing matches
+    return kDestroyIcon;   // nothing matches: the destroy icon, which the original assigns before the chain
 }
 
 ClientMissionObject::ClientMissionObject(const SharedObjectTemplate *newTemplate)
@@ -120,23 +132,23 @@ ClientMissionObject::ClientMissionObject(const SharedObjectTemplate *newTemplate
       m_waypoint(),
       m_localWaypoint()
 {
-    m_missionType.setSourceObject(this);   // +0x384
-    m_status.setSourceObject(this);        // +0x460
-    m_waypoint.setSourceObject(this);      // +0x510
+    m_missionType.setSourceObject(this);
+    m_status.setSourceObject(this);
+    m_waypoint.setSourceObject(this);
 
     // the registration order of the constructor (ClientObject::addSharedVariable)
-    addSharedVariable(m_difficulty);           // +0x2e4
-    addSharedVariable(m_endLocation);          // +0x2f8
-    addSharedVariable(m_missionCreator);       // +0x348
-    addSharedVariable(m_reward);               // +0x388
-    addSharedVariable(m_startLocation);        // +0x3a0
-    addSharedVariable(m_targetAppearanceCrc);  // +0x3f0
-    addSharedVariable(m_description);          // +0x2a0
-    addSharedVariable(m_title);                // +0x404
-    addSharedVariable(m_status);               // +0x448
-    addSharedVariable(m_missionType);          // +0x36c
-    addSharedVariable(m_targetName);           // +0x464
-    addSharedVariable(m_waypoint);             // +0x488
+    addSharedVariable(m_difficulty);
+    addSharedVariable(m_endLocation);
+    addSharedVariable(m_missionCreator);
+    addSharedVariable(m_reward);
+    addSharedVariable(m_startLocation);
+    addSharedVariable(m_targetAppearanceCrc);
+    addSharedVariable(m_description);
+    addSharedVariable(m_title);
+    addSharedVariable(m_status);
+    addSharedVariable(m_missionType);
+    addSharedVariable(m_targetName);
+    addSharedVariable(m_waypoint);
 }
 
 // the local waypoint is removed from the alter scheduler and deleted

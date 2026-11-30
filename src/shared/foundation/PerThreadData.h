@@ -3,11 +3,12 @@
 #define SWG_FOUNDATION_PERTHREADDATA_H
 
 #include <cstdint>
+#include "LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Gate
 {
 public:
-    explicit Gate(bool open);   // CreateEvent(NULL, manual-reset=TRUE, initial=open, NULL)
+    explicit Gate(bool openInitially);   // CreateEvent(NULL, manual-reset=TRUE, initial=openInitially, NULL)
     ~Gate();                    // CloseHandle
     void open();
     void close();
@@ -39,8 +40,6 @@ public:
     Gate           *m_gate;
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(PerThreadData) == 0x10, "PerThreadData is 0x10 bytes in SwgClient_r (operator new(0x10))");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PerThreadData) == 0x10, "PerThreadData is 0x10 bytes in SwgClient_r (operator new(0x10))");
 
 #endif

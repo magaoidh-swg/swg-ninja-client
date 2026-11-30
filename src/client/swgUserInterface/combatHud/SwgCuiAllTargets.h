@@ -4,7 +4,7 @@
 // The 2005 object is 0xdc bytes: CuiMediator (0x84) | +84 status map (CachedNetworkId -> status mediator) | +88 pool of unused status mediators | +8c UIPage *sampleStatus |
 // +90 int statusMinWidth | +94 int statusMinHeight | +98 int statusSpanWidth | +9c int statusSpanHeight | +a0 UIPage *sampleReticle | +a4 CuiMediator *reticleLookAt |
 // +a8 CuiMediator *reticleCombat | +ac CuiMediator *currentReticle | +b0 UIPage *sampleArrow | +b4 UIPage *sampleWaypointArrow | +b8 UIPage *arrowTarget | +bc UIPage *arrowCombat |
-// c0 vector<UIText *> damage numbers | +c4 UIText *textDamageSample | +c8 UIOpacityEffector *effectorFade / +cc UISizeEffector *effectorSize (the damage number fade and grow effectors) | +d0 MyRenderer * | +d4 bool isSpace | +d8 float deltaTime.  The map and the pool are STL containers here instead of the STLport nodes.
+// +c0 vector<UIText *> damage numbers | +c4 UIText *textDamageSample | +c8 UIOpacityEffector *effectorFade / +cc UISizeEffector *effectorSize (the damage number fade and grow effectors) | +d0 MyRenderer * | +d4 bool isSpace | +d8 float deltaTime.  The map and the pool are STL containers here instead of the STLport nodes.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_COMBATHUD_SWGCUIALLTARGETS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_COMBATHUD_SWGCUIALLTARGETS_H
 
@@ -55,7 +55,7 @@ public:
     // ---- vtable slots 12 / 13 -----------------------------------------------------------------------------------------------------------------------
     virtual void updateTargets();
     // slot 13 (pure in the base): is the camera space point `cameraSpace` inside the view?  The ground screen answers through the camera's clip planes, only when the
-    // waypoint's planet cell is the world cell.  the point is not const -- the space screen pulls a point beyond the far plane in, in place, and
+    // waypoint's planet cell is the world cell.  The point is not const: the space screen pulls a point beyond the far plane in, in place, and
     // the caller goes on with the pulled-in point (normalises the same buffer).
     virtual bool worldToScreen(float cameraSpace[3], const CombatHud::CameraFrame &camera, bool planetIsWorld) = 0;
 

@@ -1,6 +1,6 @@
 // CommandHandlersAdmin.cpp -- the customer service / debug client commands of CommandHandlers.h: every one of them starts with the ClientGame administrator switch
 // (ConfigClientGame, [ClientGame] 0fd345d9, default off) and does nothing without it.  Most of them hand a "/remote ..." line to the command parser through
-// CuiMessageQueueManager::executeCommandByString (convertPlus true), the remote command console of the server.  A missing target is
+// CuiMessageQueueManager::executeCommandByString (convertPlus true), the remote command console of the server.  The switch is the config key, not PlayerObject::isAdmin; a missing target is
 // silently ignored (no warning); hideMe prints nothing and only accepts the four words true / 1 / false / 0.
 #include "CommandHandlers.h"
 
@@ -198,10 +198,10 @@ namespace CommandHandlers
         Object *const object = NetworkIdManager::getObjectById(target);
         if (!object)
             return;
-        ClientObject *const client = object->asClientObject();                              // Object vtable +0x40
+        ClientObject *const client = object->asClientObject();
         if (!client)
             return;
-        ShipObject *const ship = client->asShipObject();                                    // ClientObject vtable +0x74
+        ShipObject *const ship = client->asShipObject();
         if (!ship)
             return;
         if (const CreatureObject *const pilot = ship->getPilot())

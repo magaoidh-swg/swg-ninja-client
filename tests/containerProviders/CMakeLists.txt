@@ -1,4 +1,4 @@
-# swgClientUserInterface container provider tests; every test name starts with "containerproviders":
+# swgClientUserInterface container provider tests; every test name starts with "containerproviders"
 #   containerproviders_unit_test   SwgCuiContainerProvider / Default / Poi / filters with hand-derived expectations
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/containers/providers) and add_subdirectory(tests/containerProviders).
 get_filename_component(SWG_CPROV_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

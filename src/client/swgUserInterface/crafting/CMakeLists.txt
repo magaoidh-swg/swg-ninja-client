@@ -1,6 +1,6 @@
 # swg_client_crafting -- the first part of the crafting session screens: SwgCuiCraftDraft (the draft schematic tree),
 # SwgCuiCraftAssembly (+ ContainerFilter, ContainerFilter::IconCallback, ProviderFilter: the ingredient slots), SwgCuiCraftAssemblyDialogOption, SwgCuiContainerProviderDraft, the
-# slot matching of CuiCraftManager (CraftSlotMatch) and the seams to the neighbouring libraries (CraftingHost, CraftMessages).
+# slot matching of CuiCraftManager (CraftSlotMatch) and the seams to the neighbours (CraftingHost, CraftMessages).
 foreach(dep swg_client_inventory swg_client_userinterface swg_client_ui swg_client_ui_data swg_client_ui_menu swg_client_cui_icons swg_client_swgcui_container_providers
             swg_client_cui_managers swg_client_game_object swg_client_game_crafting swg_client_game_manufacture swg_client_game_structure swg_shared_object swg_shared_object_template
             swg_shared_message_dispatch swg_shared_localization swg_shared_random swg_shared_game_resource swg_shared_container swg_client_game_resource)

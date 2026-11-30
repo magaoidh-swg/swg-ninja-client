@@ -12,6 +12,7 @@
 #include "CuiWidget3dObjectListViewer.h"
 #include "CuiWorkspace.h"
 #include "Game.h"
+#include "MathCommon.h"
 #include "NetworkIdManager.h"
 #include "Object.h"
 #include "ObjectTemplate.h"
@@ -30,8 +31,8 @@
 
 const char *const SwgCuiSpaceConversation::MediatorName = "SwgCuiSpaceConversation";
 const char *const SwgCuiSpaceConversation::PagePath = "/space.convo";
-const float SwgCuiSpaceConversation::MinimumTauntSeconds = 3.0f;                              // 0x40400000
-const float SwgCuiSpaceConversation::TauntSecondsPerCharacter = 1.0f / 33.0f;                    // 0x3cf83e10 (0.030303031: the literal 0.030303f is 0x3cf83dff)
+const float SwgCuiSpaceConversation::MinimumTauntSeconds = 3.0f;
+const float SwgCuiSpaceConversation::TauntSecondsPerCharacter = 1.0f / 33.0f;                    // 0.030303031 (bit pattern 0x3cf83e10); the literal 0.030303f would be 0x3cf83dff
 
 namespace
 {
@@ -41,10 +42,9 @@ namespace
     NetworkId s_commTarget;
     SwgCuiSpaceConversation::CommTargetHook s_commTargetHook = nullptr;
 
-    const float kFitDistanceFactor = 1.5f;              // 0x3fc00000
+    const float kFitDistanceFactor = 1.5f;
     const float kFacePitch = 0.3f;                      // the pitch of a face close up
-    const float kObjectRotateSpeed = 0.2f;              // 0x3e4ccccd
-    const float kPi = 3.1415927f;
+    const float kObjectRotateSpeed = 0.2f;
     const char *const kFaceFocusBone = "face_focus";
     const char *const kHeadBone = "head";
 
@@ -121,9 +121,9 @@ SwgCuiSpaceConversation::SwgCuiSpaceConversation(UIPage &page)
     onTargetChanged(false);
 
     setStickyVisible(true);
-    setShowFocusedGlowRect(false);                                          // +0x80 = 0
+    setShowFocusedGlowRect(false);
     setState(MS_closeable);                                                 // |= 4
-    setState(MS_closeDeactivates);                                          // |= 0x4000
+    setState(MS_closeDeactivates);
 }
 
 SwgCuiSpaceConversation::~SwgCuiSpaceConversation()
@@ -132,7 +132,7 @@ SwgCuiSpaceConversation::~SwgCuiSpaceConversation()
     m_callback->disconnect(*this, &SwgCuiSpaceConversation::onResponsesChanged, static_cast<CuiConversationManager::Messages::ResponsesChanged *>(nullptr));
     m_callback->disconnect(*this, &SwgCuiSpaceConversation::onConversationEnded, static_cast<CuiConversationManager::Messages::ConversationEnded *>(nullptr));
 
-    delete m_callback;                                                      // vtable +0 (deleting)
+    delete m_callback;
     m_callback = nullptr;
     m_targetViewer = nullptr;
     m_text = nullptr;
@@ -141,7 +141,7 @@ SwgCuiSpaceConversation::~SwgCuiSpaceConversation()
     delete m_currentResponses;
     m_currentResponses = nullptr;
 
-    delete m_createdViewerObject;                                           // vtable +0
+    delete m_createdViewerObject;
     m_createdViewerObject = nullptr;
 }
 
@@ -182,18 +182,18 @@ bool SwgCuiSpaceConversation::setViewerTarget(const NetworkId &target, uint32_t 
 
     m_targetViewer->clearObjects();
 
-    Object *objectForViewer = nullptr;                                      // local_18
-    bool setupViewerForCreatureObject = false;                              // local_11
-    bool result = false;                                                    // local_13
-    bool faceFocusFound = false;                                            // local_12
+    Object *objectForViewer = nullptr;
+    bool setupViewerForCreatureObject = false;
+    bool result = false;
+    bool faceFocusFound = false;
 
     if (appearanceOverrideTemplateCrc == 0)
     {
         Object *const object = NetworkIdManager::getObjectById(target);
-        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;       // vtable +0x44
+        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
         if (clientObject)
         {
-            if (CreatureObject *const creature = clientObject->asCreatureObject())              // vtable +0x60
+            if (CreatureObject *const creature = clientObject->asCreatureObject())
             {
                 setupViewerForCreatureObject = true;
                 objectForViewer = creature;
@@ -208,15 +208,15 @@ bool SwgCuiSpaceConversation::setViewerTarget(const NetworkId &target, uint32_t 
         if (const ObjectTemplate *const objectTemplate = ObjectTemplateList::fetch(appearanceOverrideTemplateCrc))
         {
             delete m_createdViewerObject;
-            m_createdViewerObject = objectTemplate->createObject();         // vtable +0x18
+            m_createdViewerObject = objectTemplate->createObject();
             if (m_createdViewerObject)
             {
                 if (ClientObject *const clientObject = m_createdViewerObject->asClientObject())
-                    clientObject->endBaselines();                            // vtable +0x7c
+                    clientObject->endBaselines();
                 objectForViewer = m_createdViewerObject;
                 setupViewerForCreatureObject = true;
             }
-            objectTemplate->releaseReference();                              // vtable +8
+            objectTemplate->releaseReference();
         }
         m_targetViewer->setAlterObjects(true);                              // the viewer alters the model made for this window
     }
@@ -227,7 +227,7 @@ bool SwgCuiSpaceConversation::setViewerTarget(const NetworkId &target, uint32_t 
         CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr;
         if (creature && creature->getAppearance())
         {
-            if (SkeletalAppearance2 *const skeletalAppearance = static_cast<SkeletalAppearance2 *>(creature->getAppearance()->asSkeletalAppearance2()))       // vtable +0x78
+            if (SkeletalAppearance2 *const skeletalAppearance = static_cast<SkeletalAppearance2 *>(creature->getAppearance()->asSkeletalAppearance2()))
             {
                 skeletalAppearance->setDetailLevel(0);
                 const Skeleton &skeleton = skeletalAppearance->getSkeleton(0);
@@ -248,7 +248,7 @@ bool SwgCuiSpaceConversation::setViewerTarget(const NetworkId &target, uint32_t 
             m_targetViewer->setCameraLookAtBone(faceFocusFound ? kFaceFocusBone : kHeadBone);
             m_targetViewer->setFitDistanceFactor(kFitDistanceFactor);
             m_targetViewer->setCameraFitBone(true);
-            m_targetViewer->setCameraYaw(kPi, true);
+            m_targetViewer->setCameraYaw(SharedMath::PI, true);
             m_targetViewer->setCameraPitch(kFacePitch);
             m_targetViewer->setCameraForceTarget(true);
             m_targetViewer->recomputeZoom();
@@ -264,7 +264,7 @@ void SwgCuiSpaceConversation::setText(const Unicode::String &text)
 {
     m_text->SetPreLocalized(true);
     m_text->SetLocalText(text);
-    getPage().Pack();                                                       // vtable +0xec
+    getPage().Pack();
 }
 
 const Unicode::String &SwgCuiSpaceConversation::getText() const { return m_text->GetLocalText(); }
@@ -312,8 +312,8 @@ void SwgCuiSpaceConversation::update(float deltaTimeSecs)
     }
 
     UISize extent(0, 0);
-    getPage().GetScrollExtent(extent);                                      // vtable +0x8c
-    getPage().SetSize(extent);                                              // vtable +0x78
+    getPage().GetScrollExtent(extent);
+    getPage().SetSize(extent);
 }
 
 void SwgCuiSpaceConversation::updateResponses()
@@ -329,14 +329,14 @@ void SwgCuiSpaceConversation::updateResponses()
         m_popup->AddItem(std::string(name), (*m_currentResponses)[i]);
     }
     m_popup->AddItem(std::string("-1"), CuiStringIdsUi::convo_stop_conversing().localize());
-    m_popup->Link();                                                        // vtable +0x68
+    m_popup->Link();
     m_popup->SetFocus();
 
-    const int height = m_textPage->GetSize().y + m_viewerPage->GetSize().y + 0x10 + m_popup->GetSize().y;
+    const int height = m_textPage->GetSize().y + m_viewerPage->GetSize().y + 16 + m_popup->GetSize().y;
     if (height != getPage().GetSize().y)
     {
-        getPage().SetHeight(height);                                        // vtable +0x80
-        getPage().Pack();                                                   // vtable +0xec
+        getPage().SetHeight(height);
+        getPage().Pack();
     }
     if (CuiWorkspace *const workspace = dynamic_cast<CuiWorkspace *>(getContainingWorkspace()))
         workspace->updateGlowRect();
@@ -357,7 +357,7 @@ void SwgCuiSpaceConversation::OnPopupMenuSelection(UIWidget *context)
         return;
     if (!context->IsA(TUIPopupMenu))
         return;
-    const long index = static_cast<UIPopupMenu *>(context)->GetSelectedIndex();       // +0x14c
+    const long index = static_cast<UIPopupMenu *>(context)->GetSelectedIndex();
     if (index < 0)
         return;
     if (index >= static_cast<long>(CuiConversationManager::getResponses().size()))

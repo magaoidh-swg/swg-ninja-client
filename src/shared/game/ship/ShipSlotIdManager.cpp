@@ -41,11 +41,11 @@ void ShipSlotIdManager::install()
     for (int i = 0; i < cs_numGunners; ++i)
     {
         char buf[32];
-        std::snprintf(buf, 0x1f, "ship_gunner%d", i);
-        buf[0x1f] = '\0';
+        std::snprintf(buf, 31, "ship_gunner%d", i);
+        buf[31] = '\0';
         s_shipGunnerSlotIds[i] = SlotIdManager::findSlotId(std::string(buf));
-        std::snprintf(buf, 0x1f, "ship_gunner%d_pob", i);
-        buf[0x1f] = '\0';
+        std::snprintf(buf, 31, "ship_gunner%d_pob", i);
+        buf[31] = '\0';
         s_pobShipGunnerSlotIds[i] = SlotIdManager::findSlotId(std::string(buf));
     }
 

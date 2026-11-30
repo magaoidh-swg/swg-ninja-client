@@ -15,6 +15,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 class CellProperty;
@@ -72,13 +73,13 @@ public:
     static bool isInstalled();
     static void setDpvsObjectHookFunctions(InWorldAddDpvsObjectHookFunction onAdd, InWorldRemoveDpvsObjectHookFunction onRemove,
                                            LeakedDpvsObjectHookFunction onLeak);
-    static void setDisallowObjectDelete(bool forbid);
+    static void setDisallowObjectDelete(bool disallowObjectDelete);
     static bool shouldObjectsAlterChildrenAndContents();
 
     // the debug flags SharedObject/{validateObjectPosition, logObjectDelete, reportPropertySearchStatistics}
-    static void setValidateObjectPosition(bool on);
-    static void setLogObjectDelete(bool on);
-    static void setReportPropertySearchStatistics(bool on);
+    static void setValidateObjectPosition(bool enable);
+    static void setLogObjectDelete(bool enable);
+    static void setReportPropertySearchStatistics(bool enable);
     // property lookups counted per id and in total by getProperty; clears them
     static unsigned getPropertySearchCount(PropertyId which);
     static unsigned getTotalPropertySearches();
@@ -90,8 +91,8 @@ public:
     // life cycle
 
     Object();
-    Object(const ObjectTemplate *source, const NetworkId &id);
-    explicit Object(const ObjectTemplate *source);
+    Object(const ObjectTemplate *objectTemplate, const NetworkId &id);
+    explicit Object(const ObjectTemplate *objectTemplate);
     Object(const Object &) = delete;
     Object &operator=(const Object &) = delete;
     virtual ~Object();
@@ -103,9 +104,9 @@ public:
     virtual void removeFromWorld();
 
     // notifications: has, add, remove (the second argument is taken but never read in this build)
-    bool hasNotification(const ObjectNotification &which) const;
-    void addNotification(const ObjectNotification &which, bool evenInWorld = false);
-    void removeNotification(const ObjectNotification &which, bool evenInWorld = false);
+    bool hasNotification(const ObjectNotification &notification) const;
+    void addNotification(const ObjectNotification &notification, bool evenInWorld = false);
+    void removeNotification(const ObjectNotification &notification, bool evenInWorld = false);
 
     WatchedByList &getWatchedByList() const { return m_watchedByList; }
 
@@ -131,10 +132,10 @@ public:
     std::string getDebugInformation(bool withParent = false) const;
 
     bool isActive() const { return m_active; }
-    virtual void setActive(bool on);
+    virtual void setActive(bool active);
 
     bool isAuthoritative() const { return m_authoritative; }
-    void setAuthoritative(bool on);
+    void setAuthoritative(bool authoritative);
 
     const NetworkId &getNetworkId() const { return m_networkId; }
     void setNetworkId(const NetworkId &id);
@@ -177,7 +178,7 @@ public:
 
     void attachToObject_p(Object *holder, bool asChild);
     void attachToObject_w(Object *holder, bool asChild);
-    void detachFromObject(DetachFlags mode);
+    void detachFromObject(DetachFlags detachFlags);
     virtual void detachFromObjectKeepCell();   // detachFromObject(DF_parent)
 
     bool isChildObject() const { return m_childObject; }
@@ -297,12 +298,12 @@ public:
 
     bool isDestroyed() const { return m_isDestroyed; }
     bool isAltering() const { return m_isAltering; }
-    void setIsAltering(bool on);
+    void setIsAltering(bool isAltering);
     void extentChanged();
     void pobFixupComplete();
 
     bool getUseAlterScheduler() const { return m_useAlterScheduler; }
-    void setUseAlterScheduler(bool on);
+    void setUseAlterScheduler(bool useAlterScheduler);
 
     // ------------------------------------------------------------------
     // the AlterScheduler's view of the ScheduleData block (a friend in the original)
@@ -310,7 +311,7 @@ public:
     bool hasScheduleData() const;
     void createScheduleDataIfNecessary(uint64_t firstAlterTime);
     uint64_t getMostRecentAlterTime() const;
-    void setMostRecentAlterTime(uint64_t when);
+    void setMostRecentAlterTime(uint64_t mostRecentAlterTime);
     bool isInAlterNextFrameList() const;
     void insertIntoAlterNextFrameList(Object *predecessor);
     void removeFromAlterNextFrameList();
@@ -330,7 +331,7 @@ public:
     Object *getNextFromConcludeList();             // block +0x18
     Object *getPreviousFromConcludeList();         // block +0x1c
 
-    // the shared world-transform cache, visible to the differential tests
+    // the shared world-transform cache, visible to the tests
     bool isObjectToWorldDirty() const { return m_objectToWorldDirty; }
     int getRotationsSinceReorthonormalize() const { return m_rotations; }
     const Transform *getObjectToWorldCache() const { return m_objectToWorld; }
@@ -350,7 +351,7 @@ private:
     void cellChanged(bool becauseOfParent);
     void setObjectToWorldDirty(bool dirty) const;
     void initializeCommon();
-    void validateObjectPosition(const Vector &where) const;
+    void validateObjectPosition(const Vector &position) const;
     void getTangibleExtentRecursive(AxialBox &extent) const;
     static Vector transformSphereCenterW2O(const Transform &placement, const Vector &center);
 
@@ -404,9 +405,7 @@ protected:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(Object) == 0xa0, "Object: 0xa0 bytes, the MemoryBlockManagedObject element size");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Object) == 0xa0, "Object: 0xa0 bytes, the MemoryBlockManagedObject element size");
 
 // ======================================================================
 // inline members that need the complete class

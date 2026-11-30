@@ -102,6 +102,9 @@ public:
 
     void renderGeometry() const;                                                 // fills the vertex buffer of the shader primitive
 
+protected:
+    virtual DPVS::Object *getDpvsObject() const;                   // slot 44 (Appearance::addToWorld puts it into the owner's cell)
+
 private:
     LightningAppearance(const LightningAppearance &);
     LightningAppearance &operator=(const LightningAppearance &);

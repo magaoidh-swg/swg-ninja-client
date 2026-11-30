@@ -33,7 +33,10 @@ void IffWriter::putBe32(uint32_t v)
 void IffWriter::insertForm(Tag name)
 {
     putBe32(TAG_FORM);
-    Open o; o.sizeOffset = m_data.size(); o.isForm = true; o.name = name;
+    Open o;
+    o.sizeOffset = m_data.size();
+    o.isForm = true;
+    o.name = name;
     putBe32(4);
     putBe32(name);
     m_open.push_back(o);
@@ -43,7 +46,10 @@ void IffWriter::insertForm(Tag name)
 void IffWriter::insertChunk(Tag name)
 {
     putBe32(name);
-    Open o; o.sizeOffset = m_data.size(); o.isForm = false; o.name = name;
+    Open o;
+    o.sizeOffset = m_data.size();
+    o.isForm = false;
+    o.name = name;
     putBe32(0);
     m_open.push_back(o);
 }
@@ -84,7 +90,11 @@ void IffWriter::insertBlock(const std::vector<uint8_t> &completeIffBlock)
     if (!completeIffBlock.empty())
         put(completeIffBlock.data(), completeIffBlock.size());
 }
-void IffWriter::insertChunkData(bool value) { const uint8_t b = value ? 1 : 0; put(&b, 1); }
+void IffWriter::insertChunkData(bool value)
+{
+    const uint8_t b = value ? 1 : 0;
+    put(&b, 1);
+}
 
 // strlen + 1 bytes
 void IffWriter::insertChunkString(const char *string) { put(string, std::strlen(string) + 1); }

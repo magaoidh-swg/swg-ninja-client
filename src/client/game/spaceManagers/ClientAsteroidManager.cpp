@@ -18,6 +18,7 @@
 #include "ExitChain.h"
 #include "Extent.h"
 #include "Game.h"
+#include "MathCommon.h"
 #include "ObjectTemplate.h"
 #include "ObjectTemplateList.h"
 #include "Random.h"
@@ -35,7 +36,7 @@
 
 namespace
 {
-    const float cs_pi = 3.14159274101257324f;
+    // pi is SharedMath::PI (the client reads its own copy of the float)
     const float cs_randomScale = 4.656612873077393e-10f;
     const float cs_randomScale2 = 1.862645149230957e-09f;
     const float cs_enterFieldRange = 100.0f;                  // 0x58df.. compare constant
@@ -49,16 +50,16 @@ namespace
     inline float fl(double v) { return static_cast<float>(rd(v)); }
 
     // Vector::distanceToLineSegment with its callee findClosestPointOnLineSegment: the shared Vector class evaluates these at double
-    // precision, the retail client runs the x87 at 24 bits, so every register operation of the two functions is rounded here by the Rounder.  In the
-    // original dx and dz stay in registers, dy is stored to a float, the parameter t stays in a register and is clamped to [0, 1].
+    // precision, the retail client runs the x87 at 24 bits, so every register operation of the two functions is rounded here by the Rounder.  In the original
+    // dx and dz stay in registers, dy is stored to a float, the parameter t stays in a register and is clamped to [0, 1].
     float distanceToLineSegmentX87(const Vector &p, const Vector &a, const Vector &b)
     {
         const double dx = rd(static_cast<double>(b.x) - a.x);
-        const float dy = static_cast<float>(rd(static_cast<double>(b.y) - a.y));   // fstp dword [ebp-8]
+        const float dy = static_cast<float>(rd(static_cast<double>(b.y) - a.y));   // stored as a float
         const double dz = rd(static_cast<double>(b.z) - a.z);
         const double denominator = rd(rd(rd(dz * dz) + rd(static_cast<double>(dy) * dy)) + rd(dx * dx));
         Vector closest = a;
-        if (!(denominator < static_cast<double>(1.0e-5f)))                    // fcom; test ah, 5; jp: not below -> go on
+        if (!(denominator < static_cast<double>(1.0e-5f)))                    // the float constant; not below (or unordered) goes on
         {
             const double px = rd(static_cast<double>(p.x) - a.x);
             const double py = rd(static_cast<double>(p.y) - a.y);
@@ -68,8 +69,8 @@ namespace
                 t = 0.0;
             else if (t > 1.0)
                 t = 1.0;                                                     // a NaN passes through unchanged
-            const float sx = static_cast<float>(rd(dx * t));                  // fstp dword [ebp-0x18]
-            const float sy = static_cast<float>(rd(static_cast<double>(dy) * t));   // fstp dword [ebp-0x14]
+            const float sx = static_cast<float>(rd(dx * t));                  // stored as a float
+            const float sy = static_cast<float>(rd(static_cast<double>(dy) * t));   // stored as a float
             const double sz = rd(dz * t);
             closest = Vector(static_cast<float>(rd(static_cast<double>(sx) + a.x)), static_cast<float>(rd(static_cast<double>(sy) + a.y)),
                              static_cast<float>(rd(sz + a.z)));
@@ -80,7 +81,7 @@ namespace
         return static_cast<float>(rd(std::sqrt(rd(rd(rd(ez * ez) + rd(ey * ey)) + rd(ex * ex)))));
     }
 
-    // (hi - lo) * rand * 2^-31 + lo in x87 registers, stored as a float (fild; fld hi; fsub lo; fmulp; fmul c; fadd lo; fstp)
+    // (hi - lo) * rand * 2^-31 + lo in x87 registers, stored as a float
     float randomRealBetween(float lo, float hi)
     {
         const double rawRandom = static_cast<double>(Random::random());
@@ -175,7 +176,7 @@ namespace
         const std::vector<AsteroidGenerationManager::AsteroidData> &asteroidData = field->m_asteroidData;
         std::vector<Watcher<ClientObject> > &asteroidList = field->m_asteroidObjects;
 
-        // __ftol(percent * count): the product is an x87 register value
+        // percent * count truncated to an integer: the product is an x87 register value
         const size_t numToCreate = static_cast<size_t>(static_cast<long long>(rd(static_cast<double>(percentToCreate) * static_cast<double>(asteroidData.size()))));
 
         for (size_t i = 0; i != asteroidData.size(); ++i)
@@ -186,8 +187,8 @@ namespace
                     continue;
 
                 const auto crcString = ObjectTemplateList::lookUp(asteroidData[i].templateCrc);
-                Object *const o = ObjectTemplateList::createObject(crcString.text);
-                ClientObject *const newAsteroid = o ? o->asClientObject() : 0;
+                Object *const createdObject = ObjectTemplateList::createObject(crcString.text);
+                ClientObject *const newAsteroid = createdObject ? createdObject->asClientObject() : 0;
                 if (!newAsteroid)
                     continue;
 
@@ -247,11 +248,11 @@ namespace
     {
         // roll_o((PI - -PI) * rand * 2^-31 + -PI): the second draw of the pair is pitch_o(rand * PI * 2^-31)
         const double rawRoll = static_cast<double>(Random::random());
-        const float roll = fl(rd(rd(rawRoll * rd(static_cast<double>(cs_pi) - static_cast<double>(-cs_pi))) * static_cast<double>(cs_randomScale)) + static_cast<double>(-cs_pi));
+        const float roll = fl(rd(rd(rawRoll * rd(static_cast<double>(SharedMath::PI) - static_cast<double>(-SharedMath::PI))) * static_cast<double>(cs_randomScale)) + static_cast<double>(-SharedMath::PI));
         if (roll != 0.0f)
             asteroid.roll_o(roll);
         const double rawPitch = static_cast<double>(Random::random());
-        const float pitch = fl(rd(rd(rawPitch * static_cast<double>(cs_pi)) * static_cast<double>(cs_randomScale)));
+        const float pitch = fl(rd(rd(rawPitch * static_cast<double>(SharedMath::PI)) * static_cast<double>(cs_randomScale)));
         if (pitch != 0.0f)
             asteroid.pitch_o(pitch);
     }
@@ -337,7 +338,7 @@ namespace
         ClientObject *const topmostClient = topmost->asClientObject();
         if (topmostClient && topmostClient->asShipObject())
             shipSpeed = topmostClient->asShipObject()->getCurrentSpeed();
-        // flyaway = max(speed * 1.2, 10): the product is stored as a float (fst), then compared with 10.0
+        // flyaway = max(speed * 1.2, 10): the product is stored as a float, then compared with 10.0
         const float scaledSpeed = fl(static_cast<double>(shipSpeed) * static_cast<double>(cs_flyawayFactor));
         const float flyawaySpeed = (cs_minRadialFlyawaySpeed <= scaledSpeed) ? scaledSpeed : cs_minRadialFlyawaySpeed;
 

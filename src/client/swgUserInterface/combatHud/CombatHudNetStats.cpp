@@ -23,7 +23,7 @@ namespace
     int sendCompressed()   { return s_source ? s_source->sendCompressed()   : NetworkHandler::getSendTotalCompressedByteCount(); }
     int sendUncompressed() { return s_source ? s_source->sendUncompressed() : NetworkHandler::getSendTotalUncompressedByteCount(); }
 
-    // fild (current - previous), fdiv by the float timer, __ftol (truncate): the x87 runs at 24 bit precision, so the quotient is a float
+    // (current - previous) divided by the float timer, truncated: the x87 runs at 24 bit precision, so the quotient is a float
     int rate(int current, int previous)
     {
         const float quotient = static_cast<float>(current - previous) / s_timer;
@@ -35,7 +35,7 @@ void CombatHud::NetStats::update(float frameTime)
 {
     ++s_updateCount;
     s_timer = s_timer + frameTime;
-    if (!(s_timer > 1.0f))                                       // fcomp (1.0f); fnstsw / test ah,0x41 / jne
+    if (!(s_timer > 1.0f))                                       // 1.0f is; the negated form returns for a NaN timer too, as the original compare does
         return;
 
     s_recvUncompressedRate = rate(recvUncompressed(), s_previousRecvUncompressed);

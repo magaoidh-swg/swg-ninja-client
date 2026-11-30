@@ -12,6 +12,7 @@
 #include "ConfigSharedObject.h"
 #include "Controller.h"
 #include "Dynamics.h"
+#include "FastAlters.h"
 #include "ExitChain.h"
 #include "Fatal.h"
 #include "MemoryBlockManager.h"
@@ -29,6 +30,7 @@
 #include <cstdio>
 #include <cstring>
 #include <map>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -48,15 +50,33 @@ namespace
     std::map<PropertyId, unsigned> s_propertySearchCounts;                       // std::map<PropertyId, int>
     unsigned s_totalPropertySearches;
 
-    // The pool of property lists (a vector of PropertyList *).
+    // [ClientImprovements] fastAlters (new code): the counters of the last property ids searched (std::map nodes stay where they are until
+    // clearPropertySearchStatistics, which forgets them); main thread only
+    struct SearchCounterCacheEntry
+    {
+        PropertyId id = 0;
+        unsigned *count = nullptr;
+    };
+    const unsigned kSearchCounterCacheSize = 8;
+    SearchCounterCacheEntry s_searchCounterCache[kSearchCounterCacheSize];
+    unsigned s_searchCounterCacheNext = 0;
+
+    void forgetSearchCounterCache()
+    {
+        for (unsigned i = 0; i < kSearchCounterCacheSize; ++i)
+            s_searchCounterCache[i] = SearchCounterCacheEntry();
+        s_searchCounterCacheNext = 0;
+    }
+
+
+    // the pool of property lists (a vector of PropertyList *; static init)
     // Every Object takes its property list from the pool and gives it back: a list given back is CLEARED and kept (the storage stays allocated)
-    // while the pool holds at most 256 lists; beyond that it is destroyed.  That matters for a reader that
-    // comes late: the terrain's chunk worker thread builds a chunk while the TerrainObject is destroyed and gives it its owner
-    // (Appearance::setOwner -> Object::getProperty); ~Object gives the property list back BEFORE it deletes the appearance (whose
-    // destructor stops the worker).  The late reader then finds a valid, empty list; if the list were deleted instead, it would read freed
-    // memory (an access violation in Object::getProperty on the worker thread at the scene teardown).  Main thread only, no lock (as the
+    // while the pool holds at most 256 lists; beyond that it is destroyed.  Keeping the list alive matters for a reader that
+    // comes late: the terrain's chunk worker thread builds a chunk while the TerrainObject is destroyed and gives it its owner (via
+    // Appearance::setOwner -> Object::getProperty); ~Object gives the property list back BEFORE it deletes the appearance (whose
+    // destructor stops the worker).  The late reader then finds a valid, empty list instead of freed memory.  Main thread only, no lock (as the
     // original).
-    // The vector is never destroyed (an Object that a static destructor deletes at exit still finds it; the original's atexit entry frees the pool's vector).
+    // The vector is never destroyed (an Object that a static destructor deletes at exit still finds it; the original's atexit entry frees the pool's vector)
     std::vector<Object::PropertyList *> &propertyListPool()
     {
         static std::vector<Object::PropertyList *> *const pool = new std::vector<Object::PropertyList *>;
@@ -68,18 +88,18 @@ namespace
     {
         std::vector<Object::PropertyList *> &pool = propertyListPool();
         if (pool.empty())
-            for (int i = 0; i < 0x100; ++i)
+            for (int i = 0; i < 256; ++i)
                 pool.push_back(new Object::PropertyList);
         Object::PropertyList *const list = pool.back();
         pool.pop_back();
         return list;
     }
 
-    // With more than 255 lists in the pool the list is destroyed; otherwise it is cleared (the storage is kept) and pushed back.
+    // With more than 255 lists in the pool the list is destroyed and freed; otherwise it is cleared (end := begin, the storage kept) and pushed
     void releasePropertyList(Object::PropertyList *list)
     {
         std::vector<Object::PropertyList *> &pool = propertyListPool();
-        if (pool.size() > 0xff)
+        if (pool.size() > 255)
         {
             delete list;
             return;
@@ -304,11 +324,11 @@ Object::NotificationList Object::NotificationListManager::ms_emptyList;
 void Object::install(bool objectsAlterChildrenAndContents)
 {
     NotificationListManager::install();
-    s_transformMemoryBlockManager = new MemoryBlockManager("Object::ms_transformMemoryBlockManager", true, 0x30, 0, 0, 0);
+    s_transformMemoryBlockManager = new MemoryBlockManager("Object::ms_transformMemoryBlockManager", true, memoryBlockElementSize<Transform>(0x30), 0, 0, 0);
     s_objectsAlterChildrenAndContents = objectsAlterChildrenAndContents;
     ExitChain::add(&Object::remove, "Object::remove", 0, false);
     // DebugFlags::registerFlag(...) x4 (objectsAlterChildrenAndContents, reportPropertySearchStatistics, logObjectDelete, validateObjectPosition):
-    // the debug flag registry is not reconstructed; the flags are the plain variables above (setXxx / shouldXxx).
+    // the flags are not registered with DebugFlags here; they are the plain variables above (setXxx / shouldXxx).
 }
 
 void Object::remove()
@@ -360,6 +380,7 @@ void Object::clearPropertySearchStatistics()
 {
     s_totalPropertySearches = 0;
     s_propertySearchCounts.clear();
+    forgetSearchCounterCache();   // the cached counters were the map's
 }
 
 // ======================================================================================================================================
@@ -401,29 +422,29 @@ Object::Object()
   m_containedBy(nullptr)
 {
     // the layout recovered from the constructors / destructor
-    static_assert(offsetof(Object, m_reserved4) == 0x04, "m_reserved4 is at +0x04");
-    static_assert(offsetof(Object, m_propertyList) == 0x08, "m_propertyList is at +0x08");
-    static_assert(offsetof(Object, m_objectTemplate) == 0x10, "m_objectTemplate is at +0x10");
-    static_assert(offsetof(Object, m_notificationList) == 0x14, "m_notificationList is at +0x14");
-    static_assert(offsetof(Object, m_debugName) == 0x18, "m_debugName is at +0x18");
-    static_assert(offsetof(Object, m_networkId) == 0x20, "m_networkId is at +0x20");
-    static_assert(offsetof(Object, m_appearance) == 0x28, "m_appearance is at +0x28");
-    static_assert(offsetof(Object, m_controller) == 0x2c, "m_controller is at +0x2c");
-    static_assert(offsetof(Object, m_dynamics) == 0x30, "m_dynamics is at +0x30");
-    static_assert(offsetof(Object, m_attachedToObject) == 0x34, "m_attachedToObject is at +0x34");
-    static_assert(offsetof(Object, m_attachedObjects) == 0x38, "m_attachedObjects is at +0x38");
-    static_assert(offsetof(Object, m_dpvsObjects) == 0x3c, "m_dpvsObjects is at +0x3c");
-    static_assert(offsetof(Object, m_rotations) == 0x40, "m_rotations is at +0x40");
-    static_assert(offsetof(Object, m_scale) == 0x44, "m_scale is at +0x44");
-    static_assert(offsetof(Object, m_objectToParent) == 0x50, "m_objectToParent is at +0x50");
-    static_assert(offsetof(Object, m_objectToWorld) == 0x80, "m_objectToWorld is at +0x80");
-    static_assert(offsetof(Object, m_watchedByList) == 0x84, "m_watchedByList is at +0x84");
-    static_assert(offsetof(Object, m_containerProperty) == 0x88, "m_containerProperty is at +0x88");
-    static_assert(offsetof(Object, m_collisionProperty) == 0x8c, "m_collisionProperty is at +0x8c");
-    static_assert(offsetof(Object, m_spatialSubdivisionHandle) == 0x90, "m_spatialSubdivisionHandle is at +0x90");
-    static_assert(offsetof(Object, m_useAlterScheduler) == 0x94, "m_useAlterScheduler is at +0x94");
-    static_assert(offsetof(Object, m_scheduleData) == 0x98, "m_scheduleData is at +0x98");
-    static_assert(offsetof(Object, m_containedBy) == 0x9c, "m_containedBy is at +0x9c");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_reserved4) == 0x04, "m_reserved4 is at +0x04");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_propertyList) == 0x08, "m_propertyList is at +0x08");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_objectTemplate) == 0x10, "m_objectTemplate is at +0x10");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_notificationList) == 0x14, "m_notificationList is at +0x14");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_debugName) == 0x18, "m_debugName is at +0x18");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_networkId) == 0x20, "m_networkId is at +0x20");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_appearance) == 0x28, "m_appearance is at +0x28");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_controller) == 0x2c, "m_controller is at +0x2c");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_dynamics) == 0x30, "m_dynamics is at +0x30");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_attachedToObject) == 0x34, "m_attachedToObject is at +0x34");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_attachedObjects) == 0x38, "m_attachedObjects is at +0x38");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_dpvsObjects) == 0x3c, "m_dpvsObjects is at +0x3c");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_rotations) == 0x40, "m_rotations is at +0x40");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_scale) == 0x44, "m_scale is at +0x44");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_objectToParent) == 0x50, "m_objectToParent is at +0x50");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_objectToWorld) == 0x80, "m_objectToWorld is at +0x80");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_watchedByList) == 0x84, "m_watchedByList is at +0x84");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_containerProperty) == 0x88, "m_containerProperty is at +0x88");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_collisionProperty) == 0x8c, "m_collisionProperty is at +0x8c");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_spatialSubdivisionHandle) == 0x90, "m_spatialSubdivisionHandle is at +0x90");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_useAlterScheduler) == 0x94, "m_useAlterScheduler is at +0x94");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_scheduleData) == 0x98, "m_scheduleData is at +0x98");
+    SWG_ORIGINAL_LAYOUT(offsetof(Object, m_containedBy) == 0x9c, "m_containedBy is at +0x9c");
 }
 
 Object::Object(const ObjectTemplate *objectTemplate, const NetworkId &networkId)
@@ -558,7 +579,7 @@ Object::~Object()
                                    "child id=[%s], objectTemplate=[%s], appearanceTemplate=[%s])",
                                    thisId.c_str(), getObjectTemplateName(), static_cast<const char *>(nullptr), attachedId.c_str(),
                                    attached->getObjectTemplateName(), attachedTemplate ? attachedTemplate->getName() : static_cast<const char *>(nullptr));
-                attached->detachFromObjectKeepCell();   // vtable +0x38
+                attached->detachFromObjectKeepCell();
             }
             else
                 delete attached;
@@ -596,7 +617,7 @@ Object::~Object()
     delete m_dynamics;
     m_dynamics = nullptr;
 
-    delete[] m_debugName;
+    delete[] m_debugName;   // operator delete
     m_debugName = nullptr;
 
     ObjectExternals::hooks().networkIdManagerRemoveObject(this);
@@ -631,7 +652,7 @@ const char *Object::getObjectTemplateName() const   // DataResource::getName
     return m_objectTemplate ? m_objectTemplate->getName() : nullptr;
 }
 
-Tag Object::getObjectType() const   // template vtable +0x2c (getId)
+Tag Object::getObjectType() const   // the template's getId
 {
     return m_objectTemplate ? m_objectTemplate->getId() : 0;
 }
@@ -654,18 +675,18 @@ std::string Object::getDebugInformation(bool includeParent) const
     const std::string id = m_networkId.getValueString();
     if (!includeParent || !m_attachedToObject)
     {
-        _snprintf(buffer, 0x1ff, "[ptr=%p, id=%s, ot=%s, at=%s]", static_cast<const void *>(this), id.c_str(), getObjectTemplateName(),
+        _snprintf(buffer, 511, "[ptr=%p, id=%s, ot=%s, at=%s]", static_cast<const void *>(this), id.c_str(), getObjectTemplateName(),
                   getAppearanceTemplateName());   // string
     }
     else
     {
         const std::string parentId = m_attachedToObject->m_networkId.getValueString();
-        _snprintf(buffer, 0x1ff, "[ptr=%p, id=%s, ot=%s, at=%s, child=%i, pptr=%p, pid=%s, pot=%s, pat=%s]", static_cast<const void *>(this),
+        _snprintf(buffer, 511, "[ptr=%p, id=%s, ot=%s, at=%s, child=%i, pptr=%p, pid=%s, pot=%s, pat=%s]", static_cast<const void *>(this),
                   id.c_str(), getObjectTemplateName(), getAppearanceTemplateName(), m_childObject ? 1 : 0,
                   static_cast<const void *>(m_attachedToObject), parentId.c_str(), m_attachedToObject->getObjectTemplateName(),
                   m_attachedToObject->getAppearanceTemplateName());   // string
     }
-    buffer[0x1ff] = '\0';
+    buffer[511] = '\0';
     return std::string(buffer);
 }
 
@@ -712,7 +733,7 @@ void Object::addToWorld()
     m_inWorld = true;
 
     if (m_appearance)
-        m_appearance->addToWorld();   // vtable +0x50
+        m_appearance->addToWorld();
 
     for (PropertyList::const_iterator i = m_propertyList->begin(); i != m_propertyList->end(); ++i)
         (*i)->addToWorld();           // vtable +8
@@ -741,12 +762,12 @@ void Object::removeFromWorld()
     setObjectToWorldDirty(true);
 
     for (PropertyList::const_iterator i = m_propertyList->begin(); i != m_propertyList->end(); ++i)
-        (*i)->removeFromWorld();      // vtable +0xc
+        (*i)->removeFromWorld();
 
     m_notificationList->removeFromWorld(*this);
 
     if (m_appearance)
-        m_appearance->removeFromWorld();   // vtable +0x54
+        m_appearance->removeFromWorld();
 
     if (m_attachedObjects && !m_attachedObjects->empty())
     {
@@ -760,10 +781,10 @@ void Object::removeFromWorld()
             if (!attached->isChildObject())
             {
                 if (attached->isInWorld())
-                    attached->detachFromObjectKeepCell();   // vtable +0x38
+                    attached->detachFromObjectKeepCell();
             }
             else
-                attached->removeFromWorld();                // vtable +0xc
+                attached->removeFromWorld();
         }
     }
 
@@ -838,17 +859,17 @@ void Object::setAppearance(Appearance *appearance)
         if (appearance)
             appearance->setTransform_w(old->getTransform_w());
         if (m_inWorld)
-            old->removeFromWorld();                        // vtable +0x54
+            old->removeFromWorld();
         delete m_appearance;                               // vtable +0
     }
 
     m_appearance = appearance;
     if (appearance)
     {
-        appearance->setOwner(this);                        // vtable +0x28
-        m_appearance->setScale(m_scale);                   // vtable +0x48
+        appearance->setOwner(this);
+        m_appearance->setScale(m_scale);
         if (m_inWorld)
-            m_appearance->addToWorld();                    // vtable +0x50
+            m_appearance->addToWorld();
     }
 }
 
@@ -972,7 +993,7 @@ void Object::setParentCell(CellProperty *cellProperty)
     if (getParentCell() != cellProperty)
     {
         if (!isInWorldCell())
-            detachFromObjectKeepCell();   // vtable +0x38
+            detachFromObjectKeepCell();
         if (cellProperty != ObjectExternals::hooks().getWorldCellProperty())
             attachToObject_w(ObjectExternals::hooks().cellPropertyGetOwner(cellProperty), false);
         cellChanged(false);
@@ -1018,7 +1039,7 @@ void Object::attachToObject_p(Object *object, bool asChildObject)
     object->m_attachedObjects->push_back(this);
 
     if (asChildObject && m_inWorld)
-        removeFromWorld();   // vtable +0xc
+        removeFromWorld();
 
     m_attachedToObject = object;
     m_childObject = asChildObject;
@@ -1033,11 +1054,11 @@ void Object::attachToObject_p(Object *object, bool asChildObject)
             ObjectExternals::hooks().alterSchedulerRemoveObject(this);
     }
 
-    // when the AlterScheduler is installed and the root parent is registered with it, this object has to be (re)scheduled
-    if (ObjectExternals::hooks().alterSchedulerIsInstalled())
+    // when the World is installed and the root parent exists in it, this object has to be (re)scheduled for alter
+    if (ObjectExternals::hooks().worldIsInstalled())
     {
-        if (ObjectExternals::hooks().alterSchedulerContainsObject(getRootParent()))
-            scheduleForAlter();                                          // vtable +0x3c
+        if (ObjectExternals::hooks().worldExistsInWorld(getRootParent()))
+            scheduleForAlter();
     }
 }
 
@@ -1111,12 +1132,12 @@ void Object::detachFromObject(DetachFlags detachFlags)
     const bool wasChild = m_childObject;
     const bool inWorld = m_inWorld;
     if (wasChild && inWorld)
-        removeFromWorld();   // vtable +0xc
+        removeFromWorld();
     m_childObject = false;
     if (wasChild && inWorld)
         addToWorld();        // vtable +8
     if (cellRelative)
-        setParentCell(cell); // vtable +0x34
+        setParentCell(cell);
 }
 
 void Object::detachFromObjectKeepCell()
@@ -1141,13 +1162,13 @@ void Object::addChildObject_p(Object *childObject)
     child.matrix[0][0] = col0.x; child.matrix[1][0] = col0.y; child.matrix[2][0] = col0.z;
     child.matrix[0][1] = col1.x; child.matrix[1][1] = col1.y; child.matrix[2][1] = col1.z;
     child.matrix[0][2] = col2.x; child.matrix[1][2] = col2.y; child.matrix[2][2] = col2.z;
-    childObject->rotationChanged(false);   // vtable +0x54
+    childObject->rotationChanged(false);
 
     const Vector oldPosition(child.matrix[0][3], child.matrix[1][3], child.matrix[2][3]);
     child.matrix[0][3] = newPosition.x;
     child.matrix[1][3] = newPosition.y;
     child.matrix[2][3] = newPosition.z;
-    childObject->positionChanged(false, oldPosition);   // vtable +0x50
+    childObject->positionChanged(false, oldPosition);
 
     childObject->reorthonormalize();   // m_rotations = 0
     addChildObject_o(childObject);
@@ -1179,6 +1200,25 @@ namespace
     // the bookkeeping at the top: per id counter (inserted at 0 on first use) + total
     void countPropertySearch(PropertyId id)
     {
+        if (FastAlters::isOnHere())
+        {
+            // fastAlters: the same counts; the map is searched only for an id the cache does not hold (and then inserts it as the original code would)
+            for (unsigned i = 0; i < kSearchCounterCacheSize; ++i)
+                if (s_searchCounterCache[i].count && s_searchCounterCache[i].id == id)
+                {
+                    ++*s_searchCounterCache[i].count;
+                    ++s_totalPropertySearches;
+                    return;
+                }
+            unsigned &count = s_propertySearchCounts[id];
+            ++count;
+            ++s_totalPropertySearches;
+            SearchCounterCacheEntry &entry = s_searchCounterCache[s_searchCounterCacheNext];
+            s_searchCounterCacheNext = (s_searchCounterCacheNext + 1) % kSearchCounterCacheSize;
+            entry.id = id;
+            entry.count = &count;
+            return;
+        }
         ++s_propertySearchCounts[id];
         ++s_totalPropertySearches;
     }
@@ -1306,7 +1346,7 @@ void Object::setTransform_o2w(const Transform &objectToWorldTransform)
     {
         const Vector oldPosition(m_objectToParent.matrix[0][3], m_objectToParent.matrix[1][3], m_objectToParent.matrix[2][3]);
         m_objectToParent = objectToWorldTransform;
-        positionAndRotationChanged(false, oldPosition);   // vtable +0x58
+        positionAndRotationChanged(false, oldPosition);
         return;
     }
 
@@ -1336,7 +1376,7 @@ Transform &Object::getTransform_a2w()
 // the world position, ignoring the cached transforms: the original asks every ancestor for its (virtual) alter-independent... (see below)
 Vector Object::findPosition_w() const
 {
-    // calls vtable +0x20 (getContainedByProperty const... slot 8) on this and then walks the contained-by chain until an object is in the world
+    // calls the virtual getContainedByProperty on this and then walks the contained-by chain until an object is in the world
     // finally returning that object's world position.
     const Object *object = this;
     ContainedByProperty *container = const_cast<Object *>(object)->getContainedByProperty();
@@ -1359,7 +1399,7 @@ void Object::move_p(const Vector &vectorInParentSpace)
         m_objectToParent.matrix[0][3] = F(D(m_objectToParent.matrix[0][3]) + vectorInParentSpace.x);
         m_objectToParent.matrix[1][3] = F(D(vectorInParentSpace.y) + m_objectToParent.matrix[1][3]);
         m_objectToParent.matrix[2][3] = F(D(vectorInParentSpace.z) + m_objectToParent.matrix[2][3]);
-        positionChanged(false, oldPosition);   // vtable +0x50
+        positionChanged(false, oldPosition);
     }
 }
 
@@ -1367,7 +1407,7 @@ void Object::setScale(const Vector &scale)
 {
     m_scale = scale;
     if (m_appearance)
-        m_appearance->setScale(scale);   // vtable +0x48
+        m_appearance->setScale(scale);
     if (m_inWorld)
         extentChanged();
 }
@@ -1436,7 +1476,7 @@ void Object::lookAt_o(const Vector &position_o)
     if (yaw != 0.0)
     {
         m_objectToParent.yaw_l(F(yaw));
-        countLocalRotation();             // re-orthonormalise every 255 rotations, then rotationChanged (vtable +0x54)
+        countLocalRotation();             // re-orthonormalise every 255 rotations, then rotationChanged
     }
 
     const double radius = std::sqrt(D(position_o.z) * position_o.z + D(position_o.x) * position_o.x);   // fsqrt
@@ -1473,7 +1513,7 @@ void Object::lookAt_p(const Vector &position_p, const Vector &j_p)
     m_objectToParent.matrix[0][2] = u.x;
     m_objectToParent.matrix[1][2] = u.y;
     m_objectToParent.matrix[2][2] = u.z;
-    rotationChanged(false);   // vtable +0x54
+    rotationChanged(false);
 }
 
 void Object::lookAt_o(const Vector &position_o, const Vector &j_o)
@@ -1526,7 +1566,7 @@ void Object::positionChanged(bool dueToParentChange, const Vector &oldPosition)
                 Object *const attached = *i;
                 const Vector childPosition(attached->m_objectToParent.matrix[0][3], attached->m_objectToParent.matrix[1][3],
                                            attached->m_objectToParent.matrix[2][3]);
-                attached->positionChanged(true, childPosition);   // vtable +0x50
+                attached->positionChanged(true, childPosition);
             }
         }
     }
@@ -1540,7 +1580,7 @@ void Object::rotationChanged(bool dueToParentChange)
         m_notificationList->rotationChanged(*this, dueToParentChange);
         if (m_attachedObjects)
             for (AttachedObjects::const_iterator i = m_attachedObjects->begin(); i != m_attachedObjects->end(); ++i)
-                (*i)->rotationChanged(true);   // vtable +0x54
+                (*i)->rotationChanged(true);
     }
 }
 
@@ -1559,7 +1599,7 @@ void Object::positionAndRotationChanged(bool dueToParentChange, const Vector &ol
                 Object *const attached = *i;
                 const Vector childPosition(attached->m_objectToParent.matrix[0][3], attached->m_objectToParent.matrix[1][3],
                                            attached->m_objectToParent.matrix[2][3]);
-                attached->positionAndRotationChanged(true, childPosition);   // vtable +0x58
+                attached->positionAndRotationChanged(true, childPosition);
             }
         }
     }
@@ -1603,7 +1643,7 @@ float Object::alter(float time)
     if (m_active)
     {
         if (m_appearance)
-            AlterResult::incorporateAlterResult(result, m_appearance->alter(time));   // vtable +0x20
+            AlterResult::incorporateAlterResult(result, m_appearance->alter(time));
         if (m_controller)
             AlterResult::incorporateAlterResult(result, m_controller->alter(time));
         if (m_dynamics)
@@ -1629,7 +1669,7 @@ float Object::alter(float time)
                     else
                     {
                         ObjectExternals::hooks().alterSchedulerSyncChild(child);
-                        const float childAlter = child->alter(time);               // vtable +0x10
+                        const float childAlter = child->alter(time);
                         if (childAlter == AlterResult::cms_kill)
                         {
                             child->detachFromObjectKeepCell();
@@ -1646,7 +1686,7 @@ float Object::alter(float time)
                 AlterResult::incorporateAlterResult(result, childResult);
             }
             if (m_containerProperty)
-                ObjectExternals::hooks().containerPropertyAlter(m_containerProperty, time);   // vtable +0x20 of the cached property
+                ObjectExternals::hooks().containerPropertyAlter(m_containerProperty, time);   // the cached property's virtual alter
         }
     }
     return result;
@@ -1661,7 +1701,7 @@ void Object::conclude()
         if (m_attachedObjects)
             for (AttachedObjects::const_iterator i = m_attachedObjects->begin(); i != m_attachedObjects->end(); ++i)
                 if ((*i)->isChildObject())
-                    (*i)->conclude();   // vtable +0x14
+                    (*i)->conclude();
     }
 }
 
@@ -1689,7 +1729,7 @@ void Object::scheduleForAlter_scheduleTopmostWorldParent()
         }
         if (!object->m_inWorld)
         {
-            const ContainedByProperty *container = object->getContainedByProperty();   // vtable +0x24
+            const ContainedByProperty *container = object->getContainedByProperty();
             while (container)
             {
                 Object *const containedBy = ObjectExternals::hooks().containedByPropertyGetContainedBy(container);
@@ -1716,7 +1756,7 @@ void Object::getTangibleExtentRecursive(AxialBox &box) const
 {
     box = AxialBox();
     if (m_appearance)
-        box = m_appearance->getTangibleExtent();   // vtable +0x1c
+        box = m_appearance->getTangibleExtent();
 
     const int count = getNumberOfChildObjects();
     for (int index = 0; index < count; ++index)

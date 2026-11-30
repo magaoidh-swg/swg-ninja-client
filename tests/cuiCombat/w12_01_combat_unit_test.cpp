@@ -1,4 +1,5 @@
-// w12_01_combat_unit_test -- behaviour tests of the combat commands of CuiCombatManager with expectations derived by hand (no assets needed):
+// w12_01_combat_unit_test -- behaviour tests of the combat commands of CuiCombatManager with hand-derived expectations
+// (no game data needed):
 //   * CuiCombatManager::install / remove: the twelve CuiActions (ids, one shared action, the action manager's scene -1), the damage over head options,
 //     the three creature callbacks; the dispatcher (an unknown id is not handled)
 //   * the target acquisition with the predicates and the choosers over a scripted object set
@@ -367,7 +368,7 @@ namespace
         CHECK(!CuiCombatActions::isTargetCreature(w.player, nullptr));
         CHECK(CuiCombatActions::isTargetAttackable(w.player, a));
         CHECK(!CuiCombatActions::isTargetAttackable(w.player, d));
-        CHECK(CuiCombatActions::isTargetAttackable(w.player, h));         // the attackable test of does not need a creature
+        CHECK(CuiCombatActions::isTargetAttackable(w.player, h));         // the attackable test does not need a creature
         CHECK(!CuiCombatActions::isTargetAttackable(w.player, e));
         CHECK(!CuiCombatActions::isTargetFriendlyCreature(w.player, a));
         CHECK(CuiCombatActions::isTargetFriendlyCreature(w.player, d));
@@ -552,7 +553,7 @@ namespace
         CHECK_EQ(listener.count, 0);                                      // not in combat, no defender
         w.player->setState(CreatureObject::S_combat, true);
         lost.emitMessage(*w.player);
-        CHECK_EQ(listener.count, 1);                                      // true: the "lookat_target_lost" system message
+        CHECK_EQ(listener.count, 1);                                      // the "lookat_target_lost" system message
         lost.emitMessage(*a);
         CHECK_EQ(listener.count, 1);                                      // not the player
         w.player->setState(CreatureObject::S_combat, false);
@@ -569,7 +570,7 @@ namespace
             attack(command, NetworkId(9500), NetworkId(9801), Unicode::String());
             CHECK(lookAtOf(w) == NetworkId::cms_invalid);                 // a game on a server: nothing
         }
-        CHECK(CuiCombatActions::singlePlayerAttack(NetworkId(9801)));     // itself: the look-at target (and the intended target command)
+        CHECK(CuiCombatActions::singlePlayerAttack(NetworkId(9801)));     // the function itself: the look-at target (and the intended target command)
         CHECK(lookAtOf(w) == NetworkId(9801));
         CHECK_EQ(queue.count("combattarget", 9801), 1);
 

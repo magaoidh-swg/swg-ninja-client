@@ -8,6 +8,7 @@
 #include "UIWidget.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class UIData;
 class UIDataSource;
@@ -181,6 +182,6 @@ private:
     bool mIgnoreSortingChanges;
 };
 
-static_assert(sizeof(UITable::ColumnSizeInfo) == 0xc, "ColumnSizeInfo is 0xc bytes in the original vector");
+SWG_ORIGINAL_LAYOUT(sizeof(UITable::ColumnSizeInfo) == 0xc, "ColumnSizeInfo is 0xc bytes in the original vector");
 
 #endif

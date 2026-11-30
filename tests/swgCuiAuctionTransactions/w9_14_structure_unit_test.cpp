@@ -1,6 +1,7 @@
-// w9_14_structure_unit_test -- behaviour of the structure placement code with expectations derived by hand from the behaviour of the original client:
-//   * the footprint cell -> lot mapping of StructurePlacementCamera::drawScene (the four cases of the switch) against LotManager::canPlace: for a footprint with
-//     ONE hard cell, canPlace is false exactly when the lot the drawing maps that cell to is blocked, for all four rotations and every cell;
+// w9_14_structure_unit_test -- behaviour of the structure placement code with expectations derived by hand:
+//   * the footprint cell -> lot mapping of StructurePlacementCamera::drawScene (the four cases of the switch) against LotManager::canPlace:
+//     for a footprint with ONE hard cell, canPlace is false exactly when the lot the
+//     drawing maps that cell to is blocked, for all four rotations and every cell;
 //   * SwgCuiStructurePlacement: the rotation keys, the placeStructure command text and hash, setData failures, the activation (camera 6, the HUD) and deactivation;
 //   * the SwgCuiStructureHost wrappers.
 // The camera itself (alter / drawScene) needs the renderer and the terrain and is covered by the cell mapping test only.
@@ -293,7 +294,7 @@ namespace
         SwgCuiStructureHost::reset();
         window->activate();
         CHECK(window->isActive());
-        // nor does it handle messages: returns true at once when Game::ms_scene is null, so Escape passes and the window stays
+        // nor does it handle messages: OnMessage returns true at once when Game::ms_scene is null, so Escape passes and the window stays
         CHECK(window->OnMessage(page, keyMessage(UIMessage::KeyDown, UIMessage::Escape)));
         CHECK(window->isActive());
         window->deactivate();

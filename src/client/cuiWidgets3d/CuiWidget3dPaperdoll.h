@@ -34,7 +34,7 @@ public:
     };
     typedef std::vector<DragTargetInfo> DragTargetInfoVector;
 
-    // CuiInventoryManager (not reconstructed): unequipItem(obj, target), equipItem(obj, target), equipItem(obj, target, arrangement)
+    // CuiInventoryManager (src/client/cuiGame/managers): unequipItem(obj, target), equipItem(obj, target), equipItem(obj, target, arrangement)
     struct Services
     {
         std::function<bool(ClientObject &object, ClientObject &target)> unequipItem;

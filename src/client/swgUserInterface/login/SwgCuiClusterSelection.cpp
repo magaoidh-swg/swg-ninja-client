@@ -23,7 +23,7 @@ namespace
 {
     SwgCuiLoginHost::Services &host() { return SwgCuiLoginHost::services(); }
 
-    float s_nextRefreshTime = 0.0f;                    // the next time update() refreshes the rows (seconds, game elapsed time)
+    float s_nextRefreshTime = 0.0f;                    // the next time update refreshes the rows (seconds, game elapsed time)
     const bool s_debugPopulationNumbers = false;       // never set in the retail build (the debug flag registration is compiled out)
 
     const UILowerString clusterIdProperty("ClusterId");
@@ -101,11 +101,11 @@ SwgCuiClusterSelection::SwgCuiClusterSelection(UIPage &page)
     getCodeDataObject(TUIButton, m_buttonPrev, "buttonPrev", false);
     getCodeDataObject(TUITable, m_table, "table", false);
     if (host().tableGetModel)
-        m_model = host().tableGetModel(*m_table);                            // *(table + 0x120)
+        m_model = host().tableGetModel(*m_table);
     else
         SwgCuiLoginHost::reportUnimplemented("UITable::GetTableModel (*(table + 0x120)) (hook not installed)");
     if (m_model)
-        m_model->Attach(nullptr);                                            // vtable +0x10
+        m_model->Attach(nullptr);
     m_table->SetVisible(true);
     getCodeDataObject(TUIPage, m_sampleBar, "sampleBar", false);
     m_sampleBar->SetVisible(false);
@@ -121,7 +121,7 @@ SwgCuiClusterSelection::~SwgCuiClusterSelection()
     m_table = nullptr;
     m_sampleBar = nullptr;
     if (m_model)
-        m_model->Detach(nullptr);                                            // vtable +0x14
+        m_model->Detach(nullptr);
     m_model = nullptr;
     m_receiver.disconnectAll();
 }
@@ -130,8 +130,8 @@ void SwgCuiClusterSelection::clearBars()
 {
     for (std::vector<UIBaseObject *>::iterator it = m_bars.begin(); it != m_bars.end(); ++it)
     {
-        getPage().RemoveChild(*it);                                          // page vtable +0x44
-        (*it)->Detach(nullptr);                                              // vtable +0x14
+        getPage().RemoveChild(*it);
+        (*it)->Detach(nullptr);
     }
     m_bars.clear();
 }
@@ -233,10 +233,10 @@ int SwgCuiClusterSelection::timeZoneHours(int clusterTimeZone)
     int local = host().getLocalTimeZoneOffset ? host().getLocalTimeZoneOffset() : 0;
     int diff = local - clusterTimeZone;
     diff = diff < 0 ? -diff : diff;
-    if (0xa8c0 < diff)
-        diff = 0x15180 - diff;
+    if (43200 < diff)
+        diff = 86400 - diff;
     if (0 < diff)
-        return diff / 0xe10;
+        return diff / 3600;
     return diff;
 }
 
@@ -279,8 +279,8 @@ void SwgCuiClusterSelection::updateTableRows()
     setIgnoreDataChanges(*m_table, true);
 
     const int maxPlayers = SwgCuiLoginConfig::get().maxPlayersPerCluster;
-    const uint32_t lightLimit = static_cast<uint32_t>((maxPlayers * 0x32) / 100);
-    const uint32_t mediumLimit = static_cast<uint32_t>((maxPlayers * 0x55) / 100);
+    const uint32_t lightLimit = static_cast<uint32_t>((maxPlayers * 50) / 100);
+    const uint32_t mediumLimit = static_cast<uint32_t>((maxPlayers * 85) / 100);
     const uint32_t heavyLimit = static_cast<uint32_t>(maxPlayers);
 
     for (size_t i = 0; i < clusters.size(); ++i)
@@ -317,9 +317,9 @@ void SwgCuiClusterSelection::updateTableRows()
             statusText = SwgCuiLoginUtil::uiTextUI("server_loading");
             statusKey = SwgCuiLoginUtil::narrowToUI("2");
         }
-        m_model->SetValueAtText(visualRow, COL_STATUS, statusText);          // vtable +0x8c
+        m_model->SetValueAtText(visualRow, COL_STATUS, statusText);
         m_model->SetSortKeyAtString(visualRow, COL_STATUS, statusKey);
-        m_model->SetValueAtInteger(visualRow, COL_TIME_ZONE, timeZoneHours(cluster.timeZone));    // vtable +0x9c
+        m_model->SetValueAtInteger(visualRow, COL_TIME_ZONE, timeZoneHours(cluster.timeZone));
 
         // population column
         UIString populationKey;
@@ -485,8 +485,8 @@ void SwgCuiClusterSelection::OnButtonPressed(UIWidget *context)
             CuiLoginManager::connectToCluster(*cluster);
             if (m_box)
                 SwgCuiLoginHost::killBox(m_box);
-            m_box = SwgCuiLoginHost::createOkCancelBox(SwgCuiLoginUtil::uiText("server_connecting_central"));
-            SwgCuiLoginHost::setBoxButtonsEnabled(m_box, true);
+            m_box = SwgCuiLoginHost::createWaitingBox(SwgCuiLoginUtil::uiText("server_connecting_central"));
+            SwgCuiLoginHost::setBoxRunner(m_box, true);
             SwgCuiLoginHost::connectBoxMessages(m_box, m_receiver);
             return;
         }

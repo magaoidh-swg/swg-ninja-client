@@ -150,7 +150,7 @@ namespace
             QueryPerformanceCounter(&now);
             return now.QuadPart;
         }
-        // (now - start) / frequency in an x87 register, compared with 1.0 by the caller
+        // (now - start) / frequency, compared with 1.0 by the caller
         virtual float getPreloadSplitTime(int64_t startCounter)
         {
             const int64_t now = getCounter();

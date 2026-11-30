@@ -80,9 +80,9 @@ public:
     void zoomOut();                                                                    // doubles the range (up to the maximum)
     void setConMode(bool conMode);
     bool getConMode() const { return m_conMode; }
-    int getRadarRange() const { return m_radarRange; }                                 // inline (+0xbc)
+    int getRadarRange() const { return m_radarRange; }                                 // inline
 
-    // loadRadarMinMaxRangeList reads datatables/radar/radar_range.iff once; updateRadarMinMaxRange sets the limits of the current scene
+    // loadRadarMinMaxRangeList: reads datatables/radar/radar_range.iff once; updateRadarMinMaxRange: the limits of the current scene
     static void loadRadarMinMaxRangeList();
     static void updateRadarMinMaxRange();
     static int getCurrentMinRadarRange();

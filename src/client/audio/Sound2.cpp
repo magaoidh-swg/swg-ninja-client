@@ -6,12 +6,12 @@
 
 namespace
 {
-    bool s_warnOnMissingHardpoints = true;             // the "warnOnMissingHardpoints" DebugFlag of the original, default 1
+    bool s_warnOnMissingHardpoints = true;             // registers it as the "warnOnMissingHardpoints" DebugFlag, default 1
 }
 
 bool Sound2::getWarnOnMissingHardpoints() { return s_warnOnMissingHardpoints; }
 
-// The original registers the flag as DebugFlag "ClientAudio" / "warnOnMissingHardpoints", sets it to 1 and adds the ExitChain entry "Sound2".
+// The original registers the DebugFlag "ClientAudio" / "warnOnMissingHardpoints", turns the warning on and adds the ExitChain entry "Sound2".
 // The DebugFlags registry (sharedDebug) is not part of this package, so only the flag value is kept.
 void Sound2::install()
 {
@@ -78,13 +78,13 @@ void Sound2::setObject(const AudioObject *object)
         m_object = const_cast<AudioObject *>(object);             // Watcher re-registration
     m_wasParented = (object != nullptr);
     if (object == nullptr)
-        m_hardPointName.clear();                                  // vtable slot 2
+        m_hardPointName.clear();
 }
 
 void Sound2::setHardPointName(const char *hardPointName)
 {
     if (hardPointName != nullptr)
-        m_hardPointName.set(hardPointName, true);                 // vtable slot 4: set(string, applyNormalize)
+        m_hardPointName.set(hardPointName, true);                 // set(string, applyNormalize)
     else
         m_hardPointName.clear();
 }
@@ -93,7 +93,7 @@ Vector Sound2::getPosition_w() const
 {
     if (!m_positionSpecified)
     {
-        m_position_w = Audio::getListenerPosition();
+        m_position_w = Audio::getListenerPosition();              // the listener position
     }
     else if (m_object.getPointer() != nullptr)
     {

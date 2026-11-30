@@ -33,7 +33,7 @@ public:
     static bool  getShowAttachmentsInFirstPerson();  // showAttachmentsInFirstPerson (false)
     static float getHackMovementSpeed();             // hackMovementSpeed (1.0)
     static bool  getRunWhenMoving();                 // runWhenMoving (true)
-    // keys several packages read (each used to parse its own copy of the [ClientGame] section)
+    // keys that several libraries read
     static bool  getProfanityFiltered();             // profanityFiltered (true); Game::install copies it
     static float getTargetingRangeGround();          // targetingRangeGround (160.0)  }  Game::getTargetingRange answers one of the two
     static float getTargetingRangeSpace();           // targetingRangeSpace (2048.0)  }
@@ -59,20 +59,19 @@ public:
     static float getSinglePlayerStartLocationX();
     static float getSinglePlayerStartLocationY();
     static float getSinglePlayerStartLocationZ();
-    // the single player GroundScene reads its start position through (X, Y, Z) and its +0xa0 byte (no world
+    // the single player GroundScene reads its start position (X, Y, Z) and its +0xa0 byte (no world
     // snapshot), which ConfigClientGame::install sets to 0 with no key (so the single player scene always loads the snapshot)
     static bool  getSinglePlayerDisableWorldSnapshot();
     static bool  getUseCustomInputMaps();            // useCustomInputMaps (false)
     static bool  getAllowDefaultTemplateParams();    // allowDefaultTemplateParams (false)
     // the administrator / CSR switch [ClientGame] 0fd345d9 (opaque hash name; of the install, default false).
     // returns it; its callers are the CSR command functions, CuiCommandTableParser::rebuild, the inventory's
-    // container range check and the biography / creation screens.  Before this pass three packages read the key from the ConfigFile
-    // themselves (InventoryScreenHost, CommandHandlerBindings) or left it unbound (the "commands" parser).
+    // container range check and the biography / creation screens.
     static bool  getAdminEnabled();                  // [ClientGame] 0fd345d9 (false)
-    // StartTrailsAction::update starts every trail of a combat action when this is set (forceTrailsOnAllActions, read
-    // by the install, default false)
     // ClientRegionManager::update shows "region_entered" when this is set (showClientRegionChanges, default TRUE in the install)
     static bool  getShowClientRegionChanges();       // showClientRegionChanges (true)
+    // StartTrailsAction::update starts every trail of a combat action when this is set (forceTrailsOnAllActions, read
+    // at of the install, default false)
     static bool  getForceTrailsOnAllActions();       // forceTrailsOnAllActions (false)
 
     // test seams (no counterpart in the original): direct writes of the data-section variables

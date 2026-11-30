@@ -1,4 +1,4 @@
-// CdfTestSupport.h -- TEST-ONLY helpers of the ClientDataFile tests: an IFF builder, recording asset fakes and the
+// CdfTestSupport.h -- TEST-ONLY helpers of the ClientDataFile / GameLight / interior environment tests: an IFF builder, recording asset fakes and the
 // object runtime set-up.
 #ifndef SWG_TESTS_CLIENTDATAFILE_CDFTESTSUPPORT_H
 #define SWG_TESTS_CLIENTDATAFILE_CDFTESTSUPPORT_H

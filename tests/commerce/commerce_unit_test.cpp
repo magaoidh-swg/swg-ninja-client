@@ -3,7 +3,7 @@
 //
 // What is checked, per message class:
 //   1. the wire bytes of pack() equal a vector written by an INDEPENDENT little-endian writer (Writer below) that follows the
-//      member order recovered from the original constructors (u16 member count incl. type, u32 type, members);
+//      member order of the original constructors (u16 member count incl. type, u32 type, members);
 //   2. the type word equals the Core3 constant (tests/network/core3_opcodes.inc, copied from the server sources) where Core3
 //      knows the message, otherwise an independent bitwise CRC-32/BZIP2 of the class name;
 //   3. unpacking the bytes with the ReadIterator constructor yields the same getter values and consumes every byte, and
@@ -55,7 +55,7 @@ namespace
         bool inExe;
     };
     const Core3Op kCore3[] = {
-#include "core3_opcodes.inc" // { "Name", constant, "Core3 source:line", name present in the original executable }
+#include "core3_opcodes.inc" // { "Name", constant, "Core3 source:line", name present in the original client }
     };
 
     uint32_t expectedType(const char *name)

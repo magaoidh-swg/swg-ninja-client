@@ -1,6 +1,6 @@
 # Game menu / window key routes.  Every test name starts with "w11_03_" (ctest -R w11_03_).
-#   w11_03_game_menu_keys_test   the router routes gameMenuActivate / the window keys / the key pairs through the CuiActionManager; the game menu's
-#                                Resume, Exit and Logout buttons
+#   w11_03_game_menu_keys_test   the router routes gameMenuActivate / the window keys / the key pairs through the CuiActionManager; the SwgCuiGameMenu buttons
+#                                Resume / Exit / Logout
 # As part of the top-level build: add_subdirectory(tests/gameMenuKeys) (after tests/groundHud).
 get_filename_component(SWG_W11_03_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

@@ -10,6 +10,7 @@
 #include "CollisionInfo.h"
 #include "CreatureObject.h"
 #include "GrenadeLobActionTemplate.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "PlaySkeletalAnimationAction.h"
 #include "PlaybackScript.h"
@@ -25,8 +26,8 @@
 
 namespace
 {
-    const float cs_pi = 3.1415927f;                                           // 0x40490fdb
-    const float cs_degree = cs_pi * 0.0055555556900799274f;                   // PI * (1/180)f
+    // pi is SharedMath::PI (0x40490fdb; the client reads its own copy of the float)
+    const float cs_degree = SharedMath::PI * 0.0055555556900799274f;          // PI * (1/180)f
     const float cs_minPitchSpeed = cs_degree * 180.0f;
     const float cs_maxPitchSpeed = cs_degree * 720.0f;
     const float cs_oneThird = 0.333333343f;                                   // 0x3eaaaaab: the original multiplies, it does not divide by 3
@@ -34,7 +35,7 @@ namespace
     const float cs_maxYawSpeed = cs_maxPitchSpeed * cs_oneThird;
     const float cs_defaultGravity = -9.8f;                                    // 0xc11ccccd
     const double cs_randomScale = 4.656612873077393e-10;                      // 0x30000000 = 2^-31: 1 / (RandomGenerator's range)
-    const unsigned cs_collisionFlags = 0x1ff;                                 // ClientWorld::collide flags of (terrain .. skeletal only)
+    const unsigned cs_collisionFlags = 0x1ff;                                 // ClientWorld::collide flags (terrain .. skeletal only)
 
     // the CollideParameters::cms_default the original passes; ClientWorld::collide takes it as an opaque pointer (as NonTrackingProjectile does)
     struct LocalCollideParameters { int quality; int type; };
@@ -51,7 +52,7 @@ namespace
         return s_name;
     }
 
-    // fild Random::random; fld max; fsub min; fmulp; fmul 2^-31; fadd min: one draw in [min, max)
+    // one draw in [min, max): ((random * (max - min)) * 2^-31) + min, in this order
     double randomInRange(const X87::Rounder &r, float minValue, float maxValue)
     {
         const double draw = static_cast<double>(Random::random());
@@ -132,7 +133,7 @@ void GrenadeLobAction::cleanup(PlaybackScript &script)
         if (grenade)
             attackerAppearance->detach(grenade);
     }
-    delete grenade;                                                           // vtable slot 0 (1)
+    delete grenade;
     m_grenadeDeleted = true;
 }
 
@@ -150,19 +151,19 @@ float GrenadeLobAction::getObjectRadius(const Object &object)
         if (const SharedCreatureObjectTemplate *const objectTemplate = dynamic_cast<const SharedCreatureObjectTemplate *>(creature->getObjectTemplate()))
         {
             const X87::Rounder r;
-            return static_cast<float>(r(static_cast<double>(objectTemplate->getCollisionRadius()) * creature->getScaleFactor()));   // the scale factor is at +0x734
+            return static_cast<float>(r(static_cast<double>(objectTemplate->getCollisionRadius()) * creature->getScaleFactor()));   // times the creature's scale
         }
     if (const Appearance *const appearance = object.getAppearance())
-        return appearance->getSphere()->getRadius();                          // vtable slot 2, +0xc
+        return appearance->getSphere()->getRadius();
     return 1.0f;
 }
 
 Vector GrenadeLobAction::createRandomVector(float minDistance, float maxDistance)
 {
     const X87::Rounder r;
-    const float twoPi = cs_pi + cs_pi;                                        // fld PI; fadd st0, st0; fstp (exact)
+    const float twoPi = SharedMath::PI + SharedMath::PI;                      // exact
     const double draw = static_cast<double>(Random::random());
-    const float yawAngle = static_cast<float>(r.mul(draw, twoPi) * cs_randomScale);   // fild; fmul 2 PI; fmul 2^-31 (exact); fstp
+    const float yawAngle = static_cast<float>(r.mul(draw, twoPi) * cs_randomScale);   // (random * 2 PI) * 2^-31; the second product is exact
 
     Transform t;                                                              // the identity written field by field
     t.yaw_l(yawAngle);
@@ -216,7 +217,7 @@ bool GrenadeLobAction::update(float deltaTime, PlaybackScript &script)
                 std::string messageName("throw");
                 if (!script.getStringVariable(actionTemplate.getThrowAnimationMessageNameVariable(), messageName))
                     return false;
-                m_throwAnimationMessageName.set(messageName.c_str(), true);                           // vtable +0x10
+                m_throwAnimationMessageName.set(messageName.c_str(), true);
                 m_animationNotification->addCallback(&GrenadeLobAction::staticNotificationCallback, this);
             }
             // wait for an animation to be bound to the notification
@@ -290,8 +291,8 @@ bool GrenadeLobAction::updateUninitialized(PlaybackScript &script)
     const X87::Rounder r;
     if (m_showGrenadeDuringFlight)
     {
-        grenade->addToWorld();                                                // vtable slot 2
-        grenade->setParentCell(defender->getParentCell());                    // vtable slot 13
+        grenade->addToWorld();
+        grenade->setParentCell(defender->getParentCell());
         ClientEventManager::playEvent(flyEventName(), grenade, CrcLowerString::getEmpty());
         m_grenadePitchSpeed = static_cast<float>(randomInRange(r, cs_minPitchSpeed, cs_maxPitchSpeed));
         m_grenadeYawSpeed = static_cast<float>(randomInRange(r, cs_minYawSpeed, cs_maxYawSpeed));
@@ -305,7 +306,7 @@ bool GrenadeLobAction::updateUninitialized(PlaybackScript &script)
 
     // the hand hardpoint in the world (the attacker's object-to-world in the order)
     Transform hardpointTransform;
-    if (!attackerAppearance->findHardpoint(hardpointName, hardpointTransform))                        // vtable slot 14
+    if (!attackerAppearance->findHardpoint(hardpointName, hardpointTransform))
         return false;
     const double hx = hardpointTransform.matrix[0][3];
     const double hy = hardpointTransform.matrix[1][3];
@@ -316,7 +317,7 @@ bool GrenadeLobAction::updateUninitialized(PlaybackScript &script)
     const float startZ = static_cast<float>(r(r(r(r(hz * attackerToWorld.matrix[2][2]) + r(hy * attackerToWorld.matrix[2][1])) + r(hx * attackerToWorld.matrix[2][0])) + attackerToWorld.matrix[2][3]));
     m_yStartPosition = startY;
     if (m_showGrenadeDuringFlight)
-        grenade->setPosition_w(Vector(startX, startY, startZ));              // inline: rotateTranslate_p2l of the parent, positionChanged (slot 20)
+        grenade->setPosition_w(Vector(startX, startY, startZ));              // inline: rotateTranslate_p2l of the parent, positionChanged
 
     const bool isHit = getIsHit(script);
     const Vector destination = getTargetPosition(*defender, isHit);
@@ -380,7 +381,7 @@ bool GrenadeLobAction::updateLanded()
 {
     if (!m_explodeEffectName)
         return false;
-    if (std::strlen(m_explodeEffectName->getString()) == 0)                   // vtable slot 1
+    if (std::strlen(m_explodeEffectName->getString()) == 0)
         return false;
 
     const X87::Rounder r;
@@ -399,7 +400,7 @@ bool GrenadeLobAction::updateLanded()
         Object *const grenade = m_grenade.getPointer();
         if (!grenade)
             return false;
-        grenade->kill();                                                      // vtable slot 6
+        grenade->kill();
         m_grenadeDeleted = true;
     }
     ClientEffectManager::playClientEffect(*m_explodeEffectName, m_grenadeDestinationCell, position_c, Vector::unitY);

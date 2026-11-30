@@ -160,7 +160,7 @@ void CellProperty::install()
     cell->m_cellName = "world";
     ms_worldCellObject->addProperty(*cell);
     ExitChain::add(&CellProperty::remove, "CellProperty::remove", 0, false);
-    // DebugFlags::registerFlag("SharedObject", "renderPortals"): the debug flag registry is not reconstructed
+    // DebugFlags::registerFlag("SharedObject", "renderPortals"): the flag is not registered with DebugFlags here
 }
 
 // exit chain: deleting the object deletes its properties, the world cell property with them

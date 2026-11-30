@@ -1,4 +1,4 @@
-// w30_02_unit_test -- the bindings of the space seams that would otherwise log UNIMPLEMENTED at run time.
+// w30_02_unit_test -- the bindings of the space seams that would otherwise report UNIMPLEMENTED at run time.
 //   * the barrel recoil over the object tree: the dynamics of the object and of every descendant are fired, other dynamics are not
 //   * SpaceRuntimeStubBindings::install binds the sphere sweep (for the missile, for the autopilot), the barrel recoil and the ship's camera switch
 //   * the sphere sweep on a real world: nothing ahead, an obstacle ahead, the swept object ignored, no movement, an obstacle off the path
@@ -95,7 +95,7 @@ namespace
         CHECK(SpaceControlExternals::hooks().collisionSweepBlocked != nullptr);
         CHECK(ShipObjectExternals::hooks().shipWeaponBarrelFired == &SpaceRuntimeStubBindings::fireBarrelDynamics);
         CHECK(ShipObjectExternals::hooks().setCurrentCamera != nullptr);
-        // no scene: the camera switch is a no-op (the original tests Game::ms_scene for null before it switches the camera)
+        // no scene: the camera switch is a no-op (the original tests Game::ms_scene for null at before it)
         ShipObjectExternals::hooks().setCurrentCamera(2);
     }
 

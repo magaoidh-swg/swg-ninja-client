@@ -136,7 +136,7 @@ void AwayFromKeyBoardManager::setAutomaticAwayFromKeyBoardMinutes(int minutes)
 int AwayFromKeyBoardManager::getAutomaticAwayFromKeyBoardMinutes() { return s_automaticAwayFromKeyBoardMinutes; }
 int AwayFromKeyBoardManager::getAutomaticAwayFromKeyBoardMinutesDefault() { return 10; }
 int AwayFromKeyBoardManager::getAutomaticAwayFromKeyBoardMinutesMin() { return 1; }
-int AwayFromKeyBoardManager::getAutomaticAwayFromKeyBoardMinutesMax() { return 0x1e; }
+int AwayFromKeyBoardManager::getAutomaticAwayFromKeyBoardMinutesMax() { return 30; }
 
 void AwayFromKeyBoardManager::setAutomaticResponseMessage(const Unicode::String &message) { s_automaticResponseMessage = fromUnicode(message); }
 

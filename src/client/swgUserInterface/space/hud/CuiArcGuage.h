@@ -58,7 +58,7 @@ public:
     static void computeLayout(float value, float maximum, float tickValue, bool showTick, float arcBegin, float arcEnd, ArcLayout &out);
     // the number of updateText: (int) (text scale * value) (__ftol truncates), formatted "%d"
     static int computeTextValue(float textScale, float value);
-    static float getTickHalfWidth();                                             // 0.015f * 0.5f
+    static float getTickHalfWidth();                                             // half of the tick width: 0.015f * 0.5f
 
 protected:
     virtual ~CuiArcGuage();

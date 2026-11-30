@@ -6,6 +6,7 @@
 
 #include "SpaceTerrainAppearance.h"
 #include "SpaceTerrainAppearanceTemplate.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SpaceEnvironment;
 namespace DPVS { class Object; }
@@ -49,9 +50,7 @@ private:
     DPVS::Object *m_dpvsObject;                                             // +0x5c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ClientSpaceTerrainAppearanceTemplate) == 0x8c, "ClientSpaceTerrainAppearanceTemplate is 0x8c bytes (operator new)");
-static_assert(sizeof(ClientSpaceTerrainAppearance) == 0x60, "ClientSpaceTerrainAppearance is 0x60 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ClientSpaceTerrainAppearanceTemplate) == 0x8c, "ClientSpaceTerrainAppearanceTemplate is 0x8c bytes (operator new)");
+SWG_ORIGINAL_LAYOUT(sizeof(ClientSpaceTerrainAppearance) == 0x60, "ClientSpaceTerrainAppearance is 0x60 bytes (operator new)");
 
 #endif

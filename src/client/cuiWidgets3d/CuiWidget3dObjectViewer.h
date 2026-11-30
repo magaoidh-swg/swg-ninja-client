@@ -93,7 +93,7 @@ public:
     void setRotateSpeed(float speed) { m_rotateSpeed = speed; }
     float getRotateSpeed() const { return m_rotateSpeed; }
     void setMouseDraggable(bool b);                                                // flag 1 + the byte at +0x180
-    bool getMouseDraggable() const { return m_mouseDraggableByte; }
+    bool getMouseDraggable() const { return m_allowMouseWheel; }
     void setAutoComputeView(bool b);                                               // flag 2 + view dirty
     void setRotatePitchByMouse(bool b);                                            // flag 0x400, pitch = objectPitch * pi
     void setZoomAnimating(bool b) { setFlag(F_ZoomAnimating, b); }
@@ -136,7 +136,7 @@ protected:
 
     // the paperdoll reads the object-to-world transform of the last frame (+0x138) and sets the wheel byte (+0x180) on its own
     const Transform &getObjectToWorld() const { return m_objectToWorld; }
-    void setAllowMouseWheel(bool b) { m_mouseDraggableByte = b; }
+    void setAllowMouseWheel(bool b) { m_allowMouseWheel = b; }
     // UIWidget::GetCustomDragWidget, the base of slot 54 (the UI library's own implementation)
     UIWidget *defaultCustomDragWidget(const UIPoint &point, UIPoint &offset) { return UIWidget::GetCustomDragWidget(point, offset); }
 
@@ -160,7 +160,7 @@ private:
     Transform m_objectToWorld;                       // +0x138
     Vector m_cameraZoomedIn;                         // +0x168
     Vector m_cameraZoomedOut;                        // +0x174
-    bool m_mouseDraggableByte;                       // +0x180
+    bool m_allowMouseWheel;                          // +0x180
     ObjectList *m_objectList;                        // +0x184
     Light *m_keyLight;                               // +0x188
     Light *m_ambientLight;                           // +0x18c

@@ -21,8 +21,8 @@ namespace
 
     typedef InputMap::SparseMap::Entry Entry;
 
-    // Loads keys/mouse/joystick buttons (`type` 1), axes (4), sliders (8) and POV hats (2):
-    // the four are the same code in the original. Returns the number of bindings whose command name was not found.
+    // keys/mouse/joystick buttons (`type` 1), axes (4), sliders (8), POV hats (2):
+    // the four are the same code. Returns the number of bindings whose command name was not found.
     int loadShiftStuff(const InputMap &imap, Iff &iff, uint32_t shiftState, uint32_t type, uint32_t &num, Entry *&buttons)
     {
         int failCount = 0;

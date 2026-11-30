@@ -81,7 +81,7 @@ void VertexBuffer::load_0001(Iff &iff)
     format = (format & 0xfffff0ffu) | (static_cast<uint32_t>(numberOfUVSets) << 8);
     for (int i = 0; i < numberOfUVSets; ++i)
     {
-        const unsigned shift = 0xc + 2u * static_cast<unsigned>(i);
+        const unsigned shift = 12 + 2u * static_cast<unsigned>(i);
         format = (format & ~(3u << shift)) | (1u << shift);          // dimension 2
     }
     m_format.setFlags(format);
@@ -284,24 +284,24 @@ void VertexBuffer::write(std::vector<uint8_t> &out, VertexBufferReadIterator v, 
     appendLittleEndian(out, static_cast<uint32_t>(numberOfVertices));
     closeBlock(out, info);
     const size_t dataChunk = openBlock(out, TAG_DATA, false, 0);
-    const uint32_t f = m_format.getFlags();
-    const VertexBufferDescriptor &d = *v.getDescriptor();
+    const uint32_t flags = m_format.getFlags();
+    const VertexBufferDescriptor &descriptor = *v.getDescriptor();
     const uint8_t *data = static_cast<const uint8_t *>(v.getDataPointer());
     for (int n = numberOfVertices; n != 0; --n)
     {
-        if (f & 1) appendRaw(out, data + d.offsetPosition, 12);
-        if ((f >> 1) & 1) appendFloats(out, data + d.offsetOoz, 1);
-        if ((f >> 2) & 1) appendRaw(out, data + d.offsetNormal, 12);
-        if ((f >> 5) & 1) appendFloats(out, data + d.offsetPointSize, 1);
-        if ((f >> 3) & 1) appendRaw(out, data + d.offsetColor0, 4);
-        if ((f >> 4) & 1) appendRaw(out, data + d.offsetColor1, 4);
-        const int sets = static_cast<int>((f >> 8) & 0xf);
+        if (flags & 1) appendRaw(out, data + descriptor.offsetPosition, 12);
+        if ((flags >> 1) & 1) appendFloats(out, data + descriptor.offsetOoz, 1);
+        if ((flags >> 2) & 1) appendRaw(out, data + descriptor.offsetNormal, 12);
+        if ((flags >> 5) & 1) appendFloats(out, data + descriptor.offsetPointSize, 1);
+        if ((flags >> 3) & 1) appendRaw(out, data + descriptor.offsetColor0, 4);
+        if ((flags >> 4) & 1) appendRaw(out, data + descriptor.offsetColor1, 4);
+        const int sets = static_cast<int>((flags >> 8) & 0xf);
         for (int j = 0; j < sets; ++j)
         {
-            const int dimension = static_cast<int>((f >> (12 + 2 * j)) & 3) + 1;
-            appendFloats(out, data + d.offsetTextureCoordinateSet[j], dimension);
+            const int dimension = static_cast<int>((flags >> (12 + 2 * j)) & 3) + 1;
+            appendFloats(out, data + descriptor.offsetTextureCoordinateSet[j], dimension);
         }
-        data += d.vertexSize;
+        data += descriptor.vertexSize;
     }
     closeBlock(out, dataChunk);
     closeBlock(out, v3);

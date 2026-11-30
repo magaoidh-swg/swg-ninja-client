@@ -162,9 +162,9 @@ void SwgCuiAuctionBid::onAuctionToBidOnChanged(const AuctionManagerClient::Messa
     {
         Warning("bad bid id");
     }
-    else if (data->header.byte20 == 0)                                      // data + 0x28: the instant sale ("buy now") flag; an instant sale is bought through WS_AuctionBuy
+    else if (data->header.byte20 == 0)                                      // the instant sale ("buy now") flag; an instant sale is bought through WS_AuctionBuy
     {
-        m_highBid = data->header.highBid;                                   // data + 0x20
+        m_highBid = data->header.highBid;
 
         UIString str;
         UIUtils::FormatInteger(str, m_highBid);
@@ -183,9 +183,9 @@ void SwgCuiAuctionBid::onAuctionToBidOnChanged(const AuctionManagerClient::Messa
         data->constructLocalizedName(str);
         m_textItemName->SetLocalText(str);
 
-        UIBaseObject *const parent = getPage().GetParent();                 // [page + 0x14]
+        UIBaseObject *const parent = getPage().GetParent();
         if (parent)
-            parent->MoveChild(&getPage(), UIBaseObject::Top);               // vtable +0x64 (page, 2)
+            parent->MoveChild(&getPage(), UIBaseObject::Top);
 
         m_textboxBid->SetFocus();
         return;
@@ -199,7 +199,7 @@ void SwgCuiAuctionBid::onMessageBoxClosed(const CuiMessageBox &box)
     if (&box == m_messageBox)
         m_messageBox = nullptr;
 
-    getPage().SetFocus();                                                   // on [this + 0x10]
+    getPage().SetFocus();
 }
 
 void SwgCuiAuctionBid::onAuctionBidResponse(const AuctionManagerClient::Messages::BidResponse::Payload &result)
@@ -222,10 +222,10 @@ void SwgCuiAuctionBid::update(float)
     CuiAuctionManager::setLastContainerItemId(AuctionManagerClient::getAuctionToBidOn());
 
     const AuctionManagerClientData *const data = AuctionManagerClient::findAuction(AuctionManagerClient::getAuctionToBidOn());
-    if (data && SwgCuiAuctionTransactions::isContainerItemType(data->header.itemType))                                     // +0x6c: 0x2005 or 0x2015
+    if (data && SwgCuiAuctionTransactions::isContainerItemType(data->header.itemType))                                     // 0x2005 or 0x2015
     {
         CuiStringVariablesData variables;
-        variables.targetName = data->header.itemName;                                                                      // the item name (data + 0x10), copied
+        variables.targetName = data->header.itemName;                                                                      // the item name, copied
         Unicode::String text;
         CuiStringVariablesManager::process(CuiStringIdsAuction::container_warning_prose(), variables, text);
         CuiMessageBox *const box = CuiMessageBox::createInfoBox(text, nullptr, true);

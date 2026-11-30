@@ -1,8 +1,9 @@
-// SpaceHudUtil.h -- small helpers shared by the screens of this library (the code the original inlines in every screen).
+// SpaceHudUtil.h -- small helpers shared by the space HUD screens (the code the original inlines in every screen).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_HUD_SPACEHUDUTIL_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_HUD_SPACEHUDUTIL_H
 
 #include "CuiMediator.h"
+#include "CuiTextUtils.h"
 #include "UIBaseObject.h"
 #include "UIString.h"
 #include "UIText.h"
@@ -30,13 +31,7 @@ namespace SpaceHudUtil
     }
 
     // UIText::Clear: a pre-localized text is emptied through SetLocalText, any other through SetText
-    inline void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 }
 
 #endif

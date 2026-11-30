@@ -5,6 +5,7 @@
 #include "Vector.h"
 #include "Range.h"
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AxialBox
 {
@@ -58,6 +59,6 @@ protected:
     Vector m_max;
 };
 
-static_assert(sizeof(AxialBox) == 24, "AxialBox is {Vector min; Vector max}");
+SWG_PORTABLE_LAYOUT(sizeof(AxialBox) == 24, "AxialBox is {Vector min; Vector max}");
 
 #endif

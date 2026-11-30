@@ -12,7 +12,7 @@
 #include <cstring>
 
 // ---------------------------------------------------------------------------------------------------------------
-// file-scope state (the original's)
+// file-scope state
 // ---------------------------------------------------------------------------------------------------------------
 namespace
 {
@@ -63,7 +63,7 @@ namespace
 
 bool TreeFile::isInstalled() { return s_installed; }
 
-// The retail build has no tree file open logging; the shader template list calls this.
+// the shader template list
 bool TreeFile::isLoggingFiles() { return false; }
 
 void TreeFile::install(unsigned int skuBits)
@@ -226,7 +226,7 @@ int TreeFile::getFileSize(const char *fileName)
 // (asynchronousLoader/TreeFileName.cpp), which the client's file library shares
 void TreeFile::fixUpFileNameImpl(char *output, const char *fileName) { TreeFileName::fixUp(output, fileName); }
 
-// the same with the (in, out) argument order
+// (in, out) argument order
 void TreeFile::fixUpFileName(const char *fileName, char *outName) { fixUpFileNameImpl(outName, fileName); }
 
 // the name is NOT fixed up here
@@ -848,7 +848,11 @@ TreeFile::SearchCache::CachedFile::CachedFile(const char *fileName, AbstractFile
     }
 }
 
-TreeFile::SearchCache::CachedFile::~CachedFile() { sfFree(m_data); m_data = nullptr; }
+TreeFile::SearchCache::CachedFile::~CachedFile()
+{
+    sfFree(m_data);
+    m_data = nullptr;
+}
 
 // a private copy for plain files, a non-owning ZlibFile over the shared compressed bytes otherwise
 AbstractFile *TreeFile::SearchCache::CachedFile::createFile() const

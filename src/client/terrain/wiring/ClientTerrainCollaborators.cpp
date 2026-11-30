@@ -35,17 +35,15 @@
 #include <cstring>
 #include <string>
 
-typedef ClientProceduralTerrainAppearance CPTA;
-
 namespace
 {
     // the find functions the original stores in the flora managers (member functions of the appearance)
     bool findStaticNonCollidableFlora(const TerrainAppearance &appearance, float x, float z, ProceduralTerrainAppearance::StaticFloraData &data, bool &floraAllowed)
     {
-        return static_cast<const CPTA &>(appearance).findStaticNonCollidableFlora(x, z, data, floraAllowed);
+        return static_cast<const ClientProceduralTerrainAppearance &>(appearance).findStaticNonCollidableFlora(x, z, data, floraAllowed);
     }
 
-    bool convertDynamic(bool found, const CPTA::DynamicFloraResult &result, ClientDynamicRadialFloraManager::DynamicFloraData &data)
+    bool convertDynamic(bool found, const ClientProceduralTerrainAppearance::DynamicFloraResult &result, ClientDynamicRadialFloraManager::DynamicFloraData &data)
     {
         if (!found)
             return false;
@@ -58,14 +56,14 @@ namespace
 
     bool findDynamicNearFlora(const TerrainAppearance &appearance, float x, float z, ClientDynamicRadialFloraManager::DynamicFloraData &data, bool &inside)
     {
-        CPTA::DynamicFloraResult result;
-        return convertDynamic(static_cast<const CPTA &>(appearance).findDynamicNearFlora(x, z, result, inside), result, data);
+        ClientProceduralTerrainAppearance::DynamicFloraResult result;
+        return convertDynamic(static_cast<const ClientProceduralTerrainAppearance &>(appearance).findDynamicNearFlora(x, z, result, inside), result, data);
     }
 
     bool findDynamicFarFlora(const TerrainAppearance &appearance, float x, float z, ClientDynamicRadialFloraManager::DynamicFloraData &data, bool &inside)
     {
-        CPTA::DynamicFloraResult result;
-        return convertDynamic(static_cast<const CPTA &>(appearance).findDynamicFarFlora(x, z, result, inside), result, data);
+        ClientProceduralTerrainAppearance::DynamicFloraResult result;
+        return convertDynamic(static_cast<const ClientProceduralTerrainAppearance &>(appearance).findDynamicFarFlora(x, z, result, inside), result, data);
     }
 
     inline swg::terrain::PackedRgb toTerrainRgb(const PackedRgb &color)
@@ -77,9 +75,9 @@ namespace
         return result;
     }
 
-    const int kManagerStatic = 1;       // invalidateFloraRectangle mask bit 0: the static non collidable manager (+0x1c4)
-    const int kManagerFar = 2;          // bit 1: the dynamic far manager (+0x1c0)
-    const int kManagerNear = 4;         // bit 2: the dynamic near manager (+0x1bc)
+    const int kManagerStatic = 1;       // invalidateFloraRectangle mask bit 0: the static non collidable manager
+    const int kManagerFar = 2;          // bit 1: the dynamic far manager
+    const int kManagerNear = 4;         // bit 2: the dynamic near manager
 }
 
 // =====================================================================================================================================
@@ -88,7 +86,7 @@ namespace
 
 struct ClientTerrainCollaborators::State : public GroundEnvironmentTerrain, public EnvironmentFamilyLookup
 {
-    explicit State(CPTA &newAppearance)
+    explicit State(ClientProceduralTerrainAppearance &newAppearance)
     : appearance(newAppearance), environment(nullptr), staticNonCollidable(nullptr), dynamicFar(nullptr), dynamicNear(nullptr), localWater(nullptr), waterObjects(0)
     {
         for (int i = 0; i < 4; ++i)
@@ -98,7 +96,7 @@ struct ClientTerrainCollaborators::State : public GroundEnvironmentTerrain, publ
 
     // GroundEnvironmentTerrain (what GroundEnvironment reads from the appearance)
     virtual const char *getTerrainTemplateName() const { return appearance.getTemplate()->getName(); }
-    virtual const EnvironmentFamilyLookup *getEnvironmentGroup() const { return this; }                          // generator +0x30
+    virtual const EnvironmentFamilyLookup *getEnvironmentGroup() const { return this; }
     virtual bool getEnvironmentFamilyId(const Vector &position_w, int &familyId) const { return appearance.findEnvironment(position_w, familyId); }
 
     // EnvironmentFamilyLookup (EnvironmentGroup)
@@ -160,7 +158,7 @@ struct ClientTerrainCollaborators::State : public GroundEnvironmentTerrain, publ
         }
     }
 
-    CPTA                              &appearance;
+    ClientProceduralTerrainAppearance                              &appearance;
     GroundEnvironment                 *environment;            // +0x1d0
     Light                             *lights[4];              // ambient, main, fill, bounce (the render pipeline twins of the environment's lights)
     ClientRadialFloraManager          *staticNonCollidable;    // +0x1c4
@@ -194,7 +192,7 @@ void ClientTerrainCollaborators::appearanceCreated(ClientProceduralTerrainAppear
     const ProceduralTerrainAppearanceTemplate &appearanceTemplate = *appearance.getTemplate();
     const swg::terrain::Terrain &terrain = appearanceTemplate.getTerrain();
 
-    //-- the radial flora managers (far, static non collidable, near: the order of the list +0x1b8)
+    //-- the radial flora managers (far, static non collidable, near: the order of the original's list)
     if (ConfigClientTerrain::getEnableFlora())
     {
         const ProceduralTerrainAppearanceTemplate::FloraTier &far = appearanceTemplate.getDynamicFarFloraTier();
@@ -203,9 +201,9 @@ void ClientTerrainCollaborators::appearanceCreated(ClientProceduralTerrainAppear
 
         if (!terrain.radials().empty() && far.minimumDistance < far.maximumDistance)
         {
-            CPTA::setDynamicFarFloraDistance(far.maximumDistance);
-            ClientDynamicRadialFloraManager *const manager = new ClientDynamicRadialFloraManager(appearance, CPTA::getDynamicFarFloraEnabledReference(), far.minimumDistance,
-                                                                                                CPTA::getDynamicFarFloraDistanceReference(), &findDynamicFarFlora, false);
+            ClientProceduralTerrainAppearance::setDynamicFarFloraDistance(far.maximumDistance);
+            ClientDynamicRadialFloraManager *const manager = new ClientDynamicRadialFloraManager(appearance, ClientProceduralTerrainAppearance::getDynamicFarFloraEnabledReference(), far.minimumDistance,
+                                                                                                ClientProceduralTerrainAppearance::getDynamicFarFloraDistanceReference(), &findDynamicFarFlora, false);
             manager->setDebugName("FloraDynamicFar");
             manager->initialize(far.tileSize, far.tileBorder, static_cast<uint32_t>(far.seed));
             state.dynamicFar = manager;
@@ -213,8 +211,8 @@ void ClientTerrainCollaborators::appearanceCreated(ClientProceduralTerrainAppear
         }
         if (!terrain.flora().empty() && nonCollidable.minimumDistance < nonCollidable.maximumDistance)
         {
-            ClientStaticRadialFloraManager *const manager = new ClientStaticRadialFloraManager(appearance, CPTA::getStaticNonCollidableFloraEnabledReference(),
-                                                                                              nonCollidable.minimumDistance, CPTA::getStaticNonCollidableFloraDistanceReference(),
+            ClientStaticRadialFloraManager *const manager = new ClientStaticRadialFloraManager(appearance, ClientProceduralTerrainAppearance::getStaticNonCollidableFloraEnabledReference(),
+                                                                                              nonCollidable.minimumDistance, ClientProceduralTerrainAppearance::getStaticNonCollidableFloraDistanceReference(),
                                                                                               &findStaticNonCollidableFlora);
             manager->setDebugName("FloraStaticNonCollidable");
             manager->initialize(nonCollidable.tileSize, nonCollidable.tileBorder, static_cast<uint32_t>(nonCollidable.seed));
@@ -223,8 +221,8 @@ void ClientTerrainCollaborators::appearanceCreated(ClientProceduralTerrainAppear
         }
         if (!terrain.radials().empty() && near.minimumDistance < near.maximumDistance)
         {
-            ClientDynamicRadialFloraManager *const manager = new ClientDynamicRadialFloraManager(appearance, CPTA::getDynamicNearFloraEnabledReference(), near.minimumDistance,
-                                                                                                CPTA::getDynamicNearFloraDistanceReference(), &findDynamicNearFlora, true);
+            ClientDynamicRadialFloraManager *const manager = new ClientDynamicRadialFloraManager(appearance, ClientProceduralTerrainAppearance::getDynamicNearFloraEnabledReference(), near.minimumDistance,
+                                                                                                ClientProceduralTerrainAppearance::getDynamicNearFloraDistanceReference(), &findDynamicNearFlora, true);
             manager->setDebugName("FloraDynamicNear");
             manager->initialize(near.tileSize, near.tileBorder, static_cast<uint32_t>(near.seed));
             state.dynamicNear = manager;
@@ -264,7 +262,7 @@ void ClientTerrainCollaborators::appearanceDestroying(ClientProceduralTerrainApp
         return;
     State *const state = m_state;
     m_state = nullptr;
-    // the order: the flora managers (+0x1b8), the water managers (+0x1c8), then the environment (+0x1d0)
+    // the order: the flora managers, the water managers, then the environment
     for (size_t i = 0; i < state->floraList.size(); ++i)
         delete state->floraList[i];
     state->floraList.clear();
@@ -296,7 +294,7 @@ void ClientTerrainCollaborators::alterFlora(float time)
     if (!m_state)
         return;
     for (size_t i = 0; i < m_state->floraList.size(); ++i)
-        m_state->floraList[i]->alter(time);                                                                  // vtable +4
+        m_state->floraList[i]->alter(time);
 }
 
 void ClientTerrainCollaborators::preRenderFlora(const Camera *camera)
@@ -304,7 +302,7 @@ void ClientTerrainCollaborators::preRenderFlora(const Camera *camera)
     if (!m_state)
         return;
     for (size_t i = 0; i < m_state->floraList.size(); ++i)
-        m_state->floraList[i]->preRender(camera);                                                            // vtable +8
+        m_state->floraList[i]->preRender(camera);
 }
 
 void ClientTerrainCollaborators::renderFlora()
@@ -312,7 +310,7 @@ void ClientTerrainCollaborators::renderFlora()
     if (!m_state)
         return;
     for (size_t i = 0; i < m_state->floraList.size(); ++i)
-        m_state->floraList[i]->draw();                                                                       // vtable +0xc
+        m_state->floraList[i]->draw();
 }
 
 void ClientTerrainCollaborators::invalidateFloraRectangle(const float rectangle[4], unsigned managerMask)

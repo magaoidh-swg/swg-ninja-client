@@ -1,12 +1,13 @@
 // Audio.h -- clientAudio core over Miles 6.5: driver / 3D provider lifetime, sample + stream handles, sound registry,
 // listener, volumes, sample cache.
 //
+//
 // Everything in the original is static state; the same shape is kept (private `State`, see Audio.cpp).  Differences, all
 // deliberate: the file system, the options registry and the Object type are reached through the seams in AudioServices.h /
 // AudioObject.h; the STLport containers are std::map / std::list / std::vector; Miles is reached through the MilesApi
 // table in Miles.h.
 //
-// Global state of the original:
+// Global state:
 //   installed, enabled (default true), disableMiles
 //   categoryVolume[13] (init in install: ambient 1.0 ... category 8 0.75, 9 0.5, 4 0.75)
 //   masterVolume (1.0), fadeAllFactor (1.0), fade-in active/time
@@ -51,7 +52,7 @@ public:
         PS_done = 3
     };
 
-    // The pre-CU client has 13 categories (see AudioTypes.h history): loop bound 0xd in install().
+    // The pre-CU client has 13 categories (see AudioTypes.h): loop bound 13 in install().
     enum SoundCategory
     {
         SC_ambient = 0,
@@ -193,7 +194,7 @@ public:
     static void        setCurrentSoundTime(const SoundId &soundId, int milliSecond);
     static bool        getCurrentSoundTime(const SoundId &soundId, int &milliSecond);
     static bool        getCurrentSoundTime(const SoundId &soundId, int &totalMilliSecond, int &milliSecond);
-    static bool        getTotalSoundTime(const SoundId &soundId, int &totalMilliSecond);    // Sound2 vtable +0x28; above is +0x24, the current time
+    static bool        getTotalSoundTime(const SoundId &soundId, int &totalMilliSecond);    // the total time; above is the current time
     static bool        isSampleAtEnd(const SoundId &soundId);
     static bool        isSampleForSoundIdPlaying(const SoundId &soundId);
     static Sound2     *getSoundById(const SoundId &soundId);

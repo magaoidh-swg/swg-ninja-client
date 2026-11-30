@@ -10,9 +10,9 @@ class SetupClientSkeletalAnimation
 public:
     struct Data
     {
-        bool allowLod0Skipping;                 // parameter 0 (*param_1)
+        bool allowLod0Skipping;                 // the first byte of the Data passed
         const ConfigFile *config;               // supplies ClientSkeletalAnimation/skipL0
-        bool installAnimationVariants;          // install the animation variants (YWAT AGAT TSCL SSAT SPAT PBAT DRAT PXAT), the
+        bool installAnimationVariants;          // install the animation types of animation/ (YWAT AGAT TSCL SSAT SPAT PBAT DRAT PXAT), the
                                                 // AnimationPriorityMap, TransformMaskList and SkeletalAnimation (reference count limit)
         Data() : allowLod0Skipping(false), config(nullptr), installAnimationVariants(true) {}
     };

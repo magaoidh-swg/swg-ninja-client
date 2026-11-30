@@ -14,8 +14,8 @@ namespace AsynchronousLoaderBindings
     // "misc/asynchronous_loader_data_%d.iff" of the shader capability
     std::string getDataFileName(int shaderCapability);
 
-    // the assign functions of the graphics lists (reconstructed here; TextureList's is the graphics library's own body since the final
-    // integration, which links the loader library)
+    // the assign functions of the graphics lists (reconstructed here; TextureList's is the graphics library's own body: that library links
+    // the loader library)
     void assignVertexShaderFunctions();
     void assignPixelShaderProgramFunctions();
     void assignShaderEffectListFunctions();

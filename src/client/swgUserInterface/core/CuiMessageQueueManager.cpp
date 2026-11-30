@@ -65,7 +65,7 @@ bool CuiMessageQueueManager::executeCommandByString(const std::string &commands,
         for (std::string::size_type pos = s_command.find('+'); pos != std::string::npos; pos = s_command.find('+', pos))
             s_command[pos] = ' ';
     }
-    std::pair<const std::string, bool> request(s_command, false);          // local_24 (the copy) + local_18 = 0
+    std::pair<const std::string, bool> request(s_command, false);
     getCommandParserRequestTransceiver().emitMessage(request);
     return true;
 }
@@ -144,7 +144,7 @@ bool CuiMessageQueueManager::findInputMapCommandText(const std::string &commandN
     const InputMap::Command *const command = inputMap->findCommandByName(commandName.c_str());
     if (!command)
         return false;
-    if (!command->pressEvent.str.empty())                                  // Command +0x24 / +0x28
+    if (!command->pressEvent.str.empty())
     {
         text = command->pressEvent.str;
         return true;
@@ -174,7 +174,7 @@ void CuiMessageQueueManager::processMessageQueue(MessageQueue &queue)
             Warning("CM_clientCommandParser failed for command '%s'", command->value.c_str());
         queue.clearMessageData(index);
         queue.clearMessage(index);
-        delete data;                                                        // vtable slot 0 (deleting destructor)
+        delete data;
     }
 }
 

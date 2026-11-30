@@ -51,6 +51,9 @@ public:
     static void setAlwaysAlter(bool always);                                   // debug flag
     static int getObjectInfoCount();
     static void dumpScheduleMap();
+    // [ClientImprovements] fastAlters (new code, no original counterpart): the entries of the schedule that wait in the next frame list (counted
+    // in getScheduleMapSize; 0 unless a fast pass made them)
+    static unsigned getNextFrameListSizeForTesting();
 };
 
 #endif

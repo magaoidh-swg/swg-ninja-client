@@ -2,9 +2,11 @@
 #   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1), then  cmake --build build/ui && ctest --test-dir build/ui --output-on-failure
 # As part of the top-level build: add_subdirectory(src/client/ui) and add_subdirectory(tests/ui).
 #
+#   headless_clipboard_test  UIClipboard with the system clipboard calls replaced by fakes
 #   ui_unit_test        behaviour of UIUtils / UILowerString / UIBaseObject / UIWidget / UIPage / UINamespace / UILoader with hand-derived values
-#   headless_clipboard_test  UIClipboard never opens the system clipboard in a test process (OpenClipboard is replaced by a counting fake)
 #   ui_controls_test    UIMessage / UIButton / UICheckbox / UITextbox / UIText editing / UIComposite / UICursor / the control styles with hand-derived values
+#
+# RecordingCanvas.h is shared test support: tests of other directories include it.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_ui_tests CXX)

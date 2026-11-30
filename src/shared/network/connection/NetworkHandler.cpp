@@ -1,4 +1,4 @@
-// NetworkHandler.cpp -- the shared base of Connection and Service and the process-wide network pump.
+// NetworkHandler.cpp -- the shared base of Connection and Service and the process-wide network pump (see NetworkHandler.h).
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif
@@ -67,7 +67,7 @@ namespace
     Pump g_pump;
 
     bool g_logDispatchThrottle = false;   // debug flag networkHandlerDispatchLogThrottle
-    bool g_logBacklogs = true;            // 1 in the original image; debug flag logBackloggedPackets
+    bool g_logBacklogs = true;            // 1 in the original, debug flag logBackloggedPackets
 
     // the original registers this flag from a static initialiser, not from install
     const bool g_backlogFlagRegistered = (SharedNetworkSupport::registerDebugFlag(&g_logBacklogs, "SharedNetwork", "logBackloggedPackets"), true);

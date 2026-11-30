@@ -63,7 +63,7 @@ SwgCuiTrade::Panel::Panel(UIPage &page)
     m_checkbox->SetEnabled(false);
     m_textboxMoney->SetEnabled(false);
 
-    m_colorTextboxMoney = m_textboxMoney->GetTextColor();                     // +0x19c
+    m_colorTextboxMoney = m_textboxMoney->GetTextColor();
 }
 
 SwgCuiTrade::Panel::~Panel()
@@ -73,7 +73,7 @@ SwgCuiTrade::Panel::~Panel()
 
     delete m_container;                                                       // release
     m_container = nullptr;
-    delete m_containerProvider;                                               // deleting destructor (slot 7)
+    delete m_containerProvider;
     m_containerProvider = nullptr;
     delete m_callback;
     m_callback = nullptr;
@@ -189,11 +189,11 @@ void SwgCuiTrade::Panel::setIsSelf(bool self)
         m_checkbox->SetText(CuiStringIdsTrade::acceptable_other().localize());
 }
 
-void SwgCuiTrade::Panel::updateAcceptedFromControl(bool b)
+void SwgCuiTrade::Panel::updateAcceptedFromControl(bool accepted)
 {
     if (!m_ignoreCheck && m_isSelf)
     {
-        if (b)
+        if (accepted)
             ClientSecureTradeManager::acceptTrade();
         else
             ClientSecureTradeManager::unacceptTrade();
@@ -205,9 +205,9 @@ void SwgCuiTrade::Panel::setName(const Unicode::String &name)
     m_text->SetText(name);
 }
 
-void SwgCuiTrade::Panel::setAccepted(bool b)
+void SwgCuiTrade::Panel::setAccepted(bool accepted)
 {
-    m_checkbox->SetChecked(b, true);
+    m_checkbox->SetChecked(accepted, true);
 }
 
 int SwgCuiTrade::Panel::checkMoneyValidity()

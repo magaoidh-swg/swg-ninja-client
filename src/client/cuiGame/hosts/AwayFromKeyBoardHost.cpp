@@ -1,9 +1,9 @@
 // AwayFromKeyBoardHost.cpp -- the production AwayFromKeyBoardManager::Host and the call of AwayFromKeyBoardManager::install
-// which the client game setup makes.  Without the host every use of the manager that reads the player (the /afk chat command, the automatic away
-// status, the instant message auto reply) dereferenced a null host; without the install the three user options ([ClientGame] AwayFromKeyBoardAuto /
-// AwayFromKeyBoardResponseMessage / AwayFromKeyBoardMinutes) were never registered, so the options screen's values were not saved.
+// which the client game setup makes.  Every use of the manager that reads the player (the /afk chat command, the automatic away
+// status, the instant message auto reply) needs the host; the install registers the three user options ([ClientGame] AwayFromKeyBoardAuto /
+// AwayFromKeyBoardResponseMessage / AwayFromKeyBoardMinutes), so that the options screen's values are saved.
 //
-//   AwayFromKeyBoardManager::alter  GroundScene::alter calls it (GroundScene.cpp: updateTerrainAndWorld)
+//   AwayFromKeyBoardManager::alter  GroundScene::alter calls it at (GroundScene.cpp: updateTerrainAndWorld)
 //   AwayFromKeyBoardManager::touch  CuiIoWin::processEvent / parseMessage touch it on every key, mouse button and mouse move (CuiIoWin::Services::touchAwayFromKeyboard)
 #include "ScreenHostsInternal.h"
 

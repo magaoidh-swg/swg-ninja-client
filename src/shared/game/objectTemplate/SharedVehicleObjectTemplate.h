@@ -1,6 +1,7 @@
-// SharedVehicleObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedVehicleObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SVOT   operator new size 0x518
 //   base class: SharedTangibleObjectTemplate   highest known template version: 0000
 //   parameters (name : kind : original offset):
@@ -11,8 +12,8 @@
 //     maxVelocity                              Float          +0x4c8
 //     acceleration                             Float          +0x4e0
 //     braking                                  Float          +0x4f8
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 #ifndef SWG_SHARED_GAME_SHAREDVEHICLEOBJECTTEMPLATE_H
 #define SWG_SHARED_GAME_SHAREDVEHICLEOBJECTTEMPLATE_H
 

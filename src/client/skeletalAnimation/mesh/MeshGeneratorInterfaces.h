@@ -1,4 +1,4 @@
-// MeshGeneratorInterfaces.h -- seams between the mesh generators and the classes of other packages.
+// MeshGeneratorInterfaces.h -- seams between the mesh generators and the classes of other libraries.
 //
 #ifndef SWG_CLIENT_SKELETALANIMATION_MESH_MESHGENERATORINTERFACES_H
 #define SWG_CLIENT_SKELETALANIMATION_MESH_MESHGENERATORINTERFACES_H

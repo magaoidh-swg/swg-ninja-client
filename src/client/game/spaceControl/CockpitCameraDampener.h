@@ -5,6 +5,7 @@
 
 #include "Transform.h"
 #include "Vector.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CockpitCameraDampener
 {
@@ -30,8 +31,6 @@ private:
     float m_currentSpeed;           // +0x44
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(CockpitCameraDampener) == 0x48, "CameraDampener is 0x48 bytes (operator new 0x48)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CockpitCameraDampener) == 0x48, "CameraDampener is 0x48 bytes (operator new 0x48)");
 
 #endif

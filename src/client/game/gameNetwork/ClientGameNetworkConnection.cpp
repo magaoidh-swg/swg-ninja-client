@@ -8,11 +8,19 @@
 #include "Fatal.h"
 #include "GameMessageEnvelope.h"
 #include "GameNetworkMessage.h"
+#include "GameNetworkWireLog.h"   // test infrastructure: the outgoing message stream of an offline run
 #include "InstallTimer.h"
+#include "LoginConnection.h"
 #include "Message.h"
 
 namespace
 {
+    // test infrastructure: the destination of a recorded message -- the login server connection or the connection server connection
+    GameNetworkWireLog::Destination wireDestination(const ClientGameNetworkConnection *connection)
+    {
+        return dynamic_cast<const LoginConnection *>(connection) ? GameNetworkWireLog::D_loginServer : GameNetworkWireLog::D_connectionServer;
+    }
+
     bool s_installed = false;
     bool s_logNetworkTraffic = false;
     bool s_logMessageRouting = false;  // not in the original: ClientGame/logMessageRouting writes the per message type routing table when the layer is removed
@@ -24,7 +32,7 @@ namespace
 
 void ClientGameNetworkConnection::install()
 {
-    InstallTimer const installTimer("GameNetworkConnection::install");
+    InstallTimer const installTimer("GameNetworkConnection::install");   // the string
     DebugFlags::registerFlag(s_logNetworkTraffic, "ClientGame", "logNetworkTraffic");
     DebugFlags::registerFlag(s_logMessageRouting, "ClientGame", "logMessageRouting");
     ExitChain::add(&removeStub, "ParticleManager::remove", 0, false);   // the original's label (a copy and paste slip in the 2005 source)
@@ -61,10 +69,11 @@ ClientGameNetworkConnection::ClientGameNetworkConnection(const std::string &remo
       m_createdAt2(0),
       m_sendingType(0)
 {
-    m_createdAt = now();    // +0xe8
-    m_createdAt2 = now();   // +0xec
+    m_createdAt = now();
+    m_createdAt2 = now();
 }
 
+// the destructor only runs Connection::~Connection
 ClientGameNetworkConnection::~ClientGameNetworkConnection() {}
 
 void ClientGameNetworkConnection::emitStatus(const char *name)
@@ -102,7 +111,7 @@ void ClientGameNetworkConnection::onReceive(const Archive::ByteStream &bs)
         // GameNetworkMessage(ReadIterator) + Emitter::emitMessage
         GameMessageEnvelope envelope(static_cast<unsigned long>(type), bs);
         // diagnostics (not in the original): the routing audit asks every path that can consume the message (the emitter, the MessageManager's receivers and
-        // callbacks, the router's listener, the connection class itself) and logs the first message of a type nobody consumes; the old test looked at the emitter alone
+        // callbacks, the router's listener, the connection class itself) and logs the first message of a type nobody consumes
         const char *const consumedByConnection = s_connectionConsumer;
         s_connectionConsumer = 0;
         GameMessageAudit::noteReceived(m_emitter, type, consumedByConnection);
@@ -138,6 +147,8 @@ void ClientGameNetworkConnection::send(const GameNetworkMessage &message, bool r
         return;
     m_sendingType = message.getType();
     const Archive::ByteStream packed = message.pack();
+    if (GameNetworkWireLog::enabled())    // test infrastructure, not in the original (offline runs only)
+        GameNetworkWireLog::record(wireDestination(this), packed, reliable);
     Connection::send(packed, reliable);   // the original calls Connection::send directly
 }
 
@@ -146,6 +157,8 @@ void ClientGameNetworkConnection::send(const Archive::ByteStream &data, const bo
     if (!reliable && !canSendUnreliable())
         return;
     m_bytesSent += static_cast<uint32_t>(data.getSize());
+    if (GameNetworkWireLog::enabled())    // test infrastructure, not in the original (offline runs only)
+        GameNetworkWireLog::record(wireDestination(this), data, reliable);
     Connection::send(data, reliable);
     m_sendingType = 0;
 }

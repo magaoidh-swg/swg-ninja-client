@@ -6,6 +6,7 @@
 
 #include <map>
 #include <string>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace UIPacking
 {
@@ -53,7 +54,7 @@ namespace UIPacking
         bool rulesMatch(const LocationInfo &rhs) const;
     };
 
-    static_assert(sizeof(Rational) == 8 && sizeof(SizeInfo) == 0x10 && sizeof(LocationInfo) == 0x18, "recovered packing layouts");
+    SWG_ORIGINAL_LAYOUT(sizeof(Rational) == 8 && sizeof(SizeInfo) == 0x10 && sizeof(LocationInfo) == 0x18, "recovered packing layouts");
 
     // Preset-name lookup (case-insensitive): "Fixed", "F", "NearFixedNear", "NFN", "Left", "LeftFixed", ...
     class Manager

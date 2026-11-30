@@ -38,7 +38,7 @@ void SwgCuiDroidCommandSetup::installHudHooks()
     {
         if (std::string(what ? what : "") == "droidCommand")
         {
-            // the object of the id (NetworkIdManager::getObjectById) as a ClientObject (vtable +0x44) is handed to the window
+            // the object of the id (NetworkIdManager::getObjectById) as a ClientObject is handed to the window
             Object *const object = NetworkIdManager::getObjectById(a);
             ClientObject *const droid = object ? object->asClientObject() : nullptr;
             if (SwgCuiDroidCommand *const window = dynamic_cast<SwgCuiDroidCommand *>(mediator))

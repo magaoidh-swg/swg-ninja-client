@@ -1,4 +1,5 @@
 // UiSoundHost.cpp -- the CuiSoundManager::play seams of the libraries that cannot link the CUI layer.
+//
 #include "ScreenHostsInternal.h"
 
 #include "CuiSoundManager.h"

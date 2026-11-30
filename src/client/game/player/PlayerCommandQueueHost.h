@@ -20,7 +20,7 @@ public:
         // localized text of the string id without substitution (logs UNIMPLEMENTED).
         Unicode::String (*localizeProse)(const StringId &id, const Unicode::String &actor, const Unicode::String &target, const Unicode::String &other);
         Unicode::String (*localizeProseTargetStringId)(const StringId &id, const StringId &target);
-        // locomotion / state names (StringId::localize).  Defaults: empty text (logs UNIMPLEMENTED).
+        // locomotion / state names (localized with StringId::localize).  Defaults: empty text (logs UNIMPLEMENTED).
         Unicode::String (*getLocomotionText)(int locomotion);
         Unicode::String (*getStateText)(int state);
         // StringId::localize / localize(String &) (LocalizationManager must be installed).  Defaults: the real functions.

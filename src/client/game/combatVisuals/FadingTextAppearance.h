@@ -32,8 +32,9 @@ public:
     static void setRenderHook(RenderHook hook);
     static RenderHook getRenderHook();
 
-    // text, colour (converted to the bytes r, g, b, a: each channel * 255, truncated), initial alpha, lifetime in seconds (0: no fading), the +0x6c word, the +0x85 flag
-    FadingTextAppearance(const Unicode::String &text, const VectorArgb &color, float alpha, float lifetime, uint32_t scaleBits, bool flag);
+    // text, colour (converted to the bytes r, g, b, a: each channel * 255, truncated), initial alpha, lifetime in seconds (0: no fading), the scale as raw float bits,
+    // and whether the fly text renderer draws the text with the heavy weight (kept in m_flag)
+    FadingTextAppearance(const Unicode::String &text, const VectorArgb &color, float alpha, float lifetime, uint32_t scaleBits, bool heavyWeight);
     virtual ~FadingTextAppearance();
 
     virtual const Sphere *getSphere() const;

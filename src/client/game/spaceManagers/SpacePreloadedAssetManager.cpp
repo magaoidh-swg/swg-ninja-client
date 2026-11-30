@@ -77,6 +77,7 @@ namespace
         }
 
         bool hasTemplate() const { return m_template != 0; }
+        const char *getName() const { return m_name.getString(); }   // new code: for getAssetName
 
     private:
         Asset(const Asset &);
@@ -196,6 +197,10 @@ bool SpacePreloadedAssetManager::donePreloading()
 }
 
 int SpacePreloadedAssetManager::getAssetCount() { return static_cast<int>(s_assetList.size()); }
+const char *SpacePreloadedAssetManager::getAssetName(int index)
+{
+    return index >= 0 && index < static_cast<int>(s_assetList.size()) ? s_assetList[static_cast<size_t>(index)]->getName() : nullptr;
+}
 int SpacePreloadedAssetManager::getNumberOfAssetsLoaded() { return s_numberOfAssetsLoaded; }
 bool SpacePreloadedAssetManager::isLoaded() { return s_loaded; }
 

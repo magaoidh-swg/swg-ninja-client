@@ -1,8 +1,8 @@
 // w20_04_water_volume_test.cpp -- GameMusicManager::computeWaterVolume running over the PRODUCTION world (GameMusicBindings: the game
-// side of the GameMusicWorld seam) with a real TerrainObject over a stub appearance.  Headless, no client assets.
+// side of the GameMusicWorld seam) with a real TerrainObject over a stub appearance (the technique of w14_04_music_world_test).  Headless, no client assets.
 //   * the volume is the share of water in the 5 x 5 chunk window around the reference object, counted with the water calls of the terrain object, halved sample count
 //     (25 / 2 = 12) and the water count limited to it: min(water, 12) / 12;
-//   * the expectations are written out independently: single chunks, a lake that the reference object walks into, a flooded world, no water, no terrain, no reference object.
+//   * the expectations are written out by hand: single chunks, a lake that the reference object walks into, a flooded world, no water, no terrain, no reference object.
 #include "TestHarness.h"
 
 #include "CellProperty.h"

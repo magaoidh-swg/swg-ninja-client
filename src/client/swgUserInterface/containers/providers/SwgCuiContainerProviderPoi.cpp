@@ -14,7 +14,7 @@ SwgCuiContainerProviderPoi::~SwgCuiContainerProviderPoi()
     m_objects = nullptr;
 }
 
-void SwgCuiContainerProviderPoi::getObjectVector(ObjectWatcherVector &owv)
+void SwgCuiContainerProviderPoi::getObjectVector(ObjectWatcherVector &objects)
 {
     if (m_sceneId != SwgCuiProviderHost::get().getSceneId())
         setContentDirty(true);
@@ -22,7 +22,7 @@ void SwgCuiContainerProviderPoi::getObjectVector(ObjectWatcherVector &owv)
     if (isContentDirty())
         updateObjectVector();
 
-    owv = *m_objects;
+    objects = *m_objects;
 }
 
 bool SwgCuiContainerProviderPoi::populateFromData()
@@ -52,9 +52,9 @@ void SwgCuiContainerProviderPoi::updateObjectVector()
     setContentDirty(false);
 }
 
-void SwgCuiContainerProviderPoi::setObjectSorting(const IntVector &iv)
+void SwgCuiContainerProviderPoi::setObjectSorting(const IntVector &sortedIndices)
 {
-    if (iv.size() != m_objects->size())
+    if (sortedIndices.size() != m_objects->size())
     {
         Warning("bad vector sizes");
         return;
@@ -64,7 +64,7 @@ void SwgCuiContainerProviderPoi::setObjectSorting(const IntVector &iv)
     const int size = static_cast<int>(m_objects->size());
     newObjects.reserve(static_cast<size_t>(size));
 
-    for (IntVector::const_iterator it = iv.begin(); it != iv.end(); ++it)
+    for (IntVector::const_iterator it = sortedIndices.begin(); it != sortedIndices.end(); ++it)
     {
         const int index = *it;
         if (index < 0 || index >= size)

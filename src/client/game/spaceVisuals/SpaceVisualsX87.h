@@ -5,6 +5,7 @@
 // (to 53, then to 24 bits) and differs from the single x87 rounding when the first rounding lands exactly on a float midpoint.  multiplyIntByFloat rounds the
 // exact product once: the double product p is corrected with its exact error (the integer is split into two halves whose products with s are exact in double,
 // Fast2Sum gives the error of their sum), and a p that is a midpoint of two floats is resolved in the direction of the error.
+// The result is the one the x87 instruction sequence gives at PC_24.
 #ifndef SWG_CLIENT_GAME_SPACEVISUALS_SPACEVISUALSX87_H
 #define SWG_CLIENT_GAME_SPACEVISUALS_SPACEVISUALSX87_H
 

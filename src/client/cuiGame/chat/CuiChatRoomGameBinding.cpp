@@ -12,8 +12,8 @@
 
 namespace
 {
-    // The chat system listener (receiveMessage) calls the CuiChatRoomManager statics directly in the original;
-    // this code keeps the two libraries apart through CuiChatRoomManagerListener::RoomManager, and this adapter is that call, one to one.
+    // the chat system listener (receiveMessage) calls the CuiChatRoomManager statics directly in the original;
+    // the reconstruction keeps the two libraries apart through CuiChatRoomManagerListener::RoomManager, and this adapter is that call, one to one.
     class RoomManagerAdapter : public CuiChatRoomManagerListener::RoomManager
     {
     public:

@@ -1,5 +1,5 @@
-// w8_12_group_test -- SwgCuiGroup on a real UI tree, real GroupObject baselines (the wire layout) and the real SwgCuiStatusGround member panels.  The expected
-// values are derived by hand from the behaviour of the original client.
+// w8_12_group_test -- SwgCuiGroup on a real UI tree, real GroupObject baselines (the wire layout) and the real
+// SwgCuiStatusGround member panels.  The expected values are derived by hand.
 #include "NmTestSupport.h"
 
 #include "ClientGroupObjectTemplate.h"
@@ -251,7 +251,7 @@ int main()
         four->beginBaselines();
         Archive::ReadIterator ri = pkg.begin();
         four->applyBaselines(ClientObject::PI_sharedNp, ri);
-        // the window sits in a workspace: asks it to place the page (positionMediator with squash), then puts the page back at its old location
+        // the window sits in a workspace: the window asks it to place the page (positionMediator with squash), then puts the page back at its old location
         MovingWorkspace workspace(*page);
         window->setContainingWorkspace(&workspace);
         const UIPoint before = page->GetLocation();

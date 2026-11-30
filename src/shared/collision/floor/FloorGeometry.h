@@ -9,6 +9,7 @@
 #include "Triangle3d.h"
 #include "TriangleTests.h"
 #include "Vector.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace FloorGeometry
 {
@@ -28,7 +29,7 @@ namespace FloorGeometry
         Vector m_center;
         float m_radius;
     };
-    static_assert(sizeof(Circle) == 16, "Circle is {center, radius}");
+    SWG_PORTABLE_LAYOUT(sizeof(Circle) == 16, "Circle is {center, radius}");
 
     // sharedMath Ribbon3d: a segment swept along a direction; sizeof 0x24.  ctor(pointA, pointB, dir),
     // ctor(segment, dir), getPlane, getEdgeA, getEdgeB
@@ -49,7 +50,7 @@ namespace FloorGeometry
         Vector m_pointB;
         Vector m_dir;
     };
-    static_assert(sizeof(Ribbon3d) == 0x24, "Ribbon3d is three vectors");
+    SWG_PORTABLE_LAYOUT(sizeof(Ribbon3d) == 0x24, "Ribbon3d is three vectors");
 
     // ---- shape accessors -------------------------------------------------------------------------------------------
     Vector segmentDelta(const Segment3d &seg);                     // inline Segment3d::getDelta: end - begin, stored as floats
@@ -86,7 +87,7 @@ namespace FloorGeometry
         Vector ClosestPointYLine(const Segment3d &seg, const Vector &pos);
         Vector ClosestPointPoly(const Vector &v, const std::vector<Vector> &poly);
         Vector CloserPoint(const Vector &reference, const Vector &a, const Vector &b);
-        double Distance2PointPoint(const Vector &a, const Vector &b);                   // squared distance, extended precision
+        double Distance2PointPoint(const Vector &a, const Vector &b);                   // squared distance, x87 register value
         Vector ClosestPointABox(const Vector &v, const AxialBox &box);
         double Distance2PointABox(const Vector &v, const AxialBox &box);
         bool ClosestParamsLineLine(const Line3d &a, const Line3d &b, float &outParamA, float &outParamB);

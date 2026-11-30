@@ -21,14 +21,10 @@
 #include <cstdio>
 #include <mutex>
 
-// the UI library's timer period object (UISystemDependancies.cpp) is part of every program that has a UIManager, as it is part of the original image
+// The UI library's timer period object (UISystemDependancies.cpp) is part of every program that has a UIManager, as it is part of the original image
 // nothing calls into that file, so the linker is asked for its marker symbol (x86 C names carry a leading underscore)
 #if defined(_MSC_VER)
-#if defined(_M_IX86)
-#pragma comment(linker, "/include:_swgUiSystemDependanciesLinked")
-#else
 #pragma comment(linker, "/include:swgUiSystemDependanciesLinked")
-#endif
 #endif
 
 UIManager *UIManager::s_singleton = nullptr;
@@ -54,7 +50,7 @@ namespace
 
 void UIManager::SetContextStack(const ContextStack &stack) { s_contextStack = stack; }
 
-// with a script engine the original sets the byte at UIManager +0xf4 around the call (nothing reads it) and drops the error text the engine writes
+// With a script engine installed, the original sets the byte at UIManager +0xf4 around the call (nothing reads it) and drops the error text the engine writes.
 void UIManager::ExecuteScript(const UIString &script, UIBaseObject *context)
 {
     if (mScriptEngineEnabled)
@@ -83,20 +79,20 @@ namespace
     }
 }
 
-// the members this reconstruction keeps: the primary context request starts on RightMouseDown and fires at once on RightMouseUp, the alternate one
+// the members this implementation keeps: the primary context request starts on RightMouseDown and fires at once on RightMouseUp, the alternate one
 // starts on LeftMouseDown with request data 1; both wait 15 ticks.  SetDragButton(0): the left button drags.
 UIManager::UIManager() : mRootPage(nullptr), mScriptEngineEnabled(false), mLastMouseCoord(0, 0), mLastUpdateTime(0), mDrawCursor(true), mUpdateUnderMouse(true), mMouseDownPoint(0, 0),
       mMouseDownControl(nullptr), mDragObject(nullptr), mDragSource(nullptr), mDragThreshold(5.0f), mDragEchoOffset(0, 0), mShowDragEcho(true), mDragAcceptable(false),
       mDragAllowed(false), mContextInfo(), mContextInfoAlternate(), mDragStartMessageType(UIMessage::LeftMouseDown), mDragEndMessageType(UIMessage::LeftMouseUp),
       mDragModifier(new UIMessageModifierData), mDragCounter(0), mCurrentTick(0), mHeartbeatNotificationServer(new UINotificationServer), mContextPopWasMouseUp(false),
-      mTooltipCountdown(0), mTooltipDelay(0x28), mHoverPressCountdown(0), mHoverPressTicks(0x32), mHoverPressComplete(false), mTooltipAnimationState(0), mTooltipWidget(nullptr),
+      mTooltipCountdown(0), mTooltipDelay(40), mHoverPressCountdown(0), mHoverPressTicks(50), mHoverPressComplete(false), mTooltipAnimationState(0), mTooltipWidget(nullptr),
       mPackingManager(new UIPacking::Manager), mInDestructor(false), mClockListening(false), mCursorInterface(nullptr), mSoundCanvas(nullptr), mActionListener(nullptr),
       mIMEManager(nullptr), mLocale("en")
 {
-    mContextInfo.messageType = UIMessage::RightMouseDown;                          // *(+0x88) = 9
-    mContextInfo.messageCompleteType = UIMessage::RightMouseUp;                    // +0x8c = new UIMessage, type 0x10
-    mContextInfoAlternate.messageType = UIMessage::LeftMouseDown;                  // *(+0xa8) = 7
-    mContextInfoAlternate.requestData = 1;                                         // +0xc4
+    mContextInfo.messageType = UIMessage::RightMouseDown;
+    mContextInfo.messageCompleteType = UIMessage::RightMouseUp;
+    mContextInfoAlternate.messageType = UIMessage::LeftMouseDown;
+    mContextInfoAlternate.requestData = 1;
     SetDragButton(0);
 }
 
@@ -192,7 +188,7 @@ void UIManager::SetDrawCursor(bool b)
     mDrawCursor = b;
     if (b)
     {
-        mUpdateUnderMouse = true;                                                   // +0x5d
+        mUpdateUnderMouse = true;
         return;
     }
     if (mMouseDownControl)
@@ -244,7 +240,7 @@ void UIManager::UpdateTooltip(const UIString &tooltip, UIString &localTooltip)
         localTooltip = resolved;
         return;
     }
-    // one function in the original: the "@" test, then the registered string factories (CuiLayer::StringFactory -> LocalizationManager), then the "[ref]" fallback
+    // in the original this is one function: the "@" test, then the registered string factories (CuiLayer::StringFactory -> LocalizationManager), then the "[ref]" fallback
     gUIManager().LocalizeString(tooltip, localTooltip);
 }
 
@@ -376,7 +372,7 @@ void UIManager::SetCursorSet(const UINarrowString &canvasName, const UINarrowStr
     {
         const std::map<UIString, UICanvas *>::iterator c = n->second.find(name);
         if (c != n->second.end() && c->second)
-            c->second->Reload(path);                                                    // vtable +0xc0
+            c->second->Reload(path);
     }
 }
 
@@ -387,10 +383,31 @@ void UIManager::Update(UITime ticks)
         mClocks[i]->Advance(ticks);
 }
 
-// the clock part. The elapsed milliseconds are loaded as a 64-bit integer with a zero high half (fild qword),
+namespace
+{
+    const UIManager::UpdatePacing *s_updatePacing = nullptr;   // new code, no counterpart in the original: nullptr = the original's behaviour, an update every frame
+}
+
+void UIManager::SetUpdatePacing(const UpdatePacing *pacing) { s_updatePacing = pacing; }
+const UIManager::UpdatePacing *UIManager::GetUpdatePacing() { return s_updatePacing; }
+
+// New code, no counterpart in the original: the update runs on the frames of the original's 30 frames a second pacing when a pacing is set (see UIManager.h);
+// without one it is every frame, as in the original
+UITime UIManager::Update()
+{
+    if (!s_updatePacing)
+        return UpdateClockAndPointer();
+    if (!s_updatePacing->begin())
+        return 0;
+    const UITime ticks = UpdateClockAndPointer();
+    s_updatePacing->end(ticks);
+    return ticks;
+}
+
+// The clock part of Update(). The elapsed milliseconds are loaded as a 64-bit integer with a zero high half (fild qword),
 // multiplied by the float 0.06f (the product rounds to single precision under the client's 24-bit x87 precision), floored in double
 // and truncated (_ftol). The time base advances by _ftol(ticks * 16.666666f).
-UITime UIManager::Update()
+UITime UIManager::UpdateClockAndPointer()
 {
     if (!mClockListening)
     {
@@ -402,7 +419,7 @@ UITime UIManager::Update()
     if (mRootPage)
     {
         const unsigned long now = timeSource()();
-        mCurrentTick = now;                                                         // +0xdc
+        mCurrentTick = now;
         const unsigned long elapsed = now - mLastUpdateTime;
         const float scaled = static_cast<float>(static_cast<double>(elapsed) * static_cast<double>(0.06f));
         ticks = static_cast<long>(std::floor(static_cast<double>(scaled)));
@@ -422,11 +439,11 @@ UITime UIManager::Update()
         {
             ResetTooltipCountdown();
             ResetHoverPressCountdown();
-            mRootPage->ReleaseMouseLock(mContextInfo.requestPoint);                 // +0x9c: the PRIMARY request point, as the original
+            mRootPage->ReleaseMouseLock(mContextInfo.requestPoint);                 // the PRIMARY request point, as the original
         }
         else
         {
-            UIWidget *const control = mRootPage->GetWidgetFromPoint(mLastMouseCoord, true);   // vtable +0xa0
+            UIWidget *const control = mRootPage->GetWidgetFromPoint(mLastMouseCoord, true);
             if (control != mTooltipWidget)
             {
                 SetLastWidgetUnderMouse(control);
@@ -449,7 +466,7 @@ UITime UIManager::Update()
                     if (mHoverPressCountdown == 0 && control && control != mDragObject && control->IsA(TUIButton))
                     {
                         UIButton *const button = static_cast<UIButton *>(control);
-                        if (button->IsAutoPressByDrag())                            // +0x120 & 0x4000
+                        if (button->IsAutoPressByDrag())
                             button->Press();
                         mHoverPressComplete = true;
                     }
@@ -471,31 +488,31 @@ void UIManager::Render(UICanvas &canvas)
 {
     if (!mRootPage)
         return;
-    mRootPage->Render(canvas);                                                      // vtable +0xd0
+    mRootPage->Render(canvas);
     if (!mDrawCursor)
     {
         if (mCursorInterface)
-            mCursorInterface->render(0, nullptr, canvas, mLastMouseCoord);          // +0xe4 slot 1
+            mCursorInterface->render(0, nullptr, canvas, mLastMouseCoord);
         return;
     }
     // the drag echo
     if (mDragObject && mShowDragEcho)
     {
-        canvas.Flush();                                                             // vtable +0xac
+        canvas.Flush();
         canvas.PushState();
         canvas.Translate(mLastMouseCoord.x + mDragEchoOffset.x, mLastMouseCoord.y + mDragEchoOffset.y);
         canvas.Clip(0, 0, mDragObject->GetWidth(), mDragObject->GetHeight());
         canvas.SetOpacity(0.5f);                                                    // inlined: +0x78 = 0.5, colour alpha +0x77 = 0x7f
         canvas.Translate(-mDragObject->GetScrollLocation().x, -mDragObject->GetScrollLocation().y);
         canvas.SetColor(mDragObject->GetColor());                                   // the r, g, b bytes of +0x28
-        mDragObject->Render(canvas);                                                // vtable +0xd0
+        mDragObject->Render(canvas);
         canvas.PopState();
     }
     // the cursor of the widget under the mouse: from the captured widget (+0x38) when nothing is dragged, else from the widget
     // under the mouse; the first widget of the parent chain gives its own cursor, a drag takes the drag cursor (good / bad, +0x55) of the first widget that has one
     UIWidget *start = mMouseDownControl;
     if (!start || mDragObject)
-        start = mRootPage->GetWidgetFromPoint(mLastMouseCoord, true);           // vtable +0xa0
+        start = mRootPage->GetWidgetFromPoint(mLastMouseCoord, true);
     UICursor *cursor = nullptr;
     UICursor *widgetCursor = nullptr;
     for (const UIBaseObject *object = start; object && !cursor; object = object->GetParent())
@@ -505,7 +522,7 @@ void UIManager::Render(UICanvas &canvas)
         const UIWidget *const widget = static_cast<const UIWidget *>(object);
         if (mDragObject)
         {
-            UIBaseObject *const drag = mDragAcceptable ? widget->GetDragGoodCursor() : widget->GetDragBadCursor();   // +0x58 / +0x54
+            UIBaseObject *const drag = mDragAcceptable ? widget->GetDragGoodCursor() : widget->GetDragBadCursor();
             cursor = (drag && drag->IsA(TUICursor)) ? static_cast<UICursor *>(drag) : nullptr;
         }
         if (!widgetCursor)
@@ -523,8 +540,8 @@ void UIManager::Render(UICanvas &canvas)
         RenderTooltip(canvas, *start, cursor);
 }
 
-// the walk.  The deepest widget under the point inside `start` (start's vtable +0xa0 with mustGetInput false) and then its parent chain
-// every widget's local tooltip (vtable +0x9c with the point, UITable answers per cell; an empty one is asked of the action listener, slot 2) replaces the text;
+// the walk.  The deepest widget under the point inside `start` (GetWidgetFromPoint with mustGetInput false) and then its parent chain
+// every widget's local tooltip (GetLocalTooltipAt with the point, UITable answers per cell; an empty one is asked of the action listener, slot 2) replaces the text;
 // the first widget with a tooltip style (+0x74) ends the walk, and so does the first widget with a text (the style search then goes on from that widget up).
 // The point handed to the widgets is relative to `start` and moves by each widget's location on the way up -- the original never converts it down to the
 // deepest widget.  Returns false when no tooltip style was found (a style with an empty text is the style-only tooltip).
@@ -536,17 +553,17 @@ namespace
         text.clear();                                                                // the static string
         style = nullptr;
         UIPoint local = point - start.GetWorldLocation();
-        UIBaseObject *walk = start.GetWidgetFromPoint(local, false);                // vtable +0xa0
-        UIBaseObject *found = nullptr;                                              // pfVar8: where the style search goes on
+        UIBaseObject *walk = start.GetWidgetFromPoint(local, false);
+        UIBaseObject *found = nullptr;                                              // where the style search goes on
         for (; walk; walk = walk->GetParent())
         {
             if (!walk->IsA(TUIWidget))
                 continue;
             UIWidget &widget = *static_cast<UIWidget *>(walk);
             if (!localTooltipAt || !localTooltipAt(widget, local, text))
-                text = widget.GetLocalTooltipAt(local);                             // vtable +0x9c (the tooltip callback at +0xfc answers first)
+                text = widget.GetLocalTooltipAt(local);                             // the tooltip callback answers first
             if (text.empty() && listener)
-                listener->constructTooltipForObject(widget, text);                  // +0xe0 slot 2
+                listener->constructTooltipForObject(widget, text);
             if (widget.GetTooltipStyle())
             {
                 style = widget.GetTooltipStyle();
@@ -558,7 +575,7 @@ namespace
                 found = walk;
                 break;
             }
-            local += widget.GetLocation();                                          // +0x2c / +0x30
+            local += widget.GetLocation();
         }
         if (text.empty() && !style)
             return false;
@@ -594,7 +611,7 @@ void UIManager::RenderTooltip(UICanvas &canvas, UIWidget &start, const UICursor 
     const UIBaseObject *style = nullptr;
     if (!tooltipWalk(start, mLastMouseCoord, text, style, mActionListener, s_tooltipHooks.localTooltipAt))
         return;
-    canvas.Flush();                                                                 // vtable +0xac
+    canvas.Flush();
     if (!s_tooltipHooks.measure || !s_tooltipHooks.render)
         return;
     const UISize size = s_tooltipHooks.measure(*style, text);
@@ -652,7 +669,7 @@ UIIMEManager &UIManager::getUIIMEManager()
     return mIMEManager ? *mIMEManager : nullManager;
 }
 
-// effectors
+// ---------------------------------------------------------------------------------------------------------------------------------- effectors
 
 namespace
 {
@@ -814,7 +831,7 @@ void UIManager::Notify(UINotificationServer *, UIBaseObject *, UINotification::C
         s_contextStack.updatePendingPops();
 }
 
-// input
+// ------------------------------------------------------------------------------------------------------ input
 
 // the message type that asks for the primary (the right button by default, 0x88) or the alternate (the left button, 0xa8) context menu
 bool UIManager::IsContextMessage(const UIMessage &msg, bool primary) const
@@ -828,7 +845,7 @@ void UIManager::SetContextMessage(const UIMessage &msg, long holdTime, bool prim
     if (primary)
         return;
     mContextInfoAlternate.messageType = static_cast<int>(msg.Type);                // the whole message is copied over *(+0xa8); only its type is compared
-    mContextInfoAlternate.delay = holdTime;                                         // +0xb0
+    mContextInfoAlternate.delay = holdTime;
 }
 
 UIWidget *UIManager::GetFocusedLeafWidget()
@@ -846,7 +863,7 @@ void UIManager::ClearMouseDownControl()
 // ----------------------------------------------------------------------------------------------------------------- context requests
 
 // message type, no completing message, delay 15 ticks, nothing pending
-UIManager::ContextInfo::ContextInfo() : messageType(0), messageCompleteType(-1), delay(0xf), countdown(0), pending(false), requestPoint(0, 0), requestData(0) {}
+UIManager::ContextInfo::ContextInfo() : messageType(0), messageCompleteType(-1), delay(15), countdown(0), pending(false), requestPoint(0, 0), requestData(0) {}
 
 // a pending request counts down; below zero it fires: the first context capable widget (primary for request data 0) up from the deepest input widget
 // at the request point gets a ContextRequest with the point local to it.  True when that widget took it.
@@ -859,7 +876,7 @@ bool UIManager::ContextInfo::update(long ticks)
         return false;
     pending = false;
     UIPage *const root = UIManager::gUIManager().GetRootPage();
-    UIWidget *const widget = root ? root->GetWidgetFromPoint(requestPoint, true) : nullptr;   // vtable +0xa0
+    UIWidget *const widget = root ? root->GetWidgetFromPoint(requestPoint, true) : nullptr;
     if (!widget)
         return false;
     UIWidget *const capable = widget->FindFirstContextCapableWidget(requestData == 0);
@@ -869,7 +886,7 @@ bool UIManager::ContextInfo::update(long ticks)
     request.Data = requestData;
     request.Type = UIMessage::ContextRequest;                                       // 0x16
     request.MouseCoords = requestPoint - capable->GetWorldLocation();
-    return capable->ProcessMessage(request);                                        // vtable +0xc4
+    return capable->ProcessMessage(request);
 }
 
 // a mouse move farther than the drag threshold from the request point while a button holds a control either cancels the request (a drag is being
@@ -880,7 +897,7 @@ void UIManager::ContextInfo::checkDragActivate(const UIManager &manager, const U
         return;
     if (!(static_cast<double>(manager.mDragThreshold) < magnitude(point.x - requestPoint.x, point.y - requestPoint.y)) || !manager.mMouseDownControl)
         return;
-    if (manager.mDragAllowed)                                                       // +0x56
+    if (manager.mDragAllowed)
     {
         pending = false;
         return;
@@ -910,7 +927,7 @@ bool UIManager::ContextInfo::checkRequest(bool start, const UIMessage &msg)
     return true;
 }
 
-// drag and drop
+// ----------------------------------------------------------------------------------------------------------------- drag and drop
 
 // the message that may start a drag (the button going down), the one that drops (the button going up) and the button that must be held while moving
 void UIManager::SetDragButton(int buttonNumber)
@@ -972,19 +989,19 @@ UIWidget *UIManager::GetDragTarget(const UIPoint &point, bool &dragOk)
     if (!mDragObject || !mRootPage)                                                 // (the callers only ask while an object is dragged)
         return nullptr;
     UIString dragType;
-    mDragObject->GetProperty(UIWidget::PropertyName::DragType, dragType);          // vtable +0x34
+    mDragObject->GetProperty(UIWidget::PropertyName::DragType, dragType);
     if (dragType.empty())
         return nullptr;
-    UIWidget *target = mRootPage->GetWidgetFromPoint(point, true);                 // vtable +0xa0
+    UIWidget *target = mRootPage->GetWidgetFromPoint(point, true);
     while (target)
     {
         if (target->AcceptsDragType(dragType))
         {
             const UIPoint local = point - target->GetWorldLocation();
-            dragOk = target->IsDropOk(*mDragObject, dragType, local);              // vtable +0xd4
+            dragOk = target->IsDropOk(*mDragObject, dragType, local);
             return target;
         }
-        if (!target->IsDropToParent())                                              // +0x7c & 0x400
+        if (!target->IsDropToParent())
             return nullptr;
         target = target->GetParentWidget();
     }
@@ -995,11 +1012,11 @@ void UIManager::AbortDragAndDrop(UIWidget *dragTarget)
 {
     UIMessage cancel;
     cancel.Type = UIMessage::DragCancel;                                            // 0x1b
-    cancel.DragObject = mDragObject;                                                // +0x20 <- +0x3c
-    cancel.DragSource = mDragSource;                                                // +0x1c <- +0x40
-    cancel.DragTarget = dragTarget;                                                 // +0x24
+    cancel.DragObject = mDragObject;
+    cancel.DragSource = mDragSource;
+    cancel.DragTarget = dragTarget;
     if (dragTarget && dragTarget != mDragSource)
-        dragTarget->ProcessMessage(cancel);                                         // vtable +0xc4
+        dragTarget->ProcessMessage(cancel);
     if (mDragSource)
     {
         mDragSource->ProcessMessage(cancel);
@@ -1010,7 +1027,7 @@ void UIManager::AbortDragAndDrop(UIWidget *dragTarget)
 }
 
 // the application's input entry.  The manager's bookkeeping comes first -- the tooltip countdown and the context requests, the open popup (context
-// page), the drag and drop (the drag start past the threshold, DragOver on every move, DragEnd / DragCancel on the drag button's release, Escape aborts)
+// page), the drag and drop (the drag start past the threshold, DragOver on every move, DragEnd / DragCancel on the drag button's release, Escape aborts),
 // the control a button went down on -- then the root page gets the message, except while an object is dragged over a target that takes it (only MouseMove and the
 // IME messages go on then).
 // UNIMPLEMENTED (reported once when reached): the IME candidate list page update (types 0x1f..0x22).
@@ -1064,7 +1081,7 @@ bool UIManager::ProcessMessage(const UIMessage &msg)
                     else
                     {
                         UIPoint offset(0, 0);
-                        UIWidget *const object = dragged->GetCustomDragWidget(msg.MouseCoords - dragged->GetWorldLocation(), offset);   // vtable +0xd8
+                        UIWidget *const object = dragged->GetCustomDragWidget(msg.MouseCoords - dragged->GetWorldLocation(), offset);
                         if (object)
                         {
                             if (UIWidget *const parent = dragged->GetParentWidget())
@@ -1074,7 +1091,7 @@ bool UIManager::ProcessMessage(const UIMessage &msg)
                                 start.Type = UIMessage::DragStart;                      // 0x19
                                 start.DragSource = dragged;
                                 start.DragObject = object;
-                                ++mDragCounter;                                         // +0xd4
+                                ++mDragCounter;
                                 // the widget being dragged hears it first, then its parent
                                 dragged->ProcessMessage(start);
                                 parent->ProcessMessage(start);
@@ -1177,7 +1194,7 @@ bool UIManager::ProcessMessage(const UIMessage &msg)
             // that pressed it - UIButton::HandleButtonRelease answers false for popup buttons); every message but a button release is then eaten
             if (!context->ProcessMessage(msg) && s_contextStack.getContextPage && s_contextStack.getContextPage())
             {
-                mContextPopWasMouseUp = isReleaseMessage(type);                         // +0xe8
+                mContextPopWasMouseUp = isReleaseMessage(type);
                 popped = true;
                 popContext();
                 mContextInfo.reset();
@@ -1193,7 +1210,7 @@ bool UIManager::ProcessMessage(const UIMessage &msg)
         }
         if (type == UIMessage::LeftMouseDown || type == UIMessage::MiddleMouseDown || type == UIMessage::RightMouseDown)
         {
-            UIWidget *const hit = mRootPage->GetWidgetFromPoint(msg.MouseCoords, true);        // vtable +0xa0
+            UIWidget *const hit = mRootPage->GetWidgetFromPoint(msg.MouseCoords, true);
             if (hit)
                 hit->Attach(nullptr);
             if (mMouseDownControl)
@@ -1227,7 +1244,7 @@ bool UIManager::ProcessMessage(const UIMessage &msg)
             }
         }
         else if (type == mDragStartMessageType)
-            mDragAllowed = mMouseDownControl && mMouseDownControl->IsDragable();       // (+0x7c >> 6) & 1
+            mDragAllowed = mMouseDownControl && mMouseDownControl->IsDragable();
         // a request whose control has no context capable widget is dropped unless it is about to fire
         if ((!mMouseDownControl || !mMouseDownControl->FindFirstContextCapableWidget(true)) && (!mContextInfo.pending || mContextInfo.countdown > 0))
             mContextInfo.reset();
@@ -1246,8 +1263,7 @@ bool UIManager::ProcessMessage(const UIMessage &msg)
     if (!mDragObject || !mDragAcceptable || type == UIMessage::MouseMove)
     {
         const bool handled = mRootPage->ProcessMessage(msg);
-        // diagnostic (not in the original): the first 300 left clicks log the widget under the cursor and whether the page tree used the click, so
-        // a list selection that fails shows which widget receives the click
+        // diagnostic (not in the original): the first 300 left clicks log the widget under the cursor and whether the page tree used the click
         static int s_clickDiagnostics = 0;
         if (type == UIMessage::LeftMouseDown && s_clickDiagnostics < 300)
         {

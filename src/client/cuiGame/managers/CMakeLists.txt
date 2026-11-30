@@ -1,5 +1,5 @@
 # swg_client_cui_managers -- the network facing clientUserInterface game managers without widgets:
-#   CuiSystemMessageManager, CuiSkillManager, CuiPoiManager and the further managers,
+#   CuiSystemMessageManager, CuiSkillManager, CuiPoiManager, the further managers
 #   and CuiCraftManager + its host.
 # Top-level integration (after src/client, src/client/game/community, src/client/game/commerce, src/client/game/crafting, src/client/cuiGame/text, src/shared/skillSystem,
 # src/shared/game/data, src/shared/game/draftSchematicGroup, src/shared/utility/services):

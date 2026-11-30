@@ -1,7 +1,7 @@
 // SyntheticMeshes.h -- TEST-ONLY generator of synthetic .mgn / .lmg IFF files.
 //
 // The generator writes the FILE FORMAT from a structured specification (the spec is the independent source of truth: the unit test checks the loaders against the
-// spec).  The byte layouts follow the formats the original loaders read (SKMG 0002, 0003, 0004, BLT, PSDT, MLOD 0000).
+// spec).  The byte layouts follow the formats the original's loaders read (SKMG 0002, 0003, 0004, BLT, PSDT, MLOD 0000).
 #ifndef SWG_TESTS_SYNTHETICMESHES_H
 #define SWG_TESTS_SYNTHETICMESHES_H
 

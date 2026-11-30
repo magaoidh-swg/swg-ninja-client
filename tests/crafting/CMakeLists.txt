@@ -1,4 +1,4 @@
-# Crafting draft / assembly page tests: SwgCuiCraftDraft / SwgCuiCraftAssembly (filters) / SwgCuiCraftAssemblyDialogOption /
+# Crafting draft / assembly page tests: SwgCuiCraftDraft / SwgCuiCraftAssembly (+ filters) / SwgCuiCraftAssemblyDialogOption /
 # SwgCuiContainerProviderDraft / CraftSlotMatch.  Every test name starts with "crafting":
 #   crafting_unit_test          behaviour with hand-derived expectations (no assets)
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/crafting) and add_subdirectory(tests/crafting).

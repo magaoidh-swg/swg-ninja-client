@@ -1,8 +1,8 @@
 // CuiChatRoomBindings.h -- wiring of the chat room manager to the rest of the client.
-//   installChatHostBinding   makes CuiChatHost::sendToRoom / findChatRoomShortPath / enterChatRoom
-//                            call CuiChatRoomManager; every other CuiChatHost member keeps going to the host that was installed before
-//   registerNetworkHandlers  the server's chat room messages -> CuiChatRoomManager (the chat system listener does this in the retail client)
-//   installManagerHost       gives CuiChatRoomManager the real services: GameNetwork::send, Game::getSceneId, CuiSystemMessageManager and
+//   installChatHostBinding  makes CuiChatHost::sendToRoom / findChatRoomShortPath / enterChatRoom
+//                            call the reconstructed CuiChatRoomManager; every other CuiChatHost member keeps going to the host that was installed before
+//   registerNetworkHandlers  the server's chat room messages -> CuiChatRoomManager (the listener does this in the retail client)
+//   installManagerHost  gives CuiChatRoomManager the real services: GameNetwork::send, Game::getSceneId, CuiSystemMessageManager and
 //                            CuiPreferences::getAutoJoinChatRoomOnCreate
 #ifndef SWG_CLIENT_CUIGAME_CHAT_CUICHATROOMBINDINGS_H
 #define SWG_CLIENT_CUIGAME_CHAT_CUICHATROOMBINDINGS_H
@@ -22,7 +22,7 @@ namespace CuiChatRoomBindings
     // Only one of the two may be enabled, or every room message is applied twice.
     void registerNetworkHandlers();
 
-    // CuiChatRoomManagerListener with CuiChatRoomManager as its RoomManager.  installManagerHost's
+    // The retail path: CuiChatRoomManagerListener with CuiChatRoomManager as its RoomManager.  installManagerHost's
     // host calls these from CuiChatRoomManager::install / remove (Host::installListener / removeListener).
     void installListener();
     void removeListener();

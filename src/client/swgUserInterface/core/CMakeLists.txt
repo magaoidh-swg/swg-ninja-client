@@ -1,5 +1,5 @@
 # swgUserInterface/core: the layer that owns the game flow.
-#   SwgCuiManager (listener of the scene change / connection loss / loading page messages, install / remove / update), SwgCuiMediatorFactorySetup (the 94 registrations),
+#   SwgCuiManager (listener of the scene change / connection loss / loading page messages, install / remove / update), SwgCuiMediatorFactorySetup (the 94 mediator registrations),
 #   SwgCuiHudFactory (HudGround / HudSpace), SwgCuiGameMenu (the Esc menu), CuiMessageQueueManager (the action listener + command execution), CuiLoadingPicker
 #   (the loading page datatable picker) and SwgCuiCoreHost (the seams to the packages it calls).
 #   swg_client_swgcui_core_bindings binds those seams to Game and the managers (SwgCuiCoreBindings::install).
@@ -66,7 +66,7 @@ if(TARGET swg_client_game_core AND TARGET swg_client_game_datapad AND TARGET swg
     target_compile_features(swg_client_swgcui_core_bindings PUBLIC cxx_std_17)
     target_link_libraries(swg_client_swgcui_core_bindings PUBLIC swg_client_swgcui_core swg_client_game_core swg_client_game_datapad swg_client_game_crafting
         swg_client_game_community swg_client_game_command swg_client_game_space_managers swg_client_cui_managers swg_shared_utility_services
-        swg_client_cui_chat_rooms)   # resetLoginState is CuiChatRoomManager::reset
+        swg_client_cui_chat_rooms)   # resetChatRooms is CuiChatRoomManager::reset
     if(COMMAND swg_target_warnings)
         swg_target_warnings(swg_client_swgcui_core_bindings)
     elseif(MSVC)
@@ -74,7 +74,7 @@ if(TARGET swg_client_game_core AND TARGET swg_client_game_datapad AND TARGET swg
     endif()
 endif()
 
-# space-hud-core: SpaceHudBindings -- the production SpaceHud::Host of the space HUD (ShipObject, PlayerShipController, CockpitCamera, ClientShipTargeting, NebulaManagerClient,
+# space-hud-core: SpaceHudBindings -- the production SpaceHud::Host of the space HUD (ShipObject, PlayerShipController, CockpitCamera, ClientShipTargeting, NebulaManagerClient
 # CuiPreferences, ClientCommandQueue, CuiSpatialChatManager, CuiWidget3dObjectListViewer, the ship station HUD table).  GroundHudBindings::install installs it when it is built.
 set(SWG_SPACE_HUD_DEPS swg_client_swgcui_space_hud swg_client_game_ship swg_client_game_spaceControl swg_client_game_space_visuals swg_client_cui_widgets3d swg_client_cui_chat
     swg_client_cui_combat swg_client_cui_settings swg_client_cui_managers swg_client_game_command swg_client_game_core swg_client_game_object swg_shared_game_space swg_shared_game_ship

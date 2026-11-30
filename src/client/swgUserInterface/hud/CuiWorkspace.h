@@ -1,7 +1,7 @@
 // CuiWorkspace.h -- the in-game window manager: owns the page the movable / resizable / minimisable CuiMediator windows live on, keeps them focused, snaps them
 // to each other's edges and to the screen edge, animates the iconify transition and tracks the glow rectangle around the focused window.
 //
-// Original object layout (x86; this code keeps the member ORDER and records the offsets, it does not keep the binary layout because the UI classes it
+// Original object layout (x86; this class keeps the member ORDER and records the offsets, it does not keep the binary layout because the UI classes it
 // points at are native C++17 objects):
 //   00 MessageDispatch::Receiver (vtable: deleting destructor, receiveMessage)
 //   0c UINotification (vtable: Notify)  +10 UIEventCallback (vtable: OnMessage)
@@ -12,10 +12,10 @@
 // The virtual slots (OnWidgetRectChanging) and (OnWidgetRectChanged) of the +10 callback are reached through CuiWorkspace::OnWidgetRectChanging
 // OnWidgetRectChanged here.
 //
-// UIManager::CancelEffectorsFor and UIOpacityEffector::SetTargetOpacity are the real UI effector calls now (the Hooks still
-// override them); setGameWorkspace also points the mediator host's getGameWorkspace service at the global for good.
-// UNIMPLEMENTED (logged once through CuiMediatorHost::reportUnimplemented when reached): UIPage::ReleaseMouseLock -- UIPage input dispatch is
-// not implemented; the CuiPopupHelp type test of updateGlow (an RTTI check) is the Hooks::isPopupHelpMediator callback.
+// UIManager::CancelEffectorsFor and UIOpacityEffector::SetTargetOpacity are called directly unless the matching Hooks
+// override them; setGameWorkspace also points the mediator host's getGameWorkspace service at the global for good.
+// Reached through Hooks only (a missing hook is logged once through CuiMediatorHost::reportUnimplemented): UIPage::ReleaseMouseLock, bound by
+// MediatorHostBindings (cuiGame/hosts), and the CuiPopupHelp type test of updateGlow (an RTTI check), the Hooks::isPopupHelpMediator callback.
 #ifndef SWG_CLIENT_HUD_CUIWORKSPACE_H
 #define SWG_CLIENT_HUD_CUIWORKSPACE_H
 
@@ -41,7 +41,7 @@ class UIWidget;
 class CuiWorkspace : public MessageDispatch::Receiver, public UINotification, public UIEventCallback, public CuiWorkspaceHost
 {
 public:
-    // The callbacks the workspace needs from classes outside this library (see the header comment); every hook that is not installed is logged
+    // The callbacks the workspace needs from classes this library does not link (see the header comment); a missing hook that has no fallback is logged
     // UNIMPLEMENTED the first time it would have run.
     struct Hooks
     {
@@ -100,7 +100,7 @@ public:
     CuiMediator *findMediatorByPage(const UIPage &page);
     CuiMediator *focusTopMediator(const CuiMediator *ignoreMediator);
     void positionMediator(CuiMediator &mediator, const UIPoint &pt, bool squash = false);
-    void positionMediator(CuiMediator &mediator);                                     // positions the mediator at the last mouse position
+    void positionMediator(CuiMediator &mediator);                                     // at the last mouse position
     void updateOpacities(float opacityEnabled, float opacityDisabled);
     void setEffectors(UIBaseObject *enableEffector, UIBaseObject *disableEffector);
     void updateMediatorEnabledStates(bool force);
@@ -126,7 +126,7 @@ public:
     UIBaseObject *getEffectorEnabled() const { return m_opacityEffectorEnabled; }
     UIBaseObject *getEffectorDisabled() const { return m_opacityEffectorDisabled; }
 
-    static const int EdgeAttractionThreshold = 0x10;      // edge - edge| < 0x10 snaps
+    static const int EdgeAttractionThreshold = 16;        // edge - edge| < 16 snaps
 
 private:
     CuiWorkspace(const CuiWorkspace &);

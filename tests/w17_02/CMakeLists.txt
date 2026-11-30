@@ -1,8 +1,8 @@
 # Combat flow tests.  Every test name starts with "w17_02_" (ctest -R ^w17_02_).
 #   w17_02_combat_flow_test   the combat flow from Core3's bytes through the real receivers (GameNetwork's Listener, the controllers, the production bindings) to the client's state:
 #                             the attack command on the wire, CommandQueueRemove / Add, WeaponRanges, postures and their messages, CombatAction, CombatSpam into the chat window,
-#                             ShowFlyText, UpdatePVPStatusMessage, the incapacitation countdown; hand-derived expectations, in-memory string tables (no client install needed)
-# Part of the top-level build: add_subdirectory in tests/CMakeLists.txt (after the cuiGame/combat and cuiGame/hosts libraries exist).
+#                             ShowFlyText, UpdatePVPStatusMessage, the incapacitation countdown; hand-derived expectations, in-memory string tables
+# As part of the top-level build: add_subdirectory in tests/CMakeLists.txt (after the cuiGame/combat and cuiGame/hosts libraries exist).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W1702_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

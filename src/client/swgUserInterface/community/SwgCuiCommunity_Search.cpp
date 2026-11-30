@@ -25,19 +25,19 @@
 #include <cstring>
 #include <map>
 
-const int SwgCuiCommunity::Search::s_speciesIds[10] = { 0, 1, 2, 3, 4, 5, 6, 7, 0x21, 0x31 };
+const int SwgCuiCommunity::Search::s_speciesIds[10] = { 0, 1, 2, 3, 4, 5, 6, 7, 33, 49 };
 
 namespace
 {
     typedef std::map<Unicode::String, std::string> LocalizedMap;     // the sorted (localized text, name) maps of the combo boxes
 
     // every combo box starts with the "any" entry, then the sorted entries of the map.  The name of the "any" entry is the text of the StringId ("any": the original
-    // pushes StringId + 0xc, its text member) for the profession, faction and title combo boxes, and "-1" for the species
+    // pushes, the text member of the StringId) for the profession, faction and title combo boxes, and "-1" for the species
     std::string anyText() { return CuiStringIdsCommunity::any().getText(); }
 
     void fillCombo(UIComboBox &combo, const std::string &anyName, const LocalizedMap &entries)
     {
-        combo.AddItem(CuiStringIdsCommunity::any().localize(), anyName);                               // the ui_cmnty "any" id
+        combo.AddItem(CuiStringIdsCommunity::any().localize(), anyName);
         for (LocalizedMap::const_iterator i = entries.begin(); i != entries.end(); ++i)
             combo.AddItem(i->first, i->second);
         combo.SetSelectedIndex(0, true);
@@ -104,7 +104,7 @@ SwgCuiCommunity::Search::Search(UIPage &page, const SwgCuiCommunity &communityMe
     m_resultList->Clear();
 
     // the professions: every profession skill of the skill system that is not a jedi skill
-    m_professionCombo->Clear();                                                                   // vtable +0xf0
+    m_professionCombo->Clear();
     {
         SkillManager &skillManager = SkillManager::getInstance();
         skillManager.getSkill(SkillObject::rootSkillName);                                        // loads the root skill
@@ -173,7 +173,7 @@ void SwgCuiCommunity::Search::performActivate()
 
 void SwgCuiCommunity::Search::performDeactivate()
 {
-    m_savedSpecies = static_cast<int>(m_speciesCombo->GetSelectedIndex());                        // combo +0x15c
+    m_savedSpecies = static_cast<int>(m_speciesCombo->GetSelectedIndex());
     m_savedFaction = static_cast<int>(m_factionCombo->GetSelectedIndex());
     m_savedProfession = static_cast<int>(m_professionCombo->GetSelectedIndex());
     m_savedTitle = static_cast<int>(m_titleCombo->GetSelectedIndex());
@@ -221,7 +221,7 @@ void SwgCuiCommunity::Search::OnGenericSelectionChanged(UIWidget *context)
 {
     if (context == m_professionCombo)
     {
-        m_titleCombo->Clear();                                                                    // vtable +0xf0
+        m_titleCombo->Clear();
         LocalizedMap titles;
         SkillManager &skillManager = SkillManager::getInstance();
         const std::unordered_map<std::string, SkillObject *> &skills = skillManager.getSkillMap();
@@ -253,7 +253,7 @@ void SwgCuiCommunity::Search::OnGenericSelectionChanged(UIWidget *context)
                     profession = skill;
             }
             // the original keeps the last skill of its hash map walk when no profession matches (the name always comes from this combo box, so it matches); the
-            // reconstructed map has another walk order, so that unreachable case does nothing here
+            // map here has another walk order, so that unreachable case does nothing here
             if (profession)
             {
                 m_communityMediator.getProfessionTitles(profession->getNextSkillBoxes(), titles);

@@ -5,6 +5,7 @@
 #include "XmlNode.h"
 
 #include <string>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class XmlTreeNode
 {
@@ -40,6 +41,6 @@ private:
     XmlNode *m_treeNode;
 };
 
-static_assert(sizeof(XmlTreeNode) == sizeof(void *), "XmlTreeNode is one pointer");
+SWG_PORTABLE_LAYOUT(sizeof(XmlTreeNode) == sizeof(void *), "XmlTreeNode is one pointer");
 
 #endif

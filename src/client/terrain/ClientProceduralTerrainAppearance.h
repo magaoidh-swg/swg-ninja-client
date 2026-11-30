@@ -1,6 +1,5 @@
 // ClientProceduralTerrainAppearance.h -- the client side of the procedural terrain (ProceduralTerrainAppearance -> ClientProceduralTerrainAppearance,
-// 101 vtable slots, sizeof 0x24c).
-//
+// RTTI vtable, 101 slots, sizeof 0x24c).
 //
 // The class is declared here (the nested ShaderSet, ClientChunk, ClientCreateChunkData and LevelOfDetail are defined in their own headers; the statics are
 // implemented in ClientProceduralTerrainAppearance.cpp of swg_client_terrain, the instance in src/client/terrain/appearance of swg_client_terrain_appearance).
@@ -32,6 +31,8 @@
 
 #include <utility>
 #include <vector>
+
+namespace FastAlters { struct TerrainHeightReuse; }   // src/shared/fastAlters/FastAlters.h
 
 class Camera;
 class ConfigFile;
@@ -77,7 +78,11 @@ public:
     // result of the dynamic (radial) flora queries: the colour of the cell and the cell's FloraInfo (the original resolves the radial group child)
     struct DynamicFloraResult
     {
-        DynamicFloraResult() : familyChildData(nullptr) { color.r = color.g = color.b = 0; info.a = info.b = 0; }
+        DynamicFloraResult() : familyChildData(nullptr)
+        {
+            color.r = color.g = color.b = 0;
+            info.a = info.b = 0;
+        }
         swg::terrain::PackedRgb color;
         swg::terrain::FloraInfo info;
         const swg::terrain::RadialChild *familyChildData;   // the radial group child (RadialGroup::createRadial)
@@ -85,13 +90,14 @@ public:
 
     // The objects of other packages that the appearance owns or forwards to.  The shipped constructor builds them itself (TerrainShaderManager
     // the radial flora managers, the water managers, the environment) and the methods call into them through
-    // their vtables; none of those classes is part of this package (flora and water; the shader manager: client-terrain-render, interface only), so every call
-    // site is a virtual here with the behaviour of "no such manager" as default (the original code's own null checks).  An owner that has the real classes derives from this.
+    // their vtables; none of those classes is part of this library (the flora and water managers are in src/client/flora and src/client/water, the shader manager in
+    // src/client/terrain/wiring), so every call site is a virtual here with the behaviour of "no such manager" as default (the original code's own null checks).  An owner
+    // that has the real classes derives from this.
     class Collaborators
     {
     public:
         virtual ~Collaborators() {}
-        // an addition to the original: the lifetime of the appearance.  The original constructor builds the flora / water / environment managers itself with
+        // reconstruction addition (no counterpart in the original): the lifetime of the appearance.  The shipped constructor builds the flora / water / environment managers itself with
         //   `this`; an owner that has the real classes creates them in appearanceCreated (called at the end of the constructor, with the quad tree, level of detail and
         //   DPVS object in place) and destroys them in appearanceDestroying (first thing in the destructor).  Defaults: nothing.
         virtual void appearanceCreated(ClientProceduralTerrainAppearance &appearance);
@@ -101,7 +107,7 @@ public:
         // the global DPVS object of the appearance (RenderWorld::createGlobalObject in the constructor, slot 44 getDpvsObject)
         virtual DPVS::Object *createDpvsObject(void *userPointer);
         virtual void destroyDpvsObject(DPVS::Object *object);
-        // The flora object creation runs for every chunk that joins the tree; an owner without the object system (hermetic tests, tools) can switch the flora objects off
+        // the flora objects are created for every chunk that joins the tree; an owner without the object system (hermetic tests, tools) can switch them off
         virtual bool createsFloraObjects() const;
         // a selected chunk joins / leaves the DPVS world (ClientChunk: RenderWorld + dpvs.dll); an owner without the render world overrides these
         virtual void addChunkToWorld(ClientChunk &chunk);
@@ -111,13 +117,13 @@ public:
         virtual void destroyShaderManager(ClientTerrainBlend::Resolver *shaderManager);
         // the environment's DOT3 shader key (stored in for ClientChunk::render)
         virtual const Shader *getEnvironmentDot3ShaderKey() const;
-        // the flora managers (0x1b8 list: dynamic near / far, static non collidable): alter (vtable +4), preRender (+8), render (+0xc)
+        // the flora managers (0x1b8 list: dynamic near / far, static non collidable): alter, preRender, render
         virtual void alterFlora(float time);
         virtual void preRenderFlora(const Camera *camera);                      // the camera is handed on (the original's preRender slot takes it)
         virtual void renderFlora();
         // the rectangle (minX, minZ, maxX, maxZ) of chunks that changed; mask bit 0 static non collidable (+0x1c4), bit 1 dynamic far (+0x1c0), bit 2 dynamic near (+0x1bc)
         virtual void invalidateFloraRectangle(const float rectangle[4], unsigned managerMask);
-        // the static flora manager's object collision (vtable +0x10 / +0x14)
+        // the static flora manager's object collision
         virtual bool collideStaticFlora(const Vector &start_o, const Vector &end_o, void *collisionInfo);
         virtual bool approximateCollideStaticFlora(const Vector &start_o, const Vector &end_o, void *collisionInfo);
         // the clear flora registry of the static radial flora manager (statics)
@@ -141,20 +147,55 @@ public:
         virtual bool isDay() const;
     };
 
-    // worker mode of the chunk request pipeline.  The original constructor always starts a MemberFunctionThreadZero<ClientProceduralTerrainAppearance> named "ClientTerrain"
-    // at priority 2 (THREAD_PRIORITY_NORMAL) that runs the request loop.  The appearances the client makes (the template's createAppearance)
+    // worker mode of the chunk request pipeline.  The original's constructor always starts a MemberFunctionThreadZero<ClientProceduralTerrainAppearance> named "ClientTerrain"
+    // at priority 2 (THREAD_PRIORITY_NORMAL) that runs the worker.  The appearances the client makes (the template's createAppearance)
     // do the same (getCreateAppearanceOptions: useWorkerThread on).  The default constructed Options keep the inline pump for the tests that construct an
     // appearance themselves and step the pipeline by hand (pumpWorker), and for the deterministic walk replay (ClientMain): not the original, never an interactive run.
     struct Options
     {
         Options() : useWorkerThread(false), maximumChunksPerPump(8), warmCache(false) {}
-        bool warmCache;                 // ClientTerrain/warmCache (read from the ConfigFile by in the original): pre-reserve the array pools
+        bool warmCache;                 // ClientTerrain/warmCache (read from the ConfigFile by ClientTerrainArrayPools::install in the original): pre-reserve the array pools
         bool useWorkerThread;           // true: the original's worker thread runs workerMain; false: the pipeline runs on the caller's thread, from alter() (tests only)
         int maximumChunksPerPump;       // inline mode only: chunks created per alter (0 = all queued ones)
     };
     // the options ClientProceduralTerrainAppearanceTemplate::createAppearance constructs with; default the original's (the worker thread)
     static void setCreateAppearanceOptions(const Options &options);
     static const Options &getCreateAppearanceOptions();
+
+    // ---- improvement (new code, no counterpart in the original): [ClientImprovements] safeTeardown ---------------------------------------------------------------
+    // The original stops the chunk worker in this class's destructor, which ~Object reaches only after it has deleted the owner's properties
+    // and given its property list back to the pool (deleted when the pool is full), while the worker gives every chunk it builds its owner (createClientChunk ->
+    // Appearance::setOwner -> Object::getProperty): a chunk built during the teardown reads freed memory (a Debug build crashes there, 0xDDDDDDE1).
+    // With safeTeardown on the worker is stopped first: when the owning TerrainObject's destructor begins (TerrainObject::setDestroyingFunction) and at the top of this
+    // class's destructor; the queued requests and the chunk it was building go with the appearance as before.  Off (the default without a ConfigFile, enabled=0 or
+    // safeTeardown=0): the original's order, unchanged.
+    static void configureSafeTeardown(const ConfigFile *config);       // SetupClientTerrain::install: ClientImprovements::isOn(config, "safeTeardown"); null: off
+    static void setSafeTeardown(bool safeTeardown);                    // the switch itself (and the TerrainObject destroying function); tests
+    static bool getSafeTeardown();
+    // stops the worker thread now (the exit flag and the gate under the lock, then the wait: the stop); idempotent, no thread: nothing to do
+    void stopWorkerForTeardown();
+    // diagnostics, filled by every destructor: the mode, whether the worker had stopped before the owner's teardown began, and the chunk builds the worker took after
+    // the owner's teardown had begun (Object::isDestroyed, set by ~Object before the properties go) -- the builds that read a dying owner.  Also logged as
+    // "ClientProceduralTerrainAppearance: teardown: safeTeardown=<0|1> lateBuilds=<n> builtByWorker=<m> (...)".
+    struct TeardownReport
+    {
+        TeardownReport() : safeTeardown(false), workerStoppedBeforeOwnerTeardown(false), lateBuilds(0), builtByWorker(0) {}
+        bool safeTeardown;
+        bool workerStoppedBeforeOwnerTeardown;
+        int lateBuilds;
+        int builtByWorker;
+    };
+    static TeardownReport getLastTeardownReport();
+    int getLateBuildCount() const;
+
+    // ---- improvement (new code, no counterpart in the original): [ClientImprovements] fastObjectWork -------------------------------------------------------------
+    // The reuser of TerrainObject::getHeightReusing (every appearance's constructor registers it): for the newest client appearance it answers what
+    // ProceduralTerrainAppearance::getHeight answers -- the getDisableGetHeight shortcut, the first renderable chunk under the position, the chunk's height
+    // and normal -- and asks the chunk (ClientChunk::getHeightAt) only when the chunk, its geometry stamp (ClientTerrainChunk::getGeometryStamp), the bits of
+    // the position's x / z or the x87 precision differ from the caller's record; otherwise the record's answer, which is what the chunk would answer again (its
+    // geometry and the position are the same).  Any other appearance: its getHeight virtual.  SWG_W35_01_VERIFY: a reused answer is computed again and compared.
+    static bool reuseHeight(const TerrainAppearance &appearance, const Vector &position_o, float &height, Vector &normal, FastAlters::TerrainHeightReuse &reuse);
+    bool getHeightReusingChunk(const Vector &position_o, float &height, Vector &normal, FastAlters::TerrainHeightReuse &reuse) const;
 
     // copies terrainMultiThreaded and the flora settings from ConfigClientTerrain into the appearance statics, picks the two detail
     // dependent flora values from the amount of system memory (in megabytes: injected, the memory manager that owns it is
@@ -179,7 +220,7 @@ public:
     static bool getStaticNonCollidableFloraEnabled();
     static void setStaticNonCollidableFloraDistance(float distance);
     static float getStaticNonCollidableFloraDistance();
-    // the radial flora managers keep references to these statics (the constructor hands out the three enable flags and the three distances); the far
+    // the radial flora managers keep references to these statics (the constructor hands them out); the far
     // dynamic flora distance is written by the constructor from the far tier's maximum distance
     static const bool &getStaticNonCollidableFloraEnabledReference();
     static const bool &getDynamicFarFloraEnabledReference();
@@ -206,10 +247,10 @@ public:
     static bool getShowShaderPassability();
 
     // true when the DOT3 terrain shaders are usable: the shader capability gate ('DOT3') and
-    // Graphics::getShaderCapability() > 0x100 and the system-memory figure > 0x176 (MB)
+    // Graphics::getShaderCapability() > 0x100 and the system-memory figure > 374 (MB)
     static bool isDot3Enabled(bool dot3Supported, int shaderCapability, int systemMemoryMegabytes);
 
-    // the shadow blob manager function that ShaderSet::renderShadowBlob hands each vertex to (not implemented here)
+    // the shadow blob manager function that ShaderSet::renderShadowBlob hands each vertex to (ShadowBlobManager::addVertex, src/client/objectSpecial)
     typedef void (*ShadowBlobFunction)(const Vector *vertex, float u, float v);
     static void setShadowBlobFunction(ShadowBlobFunction function);
     static ShadowBlobFunction getShadowBlobFunction();
@@ -226,8 +267,8 @@ public:
     // =================================================================================================================================================================
     // the appearance
     // =================================================================================================================================================================
-    // UNIMPLEMENTED in this constructor: the flora / water / environment managers and the shader manager (they come from `collaborators`, none of them is part of this
-    // package).  The worker thread runs with Options::useWorkerThread (the client's appearances); without it the pipeline runs on the caller's thread from alter() (see Options).
+    // Unlike the original, this constructor does not build the flora / water / environment managers and the shader manager itself: they come from `collaborators`
+    // (none of them is part of this library).  The worker thread runs with Options::useWorkerThread (the client's appearances); without it the pipeline runs on the caller's thread from alter() (see Options).
     explicit ClientProceduralTerrainAppearance(const ProceduralTerrainAppearanceTemplate *appearanceTemplate, Collaborators *collaborators = nullptr,
                                                const Options &options = Options());
     virtual ~ClientProceduralTerrainAppearance();

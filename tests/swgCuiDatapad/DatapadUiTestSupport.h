@@ -1,4 +1,4 @@
-// DatapadUiTestSupport.h -- TEST-ONLY helpers of the datapad tests: a page loader that knows the REAL control widgets plus stand-ins for the widgets other libraries own
+// DatapadUiTestSupport.h -- TEST-ONLY helpers of the tests: a page loader that knows the REAL control widgets plus stand-ins for the widgets other packages own
 // (UITreeView, UIVolumePage, the effectors), a SwgCuiDatapadHost that records what the screens ask of the rest of the game and answers from plain data, and builders for
 // the game objects the screens look at (waypoints, the player, the camera, a datapad container).
 #ifndef SWG_TESTS_SWGCUIDATAPAD_SUPPORT_H
@@ -23,6 +23,7 @@
 #include "UIData.h"
 #include "UIDataSource.h"
 #include "UIDataSourceContainer.h"
+#include "UIEffector.h"
 #include "UIImage.h"
 #include "UILoader.h"
 #include "UILoaderExtension.h"
@@ -90,12 +91,15 @@ namespace DpTest
         virtual ~TestVolumePage() {}
     };
 
-    // the effectors are not widgets (a Namespace refuses widgets)
-    class TestEffector : public UIBaseObject
+    // the effectors are not widgets (a Namespace refuses widgets).  A real UIEffector underneath: the UI casts an object that answers IsA(TUIEffector) to
+    // UIEffector and calls OnCreate / Effect / OnDestroy through its vtable (UIWidget::RunScriptAndEffector, UIManager::ExecuteEffector); a plain
+    // UIBaseObject there called past the end of its vtable (a Debug crash when a planet map label is disabled).
+    class TestEffector : public UIEffector
     {
     public:
         explicit TestEffector(UITypeID id = TUIColorEffector) : kind(id) {}
-        virtual bool IsA(const UITypeID t) const { return t == kind || t == TUIEffector || UIBaseObject::IsA(t); }
+        virtual bool IsA(const UITypeID t) const { return t == kind || UIEffector::IsA(t); }
+        virtual EffectResult Effect(UIBaseObject *) { return Stop; }   // no animation in the tests: the first step ends the effect
         virtual const char *GetTypeName() const { return "Effector"; }
         virtual UIBaseObject *Clone() const { return new TestEffector(kind); }
         UITypeID kind;
@@ -406,7 +410,7 @@ namespace DpTest
     };
 
     // ---- game objects -----------------------------------------------------------------------------------------------------------------------------------------------------------
-    // a waypoint built from a synthetic template and filled through its shared baseline package
+    // a waypoint built from a synthetic template and filled through its shared baseline package (tests/datapad/planet_tests.inc)
     inline ClientWaypointObject *makeWaypoint(const std::string &planet, float x, float y, float z, bool visible, bool active, const std::string &color, const std::string &name)
     {
         ClientWaypointObjectTemplate *tpl = new ClientWaypointObjectTemplate("object/waypoint/test/shared_x.iff");

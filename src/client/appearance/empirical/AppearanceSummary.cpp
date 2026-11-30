@@ -23,7 +23,11 @@ namespace
     std::string join(const std::vector<std::string> &v, const char *sep = ",")
     {
         std::string r;
-        for (size_t i = 0; i < v.size(); ++i) { if (i) r += sep; r += v[i]; }
+        for (size_t i = 0; i < v.size(); ++i)
+        {
+            if (i) r += sep;
+            r += v[i];
+        }
         return r;
     }
 
@@ -56,7 +60,8 @@ std::string canonicalSummary(const std::string &ext, const std::vector<uint8_t> 
     {
         if (rootIs(bytes, "SSHT")) return "shader-as-msh " + shaderSummary(bytes);
         MeshAppearanceTemplate m = MeshAppearanceTemplate::loadFile(bytes);
-        int prims = 0; long long verts = 0, indices = 0;
+        int prims = 0;
+        long long verts = 0, indices = 0;
         std::set<std::string> fmts, refs;
         for (const auto &sh : m.shaderPrimitiveSet.shaders)
         {
@@ -68,8 +73,11 @@ std::string canonicalSummary(const std::string &ext, const std::vector<uint8_t> 
             for (const auto &t : eff) refs.insert("effect:" + t);
             for (const auto &p : sh.primitives)
             {
-                ++prims; verts += p.vertexBuffer.numberOfVertices; indices += (long long)p.indices.size();
-                char b[16]; snprintf(b, sizeof b, "%08x", p.vertexBuffer.format.flags);
+                ++prims;
+                verts += p.vertexBuffer.numberOfVertices;
+                indices += (long long)p.indices.size();
+                char b[16];
+                snprintf(b, sizeof b, "%08x", p.vertexBuffer.format.flags);
                 fmts.insert(b);
             }
         }

@@ -240,11 +240,16 @@ void PersistentCrcString::install()
 
 void PersistentCrcString::remove()
 {
-    delete s_pool8;  s_pool8 = nullptr;
-    delete s_pool16; s_pool16 = nullptr;
-    delete s_pool32; s_pool32 = nullptr;
-    delete s_pool48; s_pool48 = nullptr;
-    delete s_pool64; s_pool64 = nullptr;
+    delete s_pool8;
+    s_pool8 = nullptr;
+    delete s_pool16;
+    s_pool16 = nullptr;
+    delete s_pool32;
+    s_pool32 = nullptr;
+    delete s_pool48;
+    s_pool48 = nullptr;
+    delete s_pool64;
+    s_pool64 = nullptr;
 }
 
 const PersistentCrcString &PersistentCrcString::getEmpty()
@@ -393,7 +398,7 @@ PersistentCrcString &PersistentCrcString::operator=(const PersistentCrcString &r
 
 void CrcLowerString::install()
 {
-    s_lowerPool = new MemoryBlockManager("CrcLowerString memoryBlockManager", true, 0x10, 0, 0, 0);
+    s_lowerPool = new MemoryBlockManager("CrcLowerString memoryBlockManager", true, memoryBlockElementSize<CrcLowerString>(0x10), 0, 0, 0);
     ExitChain::add(&CrcLowerString::remove, "CrcLowerString::remove", 0, false);
 }
 
@@ -475,7 +480,7 @@ ConstCharCrcString::ConstCharCrcString(const char *string, uint32_t crc) : CrcSt
 ConstCharCrcString::ConstCharCrcString(const ConstCharCrcString &rhs) : CrcString(rhs.m_crc), m_string(rhs.m_string) {}
 ConstCharCrcString::~ConstCharCrcString() {}
 const char *ConstCharCrcString::getString() const { return m_string; }
-// the three virtuals are single `ret` instructions in the original
+// the three virtuals are single `ret` instructions
 void ConstCharCrcString::clear() {}
 void ConstCharCrcString::set(const char *, uint32_t) {}
 void ConstCharCrcString::set(const char *, bool) {}

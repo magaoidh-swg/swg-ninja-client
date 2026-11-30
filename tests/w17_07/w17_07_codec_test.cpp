@@ -2,8 +2,8 @@
 //
 // In the original the encrypt methods 1 and 2 of UdpConnection call the OnUserSupplied* functions of the UdpManager's handler; the client's
 // ManagerHandler compresses there and keeps the per connection and global totals NetworkHandler::getRecvTotalCompressedByteCount ... return.
-// When the library compresses inside its own codec and never reaches the handler, the totals stay zero and "bandwidth in" of the net status window
-// stays blank.  Checked here, with the codec alone (no sockets):
+// A codec that compressed on its own would never reach the handler: the totals would stay zero and "bandwidth in" of the net status window
+// would stay blank.  Checked here, with the codec alone (no sockets):
 //   * the bytes on the wire are identical with and without the passes (the handler's algorithm is the codec's),
 //   * the counters take exactly what the original adds: send uncompressed += the payload length without the header byte, send compressed += the pass result (compressed
 //     length + the flag byte; the payload length + 1 for a payload that does not compress), recv compressed += the length handed to the decrypt pass, recv uncompressed +=

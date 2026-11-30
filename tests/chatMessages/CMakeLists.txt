@@ -1,9 +1,9 @@
 # Chat / persistent-message / chat-room / SUI message tests.  Standalone:
-#   cmake -S tests/chatMessages -B build/chatMessages -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/chatMessages -B build/chatMessages -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/chatMessages && ctest --test-dir build/chatMessages --output-on-failure
 # As part of the top-level build: add_subdirectory(src/shared/network/messages/chat), add_subdirectory(tests/chatMessages).
 #
-# chat_messages_unit_test   expected bytes assembled with an independent encoder + Core3's message-type constants
+# chat_messages_unit_test   expected bytes assembled with an independent encoder
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_chat_messages_tests CXX)

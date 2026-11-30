@@ -13,7 +13,7 @@ namespace
 
 void PaletteColorCustomizationVariable::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("PaletteColorCustomizationVariable memoryBlockManager", true, 0x18, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("PaletteColorCustomizationVariable memoryBlockManager", true, memoryBlockElementSize<PaletteColorCustomizationVariable>(0x18), 0, 0, 0);
     ExitChain::add(&PaletteColorCustomizationVariable::remove, "PaletteColorCustomizationVariable::remove", 0, false);
 }
 
@@ -43,7 +43,7 @@ PaletteColorCustomizationVariable::PaletteColorCustomizationVariable(const Palet
       m_palette(palette),
       m_paletteIndex(selectedIndex)
 {
-    m_palette->fetch();                                  // ++referenceCount (+0x10)
+    m_palette->fetch();                                  // ++referenceCount
     const int entryCount = m_palette->getEntryCount();
     if (m_paletteIndex < 0 || entryCount <= m_paletteIndex)
         m_paletteIndex = entryCount - 1;                 // (the DEBUG_WARNING of the debug build is compiled out)
@@ -101,5 +101,5 @@ const PaletteArgb *PaletteColorCustomizationVariable::fetchPalette() const
 
 void PaletteColorCustomizationVariable::setClosestColor(const PackedArgb &targetColor)
 {
-    setValue(m_palette->findClosestMatch(targetColor));   // the closest palette entry, then the virtual setValue (+0x20)
+    setValue(m_palette->findClosestMatch(targetColor));   // the closest palette entry, then the virtual setValue
 }

@@ -1,9 +1,10 @@
 // x87_precision_bench.cpp -- microbenchmark of the X87::Rounder construction cost.
 //
-// An earlier X87::Rounder asked the CRT for the control word on every construction (_controlfp_s(&cw, 0, 0): a call chain that also reads and merges
+// X87::Rounder used to ask the CRT for the control word on every construction (swgTestControlfp(&cw, 0, 0): a call chain that also reads and merges
 // the SSE control register), and Rounder is constructed in hot paths such as Vector::normalize.  The control word is now read with one fnstcw.
 // This benchmark times Vector::normalize-shaped code with both constructions and requires the fnstcw one not to be slower (the ratio limit is generous
 // so a loaded machine cannot make it flaky; the measured ratio is printed).  It also proves the two agree on what they read.
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86)
 #include "X87Precision.h"
 #include "Vector.h"
 
@@ -14,13 +15,13 @@
 
 namespace
 {
-    // the construction X87::Rounder used
+    // the earlier construction of X87::Rounder
     struct CrtRounder
     {
         CrtRounder()
         {
             unsigned int cw = 0;
-            _controlfp_s(&cw, 0, 0);
+            swgTestControlfp(&cw, 0, 0);
             m_pc24 = (cw & _MCW_PC) == _PC_24;
         }
         double operator()(double v) const { return m_pc24 ? static_cast<double>(static_cast<float>(v)) : v; }
@@ -67,12 +68,12 @@ int main()
 
     // both constructions must read the same precision in each setting
     unsigned int old = 0;
-    _controlfp_s(&old, 0, 0);
+    swgTestControlfp(&old, 0, 0);
     const unsigned int modes[2] = { _PC_53, _PC_24 };
     for (int i = 0; i < 2; ++i)
     {
         unsigned int ignored = 0;
-        _controlfp_s(&ignored, modes[i], _MCW_PC);
+        swgTestControlfp(&ignored, modes[i], _MCW_PC);
         const bool fast = X87::precision24();
         const bool crt = CrtRounder().m_pc24;
         std::printf("precision control %s: fnstcw says %s, _controlfp_s says %s\n", i == 0 ? "PC_53" : "PC_24", fast ? "24" : "53", crt ? "24" : "53");
@@ -85,7 +86,7 @@ int main()
     for (int i = 0; i < 2; ++i)
     {
         unsigned int ignored = 0;
-        _controlfp_s(&ignored, modes[i], _MCW_PC);
+        swgTestControlfp(&ignored, modes[i], _MCW_PC);
         crtNs = nanosecondsPerCall<CrtRounder>(calls);
         fastNs = nanosecondsPerCall<X87::Rounder>(calls);
         const double ratio = fastNs / crtNs;
@@ -102,7 +103,7 @@ int main()
 #endif
     }
     unsigned int ignored = 0;
-    _controlfp_s(&ignored, old, _MCW_PC);
+    swgTestControlfp(&ignored, old, _MCW_PC);
     std::printf("x87_precision_bench: %d failures\n", failures);
     return failures ? 1 : 0;
 }

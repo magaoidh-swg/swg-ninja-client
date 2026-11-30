@@ -1,4 +1,4 @@
-// SocialChatBinding.cpp -- the text of a received social reaches the chat windows (package).
+// SocialChatBinding.cpp -- the text of a received social reaches the chat windows.
 #include "ScreenHostsInternal.h"
 
 #include "Callback.h"

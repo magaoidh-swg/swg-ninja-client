@@ -129,7 +129,7 @@ SwgCuiHudWindowManager::SwgCuiHudWindowManager(CuiMediator &hud, CuiWorkspace &w
         m_toolbar = new SwgCuiToolbar(page, spaceScene);
         m_toolbar->setSettingsAutoSizeLocation(true, true);
         m_toolbar->setStickyVisible(!hudSpace);
-        m_toolbar->setShowFocusedGlowRect(false);                                        // byte +0x80
+        m_toolbar->setShowFocusedGlowRect(false);
         m_toolbar->fetch();
         m_toolbar->activate();
         m_workspace->addMediator(*m_toolbar);
@@ -198,7 +198,7 @@ SwgCuiHudWindowManager::SwgCuiHudWindowManager(CuiMediator &hud, CuiWorkspace &w
     if (host.getShowWaypointMonitor && host.getShowWaypointMonitor())
         CuiMediatorFactory::activateInWorkspace("WS_WaypointMonitorBox", false, true);
     if (host.activateImeIndicator)
-        host.activateImeIndicator(hudSpace ? "WS_IMEIndicatorSpace" : "WS_IMEIndicator");  // vtable +0x44
+        host.activateImeIndicator(hudSpace ? "WS_IMEIndicatorSpace" : "WS_IMEIndicator");
     else
         SwgCuiToolbarHost::reportUnimplemented("SwgCuiHudWindowManager: the input method indicator (hook not installed)");
 }
@@ -218,7 +218,7 @@ SwgCuiHudWindowManager::~SwgCuiHudWindowManager()
         if (m_inventory && m_inventory->getContainingWorkspace() == m_workspace)
             m_workspace->removeMediator(*m_inventory);
     }
-    // releases the inventory (+0x20) first, then +0xc .. +0x1c and +0x24
+    // releases the inventory first, then the other windows in member order
     if (m_inventory)
         m_inventory->release();
     CuiMediator *const owned[] = { m_chatWindow, m_status, m_targets, m_toolbar, m_combatQueue, m_buttonBar };
@@ -250,7 +250,7 @@ void SwgCuiHudWindowManager::activate()
         CuiMediatorFactory::activate("DebugInfoPage", nullptr, true);
     updateOpacity();
     if (m_status && host.setStatusPlayer)
-        host.setStatusPlayer(*m_status);                                                 // vtable +0x34 with Game::getPlayer
+        host.setStatusPlayer(*m_status);                                                 // with Game::getPlayer
 }
 
 void SwgCuiHudWindowManager::deactivate()
@@ -279,8 +279,8 @@ void SwgCuiHudWindowManager::updateOpacity()
 void SwgCuiHudWindowManager::update()
 {
     SwgCuiToolbarHost::Services &host = SwgCuiToolbarHost::services();
-    // the combat queue shows the name of the target: with a frame number (Graphics::getFrameNumber) beyond the stamp at +0x2c plus one and the queue active
-    // (states & 0x800) the queue refreshes it (SwgCuiCombatQueue::updateTargetName)
+    // the combat queue shows the name of the target: with a frame number (Graphics::getFrameNumber) beyond the frame stamp plus one and the queue active
+    // the queue refreshes it (SwgCuiCombatQueue::updateTargetName)
     if (host.getFrameNumber && m_frameStamp + 1 < host.getFrameNumber() && m_combatQueue && m_combatQueue->isActive())
     {
         if (host.updateCombatQueueTarget)
@@ -335,7 +335,7 @@ void SwgCuiHudWindowManager::enableElement(CuiMediator *element, bool enable, bo
 // the container window queues, update(float) and the inventory window
 void SwgCuiHudWindowManager::queueOpenContainer(const NetworkId &container, const std::string &slotName, bool newWindow)
 {
-    if (container == NetworkId::cms_invalid)                                             // the callbacks ignore a null object (*param_1 == 0)
+    if (container == NetworkId::cms_invalid)                                             // the callbacks ignore a null object
         return;
     PendingContainer entry;
     entry.id = container;
@@ -449,9 +449,9 @@ void SwgCuiHudWindowManager::update(float deltaTimeSecs)
     SwgCuiToolbarHost::Services &host = SwgCuiToolbarHost::services();
     if (m_fadingElement)
     {
-        // the tutorial blink (started it): the element is on while the fraction of the remaining time is at most one half
-        // x87: fld [+0x60]; fsub dt; fcom 0.0f; fst [+0x60] -- the member is rounded to float, but the test against 0, the __ftol (on a copy of
-        // st0) and the fraction test against 0.5f all use the unrounded difference (53-bit precision control), not the stored float
+        // the tutorial blink (setElementFade started it): the element is on while the fraction of the remaining time is at most one half
+        // x87: the member less dt is stored back rounded to float, but the test against 0, the truncation (on a copy of
+        // the difference) and the fraction test against 0.5f all use the unrounded difference (53-bit precision control), not the stored float
         const double remaining = static_cast<double>(m_fadeTime) - static_cast<double>(deltaTimeSecs);
         m_fadeTime = static_cast<float>(remaining);
         if (remaining <= 0.0)
@@ -461,8 +461,8 @@ void SwgCuiHudWindowManager::update(float deltaTimeSecs)
             m_fadingElement = nullptr;
             return;
         }
-        const int whole = static_cast<int>(remaining);                                   // __ftol (truncation)
-        const bool on = remaining - static_cast<double>(whole) <= 0.5;                   // fild; fsubr st(1); fcomp 0.5f
+        const int whole = static_cast<int>(remaining);                                   // truncation
+        const bool on = remaining - static_cast<double>(whole) <= 0.5;
         if (on)
         {
             if (!m_fadingElement->isActive())
@@ -595,9 +595,9 @@ void SwgCuiHudWindowManager::receiveMessage(const MessageDispatch::Emitter &, co
     }
     if (message.isType("EnterStructurePlacementModeMessage") || message.isType("EnterTicketPurchaseModeMessage"))
     {
-        // the window is activated in the workspace; the follow-up call (the deed + template, or the planet + travel point) goes to the window of the other library
-        // structure placement: CuiMediatorFactory::activate (not in a workspace), then the follow-up call -- the window is deactivated when
-        // that fails; ticket purchase: activateInWorkspace, then the follow-up call
+        // the window is activated in the workspace; the follow-up call (the deed + template, or the planet + travel point) goes to the window of the other library.
+        // Structure placement: CuiMediatorFactory::activate (not in a workspace), then the window gets the deed and is deactivated when
+        // that fails; ticket purchase: activateInWorkspace, then the window gets the planet and the travel point
         const bool structure = message.isType("EnterStructurePlacementModeMessage");
         if (structure)
             CuiMediatorFactory::activate("StructurePlacement", nullptr, true);
@@ -610,16 +610,16 @@ void SwgCuiHudWindowManager::receiveMessage(const MessageDispatch::Emitter &, co
     }
     if (message.isType("PermissionListCreateMessage") || message.isType("ConsentRequestMessage") || message.isType("EditStatsMessage"))
     {
-        // the permission list, the consent and the stat migration: windows of other libraries.  The permission list works on this window manager's
-        // workspace (+0x28), so the message is offered with m_workspace first
+        // permission list, consent, stat migration: windows of other libraries.  The permission list works on this window manager's
+        // workspace, so it is offered with m_workspace first
         if (m_workspace && host.handleWorkspaceMessage && host.handleWorkspaceMessage(message, *m_workspace))
             return;
         if (!(host.handleHudMessage && host.handleHudMessage(message)))
             SwgCuiToolbarHost::reportUnimplemented("SwgCuiHudWindowManager: a server message for a window of another library (permission list, consent, edit stats; hook not installed)");
         return;
     }
-    // EditAppearanceMessage: only constructs and destroys the message in this build (no window call); ConnectionServerConnectionClosed is connected
-    // in activate but has no branch in -- both are no-ops here as in the original
+    // EditAppearanceMessage: the original only constructs and destroys the message (no window call); ConnectionServerConnectionClosed is connected
+    // in activate but has no branch in receiveMessage -- both are no-ops here as in the original
     if (message.isType("NewbieTutorialEnableHudElement"))
     {
         if (!payload)

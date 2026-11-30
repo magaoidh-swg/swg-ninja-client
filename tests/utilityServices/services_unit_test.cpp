@@ -127,7 +127,9 @@ static void testCallback()
     Callback::install();
     CHECK(Callback::isInstalled(), "installed");
 #if !defined(_ITERATOR_DEBUG_LEVEL) || _ITERATOR_DEBUG_LEVEL == 0
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK(Callback::getMemoryBlockManager()->getElementSize() == 0x14, "element size");          // the original's 0x14 (sizeof(Callback))
+#endif
 #else
     CHECK(Callback::getMemoryBlockManager()->getElementSize() == static_cast<int>(sizeof(Callback)), "element size");   // debug containers are larger
 #endif
@@ -562,7 +564,9 @@ static void testWorldSnapshot()
     WorldSnapshotReaderWriter::Node::install();
     CHECK(WorldSnapshotReaderWriter::Node::isInstalled(), "node manager installed");
     MemoryBlockManager *mbm = WorldSnapshotReaderWriter::Node::getMemoryBlockManager();
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK(mbm->getElementSize() == 0x60 && strcmp(mbm->getName(), "WorldSnapshotReaderWriter::Node memoryBlockManager") == 0, "node block manager parameters");
+#endif
 
     {
         WorldSnapshotReaderWriter ws;

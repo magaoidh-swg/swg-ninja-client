@@ -19,21 +19,20 @@
 namespace CuiWidget3d
 {
     const float kTwoPi = 6.2831855f;
-    const float kPi = 3.1415927f;
 
     float wrapAngle(float radians)
     {
         const X87::Rounder q;
         if (radians < 0.0f)
         {
-            // fdiv by 2pi, fchs, stored as a double for the CRT floor
-            const double f = std::floor(-q(static_cast<double>(radians) / static_cast<double>(kTwoPi)));
-            return static_cast<float>(q(q((f + 1.0) * static_cast<double>(kTwoPi)) + static_cast<double>(radians)));
+            // divided by 2pi and negated, then stored as a double for the CRT floor
+            const double turns = std::floor(-q(static_cast<double>(radians) / static_cast<double>(kTwoPi)));
+            return static_cast<float>(q(q((turns + 1.0) * static_cast<double>(kTwoPi)) + static_cast<double>(radians)));
         }
         if (kTwoPi < radians)
         {
-            const double f = std::floor(q(static_cast<double>(radians) / static_cast<double>(kTwoPi)));
-            return static_cast<float>(q(static_cast<double>(radians) - q(f * static_cast<double>(kTwoPi))));
+            const double turns = std::floor(q(static_cast<double>(radians) / static_cast<double>(kTwoPi)));
+            return static_cast<float>(q(static_cast<double>(radians) - q(turns * static_cast<double>(kTwoPi))));
         }
         return radians;
     }
@@ -42,9 +41,9 @@ namespace CuiWidget3d
     {
         const X87::Rounder q;
         double d = q(static_cast<double>(a) - static_cast<double>(b));
-        if (d < -static_cast<double>(kPi))
+        if (d < -static_cast<double>(SharedMath::PI))
             return q(d + static_cast<double>(kTwoPi));
-        if (static_cast<double>(kPi) < d)
+        if (static_cast<double>(SharedMath::PI) < d)
             d = q(d - static_cast<double>(kTwoPi));
         return d;
     }

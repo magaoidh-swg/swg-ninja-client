@@ -8,6 +8,7 @@
 
 #include <cstdint>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class RandomGenerator;
 
@@ -19,9 +20,7 @@ struct StarVertex
     uint32_t color;         // PackedArgb
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(StarVertex) == 0x10, "star vertex is 16 bytes (the bin vectors are indexed with >> 4)");
-#endif
+SWG_PORTABLE_LAYOUT(sizeof(StarVertex) == 0x10, "star vertex is 16 bytes (the bin vectors are indexed with >> 4)");
 
 class StarField
 {

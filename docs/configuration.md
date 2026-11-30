@@ -1,308 +1,364 @@
 # Configuration
 
-This document lists everything you have to provide to run the client and everything you may set: the game
-installation, the command line, the configuration files, the environment variables and the settings
-program. How to build is described in [building.md](building.md).
+This document describes what you have to provide to run the client and what you can set: the game
+installation, the configuration files, the login server, the command line, the environment variables and
+the setup program. How to build the client is described in [building.md](building.md).
 
-The defaults quoted here are the defaults in the code. To check one, search the source for the key name;
-[architecture.md](architecture.md#configuration-files) explains where the configuration is read.
-
-Contents:
+## Contents
 
 - [The game installation](#the-game-installation)
-- [Starting the client](#starting-the-client)
+- [How the client finds the installation](#how-the-client-finds-the-installation)
 - [What the client writes](#what-the-client-writes)
-- [Configuration files](#configuration-files)
+- [The configuration files](#the-configuration-files)
+- [The keys you need](#the-keys-you-need)
 - [The login server](#the-login-server)
-- [Graphics, window and sound](#graphics-window-and-sound)
-- [Command line](#command-line)
-- [The log and crash reports](#the-log-and-crash-reports)
-- [When the client does not start](#when-the-client-does-not-start)
+- [The command line](#the-command-line)
 - [Environment variables](#environment-variables)
-- [The settings program](#the-settings-program)
+- [The setup program](#the-setup-program)
+- [The log and crash reports](#the-log-and-crash-reports)
 
 ## The game installation
 
-The repository contains no game content. To run the client you need your own installation of the Star
-Wars Galaxies Pre-CU client, in the form that is used with SWGEmu: a directory whose main configuration
-file is `swgemu.cfg`. The client reads the following from that directory.
+This repository contains no game content. The client reads everything it shows and plays from a game
+installation that you provide: a directory that holds the configuration file `swgemu.cfg` and the `.tre`
+archives of the game.
 
-| What | Needed | Notes |
-|------|--------|-------|
-| `swgemu.cfg` and the files it includes | yes | The client stops with exit code 3 when `swgemu.cfg` cannot be opened. |
-| The `.tre` archives named by the `[SharedFile] searchTree_...` keys | yes | An archive that is missing is skipped and listed in the log. The client stops with exit code 4 when no archive could be opened, or when `appearance/defaultappearance.msh` cannot be read through them. |
-| `dpvs.dll` | yes | The visibility library. It is loaded from the working directory. Without it the world cannot be drawn. |
-| `Mss32.dll` | for sound | The Miles Sound System. The client uses a copy next to its own executable when there is one, otherwise it loads the file by name. When the file or one of its functions is missing, the client runs without sound. |
-| `s207_r.dll` | for some shaders | The Direct3D 9 plugin of the original client. The client never uses it for drawing, but the plugin of this project loads it, on first need, for its shader compiler: vertex programs that are written in HLSL are compiled with it. It is accepted only when it is the expected build of that file. Without it such a program cannot be created and the plugin reports a fatal error. |
-| `swgemu_machineoptions.iff`, `profiles\` | no | Saved options. The client creates them (see [What the client writes](#what-the-client-writes)). |
+The client uses these files of the installation:
 
-Use a copy of your installation while you develop, not the directory you play with. The client writes into
-it, and the settings program rewrites `options.cfg` and deletes files there
-(see [The settings program](#the-settings-program)).
+| File | Purpose |
+|------|---------|
+| `swgemu.cfg` and the files it includes | The configuration. Without it the client stops. |
+| The `.tre` archives named in the configuration | All game data. |
+| Loose files under the directory | A file on disk is used before the same path in an archive. |
+| `swgemu_machineoptions.iff`, `profiles\` | Options and profiles that the game saves. |
+| `s207_r.dll` | The HLSL compiler of the original. Used only through the helper program `hlslHelper.exe`. |
+| `SWGEmu_Setup.exe` | Optional. The build takes the icon of the setup program from it. |
 
-## Starting the client
+An installation also holds `dpvs.dll` and `Mss32.dll`, 32-bit libraries that the original client loads, as
+it loads `s207_r.dll`. The client of this branch is a 64-bit program and loads none of the three into its
+process. It has its own visibility-culling library and audio back end. It compiles the HLSL vertex
+programs with a 64-bit compiler DLL of the system, or, with `[ClientImprovements] hlslInProcess=0` or when no
+such DLL loads, with the compiler of `s207_r.dll` in the helper program `hlslHelper.exe`. [x64.md](x64.md)
+describes this, including where the files are looked for.
 
-### With the script
+Do not copy files of the installation into the repository; see [contributing.md](contributing.md).
 
-```powershell
-scripts\build\Run-Client.ps1 -Client <game installation directory>
-```
+## How the client finds the installation
 
-| Parameter | Meaning |
-|-----------|---------|
-| `-Client <dir>` | The game installation. `-ClientDir` is another name for the same parameter. When it is left out, the environment variable `SWG_CLIENT_DIR` is used. One of the two is required, and the directory must contain `swgemu.cfg`. |
-| `-Config Debug\|Release` | Which build to run. `Release` is the default. |
-| `-NoSplash` | Starts at the login page, without the splash screen (`--cui-no-splash`). |
-| `-DebugScene` | Starts a scene with a free camera and no user interface instead of the game (`--debug-scene`). |
-| `-Smoke` and `-Frames N` | Starts the client, runs N frames (120 by default) and exits (`--smoke N`). This is an automated run: see [Automated runs](#automated-runs). |
-| `-ClientArgs '<text>'` | Further command line arguments for the client, as one string, for example `-ClientArgs '-s ClientGraphics windowed=1'`. |
+The client works in one directory, its working directory, and reads `swgemu.cfg` there. All relative paths
+in the configuration are relative to it.
 
-The script starts `build\x86-<config>\bin\SwgClient_r.exe` with `--client <dir>` and
-`--log-file build\x86-<config>\bin\SwgClient_recon.log`, waits until the client exits, prints the log and
-returns the exit code of the client.
+- `SwgClient_r.exe --client <dir>` makes `<dir>` the working directory.
+- Without `--client` the client uses the directory it was started in.
 
-### Directly
+The client does not look for an installation anywhere else. It reads no registry key and no environment
+variable for this. When there is no `swgemu.cfg` in the working directory, it stops with exit code 3.
 
-```powershell
-build\x86-release\bin\SwgClient_r.exe --client C:\path\to\installation
-```
+The script `scripts\build\Run-Client.ps1` passes `--client` for you. It takes the directory from its
+parameter `-Client <dir>` or, without the parameter, from the environment variable `SWG_CLIENT_DIR`.
 
-The client makes the directory given with `--client` its working directory. Without `--client` it uses the
-current directory. Every relative path after that (`swgemu.cfg`, the archives, `dpvs.dll`, `profiles\`) is
-resolved against the working directory. `recon_s207_r.dll` has to be next to `SwgClient_r.exe`.
+The programs themselves can be anywhere. The client loads its graphics plugin `recon_s207_r.dll` from the
+directory of `SwgClient_r.exe`, so keep the two together. When the HLSL helper is used (see above), keep
+`hlslHelper.exe` there as well, or name it with `SWG_HLSL_HELPER_EXE`. The Vulkan renderer is the folder
+`dxvk` beside `SwgClient_r.exe` (see [renderer.md](renderer.md)); keep it there too. Two ways to start the
+client by hand:
 
-The client itself does not read the environment variable `SWG_CLIENT_DIR`. Only `Run-Client.ps1`, the
-build (see [building.md](building.md#cmake-options)), `terrain_heightmap.exe` and a few tests read it.
+    build\x64-release\bin\SwgClient_r.exe --client "C:\path\to\installation"
+
+or copy `SwgClient_r.exe`, `recon_s207_r.dll`, the folder `dxvk` and, when the helper is used,
+`hlslHelper.exe` into your copy of the installation and start `SwgClient_r.exe` there.
 
 ## What the client writes
 
-Like the original client, an ordinary run keeps what it saves in the working directory, which is the game
-installation:
+The client writes into its working directory, which is the installation:
 
-- `swgemu_machineoptions.iff`: the options of the options window that belong to the machine;
-- `profiles\`: files that belong to an account or a character (interface settings, the input scheme and
-  others);
-- `characterlist_*.txt` and screenshots (`screenShot0001` and so on).
+- `profiles\<account>\<galaxy>\...`: the settings of an account and its characters, such as key bindings,
+  window positions, macros and notes.
+- `swgemu_machineoptions.iff`: the options of the machine that the options window of the game saves.
+- `characterlist_<account>.txt`: the cached character list of an account.
+- `ui.log`: messages of the user interface loader.
 
-The log and the crash reports are not written there (see
-[The log and crash reports](#the-log-and-crash-reports)).
+For this reason, **work on a copy of your installation**, not on the one you play with.
 
-To keep a run out of the installation, give it a private working directory:
+The log and the crash reports are written beside `SwgClient_r.exe`, wherever that file is (see
+[The log and crash reports](#the-log-and-crash-reports)). The compiled vertex programs are kept in
+`%LOCALAPPDATA%\SwgClientReconstructed\ShaderCache` (see `shaderCache` in
+[improvements.md](improvements.md)).
 
-```powershell
-SwgClient_r.exe --client C:\path\to\installation --profile-root C:\path\to\empty\directory
-```
+To keep even these files out of the installation, start the client with `--profile-root <dir>`. The client
+then copies the configuration files, the DLLs and the subdirectories of the installation, but not the
+archives and not `profiles\`, into `<dir>` and works there. The archives are still read from the
+installation. Such a run starts without a profile, and its log is written into `<dir>` too. A directory
+that an earlier run of this kind created is emptied first. Any other directory that is not empty is
+refused.
 
-With `--profile-root <dir>` the client creates the directory, copies the small top-level files of the
-installation (`*.cfg`, `*.iff`, `*.dll`) and its sub-directories into it, but not the archives, not
-executables and not `profiles\`, and uses it as the working directory and as the place of the log. The
-archives are still read from the installation. The directory must be empty, or must be a directory that an
-earlier run prepared (it then carries the marker file `.swg-profile-root` and is emptied first). It must
-not be inside the installation. The full rules are in the header comment of
-`src/game/client/application/SwgClient/ProfileRoot.h`.
+## The configuration files
 
-## Configuration files
+The format is the one of the original client:
 
-The client loads `swgemu.cfg` from the working directory. The format (sections, `key=value`, `.include`,
-comments, repeated keys) is described in [architecture.md](architecture.md#configuration-files). The points
-that matter for a user:
+    # a comment (a line can also start with ;)
+    [ClientGraphics]
+        screenWidth=1920
+        windowed=1
+    .include "options.cfg"
 
-- `.include "file.cfg"` reads another file, relative to the including file. A missing include is not an
-  error; the log names it (`Config: missing include ...`). In an installation, `swgemu.cfg` normally
-  consists of such lines, and the settings are in the included files.
-- When a key is defined more than once, the value that was defined last is the one most reads use. A file
-  that is included later therefore overrides an earlier one.
-- `options.cfg` is the file the settings program writes. It is included from `swgemu.cfg` and is rewritten
-  completely each time the settings program saves, so do not edit it by hand.
-- `-s <Section> <key=value>` on the command line adds one setting after the file has been read, so it wins
-  over the files. Example: `-s ClientGraphics screenWidth=1280`. The option can be given several times.
-- The client does not write any `.cfg` file.
+A line `[Section]` starts a section and `key=value` defines a key in it. `.include "file"` reads another
+file at that point; the path is relative to the including file, and a file that does not exist is skipped.
+A key can be defined more than once, and the last definition wins. Section and key names are not case
+sensitive. Every key has a default in the code, so an absent key is never an error. The section
+"Configuration files" of [architecture.md](architecture.md) has the details.
 
-The keys below are the ones a user normally has to know. The code reads many more; each library reads its
-own keys in a `Config...` class, with the default next to the read.
+The client loads, in this order:
 
-| Section | Key | Default | Meaning |
-|---------|-----|---------|---------|
-| `SharedFile` | `searchTree_<sku>_<priority>` | none | One archive to mount, for example `searchTree_00_12=data_texture_00.tre`. The path is relative to the installation. When two archives contain the same file, the one with the higher priority number wins. Write the section name and the `searchTree_` prefix exactly in this spelling. |
-| `ClientGame` | `loginServerAddress0`, `loginServerPort0`, then `...1`, `...2` | none | The list of login servers. See [The login server](#the-login-server). |
-| `ClientGame` | `loginServerAddress`, `loginServerPort` | `localhost`, `44453` | The login server that is used when the numbered list is empty. |
-| `ClientGame` | `loginClientID` | empty | The account name that is filled in on the login page. |
-| `ClientGraphics` | `rasterMajor` | `5` | Selects the graphics plugin. It must be `7`. See [Graphics, window and sound](#graphics-window-and-sound). |
-| `ClientGraphics` | `screenWidth`, `screenHeight` | `1024`, `768` | The size of the window or of the full-screen mode. |
-| `ClientGraphics` | `windowed` | `false` | Runs in a window instead of full screen. |
-| `ClientGraphics` | `borderlessWindow` | `false` | Uses a window without a border. |
-| `ClientAudio` | `disableMiles` | `false` | Turns sound off. `Mss32.dll` is then not loaded. |
-| `ClientUserInterface` | `splashTimeoutSeconds` | `5` | How long the splash screen stays. |
-| `ClientGame` | `enableChatLogging` | `false` | Writes a chat log for the character under `profiles\`. |
-| `Station` | `sessionId` | empty | A session id handed over by a launcher. When it is set, the login page logs in with it instead of asking for a password. |
+1. `swgemu.cfg` in the working directory, with every file it includes.
+2. The values of the environment variables `SWG_CLIENT_IMPROVEMENTS` and `SWG_CLIENT_FRAME_RATE_LIMIT`, when
+   they are set (see [Environment variables](#environment-variables)).
+3. Every `-s <Section> <key=value>` of the command line.
 
-Boolean values accept `true`, `yes`, `on`, `false`, `no`, `off` and numbers. Section and key names are
-matched without regard to case, with the one exception noted for `searchTree_` above.
+Because the last definition wins, the command line overrides the files.
+
+`options.cfg` is the file that the setup program writes (see [The setup program](#the-setup-program)). The
+client reads it only when `swgemu.cfg` includes it. The setup program rewrites the whole file each time it
+saves, so put keys of your own into `swgemu.cfg` or into another included file, after the line that
+includes `options.cfg` if they are to override it.
+
+The log lists every included file that was not found (`Config: missing include ...`), and every override
+of the command line.
+
+## The keys you need
+
+These are the keys that decide whether the client starts and where it connects. Check them in the
+configuration of your installation. The archive names and the server name in the example are placeholders.
+
+    [SharedFile]
+        searchTree_00_0=first_archive.tre
+        searchTree_00_1=second_archive.tre
+
+    [ClientGraphics]
+        rasterMajor=7
+        screenWidth=1280
+        screenHeight=720
+        windowed=1
+
+    [ClientGame]
+        loginServerAddress0=login.example.org
+        loginServerPort0=44453
+
+| Section and key | Default | Meaning |
+|-----------------|---------|---------|
+| `[SharedFile] searchTree_<n>_<priority>` | none | A `.tre` archive to mount. See below. |
+| `[ClientGraphics] rasterMajor` | `5` | Selects the graphics plugin. It must be `7`. |
+| `[ClientGraphics] screenWidth`, `screenHeight` | `1024`, `768` | The size of the picture in pixels. |
+| `[ClientGraphics] windowed` | `0` | `1` runs in a window, `0` full screen. |
+| `[ClientGraphics] borderlessWindow` | `0` | `1` gives the window no title bar and no frame. |
+| `[ClientGame] loginServerAddress`, `loginServerPort` | `localhost`, `44453` | The login server. |
+| `[ClientAudio] audioBackEnd` | `replacement` | `miles` or `replacement`. See [x64.md](x64.md). |
+| `[ClientAudio] disableMiles` | `0` | `1` runs the client without sound. |
+| `[ClientImprovements] ...` | on | The improvements. See [improvements.md](improvements.md). |
+| `[ClientImprovements] renderer` | absent | `d3d9` or `vulkan`. See [renderer.md](renderer.md). |
+
+**Archives.** Each `searchTree_<n>_<priority>` key names one archive; `<n>` and `<priority>` are numbers.
+A relative path is relative to the working directory. When a file exists in more than one archive, the
+archive with the higher priority number is used. An archive that cannot be opened is skipped and named in
+the log (`FileSystem: not mounted: ...`). The client stops with exit code 4 when no archive could be
+mounted, or when it cannot read the file `appearance/defaultappearance.msh` through the archives, which it
+tries as a check.
+
+**The graphics plugin.** The client builds the name of the plugin from `rasterMajor` and loads
+`recon_s2<NN>_r.dll`. This repository builds one plugin, `recon_s207_r.dll`, so the key has to be `7`. With
+another value, or without the key, the plugin is not found and the client stops with exit code 6.
+
+**Screen size.** `screenWidth`, `screenHeight` and `windowed` are also read from the section
+`[SharedFoundation]`; a value in `[ClientGraphics]` takes precedence.
+
+The client reads many more keys, most of them with the names and defaults of the original client. A key
+is read by a class named `Config<Library>` in the library that uses it, for example `ConfigClientGraphics`
+in `src/client/graphics/core/clientGraphics`. To find the reader of a key, search the sources for its name:
+
+    git grep -n "\"borderlessWindow\"" src
 
 ## The login server
 
-The client plays on servers that are compatible with SWGEmu Core3. Which server it connects to is decided
-by the configuration files of the installation, not by this project:
+The client connects to a login server first. The address comes from the section `[ClientGame]`:
 
-1. The login page reads the numbered keys `[ClientGame] loginServerAddress0` and `loginServerPort0`, then
-   `loginServerAddress1` and `loginServerPort1`, and so on, until an address key is missing. An entry whose
-   port is 0 or missing is left out.
-2. When that list has entries, one of them is picked at random for each login.
-3. When the list is empty, `[ClientGame] loginServerAddress` and `loginServerPort` are used. Their defaults
-   are `localhost` and port 44453.
+- **A numbered list.** `loginServerAddress0` and `loginServerPort0`, then `loginServerAddress1` and
+  `loginServerPort1`, and so on. The list ends at the first number that has no address key. An entry
+  without a port, or with port 0, is ignored. When the list has more than one entry, the client picks one
+  at random for each login.
+- **A single server.** When there is no numbered list, the client uses `loginServerAddress` and
+  `loginServerPort`. Their defaults are `localhost` and `44453`.
 
-To point the client at a server, set these keys in the configuration file of your installation that already
-contains them (search the `.cfg` files for `loginServerAddress`), or override them for one run:
+You type the account name and the password into the login page. Two more keys of `[ClientGame]` affect
+that page: `loginClientID` fills in the account name, and `autoConnectToLoginServer=1` presses the button
+once when the page first opens.
 
-```powershell
-scripts\build\Run-Client.ps1 -Client <dir> `
-    -ClientArgs '-s ClientGame loginServerAddress0=192.0.2.10 -s ClientGame loginServerPort0=44453'
-```
+The galaxies, and the addresses of their servers, come from the login server. They are not configured in
+the client.
 
-The address `192.0.2.10` is a placeholder. The account name and the password are typed into the login page.
-The address of the connection server of a galaxy comes from the login server, not from the configuration.
+A server address can be given for one run on the command line:
 
-A value given with `-s` is written to the log, except when the key contains `password` or `loginClientID`;
-those values are logged as `<redacted>`.
+    SwgClient_r.exe --client <dir> -s ClientGame loginServerAddress0=192.0.2.10
+                    -s ClientGame loginServerPort0=44453
 
-## Graphics, window and sound
+(Type it on one line.)
 
-- **`rasterMajor` must be 7.** The client forms the name of its graphics plugin from this key
-  (`recon_s2<NN>_r.dll`), and the only plugin that is built is `recon_s207_r.dll`. With another value the
-  plugin file is not found and the client stops with exit code 6. The default in the code is 5, so the key
-  has to be set: in `options.cfg` (see [The settings program](#the-settings-program)) or with
-  `-s ClientGraphics rasterMajor=7`.
-- The plugin uses Direct3D 9 with vertex and pixel shaders.
-- `screenWidth`, `screenHeight` and `windowed` are read from `[ClientGraphics]`; when a key is missing
-  there, the same key in `[SharedFoundation]` is used.
-- Sound needs `Mss32.dll` (see [The game installation](#the-game-installation)). The log line
-  `ClientAudio: Miles bound from ...` or `ClientAudio: Miles not available ...` tells what happened.
-- An interactive run is limited to 30 frames a second, as in the original client. `--frame-rate-limit`
-  changes that (see below).
-- Most graphics and sound options are changed in the options window of the game and are saved in
-  `swgemu_machineoptions.iff`, not in a `.cfg` file.
+The client does not write the value of an override to the log when the key contains `password` or
+`loginClientID`.
 
-## Command line
+## The command line
 
-The complete list, with the options that exist only for tests, is the comment at the top of
-`src/game/client/application/SwgClient/CommandLine.h`. The options for normal use are:
+    SwgClient_r.exe [--client <dir>] [-s <Section> <key=value>]... [options]
+
+The options for normal use:
 
 | Option | Meaning |
 |--------|---------|
-| `--client <dir>` | The game installation. The client changes into this directory before it reads `swgemu.cfg`. |
-| `-s <Section> <key=value>` | One configuration setting that wins over the files. May be repeated. |
-| `--log-file <path>` | The log file. Crash reports are written next to it. |
-| `--profile-root <dir>` | A private working directory for this run (see [What the client writes](#what-the-client-writes)). |
-| `--cui-no-splash` | Starts at the login page, without the splash screen. |
-| `--no-input` | Does not install DirectInput. No keyboard, mouse or joystick device is opened. |
-| `--frame-rate-limit <n>` | The frame rate limit in frames a second, `0` for none, or `original` for the 30 of the original client. |
-| `--debug-scene` | A scene with a free camera and no user interface, instead of the game. |
-| `--smoke [frames]` | Starts, runs the given number of frames (120 by default) and exits with code 0. |
+| `--client <dir>` | The game installation. The client changes to this directory first. |
+| `-s <Section> <key=value>` | Sets one configuration key for this run. It can be given more than once. |
+| `--log-file <path>` | The log file. The default is `SwgClient_recon.log` beside the executable. |
+| `--profile-root <dir>` | Work in a private copy of the installation's small files (see above). |
+| `--frame-rate-limit <n>` | Frames a second, at most 1000; `0` for no limit; `original` for 30. |
+| `--cui-no-splash` | Start at the login page, without the splash screen. |
+| `--no-input` | Do not open the DirectInput devices. |
 
-Without any option the client shows the splash screen, the login page, the list of galaxies, the character
-selection and then the world.
+`--frame-rate-limit` overrides the key `frameRateLimit` of [improvements.md](improvements.md).
 
-An argument the client does not know is ignored and named in the log. A malformed command line ends the
+The client has further options that exist for tests and for debugging. They run a fixed number of frames
+and exit (`--smoke [frames]`), show a debug scene with a free camera (`--debug-scene`), or run a scene
+without a server (`--world-replay <file>`, `--space-flight <zone>`, both with `--screenshot <png>`). The
+header `src/game/client/application/SwgClient/CommandLine.h` lists every option.
+
+`--smoke` and the scenes without a server are automated modes. In them the client opens no message boxes,
+opens no real input devices and runs in a window. When the installation was given with `--client`, such a
+run works in a private directory like the one of `--profile-root`, which it creates under the temporary
+directory and removes after a run that ends with exit code 0.
+
+An argument that the client does not know is ignored and named in the log. A malformed option ends the
 client with exit code 2.
-
-### Automated runs
-
-`--smoke`, `--world-replay`, `--space-flight` and `--crash-test` are automated modes. They exist for tests
-and behave differently from a normal run on purpose:
-
-- no message boxes; errors go to the log and to `stderr`;
-- no real input devices; the window is not activated, and the mouse cursor and the clipboard are left alone;
-- the window is forced to windowed mode, 1280 x 720 unless a size is given with `-s`;
-- no frame rate limit unless `--frame-rate-limit` is given;
-- when the installation is given with `--client`, the run gets a private working directory of its own under
-  `%TEMP%\swg_client_runs`, which is removed again after a run that ends with exit code 0. The run does not
-  read the saved machine options of the installation; `--machine-options <file|defaults|install>` chooses
-  them.
-
-`--world-replay <file>` plays a recording of server traffic without a server. No recording is part of the
-repository. `--space-flight <zone>` starts a space scene without a server. Both need `--screenshot <png>`
-and are described in `CommandLine.h`.
-
-## The log and crash reports
-
-- The log is `SwgClient_recon.log` next to `SwgClient_r.exe`, or the file given with `--log-file`. With a
-  profile root and no `--log-file`, it is in the profile root.
-- The log of the run before is kept beside it as `SwgClient_recon.log.previous`.
-- Everything the program writes to `stderr` ends up in the log as well.
-- Lines to look for: `FATAL` (the reason the client stopped), `WARNING`, and `UNIMPLEMENTED` (a function
-  that this code base does not implement was called; each is reported once).
-- After a crash, a text report (`.txt`) and a minidump (`.mdmp`) are written into the directory of the log.
-  A minidump is an image of the memory of the process and can contain your password. Do not publish it.
-- A log can contain your account name, character names and the address of the server.
-
-## When the client does not start
-
-The client reports the reason in the log and, in an interactive run, in a message box. The exit code tells
-the stage:
-
-| Exit code | Stage | Usual reason |
-|-----------|-------|--------------|
-| 0 | | Normal end. |
-| 2 | command line | A malformed option, a directory given with `--client` that cannot be entered, or a profile root that was refused. |
-| 3 | configuration | `swgemu.cfg` is not in the working directory. Give the installation with `--client`. |
-| 4 | file system | No archive of the `searchTree_` keys could be opened, or `appearance/defaultappearance.msh` could not be read through them. The log lists the archives that were not mounted. |
-| 5 | window | The application window could not be created. |
-| 6 | graphics | The graphics plugin could not be loaded or the Direct3D device could not be created. Check that `rasterMajor` is 7 and that `recon_s207_r.dll` is next to the executable. |
-| 7 | run time | A failure after start-up. The log has the details. |
 
 ## Environment variables
 
-Variables you may set:
-
-| Variable | Read by | Meaning |
-|----------|---------|---------|
-| `SWG_CLIENT_DIR` | `Run-Client.ps1`, CMake, `terrain_heightmap.exe`, a few tests | The directory of the game installation. For `Run-Client.ps1` it replaces `-Client`. For CMake it is the first value of the cache variable of the same name (see [building.md](building.md#cmake-options)). |
-| `SWG_SCCACHE_DIR`, `SWG_SCCACHE_SIZE` | the build scripts | The directory and the size limit of the compiler cache (see [building.md](building.md#the-compiler-cache)). |
-| `SWGCLIENT_MEMORY_SIZE_MB` | the client | The memory limit of the client's memory manager, in megabytes, as a plain number. Without it the limit is three quarters of the physical memory, but at least 250 and at most 750. The game frees cached data when its allocations come close to the limit. |
-| `SWG_PERF_PROBE_SECONDS` | the client | The interval of the `[perf]` lines in the log (frame time, memory, handles, object counts). The default is 60; `0` turns them off. |
-| `SWG_PERF_PROFILE` | the client | `r` or `1` turns on a sampling profiler that writes `[prof]` lines to the log. It suspends the main thread for each sample, so it changes timing. Off by default. |
-| `SWG_X87_PC53` | the client | `1` keeps the process at 53-bit floating-point precision instead of the 24 bits the original runs at. For investigation only; see [architecture.md](architecture.md#numeric-precision). |
-| `SWG_DEBUG_HEAP_CHECK` | the client, Debug builds | Turns on checks of the debug heap around scene changes. The value is described in `src/shared/memory/DebugHeapCheck.h`. |
-
-Variables that exist for the tests and the automated modes. You normally do not set them:
+### Read by the client
 
 | Variable | Meaning |
 |----------|---------|
-| `SWG_RECON_PROFILE_ROOT` | The private working directory of an automated run when `--profile-root` is not given; `none` turns the automatic one off. An interactive run ignores it. |
-| `SWG_RECON_MACHINE_OPTIONS` | The machine options of an automated run when `--machine-options` is not given. An interactive run ignores it. |
-| `SWG_RECON_TEST_HEADLESS` | Set by the client itself for an automated run and cleared for an interactive one. Setting it by hand has no effect on the client. |
-| `SWG_SMOKE_SHOTS`, `SWG_FADE_PROBE`, `SWG_RECON_RADAR_DUMP` | Directories or files into which test runs write screenshots and measurements. |
-| `SWG_REPLAY_CROWD`, `SWG_REPLAY_FLY`, `SWG_REPLAY_INTRO_SPIN`, `SWG_REPLAY_OVERHEAD_MAP`, `SWG_REPLAY_BATCH_RENDERER`, `SWG_TERRAIN_INLINE_PUMP` | Switches of `--world-replay` runs. |
-| `SWG_TEST_SCENE_TRANSITION`, `SWG_TEST_SCENE_CHANGE`, `SWG_TEST_OFFLINE_SCENE`, `SWG_TEST_ACTIVE_CAMERA_OPTIONS` | Additional steps of `--world-replay` runs. |
-| `UI_CUI_TRACE` | Prints the first rectangles the user interface draws to `stderr`. |
+| `SWG_HLSL_INPROCESS` | `0`: compile the HLSL programs with the helper, when the configuration does not set `[ClientImprovements] hlslInProcess`. |
+| `SWG_HLSL_INPROCESS_DLL` | The 64-bit HLSL compiler DLLs to try, separated by `;`. Default: `D3DCompiler_47.dll`. |
+| `SWG_HLSL_HELPER_EXE` | The path of `hlslHelper.exe`, when the helper is used. Default: beside `SwgClient_r.exe`. |
+| `SWG_HLSL_COMPILER_DLL` | The path of `s207_r.dll`, when the helper is used. See [x64.md](x64.md) for the default. |
+| `SWG_DXVK_DLL` | The path of the DXVK library. Default: `dxvk\d3d9.dll` beside the client. |
+| `SWG_SHADER_CACHE_DIR` | The directory of the shader cache, instead of the one under `%LOCALAPPDATA%`. |
+| `SWGCLIENT_MEMORY_SIZE_MB` | The limit of the client's memory manager in megabytes (digits only). |
+| `SWG_CLIENT_IMPROVEMENTS` | `0` or `1`: sets `[ClientImprovements] enabled`. |
+| `SWG_CLIENT_FRAME_RATE_LIMIT` | A number or `auto`: sets `[ClientImprovements] frameRateLimit`. |
 
-`SWG_ROOT` and `SWG_BIN` are set by `scripts\setup\Enter-DevEnv.ps1` for the build; you do not set them.
+Without `SWGCLIENT_MEMORY_SIZE_MB` the limit is three quarters of the physical memory, but at least 250 and
+at most 750 megabytes. It is a soft limit: the client uses it to decide when to release cached data and
+for some detail settings.
 
-## The settings program
+`SWG_CLIENT_IMPROVEMENTS` and `SWG_CLIENT_FRAME_RATE_LIMIT` exist for test runs. A `-s ClientImprovements
+...` option on the command line is applied later and wins.
 
-`SwgClientSetup_r.exe` is this project's version of the settings program of the original client. It edits
-the options that have to be known before the client starts (screen size, windowed mode, shader level,
-detail levels, sound, joystick) and writes them to `options.cfg`.
+`SWG_HLSL_INPROCESS` and `SWG_HLSL_INPROCESS_DLL` are read by the graphics plugin. A name in
+`SWG_HLSL_INPROCESS_DLL` without a directory is looked for in the system directory of Windows only. See
+`hlslInProcess` in [improvements.md](improvements.md#the-hlsl-compiler).
 
-- **Start it with the game installation as the current directory.** It opens `options.cfg` relative to the
-  current directory.
-- **Without arguments** it is the options editor. Choosing OK rewrites `options.cfg` completely. The file
-  starts with a line that says it is generated; do not edit it by hand.
-- **With arguments** it works as a launcher, as the original does: it checks the machine, rewrites
-  `options.cfg` and starts `SwgClient_r.exe` from the current directory with the same arguments. This works
-  only when `SwgClient_r.exe` and `recon_s207_r.dll` are in that directory. `Run-Client.ps1` does not use
-  the settings program.
-- It writes `rasterMajor` into `options.cfg`: `7` when the graphics adapter supports pixel shaders and
-  they are not turned off in the editor, `6` otherwise, and `5` for the "safe renderer". The client of
-  this project needs `7` (see [Graphics, window and sound](#graphics-window-and-sound)).
-- It stores a few values in the registry under
-  `HKEY_CURRENT_USER\Software\Sony Online Entertainment\StarWarsGalaxies\SwgClient` (whether crash logs and
-  hardware information may be sent, and which warnings were already shown).
-- On every start it looks for crash dump files named `SwgClient_?.exe-*` in the current directory, adds a
-  summary of them to `minidump.log` and deletes them. The original mailed them first; that part is not
-  implemented here, and nothing is sent.
-- The button that resets the in-game options deletes `local_machine_options.iff` in the current directory.
-- Only one instance can run at a time.
+The client does not read `SWG_CLIENT_DIR`. That variable is read by CMake, by
+`scripts\build\Run-Client.ps1`, by the tool `terrain_heightmap` and by tests.
 
-You do not need the settings program to run the client. An installation that already has an `options.cfg`
-with `rasterMajor=7` works as it is, and single values can be overridden with `-s`.
+### For tests and diagnostics
+
+These are not needed to play.
+
+| Variable | Meaning |
+|----------|---------|
+| `SWG_RECON_PROFILE_ROOT` | Automated modes: the private directory of the run, or `none` for none. |
+| `SWG_RECON_MACHINE_OPTIONS` | Automated modes: its machine options: a file, `defaults` or `install`. |
+| `SWG_RECON_PLUGIN_RENDERER` | The renderer of other programs that load the plugin; see below. |
+| `SWG_PERF_PROBE_SECONDS` | Seconds between the `[perf]` lines of the log. Default 60; `0` turns them off. |
+| `SWG_STUTTER_MS` | A frame of this many milliseconds or more logs a `[stutter]` line. Default 100. |
+| `SWG_X87_PC53` | `1`: the client keeps the floating point precision the process starts with. |
+
+`SWG_RECON_PLUGIN_RENDERER` is explained in [renderer.md](renderer.md).
+
+The sources read more variables, most of them with names that start with `SWG_`. They switch on
+measurements and scripted test runs and write their results to the log. To list them:
+
+    git grep -nE "getenv|GetEnvironmentVariable" src
+
+### Read by the build and the scripts
+
+| Variable | Meaning |
+|----------|---------|
+| `SWG_CLIENT_DIR` | The game installation, for CMake and `Run-Client.ps1` ([building.md](building.md)). |
+| `SWG_HLSL_HELPER_EXE` | A prebuilt `hlslHelper.exe`, for `Package.ps1`. |
+| `SWG_SCCACHE_DIR`, `SWG_SCCACHE_SIZE` | The directory and the size limit of the compiler cache. |
+
+`scripts\setup\Enter-DevEnv.ps1` sets `SWG_ROOT` and `SWG_BIN` itself. They are not meant to be set by hand.
+
+## The setup program
+
+`SwgClientSetup_r.exe` is an options editor. It shows the hardware of the machine and lets you choose the
+screen size, windowed or full screen, the level of graphics detail, sound and input settings. It stores
+the choices in `options.cfg`.
+
+- **Start it in the installation.** The program reads and writes `options.cfg` in the current directory.
+  Start it without arguments, with the game installation as the current directory:
+
+      cd "C:\path\to\installation"
+      C:\path\to\build\x64-release\bin\SwgClientSetup_r.exe
+
+- **The file is generated.** The program writes the whole file again each time, starting with the line
+  `# options.cfg - Please do not edit this auto-generated file.` Keys that you add to it by hand are lost.
+- **The client must include it.** `options.cfg` has an effect only when `swgemu.cfg` contains
+  `.include "options.cfg"`.
+- **What it writes.** Keys in the sections `[ClientAudio]`, `[ClientDirectInput]`, `[ClientGame]`,
+  `[ClientGraphics]`, `[ClientObject/DetailAppearanceTemplate]`, `[ClientSkeletalAnimation]`,
+  `[ClientTerrain]`, `[ClientTextureRenderer]`, `[ClientUserInterface]`, `[Direct3d9]`, `[SharedFile]`,
+  `[SharedUtility]` and `[SharedGame]`, and in `[ClientImprovements]` the renderer and the visual
+  upgrades. The other keys of `[ClientImprovements]` that the file has are kept and written back. Most keys
+  are written only when the option differs from its default. The function `Options::save` in
+  `src/game/client/application/SwgClientSetup/Options.cpp` is the complete list.
+- **`rasterMajor`.** The program always writes `[ClientGraphics] rasterMajor`. It writes `7` in the normal
+  case. It writes `5` when the option for the safe renderer is on, and `6` when the graphics card reports
+  no pixel shaders or the shader version is set to none. The client of this repository has only the plugin
+  for `7` (see [The keys you need](#the-keys-you-need)), so it does not start with those two settings.
+- **The renderer choice.** The program has the choice between Direct3D 9 and Vulkan (DXVK) on its
+  Graphics page. See [renderer.md](renderer.md).
+- **The Visual quality page.** The tab after Graphics sets anisotropic filtering and the
+  [visual upgrades](improvements.md#visual-upgrades): render scale and its filter, MSAA, SMAA, soft shadow
+  edges and the HDR settings. The lists offer only values that the plugin accepts. An untouched page writes
+  nothing. The HDR controls are greyed out when Direct3D 9 is chosen or DXVK cannot run on the machine,
+  SMAA and the soft shadow edges when MSAA is 2x or more (the client refuses them then), and every control
+  when `options.cfg` has `[ClientImprovements] enabled=0`. Changes take effect at the next start of the
+  client.
+- **Crash report files.** At every start the program looks in the current directory for crash report
+  files of the client (`SwgClient_?.exe-*.*`). It appends a summary of them to `minidump.log` and deletes
+  them. Nothing is sent anywhere: the mail transport of the original program is not implemented.
+- **Registry.** The program keeps a few values of its own, such as "do not show this warning again", under
+  `HKEY_CURRENT_USER\Software\Sony Online Entertainment\StarWarsGalaxies\SwgClient`.
+
+When the program is started with arguments, it does not open the editor. As the original program does, it
+checks the machine, saves `options.cfg` and starts `SwgClient_r.exe` from the current directory with the
+same arguments. This needs `SwgClient_r.exe` and its plugin in the current directory, which must be the
+installation. The program expects the arguments that the original game passes to it; when they are
+missing, it first shows a warning and asks whether to continue.
+
+The setup program is optional. You can write the keys into the configuration yourself.
+
+## The log and crash reports
+
+- **The log** is `SwgClient_recon.log` beside `SwgClient_r.exe`, or the file given with `--log-file`. The
+  log of the run before is kept as `SwgClient_recon.log.previous`. When the client is started from a
+  console, it also writes the log lines to that console.
+- **What it contains.** The working directory, the configuration that was loaded and every override, the
+  archives that were mounted, the graphics plugin and the device, the audio back end, the state of every
+  improvement, and each step of the shutdown. A code path that is missing writes a line with
+  `UNIMPLEMENTED`.
+- **Crash reports.** When the client crashes, it writes a text report and a minidump (`.mdmp`) beside the
+  log, and the log says so. The minidump contains memory of the process; do not publish it.
+- **Exit codes.** The exit code of the client says at which step a start failed. The table is in the
+  section "Start-up" of [architecture.md](architecture.md).
+
+Before you pass a log on, read it and remove what you do not want to share, such as an account name or a
+server address. [contributing.md](contributing.md) says what a problem report should contain.

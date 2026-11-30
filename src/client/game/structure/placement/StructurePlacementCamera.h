@@ -10,6 +10,7 @@
 #include "LotType.h"
 #include "Vector.h"
 #include "Watcher.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Light;
 class MessageQueue;
@@ -100,9 +101,7 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(StructurePlacementCamera) == 0x2a4, "StructurePlacementCamera is 0x2a4 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(StructurePlacementCamera) == 0x2a4, "StructurePlacementCamera is 0x2a4 bytes");
 
 #include "StructureFootprint.h"
 

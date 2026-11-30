@@ -4,6 +4,7 @@
 #include "EnvironmentExternals.h"
 
 #include <cmath>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -87,21 +88,21 @@ void EnvironmentLight::setSpecularIntensity(float intensity)
 #if defined(_M_IX86)
 void EnvironmentLight::verifyLayout()
 {
-    static_assert(offsetof(EnvironmentLight, m_type) == 0xa0, "type");
-    static_assert(offsetof(EnvironmentLight, m_diffuseColor) == 0xa4, "diffuse colour");
-    static_assert(offsetof(EnvironmentLight, m_diffuseLuminance) == 0xb4, "diffuse luminance");
-    static_assert(offsetof(EnvironmentLight, m_diffuseIntensity) == 0xb8, "diffuse intensity");
-    static_assert(offsetof(EnvironmentLight, m_scaledDiffuseColor) == 0xbc, "scaled diffuse colour");
-    static_assert(offsetof(EnvironmentLight, m_scaledDiffuseLuminance) == 0xcc, "scaled diffuse luminance");
-    static_assert(offsetof(EnvironmentLight, m_specularColor) == 0xd0, "specular colour");
-    static_assert(offsetof(EnvironmentLight, m_specularLuminance) == 0xe0, "specular luminance");
-    static_assert(offsetof(EnvironmentLight, m_specularIntensity) == 0xe4, "specular intensity");
-    static_assert(offsetof(EnvironmentLight, m_scaledSpecularColor) == 0xe8, "scaled specular colour");
-    static_assert(offsetof(EnvironmentLight, m_scaledSpecularLuminance) == 0xf8, "scaled specular luminance");
-    static_assert(offsetof(EnvironmentLight, m_range) == 0xfc, "range");
-    static_assert(offsetof(EnvironmentLight, m_regionOfInfluence) == 0x118, "region of influence");
-    static_assert(offsetof(EnvironmentLight, m_flag11c) == 0x11c, "flags");
-    static_assert(offsetof(EnvironmentLight, m_unknown120) == 0x120, "unknown 120");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_type) == 0xa0, "type");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_diffuseColor) == 0xa4, "diffuse colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_diffuseLuminance) == 0xb4, "diffuse luminance");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_diffuseIntensity) == 0xb8, "diffuse intensity");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_scaledDiffuseColor) == 0xbc, "scaled diffuse colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_scaledDiffuseLuminance) == 0xcc, "scaled diffuse luminance");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_specularColor) == 0xd0, "specular colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_specularLuminance) == 0xe0, "specular luminance");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_specularIntensity) == 0xe4, "specular intensity");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_scaledSpecularColor) == 0xe8, "scaled specular colour");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_scaledSpecularLuminance) == 0xf8, "scaled specular luminance");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_range) == 0xfc, "range");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_regionOfInfluence) == 0x118, "region of influence");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_flag11c) == 0x11c, "flags");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentLight, m_unknown120) == 0x120, "unknown 120");
 }
 #else
 void EnvironmentLight::verifyLayout() {}

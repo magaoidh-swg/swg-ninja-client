@@ -184,8 +184,8 @@ namespace
         client->releasePacket(shared);
 
         CHECK(pump(15000, [&]() { return serverSide() && serverSide()->received.size() >= sent.size() + 1; }));
-        // the network thread applies ConfigSharedNetwork::getNetworkThreadPriority through the
-        // table at -> 2 == THREAD_PRIORITY_HIGHEST; the value is what GetThreadPriority reported inside the thread
+        // the network thread applies ConfigSharedNetwork::getNetworkThreadPriority (default 3) through a priority
+        // table: 3 -> 2 == THREAD_PRIORITY_HIGHEST; the value is what GetThreadPriority reported inside the thread
         if (threaded)
             CHECK_EQ(UdpLibraryMT::getNetworkThreadPriorityForTesting(), 2);
         LoopConnection *srv = serverSide();

@@ -71,7 +71,7 @@ public:
 
     // the steps SwgCuiHudWindowManagerSpace performs around the constructor: the "GroupStatus" page is shown then hidden, the mediator is
     // built, setSettingsAutoSizeLocation(true, true), setStickyVisible(true), activate; the caller adds it to the HUD workspace
-    // For a host WITHOUT the window manager only: SwgCuiHudWindowManagerSpace (SpaceHudHost) performs these steps itself and asks SpaceHud::registerHudMediator
+    // For a host WITHOUT the space HUD window manager only: SwgCuiHudWindowManagerSpace (space/hud, SpaceHudHost) performs these steps itself and asks SpaceHud::registerHudMediator
     // for the bare constructor; register `[](UIPage &page) { return new SwgCuiSpaceGroup(page); }` under "SwgCuiSpaceGroup", NOT this function (the steps would run twice).
     static SwgCuiSpaceGroup *createForHud(UIPage &groupStatusPage);
 
@@ -81,7 +81,7 @@ public:
     // ---- CuiMediator --------------------------------------------------------------------------------------------------------------------------------------------
     virtual void update(float deltaTimeSecs);
 
-    // ---- the seven message handlers (set the dirty byte) --------------------------------------------------------------------------------------------------------
+    // ---- the seven message handlers (each sets the dirty byte) --------------------------------------------------------------------------------------------------
     void onMembersChanged(const GroupObject &group);
     void onMemberAdded(const std::pair<GroupObject *, const GroupObject::GroupMember *> &payload);
     void onMemberRemoved(const std::pair<GroupObject *, const GroupObject::GroupMember *> &payload);

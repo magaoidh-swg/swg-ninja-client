@@ -1,6 +1,6 @@
 // mount_unit_test -- behaviour of the client mount layer: SaddleManager (tables, lookups, mount dressing), RiderSpineTransformModifier and
 // WanderController.  No client assets are needed.  Expectations derive from the behaviour of the original client,
-// from the raw synthetic table rows and from geometric facts, never from the implementation under test.
+// from the raw synthetic table rows and from geometric facts, never from the code under test.
 #include "MountTestSupport.h"
 
 #include "AnimationControllerHooks.h"
@@ -96,7 +96,7 @@ namespace
     {
         std::printf("-- entry classes (vtables, getters)\n");
         const PersistentLogicalSaddleMapEntry logical("Appearance\\A/B.SAT", "Logical");
-        MCHECK(std::strcmp(logical.getAppearanceTemplateName().getString(), normalised("Appearance\\A/B.SAT").c_str()) == 0);   // normalises (PersistentCrcString(.., true))
+        MCHECK(std::strcmp(logical.getAppearanceTemplateName().getString(), normalised("Appearance\\A/B.SAT").c_str()) == 0);   // the name is normalised (PersistentCrcString(.., true))
         MCHECK(std::strcmp(logical.getLogicalSaddleName()->getString(), "logical") == 0);
         MCHECK(logical.getAppearanceTemplateName().getCrc() == crcOf("appearance/a/b.sat") && logical.getLogicalSaddleName()->getCrc() == crcOf("logical"));
 
@@ -304,7 +304,7 @@ namespace
             mount = makeMount(ct, "appearance/mnt_unknown.sat", at);
             MCHECK(SaddleManager::getSaddleAppearanceNameForMount(*mount, 1, cdf) == 0);
             // the rows keyed by a skeleton template name ("skeleton/mnt_eopie.skt") match the appearance template name directly as well (the first lookup is by
-            // the crc name of the appearance template whatever its class); the SkeletalAppearanceTemplate fallback needs real .sat files and is not exercised here
+            // the crc name of the appearance template whatever its class)
             delete mount;
             delete at;
             mount = makeMount(ct, "skeleton/mnt_eopie.skt", at);

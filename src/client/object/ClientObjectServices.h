@@ -1,5 +1,5 @@
 // ClientObjectServices.h -- the seams between the clientObject appearance classes (MeshAppearance, DetailAppearance, ComponentAppearance and their
-// templates) and the neighbouring subsystems that are NOT part of this package, plus the "ClientObject" configuration the classes read.
+// templates) and the neighbouring subsystems that are NOT part of this library, plus the "ClientObject" configuration the classes read.
 //
 #ifndef SWG_CLIENT_OBJECT_CLIENTOBJECTSERVICES_H
 #define SWG_CLIENT_OBJECT_CLIENTOBJECTSERVICES_H
@@ -21,7 +21,7 @@ namespace DPVS { class Model; class Object; }
 
 struct ClientObjectHost
 {
-    // ---- AsynchronousLoader (default "disabled") ---------------------------------------------------------------------------------
+    // ---- AsynchronousLoader (default "disabled" until a host binds it) ---------------------------------------------------------------------------------
     bool (*asynchronousLoaderIsEnabled)();
     void (*asynchronousLoaderDisable)();
     void (*asynchronousLoaderEnable)();
@@ -42,9 +42,9 @@ struct ClientObjectHost
     // if (!object->hasNotification(RenderWorldNotification)) object->addNotification(RenderWorldNotification).  Default: nothing (no RenderWorld).
     void (*renderWorldAddObjectNotification)(Object *object);
 
-    // ---- shadows (out of scope: ShadowManager / ShadowVolume / ShadowBlob) ----------------------------------------------------------------------------
+    // ---- shadows (ShadowManager / ShadowVolume / ShadowBlob of src/client/objectSpecial) ----------------------------------------------------------------------------
     bool (*shadowRenderShadows)();                                                           // option "ClientObject:renderShadows", default false
-    bool (*shadowManagerFlag)();                                                             // initial true; read next to renderShadows
+    bool (*shadowManagerFlag)();                                                             // ShadowManager::getAllowed (initial true)
     bool (*shadowMeshShadows)();                                                             // option "meshShadows", default false
     bool (*shadowSkeletalShadowsIsZero)();
     bool (*shadowSkeletalShadowsIsOne)();
@@ -61,9 +61,9 @@ struct ClientObjectHost
     void  (*shadowBlobTouchVertex)(const float *vertex, float u, float v);
     // the skeletal (animating) shadow volume of SoftwareBlendSkeletalShaderPrimitive::prepareToDraw
     bool  (*shadowSkeletalShadowsIsVolumetric)();
-    void *(*shadowVolumeCreateAnimating)(bool usesVertexShader, const char *name);           // creates a shadow volume with the primitive type 1 (animating)
+    void *(*shadowVolumeCreateAnimating)(bool usesVertexShader, const char *name);           // a ShadowVolume with the primitive type 1 (animating)
     void  (*shadowVolumeAddSystemPrimitive)(void *shadowVolume, const SystemVertexBuffer *vertexBuffer, const StaticIndexBuffer *indexBuffer);
-    void  (*shadowVolumeRenderAppearance)(void *shadowVolume, Object *owner, const Appearance *appearance);   // renders the shadow volume for any appearance
+    void  (*shadowVolumeRenderAppearance)(void *shadowVolume, Object *owner, const Appearance *appearance);   // for any appearance
 
     static const ClientObjectHost &get();
     static void set(const ClientObjectHost &host);       // a NULL member restores that member's default
@@ -84,8 +84,7 @@ namespace ClientObjectDpvs
     DPVS::Model  *createMeshModel(const IndexedTriangleList &mesh, bool backfaceCulling);
     DPVS::Object *createObject(void *userPointer, DPVS::Model *model);      // DPVS::Object::create + setUserPointer
     DPVS::Object *createObject(void *userPointer, const AxialBox &box);     // box model, created object, model released
-    // the two RenderWorld object factories the sky (src/client/environment/sky) and the space visuals (src/client/game/spaceVisuals) appearances
-    // use; they had one identical wrapper each (SkyDpvs, SpaceVisualsDpvs)
+    // the two RenderWorld object factories the sky (src/client/environment/sky) and the space visuals (src/client/game/spaceVisuals) appearances use
     DPVS::Object *createGlobalObject(void *userPointer);                    // RenderWorld::createGlobalObject (infinite model, property 7); NULL without DPVS
     DPVS::Object *createSphereObject(void *userPointer, float radius);      // RenderWorld::createObject(userPointer, radius); NULL without DPVS
     void          release(DPVS::Model *model);                              // DPVS::ReferenceCount::release (NULL tolerant)

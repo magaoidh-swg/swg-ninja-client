@@ -51,7 +51,7 @@ namespace
     UIDataSourceContainer *makeNode(const Unicode::String &localizedName, const SkillObject &skill, bool owned, const std::string &iconPath, bool colorIndex)
     {
         UIDataSourceContainer *const node = new UIDataSourceContainer;
-        node->SetProperty(UILowerString("LocalText"), localizedName);                // vtable +0x2c
+        node->SetProperty(UILowerString("LocalText"), localizedName);                // the property name global
         if (colorIndex)
             node->SetPropertyInteger(UILowerString("ColorIndex"), 1);
         node->SetName(skill.getSkillName());
@@ -71,7 +71,7 @@ SwgCuiSkills2ProfessionList::SwgCuiSkills2ProfessionList(UIPage &page)
 {
     getCodeDataObject(TUITreeView, m_tree, "tree", false);
     if (UIDataSourceContainer *const container = SwgCuiCharacterHost::get().treeGetContainer(*m_tree))   // *(tree + 0x120)
-        container->Clear();                                                         // vtable +0x74
+        container->Clear();
 
     // the icon the owned professions carry
     if (!getCodeData() || !getCodeData()->GetPropertyNarrow(UILowerString("iconPathMyProfession"), m_iconPath))
@@ -138,7 +138,7 @@ void SwgCuiSkills2ProfessionList::getOwnedProfessions(std::vector<const SkillObj
         if (parent && parent->isProfession())
             out.push_back(parent);
     }
-    std::sort(out.begin(), out.end(), std::less<const SkillObject *>());            // introsort + insertion sort
+    std::sort(out.begin(), out.end(), std::less<const SkillObject *>());
     out.erase(std::unique(out.begin(), out.end()), out.end());
 }
 
@@ -146,7 +146,7 @@ void SwgCuiSkills2ProfessionList::updateList()
 {
     CuiManagersHost &game = CuiManagersHost::get();
     SwgCuiCharacterHost &host = SwgCuiCharacterHost::get();
-    UIDataSourceContainer *const container = host.treeGetContainer(*m_tree);        // *(tree + 0x120)
+    UIDataSourceContainer *const container = host.treeGetContainer(*m_tree);
 
     // the creature and its PlayerObject (the jedi state decides which professions are open to the player)
     if (!game.hasPlayerCreature() || !host.hasPlayerGhost())
@@ -197,17 +197,17 @@ void SwgCuiSkills2ProfessionList::updateList()
     }
 
     if (container)
-        container->Attach(nullptr);                                                 // vtable +0x10
+        container->Attach(nullptr);
     host.treeSetContainer(*m_tree, nullptr, true);
     if (container)
-        container->Clear();                                                         // vtable +0x74
+        container->Clear();
 
     UIDataSourceContainer *last = nullptr;
     for (ProfessionMap::const_iterator i = singleChain.begin(); i != singleChain.end(); ++i)
     {
         last = makeNode(i->first, *i->second, containsSorted(ownedProfessions, i->second), m_iconPath, true);
         if (container)
-            container->AddChild(last);                                              // vtable +0x40
+            container->AddChild(last);
     }
     if (last)
         last->SetPropertyBoolean(UILowerString("Underline"), true);
@@ -220,7 +220,7 @@ void SwgCuiSkills2ProfessionList::updateList()
 
     host.treeSetContainer(*m_tree, container, true);
     if (container)
-        container->Detach(nullptr);                                                 // vtable +0x14
+        container->Detach(nullptr);
     if (host.treeGetSelectedRow(*m_tree) < 0)
         host.treeSelectRow(*m_tree, 0);
     updateSelection();

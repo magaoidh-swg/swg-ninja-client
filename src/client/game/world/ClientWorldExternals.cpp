@@ -36,9 +36,9 @@ namespace ClientWorldExternals
         }
         void defaultUnregisterDebugFlag(bool *) {}
         bool defaultHasTerrain() { return false; }
-        bool defaultTerrainCollide(const float *, const float *, float *) { return false; }
-        // reads the threshold through template vtable slot 9 (asSharedObjectTemplate) and SharedObjectTemplate
-        // getScaleThresholdBeforeExtentTest; both are implemented, so the default is the real lookup (false only without a shared template)
+        bool defaultTerrainCollide(const float *, const float *, CollisionInfo *) { return false; }
+        // reads the threshold through the template's asSharedObjectTemplate and SharedObjectTemplate
+        // getScaleThresholdBeforeExtentTest; the default is the real lookup (false only without a shared template)
         bool defaultScaleThreshold(const Object *object, float *outThreshold)
         {
             const ObjectTemplate *const objectTemplate = object ? object->getObjectTemplate() : nullptr;

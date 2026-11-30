@@ -1,6 +1,6 @@
 # Client libraries. The graphics layer is a plugin DLL (mirrors the original exe + s2NN_r.dll design).
 # DllExportAbi.cpp/DllExport.cpp are the exe-side services the plugin calls back into (the original's "DllExport.dll" = the exe's own
-# exports): the 53 exact-mangled names are exported from every exe that links this library (SwgClient_r.exe).
+# exports): the 53 exact-mangled names are exported from every exe that links this library (SwgClient_r.exe, gl_api_conformance).
 add_subdirectory(graphics/dpvs)             # swg_client_dpvs (DPVS import bridge: third-party dpvs.dll bound at run time)
 add_subdirectory(graphics/core)             # swg_client_graphics_core (the exe's clientGraphics classes: Graphics, Texture, buffers)
 add_subdirectory(graphics/shader)           # swg_client_shader (shader templates, StaticShader, Material, effects/implementations)

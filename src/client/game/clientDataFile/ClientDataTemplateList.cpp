@@ -1,5 +1,5 @@
 // see ClientDataTemplateList.h
-// ClientDataTemplateList.cpp -- DataResourceList<ClientDataFile> (the STLport map instantiations of the original are the std maps of DataResourceList.h).
+// ClientDataTemplateList.cpp -- DataResourceList<ClientDataFile> (the STLport map instantiations are the std maps of DataResourceList.h).
 #include "ClientDataTemplateList.h"
 
 #include "DataResourceList.h"

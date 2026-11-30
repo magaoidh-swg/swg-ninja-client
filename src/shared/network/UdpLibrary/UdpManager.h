@@ -71,7 +71,7 @@ public:
 
     // server role (test-only): called for every accepted connection
     std::function<void(UdpConnection *)> onConnectRequest;
-    // observer (tests): called with every datagram the library hands to the socket, before the send-disabled/loss filters
+    // observer (tests/tools): called with every datagram the library hands to the socket, before the send-disabled/loss filters
     std::function<void(const uint8_t *data, int len, uint32_t ip, uint16_t port)> onRawSend;
     // the user supplied encrypt passes (see UdpUserSuppliedHandler); set by UdpManagerMT, empty = the built-in passes
     UdpUserSuppliedHandler userSupplied;

@@ -1,7 +1,7 @@
 // CommandParserHistory.cpp -- see CommandParserHistory.h.
 #include "CommandParserHistory.h"
 
-CommandParserHistory::CommandParserHistory() : m_index(-1), m_history(new HistoryList_t), m_maxSize(0x32)
+CommandParserHistory::CommandParserHistory() : m_index(-1), m_history(new HistoryList_t), m_maxSize(50)
 {
 }
 

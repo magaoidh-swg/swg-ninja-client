@@ -52,7 +52,7 @@ namespace
 {
     typedef double D;
     inline float F(double v) { return static_cast<float>(v); }
-    inline double di(int v) { return static_cast<double>(v); }   // fild
+    inline double di(int v) { return static_cast<double>(v); }   // an int as the x87 loads it (exact)
 
     const char *const cs_booster = "booster";
     const char *const cs_engine = "engine";
@@ -65,8 +65,8 @@ namespace
     // the ships whose fly by sound played, and the seconds before it may play again (shared by every ship, like the original's static map)
     std::map<NetworkId, float> s_flyByTimers;
 
-    Object *parentOf(Object *object) { return object && object->isChildObject() ? object->getAttachedTo() : nullptr; }   // the child flag (+0xc & 0x10) and +0x34
-    const ClientDataFile *clientDataOf(Object &object)                                       // on the object's ClientObject (vtable +0x44)
+    Object *parentOf(Object *object) { return object && object->isChildObject() ? object->getAttachedTo() : nullptr; }
+    const ClientDataFile *clientDataOf(Object &object)                                       // on the object's ClientObject
     {
         const ClientObject *const clientObject = object.asClientObject();
         return clientObject ? clientObject->getClientData() : nullptr;
@@ -96,11 +96,11 @@ void InterpolatedSoundRuntime::setObject(Object *object, const InterpolatedSound
     if (Audio::isSoundValid(m_soundId))
         Audio::stopSound(m_soundId, 1.0f);
     if (!m_data)
-        m_data = new InterpolatedSound;                                                      // operator new(0x30)
+        m_data = new InterpolatedSound;                                                      // sizeof 0x30
     m_object = object;
-    m_data->m_hardpointName = sound.m_hardpointName;                                         // +0x00
-    m_data->m_soundTemplateName = sound.m_soundTemplateName;                                 // +0x0c
-    m_data->m_volumeMin = sound.m_volumeMin;                                                 // +0x18 .. +0x2c
+    m_data->m_hardpointName = sound.m_hardpointName;
+    m_data->m_soundTemplateName = sound.m_soundTemplateName;
+    m_data->m_volumeMin = sound.m_volumeMin;
     m_data->m_volumeMax = sound.m_volumeMax;
     m_data->m_pitchDeltaMin = sound.m_pitchDeltaMin;
     m_data->m_pitchDeltaMax = sound.m_pitchDeltaMax;
@@ -179,7 +179,7 @@ void InterpolatedSoundRuntime::alter(bool playing, float target, float elapsedTi
             do
             {
                 Transform hardpointTransform;
-                if (walk->getAppearance() && walk->getAppearance()->findHardpoint(crc, hardpointTransform))   // vtable +0x38
+                if (walk->getAppearance() && walk->getAppearance()->findHardpoint(crc, hardpointTransform))
                 {
                     soundObject = walk;
                     found = true;
@@ -262,17 +262,17 @@ void ShipEngineSounds::startSound(SoundId &slot, float fadeInTime, int startOffs
     if (slot.getPath().isEmpty())
         return;
     X87::Rounder r;
-    m_startOffsetSeconds = F(r(di(startOffsetMilliseconds) * D(0.001f)));                  // fild; fmul
+    m_startOffsetSeconds = F(r(di(startOffsetMilliseconds) * D(0.001f)));                  // the float constant
     m_synced = false;
     m_fadeProgress = 0.0f;
     if (Sound2d *const sound2d = dynamic_cast<Sound2d *>(Audio::getSoundById(slot)))        // RTTI Sound2 -> Sound2d
     {
         double value;
-        if (!sound2d->isManualFadeOutStarted() || sound2d->getFadeOutTime() <= 0.0f)        // +0x4a0 / +0x474
+        if (!sound2d->isManualFadeOutStarted() || sound2d->getFadeOutTime() <= 0.0f)
             value = 1.0;
         else if (sound2d->getFadeOutTime() > 0.0f)
         {
-            value = r(D(sound2d->getFadeOutTimer()) / D(sound2d->getFadeOutTime()));        // +0x49c / +0x474
+            value = r(D(sound2d->getFadeOutTimer()) / D(sound2d->getFadeOutTime()));
             if (value < 0.0)
                 value = 0.0;
         }
@@ -281,12 +281,12 @@ void ShipEngineSounds::startSound(SoundId &slot, float fadeInTime, int startOffs
         m_fadeProgress = F(value);
         fadeInTime = F(r(r(1.0 - value) * D(fadeInTime)));
     }
-    Object *const owner = m_owner.getPointer();                                             // +0xa64
+    Object *const owner = m_owner.getPointer();
     if (!owner)
         return;
-    const char *const hardpoint = m_hardpointName.empty() ? nullptr : m_hardpointName.c_str();   // +0xa68 (null when empty)
+    const char *const hardpoint = m_hardpointName.empty() ? nullptr : m_hardpointName.c_str();   // null when empty
     slot = Audio::attachSound(slot.getPath().getString(), ObjectAudio::adapterFor(owner), hardpoint);
-    m_fadingIn = slot;                                                                       // +0x840
+    m_fadingIn = slot;
     float volume;
     if (fadeInTime <= 0.0f)
     {
@@ -307,7 +307,7 @@ void ShipEngineSounds::setSoundName(SoundId &slot, const std::string &name)
 {
     if (slot.isValid() && m_fadingIn.getPath() == slot.getPath())
     {
-        if (m_synced && Audio::isSoundPlaying(m_fadingIn))                                   // +0x83c
+        if (m_synced && Audio::isSoundPlaying(m_fadingIn))
         {
             int total = 0;
             int current = 0;
@@ -319,7 +319,7 @@ void ShipEngineSounds::setSoundName(SoundId &slot, const std::string &name)
             return;
         }
         X87::Rounder r;
-        const int offset = static_cast<int>(r(D(m_startOffsetSeconds) * D(1000.0f)));       // fld +0x838; fmul; __ftol
+        const int offset = static_cast<int>(r(D(m_startOffsetSeconds) * D(1000.0f)));       // the float constant; truncated
         Audio::stopSound(slot, 3.0f);
         slot = SoundId(0, name.c_str());
         startSound(slot, 1.0f, offset);
@@ -398,7 +398,7 @@ void ShipEngineSounds::finishTransition()
             return;
         cachedLength(m_state) = total;
         remaining = total - current;
-        int quarter = total / 4;                                                             // cdq; and edx, 3; add; sar 2
+        int quarter = total / 4;
         if (quarter < 500)
             quarter = 500;
         else if (2000 < quarter)
@@ -428,13 +428,13 @@ void ShipEngineSounds::reverseTransition()
     {
         X87::Rounder r;
         cachedLength(state) = total;
-        const float fraction = F(r(di(current) / di(total)));                                // fild; fidiv; fstp
+        const float fraction = F(r(di(current) / di(total)));
         int &cached = cachedLength(reverse);
         if (cached == 0)
             Audio::getTotalSoundTime(reverseSlot, cached);
         const int length = cached;
-        const int played = static_cast<int>(r(D(fraction) * di(length)));                   // __ftol
-        const int cap = static_cast<int>(r(di(length) * D(0.75f)));                          // __ftol
+        const int played = static_cast<int>(r(D(fraction) * di(length)));
+        const int cap = static_cast<int>(r(di(length) * D(0.75f)));
         int half = length - played;
         half = half / 2;
         const int startOffset = (half < cap) ? half : cap;
@@ -468,19 +468,19 @@ void ShipEngineSounds::update(float elapsedTime, float speed)
             int current = 0;
             if (Audio::isSoundPlaying(m_fadingIn) && Audio::getCurrentSoundTime(m_fadingIn, total, current) && 0 < total)
             {
-                const int offset = static_cast<int>(r(D(m_startOffsetSeconds) * D(1000.0f)));   // __ftol
+                const int offset = static_cast<int>(r(D(m_startOffsetSeconds) * D(1000.0f)));
                 Audio::setCurrentSoundTime(m_fadingIn, offset < total ? offset : total);
                 m_synced = true;
             }
         }
-        const float sum = F(r(r(D(elapsedTime) * m_fadeRate) + m_fadeProgress));             // fld; fmul +0x834; fadd +0x830; fst
+        const float sum = F(r(r(D(elapsedTime) * m_fadeRate) + m_fadeProgress));
         m_fadeProgress = (sum < 1.0f) ? sum : 1.0f;
         Audio::setSoundVolume(m_fadingIn, m_fadeProgress);
         if (!(m_fadeProgress < 1.0f))
             m_fadingIn.invalidate();
     }
 
-    m_targetState = (r(D(m_maxSpeed) * D(0.1f)) < D(speed)) ? S_running : S_idle;            // fld +0xa5c; fmul; fcomp speed
+    m_targetState = (r(D(m_maxSpeed) * D(0.1f)) < D(speed)) ? S_running : S_idle;            // the float constant (0.1)
     if (m_targetState == S_running)
     {
         switch (m_state)
@@ -626,15 +626,15 @@ void ShipObjectEffectsBackend::updateEngineEffects(ShipObject &ship, float elaps
     ShipState &state = stateOf(ship);
     // the maximum the state half divided by: the engine's efficiency times the chassis modifier, times the engine's speed maximum
     const float efficiency = ship.getComponentEfficiencyGeneral(ShipChassisSlotType::SCST_engine);
-    const float modifier = F(r(D(ship.getChassisSpeedMaximumModifier()) * efficiency));            // fmul; fstp
-    const float maximum = F(r(D(ship.getEngineSpeedMaximum()) * modifier));                         // fmul; fst
-    const float scale = F(r(r(D(throttle) * D(0.9f)) + D(0.1f)));                                    // fld; fmul st(1); fadd
+    const float modifier = F(r(D(ship.getChassisSpeedMaximumModifier()) * efficiency));            // stored as a float
+    const float maximum = F(r(D(ship.getEngineSpeedMaximum()) * modifier));                         // stored as a float
+    const float scale = F(r(r(D(throttle) * D(0.9f)) + D(0.1f)));                                    // the float constants (0.9) and (0.1)
 
     // the engine fraction: the throttle, or with a working engine and a ship controller the length of the controller's velocity over the maximum
     float fraction = throttle;
     if (engineOn)
     {
-        const ShipController *const controller = dynamic_cast<const ShipController *>(ship.getController());   // +0x2c, vtable +0xc
+        const ShipController *const controller = dynamic_cast<const ShipController *>(ship.getController());
         if (controller)
         {
             if (maximum <= 0.0f)
@@ -642,7 +642,7 @@ void ShipObjectEffectsBackend::updateEngineEffects(ShipObject &ship, float elaps
             else
             {
                 const Vector &v = controller->getVelocity_p();
-                // (z * z + y * y) + x * x, fsqrt (rounded by the precision control), fdiv by the stored maximum
+                // (z * z + y * y) + x * x, the square root (rounded by the precision control), divided by the stored maximum
                 const double length = r.sqrt(r.e(r(r(r(D(v.z) * v.z) + r(D(v.y) * v.y)) + r(D(v.x) * v.x)))).v;
                 const double ratio = r(length / maximum);
                 fraction = ratio >= 0.0 ? (ratio > 1.0 ? 1.0f : F(ratio)) : 0.0f;
@@ -656,7 +656,7 @@ void ShipObjectEffectsBackend::updateEngineEffects(ShipObject &ship, float elaps
     if (state.glowsEngine)
         for (size_t i = 0; i < state.glowsEngine->size(); ++i)
             if (Object *const glow = (*state.glowsEngine)[i].getPointer())
-                glow->setActive(engineOn);                                                   // vtable +0x30
+                glow->setActive(engineOn);
 
     // every engine: the thruster particles scale with the throttle, the two sound machines and the interpolated sounds follow the fraction
     for (std::map<NetworkId, EngineEffects *>::iterator i = state.engineEffects.begin(); i != state.engineEffects.end(); ++i)
@@ -668,7 +668,7 @@ void ShipObjectEffectsBackend::updateEngineEffects(ShipObject &ship, float elaps
             if (!thruster)
                 continue;
             if (ParticleEffectAppearance *const particles = dynamic_cast<ParticleEffectAppearance *>(thruster->getAppearance()))
-                particles->setScale(Vector(scale, scale, scale));                            // vtable +0x48
+                particles->setScale(Vector(scale, scale, scale));
         }
         effects.sounds.update(elapsedTime, fraction);
         effects.damagedSounds.update(elapsedTime, fraction);
@@ -696,7 +696,7 @@ void ShipObjectEffectsBackend::updateEngineEffects(ShipObject &ship, float elaps
             {
                 glow->setActive(boosterOn);
                 if (!boosterOn)
-                    if (GlowAppearance *const appearance = static_cast<GlowAppearance *>(glow->getAppearance()))   // +0x28 (a glow object: the list holds GlowAppearance objects only)
+                    if (GlowAppearance *const appearance = static_cast<GlowAppearance *>(glow->getAppearance()))   // a glow object: the list holds GlowAppearance objects only
                         appearance->resetFade();
             }
     for (size_t i = 0; i < state.contrails.size(); ++i)
@@ -717,8 +717,8 @@ void ShipObjectEffectsBackend::updateEngineEffects(ShipObject &ship, float elaps
         if (camera && ClientEffectExternals::hooks().getScreenShake && ClientEffectExternals::hooks().getScreenShake())
         {
             const Transform &transform = camera->getTransform_o2w();
-            const Vector k(transform.matrix[0][2], transform.matrix[1][2], transform.matrix[2][2]);   // +8 / +0x18 / +0x28
-            const float duration = F(r(r(di(Random::random()) * D(1.3504178e-09f)) + D(0.1f)));     // * 1.35e-9 + 0.1
+            const Vector k(transform.matrix[0][2], transform.matrix[1][2], transform.matrix[2][2]);
+            const float duration = F(r(r(di(Random::random()) * D(1.3504178e-09f)) + D(0.1f)));     // random * 1.35e-9 + 0.1
             camera->shake(k, duration, 0.01f, 1.0f);
         }
     }
@@ -759,12 +759,12 @@ void ShipObjectEffectsBackend::resetEngineEffects(ShipObject &ship, ClientObject
             for (size_t i = 0; i < count; ++i)
             {
                 X87::Rounder r;
-                const float start = F(r(di(static_cast<int>(i)) / di(static_cast<int>(count))));   // fild i; fdiv (float)count
-                InterpolatedSoundRuntime *const runtime = new InterpolatedSoundRuntime;     // operator new(0x14)
+                const float start = F(r(di(static_cast<int>(i)) / di(static_cast<int>(count))));
+                InterpolatedSoundRuntime *const runtime = new InterpolatedSoundRuntime;     // sizeof 0x14
                 runtime->setObject(&child, (*interpolated)[i]);
                 effects.interpolatedSounds.push_back(std::make_pair(start, runtime));
             }
-            if (const TangibleObject *const tangible = child.asTangibleObject())             // vtable +0x70
+            if (const TangibleObject *const tangible = child.asTangibleObject())
                 enableInterpolatedSoundsForDamage(effects, tangible->getDamageLevel());
         }
     }
@@ -783,7 +783,7 @@ void ShipObjectEffectsBackend::removeThrusterEffects(ShipObject &ship)
         EngineEffects *const effects = i->second;
         for (size_t t = 0; t < effects->thrusters.size(); ++t)
             if (Object *const thruster = effects->thrusters[t].getPointer())
-                thruster->kill();                                                            // vtable +0x18
+                thruster->kill();
         effects->sounds.stop();
         effects->damagedSounds.stop();
         effects->thrusters.clear();
@@ -804,10 +804,10 @@ void ShipObjectEffectsBackend::removeBoosterEffect(ShipObject &ship)
 // ContrailData::createAppearance: a swoosh between the two hardpoints of the data, or behind the one when there is only one; none without a template
 static Appearance *createContrailAppearance(const ContrailData &data, Appearance *appearance)
 {
-    const SwooshAppearanceTemplate *const swooshTemplate = dynamic_cast<const SwooshAppearanceTemplate *>(data.m_swooshAppearanceTemplate);   // +0x40
+    const SwooshAppearanceTemplate *const swooshTemplate = dynamic_cast<const SwooshAppearanceTemplate *>(data.m_swooshAppearanceTemplate);
     if (!swooshTemplate)
         return nullptr;
-    if (!data.m_hardpointName1.empty())                                                      // +0x18
+    if (!data.m_hardpointName1.empty())
         return new SwooshAppearance(swooshTemplate, appearance, ConstCharCrcString(data.m_hardpointName0.c_str()), ConstCharCrcString(data.m_hardpointName1.c_str()));
     return new SwooshAppearance(swooshTemplate, appearance, ConstCharCrcString(data.m_hardpointName0.c_str()));
 }
@@ -837,7 +837,7 @@ void ShipObjectEffectsBackend::addContrails(ShipState &state, Object &object, st
             continue;
         if (!hardpoint1.isEmpty() && !appearance->findHardpoint(hardpoint1, hardpoint))
             continue;
-        if (!data.m_overrideName.empty())                                                    // +0x30: the named contrail is not made any more
+        if (!data.m_overrideName.empty())                                                    // the named contrail is not made any more
             overrides.push_back(std::make_pair(data.m_overrideName, 0));
         bool overridden = false;
         for (size_t o = 0; o < overrides.size() && !overridden; ++o)
@@ -849,7 +849,7 @@ void ShipObjectEffectsBackend::addContrails(ShipState &state, Object &object, st
         Appearance *const swoosh = createContrailAppearance(data, appearance);
         if (!swoosh)
             continue;
-        Object *const contrail = new Object;                                                 // operator new(0xa0)
+        Object *const contrail = new Object;                                                 // sizeof 0xa0
         contrail->setDebugName(data.m_name.c_str());
         contrail->setAppearance(swoosh);
         RenderWorld::addObjectNotifications(*contrail);
@@ -879,7 +879,7 @@ void ShipObjectEffectsBackend::resetContrails(ShipObject &ship)
         for (size_t n = 0; n < state.contrails.size() && !kept; ++n)
             kept = state.contrails[n].getPointer() == contrail;
         if (!kept)
-            contrail->kill();                                                                // vtable +0x18
+            contrail->kill();
     }
 }
 
@@ -912,18 +912,18 @@ void ShipObjectEffectsBackend::updateFlybySounds(ShipObject &ship, float elapsed
     const float ky = F(r(D(k.y) * cs_flyByForward));
     const float kz = F(r(D(k.z) * cs_flyByForward));
     const Vector center(F(r(D(position.x) + kx)), F(r(D(position.y) + ky)), F(r(D(position.z) + kz)));
-    // the capsule from the point to the point plus Vector::zero of radius 50: its length is 0, so its normal is the zero vector (fsqrt)
+    // the capsule from the point to the point plus Vector::zero of radius 50: its length is 0, so its normal is the zero vector (the square root)
     const Capsule capsule(center, center, cs_flyByRadius, Vector::zero, 0.0f);
     ColliderList results;
     database->queryFor(2, ship.getParentCell(), true, capsule, results);
     for (size_t i = 0; i < results.size(); ++i)
     {
         const CollisionProperty *const collision = results[i];
-        if (!collision || !collision->isShip())                                              // +0x7c
+        if (!collision || !collision->isShip())
             continue;
-        Object &owner = const_cast<Object &>(collision->getOwner());                         // +4
-        ClientObject *const clientObject = owner.asClientObject();                           // vtable +0x40
-        ShipObject *const other = clientObject ? clientObject->asShipObject() : nullptr;     // vtable +0x74
+        Object &owner = const_cast<Object &>(collision->getOwner());
+        ClientObject *const clientObject = owner.asClientObject();
+        ShipObject *const other = clientObject ? clientObject->asShipObject() : nullptr;
         if (!other || other == &ship)
             continue;
         if (s_flyByTimers.find(other->getNetworkId()) != s_flyByTimers.end())
@@ -951,7 +951,7 @@ void ShipObjectEffectsBackend::updateFlybySounds(ShipObject &ship, float elapsed
 // the glows of the object tree whose objects are named "booster" / "engine" (the whole name) and carry a GlowAppearance
 void ShipObjectEffectsBackend::collectGlows(ShipState &state, Object &object)
 {
-    const char *const name = object.getDebugName();                                          // +0x18
+    const char *const name = object.getDebugName();
     if (name && object.getAppearance() && dynamic_cast<GlowAppearance *>(object.getAppearance()))
     {
         if (std::strcmp(name, cs_booster) == 0)
@@ -1018,7 +1018,7 @@ void ShipObjectEffectsBackend::destroy(ShipObject &ship)
     state->boosterSound.setObjectFromClientData(nullptr);
     if (state->flyByTemplate)
         SoundTemplateList::release(state->flyByTemplate);
-    delete state->acquiringEffect;                                                           // vtable slot 0 (1) of +0x38
+    delete state->acquiringEffect;
     state->acquiringEffect = nullptr;
     delete state->glowsEngine;
     delete state->glowsBooster;
@@ -1027,7 +1027,7 @@ void ShipObjectEffectsBackend::destroy(ShipObject &ship)
 
 // ---- the target appearance half ------------------------------------------------------------------------------------------------------------------
 
-// the scale factor of the whole ship's target objects: the ship's sphere radius over 7.5 (fdiv, stored as a float); 1.0 for a component
+// the scale factor of the whole ship's target objects: the ship's sphere radius over 7.5 (stored as a float); 1.0 for a component
 static float targetScaleFactor(const ShipObject &ship, bool wholeShip)
 {
     if (!wholeShip)
@@ -1036,14 +1036,14 @@ static float targetScaleFactor(const ShipObject &ship, bool wholeShip)
     return F(r(D(ship.getAppearanceSphereRadius()) / 7.5));
 }
 
-// the creating half: an object attached to the ship with the target appearance of the chassis (the targetable variant: vtable +0x84), scaled by the
+// the creating half: an object attached to the ship with the target appearance of the chassis (the targetable variant), scaled by the
 // table's scale times the factor when that is a normal float
 Object *ShipObjectEffectsBackend::createTargetAppearanceObject(ShipObject &ship, bool wholeShip)
 {
-    Object *const object = new Object;                                                       // operator new(0xa0)
+    Object *const object = new Object;                                                       // sizeof 0xa0
     if (const AppearanceTemplate *const appearanceTemplate = ShipTargetAppearanceManager::getAppearanceTemplate(ship.getChassisType(), ship.isTargettable()))
     {
-        Appearance *const appearance = appearanceTemplate->createAppearance();               // vtable +4
+        Appearance *const appearance = appearanceTemplate->createAppearance();
         object->setAppearance(appearance);
         appearance->useRenderEffectsFlag(true);
         X87::Rounder r;
@@ -1070,7 +1070,7 @@ void ShipObjectEffectsBackend::getTargetAppearanceParameters(ShipObject &ship, f
 // the creating half: the acquired appearance of the chassis at the ship's intercept point, attached to the ship keeping its world transform
 Object *ShipObjectEffectsBackend::createTargetAcquiredObject(ShipObject &ship, bool wholeShip)
 {
-    Object *const object = new Object;                                                       // operator new(0xa0)
+    Object *const object = new Object;                                                       // sizeof 0xa0
     if (const AppearanceTemplate *const appearanceTemplate = ShipTargetAppearanceManager::getAcquiredAppearanceTemplate(ship.getChassisType()))
     {
         Appearance *const appearance = appearanceTemplate->createAppearance();
@@ -1081,7 +1081,7 @@ Object *ShipObjectEffectsBackend::createTargetAcquiredObject(ShipObject &ship, b
         if (FLT_MIN < scale)
             object->setScale(Vector(F(scale), F(scale), F(scale)));
         const Vector intercept_w = ShipObject::getTargetInterceptPosition_w(0.0f, ship);
-        if (const Object *const parent = object->getAttachedTo())                            // +0x34 (a new object has none)
+        if (const Object *const parent = object->getAttachedTo())                            // a new object has none
             object->setPosition_p(parent->getTransform_o2w().rotateTranslate_p2l(intercept_w));
         else
             object->setPosition_p(intercept_w);
@@ -1100,13 +1100,13 @@ bool ShipObjectEffectsBackend::createAcquiringEffect(ShipObject &ship)
     ShipState &state = stateOf(ship);
     const CrcLowerString hardpoint(ShipTargetAppearanceManager::getHardpointName(ship.getChassisType()).getString());
     ClientEffect *const effect = effectTemplate->createClientEffect(&ship, hardpoint);
-    state.acquiringEffect = effect;                                                          // +0x38
+    state.acquiringEffect = effect;
     effect->setUseRenderEnableFlags(true);
     X87::Rounder r;
     const double scale = r(D(ShipTargetAppearanceManager::getScale(ship.getChassisType())) * targetScaleFactor(ship, true));
     if (0.0 < scale)
         effect->setUniformScale(F(scale));
-    effect->execute();                                                                       // vtable +4
+    effect->execute();
     return true;
 }
 
@@ -1115,7 +1115,7 @@ void ShipObjectEffectsBackend::destroyAcquiringEffect(ShipObject &ship)
 {
     if (ShipState *const state = findState(ship))
     {
-        delete state->acquiringEffect;                                                       // vtable slot 0 (1)
+        delete state->acquiringEffect;
         state->acquiringEffect = nullptr;
     }
 }
@@ -1161,7 +1161,7 @@ Object *ShipObjectEffectsBackend::createComponentBlip(ShipObject &ship, Object &
     blip->attachToObject_p(&parent, true);
     blip->setScale(Vector(scale, scale, scale));
     if (hardpointTransform)
-        blip->setTransform_o2p(*hardpointTransform);                                         // the 12 floats, positionAndRotationChanged (+0x58)
+        blip->setTransform_o2p(*hardpointTransform);
     return blip;
 }
 

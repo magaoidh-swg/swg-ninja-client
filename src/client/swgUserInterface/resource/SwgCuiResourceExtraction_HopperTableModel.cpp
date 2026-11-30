@@ -80,7 +80,7 @@ bool HopperTableModel::GetValueAtInteger(int row, int col, int &value) const
         return false;
 
     const float amount = m_hopper->getHopperSizeForResource(id);
-    value = static_cast<int>(std::floor(static_cast<double>(amount)));                   // __ftol
+    value = static_cast<int>(std::floor(static_cast<double>(amount)));                   // floor
     return true;
 }
 
@@ -132,7 +132,7 @@ bool HopperTableModel::GetLocalizedColumnName(int col, UIString &str) const
 
 bool HopperTableModel::GetLocalizedColumnTooltip(int col, UIString &str) const
 {
-    return GetLocalizedColumnName(col, str);                                             // vtable +0xac
+    return GetLocalizedColumnName(col, str);
 }
 
 UIWidget *HopperTableModel::GetDragWidgetAt(int, int)
@@ -167,7 +167,7 @@ void HopperTableModel::setMode(int mode)
 void HopperTableModel::updateTableColumnSizes(UITable &table)
 {
     UITable::ColumnSizeInfoVector csiv = table.GetColumnSizeInfo();                      // the copy loop
-    const int columnCount = FindColumnCount();                                           // vtable +0xd0
+    const int columnCount = FindColumnCount();
     csiv.resize(static_cast<size_t>(columnCount));
 
     int numToDivide = columnCount;
@@ -179,7 +179,7 @@ void HopperTableModel::updateTableColumnSizes(UITable &table)
             --numToDivide;
             UITable::ColumnSizeInfo &csi = csiv[static_cast<size_t>(i)];
             csi.constant = true;
-            csi.width = 0x50;
+            csi.width = 80;
         }
         if (numToDivide != 0)
         {

@@ -149,7 +149,7 @@ void UIGridStyle::Render(UITime time, UICanvas &canvas, const UISize &cellSize, 
     const long vEndHeight = heightOf(vEndCap);
     const long vBackgroundHeight = heightOf(vBackground);
 
-    // the cells under the clipping rectangle (canvas +0x64, in canvas space) relative to the translation (+0x38)
+    // the cells under the clipping rectangle (in canvas space) relative to the translation
     const UIPoint &translation = canvas.GetTranslation();
     const UIRect &clip = canvas.GetClipRaw();
     long firstColumn = (clip.left - translation.x) / cellWidth;

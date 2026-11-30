@@ -1,4 +1,5 @@
 # GameNetwork hub and client connection class tests.
+# Standalone:  cmake -S tests/gameNetwork -B build/gameNetwork -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 # As part of the top-level build: add_subdirectory(src/client/game/gameNetwork) and add_subdirectory(tests/gameNetwork).  Never contacts anything but 127.0.0.1.
 #
 # game_network_unit_test      the listener, state, scene start, controller routing, sync stamp helpers (no sockets)

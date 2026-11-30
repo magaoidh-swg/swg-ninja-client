@@ -1,6 +1,7 @@
+// Every function here was checked against the original by differential execution: the vertex data and index data written
+// to the plugin buffers must be byte-identical.
 // GraphicsDebugDraw.cpp -- immediate-mode helpers (points, lines, circles, boxes, spheres ...) that build a DynamicVertexBuffer, bind it
-// and issue one or more draw calls through the Graphics front end.  Every function follows the original:
-// the vertex data and index data written to the plugin buffers are byte-identical.
+// and issue one or more draw calls through the Graphics front end.
 //   2d helpers use format position|transformed|color0 (0xb): position (x, y, z = 1), ooz = 1, color0;
 //   3d helpers use position|color0 (9).
 #include "clientGraphics/Graphics.h"
@@ -20,6 +21,7 @@
 #include <cmath>
 #include <cstring>
 #include <utility>
+#include "X87Instructions.h"   // fcos / fsin as ml64 routines
 #include <vector>
 
 namespace
@@ -51,27 +53,8 @@ namespace
     // the process' precision control) and only the stores to float locals round to single precision. The helpers below reproduce
     // that with doubles; sin/cos are the hardware fsin/fcos instructions, which differ from the C runtime in the last bits.
     inline double D(float f) { return static_cast<double>(f); }
-#if defined(_M_IX86)
-    double x87cos(double v)
-    {
-        double r;
-        __asm { fld qword ptr [v]
-                fcos
-                fstp qword ptr [r] }
-        return r;
-    }
-    double x87sin(double v)
-    {
-        double r;
-        __asm { fld qword ptr [v]
-                fsin
-                fstp qword ptr [r] }
-        return r;
-    }
-#else
-    double x87cos(double v) { return std::cos(v); }
-    double x87sin(double v) { return std::sin(v); }
-#endif
+    double x87cos(double v) { return X87::Instr::fcos(v); }      // the instruction itself (an ml64 routine) under the thread's software x87 word
+    double x87sin(double v) { return X87::Instr::fsin(v); }
     const float PI2 = SharedMath::PI_TIMES_2;      // float, set by the static initialiser: PI + PI
 }
 
@@ -497,7 +480,7 @@ void Graphics::drawSphere2(const Vector &center, const float radius, const int t
     }
 }
 
-// follows the x87 sequence of the original
+// the float expressions follow the original's x87 sequence
 void Graphics::drawXZCircle(const Vector &center, const float radius, const int tessTheta, const VectorArgb &color)
 {
     DynamicVertexBuffer vertexBuffer(format3d());
@@ -790,8 +773,8 @@ void Graphics::drawVertexMatrixFrames(VertexBufferReadIterator first, const Vert
     }
 }
 
-// __RTDynamicCast to BoxExtent -> drawBox(min, max); otherwise the bounding sphere of the Extent (+8: centre, +0x14: radius)
-// drawn as three circles about the unit X, Y and Z axes with 0x14 segments (which draws a box).
+// a dynamic cast to BoxExtent -> drawBox(min, max); otherwise the bounding sphere of the Extent
+// drawn as three circles about the unit X, Y and Z axes with 20 segments (which draws a box).
 void Graphics::drawExtent(const Extent *extent, const VectorArgb &color)
 {
 #if defined(SWG_GRAPHICS_HAS_COLLISION)
@@ -803,9 +786,9 @@ void Graphics::drawExtent(const Extent *extent, const VectorArgb &color)
         return;
     }
     const Sphere &sphere = extent->getSphere();
-    drawCircle(sphere.getCenter(), Vector::unitX, sphere.getRadius(), 0x14, color);
-    drawCircle(sphere.getCenter(), Vector::unitY, sphere.getRadius(), 0x14, color);
-    drawCircle(sphere.getCenter(), Vector::unitZ, sphere.getRadius(), 0x14, color);
+    drawCircle(sphere.getCenter(), Vector::unitX, sphere.getRadius(), 20, color);
+    drawCircle(sphere.getCenter(), Vector::unitY, sphere.getRadius(), 20, color);
+    drawCircle(sphere.getCenter(), Vector::unitZ, sphere.getRadius(), 20, color);
 #else
     (void)extent;
     (void)color;

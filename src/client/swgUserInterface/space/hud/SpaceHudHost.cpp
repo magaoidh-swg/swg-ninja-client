@@ -136,7 +136,7 @@ bool SpaceHud::Host::loadStationHudElements(std::vector<StationHudElement> &rows
     return false;
 }
 
-// ---- the HUD windows of other packages -----------------------------------------------------------------------------------------------------------------------
+// ---- the HUD windows of other libraries ----------------------------------------------------------------------------------------------------------------------
 namespace
 {
     std::map<std::string, SpaceHud::HudMediatorCreator> &creators()

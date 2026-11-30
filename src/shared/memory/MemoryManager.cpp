@@ -55,8 +55,9 @@ void MemoryManager::setLimit(int megabytes, bool hardLimit, bool preallocate)
     s_hardLimit = hardLimit;
     s_limitSet = true;
     s_limitMegabytes = megabytes;
-    // With preallocate the original reserves the system memory of its block allocator up to the limit; this implementation has no block
-    // allocator (the CRT heap grows on demand).  The client never asks for it (it passes false).
+    // With preallocate set and less system memory reserved than the limit the original reserves the difference: the system
+    // memory of the block allocator, which this implementation does not have (the CRT heap grows on demand).  The client never asks for it
+    // (its callers pass false).
     if (preallocate && !s_preallocateReported.exchange(true))
         std::fprintf(stderr, "UNIMPLEMENTED: MemoryManager::setLimit: preallocating %d MB -- the reconstruction has no block allocator to reserve "
                              "system memory for\n", megabytes);
@@ -73,7 +74,7 @@ unsigned long MemoryManager::getTotalNumberOfBytesAllocated() { return static_ca
 int MemoryManager::getTotalNumberOfAllocations() { return static_cast<int>(s_totalAllocations.load()); }
 int MemoryManager::getTotalNumberOfFrees() { return static_cast<int>(s_totalFrees.load()); }
 
-// mov edi, [size]; test edi, edi; jne; mov edi, 1; add edi, 0x1f; and edi, 0xfffffff0
+// a request of 0 counts as 1; the 16 byte header is added and the sum rounded up to a multiple of 16
 unsigned int MemoryManager::getBlockSize(size_t requestedSize)
 {
     unsigned int size = static_cast<unsigned int>(requestedSize);

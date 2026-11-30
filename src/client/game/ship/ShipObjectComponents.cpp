@@ -20,7 +20,7 @@
 
 namespace
 {
-    // Messages::LookAtTargetSlotChanged transceiver (constructed by)
+    // Messages::LookAtTargetSlotChanged transceiver
     typedef MessageDispatch::Transceiver<int &, ShipObject::Messages::LookAtTargetSlotChanged> LookAtTargetSlotChangedTransceiver;
     LookAtTargetSlotChangedTransceiver &lookAtTargetSlotChangedTransceiver()
     {
@@ -132,9 +132,12 @@ Unicode::String ShipObject::getComponentName(int chassisSlot) const
         const ObjectTemplate *const objectTemplate = descriptor->getSharedObjectTemplate();
         if (objectTemplate)
         {
-            const SharedObjectTemplate *const sharedTemplate = objectTemplate->asSharedObjectTemplate();   // vtable slot 9
+            const SharedObjectTemplate *const sharedTemplate = objectTemplate->asSharedObjectTemplate();
             if (sharedTemplate)
-                { const TemplateStringId id = sharedTemplate->getObjectName(); result = StringId(id.table, id.index).localize(); }
+            {
+                const TemplateStringId id = sharedTemplate->getObjectName();
+                result = StringId(id.table, id.index).localize();
+            }
         }
     }
     return result;
@@ -144,7 +147,7 @@ Unicode::String ShipObject::getComponentName(int chassisSlot) const
 float ShipObject::getWeaponActualEnergyPerShot(int chassisSlot) const
 {
     const float efficiency = getComponentEfficiencyEnergy(chassisSlot);
-    const float clamped = (0.1f < efficiency) ? efficiency : 0.1f;   // std::max(0.1f, efficiency) as the compiler emitted it: fcomp, jnp
+    const float clamped = (0.1f < efficiency) ? efficiency : 0.1f;   // std::max(0.1f, efficiency) as the compiler emitted it (an unordered efficiency gives 0.1)
     return static_cast<float>(r(static_cast<double>(getWeaponEnergyPerShot(chassisSlot)) / static_cast<double>(clamped)));
 }
 
@@ -334,7 +337,7 @@ float ShipObject::computeActualComponentEfficiencyGeneral(int chassisSlot) const
     else if (chassisSlot == 2)
         nebulaEffect = m_nebulaEffectShields;
     const double sum = r(static_cast<double>(nebulaEffect) + static_cast<double>(efficiency));
-    if (sum < static_cast<double>(0.1f))   // fcom dword = 0.1f
+    if (sum < static_cast<double>(0.1f))   // the float constant = 0.1f
         return 0.1f;
     if (10.0 < sum)
         return 10.0f;
@@ -425,7 +428,7 @@ float ShipObject::computeWeaponProjectileTimeToLive(int weaponIndex) const
             }
             const float range = ShipComponentWeaponManager::getRange(crc);
             const float speed = ShipComponentWeaponManager::getProjectileSpeed(crc);
-            // fcom speed, 0: a speed above zero (or unordered) divides, zero / negative returns 0
+            // a speed above zero (or unordered) divides, zero / negative returns 0
             if (speed > 0.0f || speed != speed)
                 return static_cast<float>(r(static_cast<double>(range) / static_cast<double>(speed)));
             return 0.0f;
@@ -536,7 +539,7 @@ bool ShipObject::clientInstallComponentFromData(int chassisSlot, ShipComponentDa
     }
 
     clientSetComponentCrc(chassisSlot, shipComponentData.getDescriptor().getCrc());
-    shipComponentData.writeDataToShip(chassisSlot, *this);   // vtable slot 2
+    shipComponentData.writeDataToShip(chassisSlot, *this);
     return true;
 }
 

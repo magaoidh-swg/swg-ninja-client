@@ -46,7 +46,7 @@ namespace
     float floatArg(const StringVector_t &argv, size_t i) { return static_cast<float>(std::atof(narrowArg(argv, i).c_str())); }       // atof, stored as float
     int intArg(const StringVector_t &argv, size_t i) { return std::atoi(narrowArg(argv, i).c_str()); }                               // atoi
 
-    // dynamic_cast<ShipObject *>(player->getLookAtTarget.getObject) (on the result of CachedNetworkId::getObject)
+    // dynamic_cast<ShipObject *>(player->getLookAtTarget().getObject()) (on the result of CachedNetworkId::getObject)
     ShipObject *lookAtShip(const CreatureObject &player)
     {
         return dynamic_cast<ShipObject *>(player.getLookAtTarget().getObject());
@@ -125,7 +125,7 @@ bool SwgCuiCommandParserShip::performParsing(const NetworkId &, const StringVect
         const float severity = floatArg(argv, 1);
         ship->handleFinalShipDestruction(severity, nullptr);
         if (ship != ShipObject::getPlayerContainingShip())
-            ship->kill();                                                                           // vtable +0x18
+            ship->kill();
         return true;
     }
 
@@ -247,15 +247,15 @@ bool SwgCuiCommandParserShip::performParsing(const NetworkId &, const StringVect
         else
             angle = Random::randomReal(0.0f, static_cast<float>(kPi * 2.0));                         // * range * 2^-31 (the range is the 2 pi constant)
 
-        Object *const projectile = ship->getObjectTemplate()->createObject();                       // vtable +0x18 of the object template
+        Object *const projectile = ship->getObjectTemplate()->createObject();
         projectile->setTransform_o2w(ship->getTransform_o2w());
 
         const float projectileTravelDistance = std::max(100.0f, ship->getTangibleExtent().getRadius() * 2.0f);
 
         // the travel time is projectileTravelDistance meters at 200 m/s
-        projectile->move_o(Vector::unitZ * (ship->getCurrentSpeed() * (projectileTravelDistance * 0.005f)));       // 1 / 200
+        projectile->move_o(Vector::unitZ * (ship->getCurrentSpeed() * (projectileTravelDistance * 0.005f)));       // 0.005 is 1 / 200
         if (angle != 0.0f)
-            projectile->pitch_o(angle);                                                             // the reorthonormalise counter at +0x40, vtable +0x54
+            projectile->pitch_o(angle);
         projectile->move_o(Vector::unitZ * -projectileTravelDistance);
 
         ProjectileManager::createClientProjectile(projectile, 0, 1, 200.0f, 20.0f);

@@ -1,7 +1,7 @@
 // AuctionMessages.h -- bazaar / vendor (commodities) request and response messages, plus IsVendorOwner(Response).
 //
 // Wire = u16 memberCount (incl. type), u32 type (Crc of the class name), members in addVariable order.  "mem" = the member
-// sequence, "build" = the constructor that takes values; offsets are original member offsets.
+// sequence, "build" = the constructor that takes values (with its parameter order); the offsets are those of the original object.
 //
 //  Requests (client -> server)
 //   GetAuctionDetails  mem: NetworkId item +0x38
@@ -34,11 +34,11 @@
 //        mem: i32 requestId +0x38, i32 typeFlag +0x40, AutoArray<std::string> narrow palette +0x48, AutoArray<Unicode> wide
 //        palette +0x58, AutoArray<PalettizedItemDataHeader> +0x68, [in-memory vector<ItemDataHeader> +0x78, not on the wire],
 //        u16 queryOffset +0x84, bool hasMorePages +0x8C.  build palettizes with palettizeAuctionData (palette
-//        index lookup: linear search, append when absent; a narrow and a wide form); the unpack ctor
+//        index lookup in the narrow and the wide palette: linear search, append when absent); the unpack ctor
 //        runs decodeAuctionData after AutoByteStream::unpack.
 //   AcceptAuctionResponseMessage  mem: NetworkId itemId, i32 result
 //
-// The i32 "result" is the server's AuctionResult code; it is kept a plain int32 here.
+// The i32 "result" is the server's AuctionResult code; it is kept as a plain int32 here (there is no enum for it).
 #ifndef SWG_NETWORK_MESSAGES_COMMERCE_AUCTIONMESSAGES_H
 #define SWG_NETWORK_MESSAGES_COMMERCE_AUCTIONMESSAGES_H
 
@@ -152,7 +152,12 @@ public:
     int32_t getMaxProxyBid() const { return m_maxProxyBid.get(); }
 
 private:
-    void init() { addVariable(m_itemId); addVariable(m_bid); addVariable(m_maxProxyBid); }
+    void init()
+    {
+        addVariable(m_itemId);
+        addVariable(m_bid);
+        addVariable(m_maxProxyBid);
+    }
     Archive::AutoVariable<int64_t> m_itemId;
     Archive::AutoVariable<int32_t> m_bid, m_maxProxyBid;
 };
@@ -176,7 +181,15 @@ public:
     bool isPremium() const { return m_premium.get(); }
 
 private:
-    void init() { addVariable(m_itemId); addVariable(m_containerId); addVariable(m_minimumBid); addVariable(m_auctionLength); addVariable(m_userDescription); addVariable(m_premium); }
+    void init()
+    {
+        addVariable(m_itemId);
+        addVariable(m_containerId);
+        addVariable(m_minimumBid);
+        addVariable(m_auctionLength);
+        addVariable(m_userDescription);
+        addVariable(m_premium);
+    }
     Archive::AutoVariable<int64_t> m_itemId, m_containerId;
     Archive::AutoVariable<int32_t> m_minimumBid, m_auctionLength;
     Archive::AutoVariable<std::u16string> m_userDescription;
@@ -205,8 +218,13 @@ public:
 private:
     void init()
     {
-        addVariable(m_itemId); addVariable(m_containerId); addVariable(m_price); addVariable(m_auctionLength);
-        addVariable(m_userDescription); addVariable(m_premium); addVariable(m_vendorTransfer);
+        addVariable(m_itemId);
+        addVariable(m_containerId);
+        addVariable(m_price);
+        addVariable(m_auctionLength);
+        addVariable(m_userDescription);
+        addVariable(m_premium);
+        addVariable(m_vendorTransfer);
     }
     Archive::AutoVariable<int64_t> m_itemId, m_containerId;
     Archive::AutoVariable<int32_t> m_price, m_auctionLength;
@@ -239,7 +257,11 @@ public:
     int64_t getContainerId() const { return m_containerId.get(); }
 
 private:
-    void init() { addVariable(m_itemId); addVariable(m_containerId); }
+    void init()
+    {
+        addVariable(m_itemId);
+        addVariable(m_containerId);
+    }
     Archive::AutoVariable<int64_t> m_itemId, m_containerId;
 };
 
@@ -279,7 +301,14 @@ public:
     uint16_t getMaxPageSize() const { return m_maxPageSize.get(); }
 
 private:
-    void init() { addVariable(m_ownerResult); addVariable(m_result); addVariable(m_containerId); addVariable(m_marketName); addVariable(m_maxPageSize); }
+    void init()
+    {
+        addVariable(m_ownerResult);
+        addVariable(m_result);
+        addVariable(m_containerId);
+        addVariable(m_marketName);
+        addVariable(m_maxPageSize);
+    }
     Archive::AutoVariable<int32_t> m_ownerResult, m_result;
     Archive::AutoVariable<int64_t> m_containerId;
     Archive::AutoVariable<std::string> m_marketName;
@@ -312,7 +341,12 @@ public:
     bool isVendorRefusal() const { return m_vendorRefusal.get(); }
 
 private:
-    void init() { addVariable(m_itemId); addVariable(m_result); addVariable(m_vendorRefusal); }
+    void init()
+    {
+        addVariable(m_itemId);
+        addVariable(m_result);
+        addVariable(m_vendorRefusal);
+    }
     Archive::AutoVariable<int64_t> m_itemId;
     Archive::AutoVariable<int32_t> m_result;
     Archive::AutoVariable<bool> m_vendorRefusal;

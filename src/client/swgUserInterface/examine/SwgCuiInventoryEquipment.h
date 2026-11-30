@@ -27,7 +27,7 @@ public:
     // UIEventCallback::OnButtonPressed
     virtual void OnButtonPressed(UIWidget *context);
 
-    // the step the turn buttons rotate the character by: the float at = (float)(PI * 0.25f), initialised by (the static initialiser of the unit)
+    // the step the turn buttons rotate the character by: the float (float)(PI * 0.25f), set by the static initialiser of the unit
     static float getTurnStep();
     // the step the zoom buttons change the target zoom by (the float)
     static float getZoomStep() { return 0.2f; }

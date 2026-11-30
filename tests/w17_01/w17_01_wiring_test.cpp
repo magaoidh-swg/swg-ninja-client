@@ -1,6 +1,6 @@
-// w17_01_wiring_test.cpp -- the start-up wiring of the client.  Every group asserts that a manager that has to be driven, or a host or hook that has to be
-// installed or bound, reaches the function that implements it, and that the
-// function is the right one.  Nothing here is compared against the code under test: the expectations are the behaviour of the original client.
+// w17_01_wiring_test.cpp -- the start-up wiring.  Every group asserts that a manager, host or hook is driven, installed or bound by the start-up
+// (no "UNIMPLEMENTED" line, no manager that is never called), that it reaches the function that implements it, and that the
+// function is the right one.  Nothing here is compared against the code under test: the expectations are derived by hand.
 //   1. SetupClientGame::bindWiringSeams     flora collision, the terrain surface properties fetch, the glow line of sight, CollisionWorld::objectWarped
 //   2. GroundScene manager updates          CommunityManager::alter / MatchMakingManager::alter / AwayFromKeyBoardManager::alter and
 //                                           PlaybackScriptManager::update are called by the scene's update
@@ -11,7 +11,7 @@
 //   6. GroundHudBindings                    the install argument of the game, the pointer toggled action reaches the action manager, the NPC
 //                                           conversation menu factory
 //   7. GroundSceneReceiver                  NewbieTutorialRequest is decoded and handed to the scene
-//   8. SwgCuiCoreBindings / CuiCombatBindings   resetLoginState and the fly text hide list
+//   8. SwgCuiCoreBindings / CuiCombatBindings   resetChatRooms and the fly text hide list
 #include "TestHarness.h"
 #include "CrashTrace.h"
 
@@ -236,7 +236,7 @@ namespace
         AwayFromKeyBoardManager::resetForTest();
         AwayFromKeyBoardManager::setHost(nullptr);
 
-        // PlaybackScriptManager::update (once per frame; before nothing called it, so no playback script ever advanced)
+        // PlaybackScriptManager::update (once per frame; without the call no playback script advances)
         const unsigned long updates = PlaybackScriptManager::getUpdateCount();
         GroundScene::alterPlaybackScripts(0.1f);
         GroundScene::alterPlaybackScripts(0.1f);
@@ -442,7 +442,7 @@ namespace
             mediator.popContextWidgetsFor(*owner);
             CHECK(UIMenuContext::GetContextPage() == nullptr);
 
-            // two menus of the page (a menu and its sub menu): walks the context page's children backwards, the newest widget being the first child, so it
+            // two menus of the page (a menu and its sub menu): the pop walks the context page's children backwards, the newest widget being the first child, so it
             // finds the OLDER menu, and PopContextWidgets pops it with everything pushed after it -- both are gone
             UIPopupMenu *const first = new UIPopupMenu(owner);
             UIPopupMenu *const second = new UIPopupMenu(owner);
@@ -577,7 +577,7 @@ namespace
         CuiIoWin::services().performPointerToggledAction = nullptr;
 
         ConfigFile config;
-        config.loadString("[ClientGame]\n\thudDisabled=0\n", ".", "<test>");
+        config.loadString("[ClientGame]\n\thudDisabled=0\n", ".", "<w17-01 test>");
         GroundHudBindings::install(config);
 
         CHECK(PlayerObject::hooks().getGameInstallArgument != nullptr);
@@ -745,17 +745,17 @@ namespace
     // ---- 8. the core and combat bindings ------------------------------------------------------------------------------------------------------------------------
     void testCoreAndCombatBindings()
     {
-        std::printf("-- SwgCuiCoreBindings::resetLoginState, FlyTextRenderer hide list\n");
+        std::printf("-- SwgCuiCoreBindings::resetChatRooms, FlyTextRenderer hide list\n");
         SwgCuiCoreHost::reset();
         SwgCuiCoreBindings::install();
-        CHECK(static_cast<bool>(SwgCuiCoreHost::services().resetLoginState));
+        CHECK(static_cast<bool>(SwgCuiCoreHost::services().resetChatRooms));
         const std::vector<std::string> unbound = SwgCuiCoreBindings::getUnboundHooks();
-        bool resetLoginStateUnbound = false;
+        bool resetChatRoomsUnbound = false;
         for (size_t i = 0; i < unbound.size(); ++i)
-            resetLoginStateUnbound = resetLoginStateUnbound || unbound[i] == "resetLoginState";
-        CHECK(!resetLoginStateUnbound);
-        if (SwgCuiCoreHost::services().resetLoginState)
-            SwgCuiCoreHost::services().resetLoginState();                    // CuiChatRoomManager::reset: no rooms, nothing to clear
+            resetChatRoomsUnbound = resetChatRoomsUnbound || unbound[i] == "resetChatRooms";
+        CHECK(!resetChatRoomsUnbound);
+        if (SwgCuiCoreHost::services().resetChatRooms)
+            SwgCuiCoreHost::services().resetChatRooms();                    // CuiChatRoomManager::reset: no rooms, nothing to clear
         SwgCuiCoreHost::reset();
 
         FlyTextRenderer::services().isHidden = nullptr;

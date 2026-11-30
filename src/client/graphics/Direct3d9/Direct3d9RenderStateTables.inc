@@ -1,4 +1,4 @@
-// The render state tables of s207_r.dll (tests compare against the original device traces).
+// The state tables of the original plugin (the tests compare them against the original's device traces).
 // {D3DRENDERSTATETYPE, value} in the exact order the original issues SetRenderState during state initialisation.
 static const unsigned kInitialRenderStates[][2] = {
     { 0x07, 0x00000001u },

@@ -1,6 +1,6 @@
 # community window tests; every test name starts with "w9_08_" (ctest regex)
 #   w9_08_community_unit_test    SwgCuiCommunity and its six pages, WhoManager, MatchMakingCharacterPreferenceId, the player callback bindings and the Hosts on pages built from
-#                                text, synthetic tables and scripted hosts; hand-derived expectations (no client install needed)
+#                                text, synthetic tables and scripted hosts; hand-derived expectations
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/community) and add_subdirectory(tests/swgCuiCommunity).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W908_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

@@ -6,6 +6,7 @@
 #define SWG_CLIENT_GRAPHICS_CORE_VERTEXBUFFERDESCRIPTOR_H
 
 #include <cstdint>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct VertexBufferDescriptor
 {
@@ -39,6 +40,6 @@ struct VertexBufferDescriptor
     bool operator!=(const VertexBufferDescriptor &rhs) const { return !(*this == rhs); }
 };
 
-static_assert(sizeof(VertexBufferDescriptor) == 15, "VertexBufferDescriptor is 15 bytes (map node copy copies 0xf bytes)");
+SWG_ORIGINAL_LAYOUT(sizeof(VertexBufferDescriptor) == 15, "VertexBufferDescriptor is 15 bytes (map node copy copies 0xf bytes)");
 
 #endif

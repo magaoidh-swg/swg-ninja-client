@@ -1,4 +1,5 @@
-// sharedfile_unit_test.cpp -- behaviour tests of the sharedFile library on synthetic fixtures.
+// sharedfile_unit_test.cpp -- behaviour tests of the sharedFile (bound) library on synthetic fixtures.
+// The expected values are derived by hand from the behaviour of the original (see the comments).
 #include "AbstractFile.h"
 #include "AsynchronousLoader.h"
 #include "AsynchronousLoaderSharedFile.h"

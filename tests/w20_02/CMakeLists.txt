@@ -1,4 +1,4 @@
-# Tests of the authoring side of the skeletal animation template types (Iff writers, ui factories, garbageCollect), the
+# Tests: skeletal animation completeness -- the authoring side of the animation template types (Iff writers, ui factories, garbageCollect), the
 # logical animation table entry writer / list collection, TransformMask::write, BasicSkeletonTemplate::createSkeleton and SkeletalMeshGeneratorTemplate::createAppearance.
 # Every test name starts with "w20_02_" (ctest -R ^w20_02_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
 #   w20_02_write_unit_test      SYNTHETIC data: every template writer against bytes built by hand (Synth::IffBuilder), skipped children, write(load(write)) through the real

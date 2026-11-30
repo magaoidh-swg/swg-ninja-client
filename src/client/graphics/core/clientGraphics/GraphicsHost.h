@@ -1,6 +1,6 @@
 // GraphicsHost.h -- the few services the 2005 clientGraphics code calls into that are NOT part of this package:
 //   * the Os window part (sharedFoundation Os::getWindow, engineOwnsWindow, application-active and the five
-//     window-event hook setters) -- Os has no window code
+//     window-event hook setters)
 //   * LocalMachineOptionManager::registerOption (float, int) -- shared-utility-services milestone 1
 //   * the module-load notification (debug helper) and the texture file source (TreeFile::open is an instance VFS in
 //     this repository, the original is a static AbstractFile factory).

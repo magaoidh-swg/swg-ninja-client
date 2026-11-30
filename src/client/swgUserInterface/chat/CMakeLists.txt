@@ -25,7 +25,7 @@ add_library(swg_client_cui_chat STATIC
     SwgCuiCommandParserDefault.cpp)
 target_include_directories(swg_client_cui_chat PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../../../shared/network/messages/world)
 target_compile_features(swg_client_cui_chat PUBLIC cxx_std_17)
-# swg_client_hud (CuiWorkspace: torn-off windows, the font sizer, the drag opacities) and swg_client_cui_text (CuiStringVariablesManager: the friend / ignore /
+# swg_client_hud (CuiWorkspace: torn-off windows, the font sizer, the drag opacities) and swg_client_cui_text (CuiStringVariablesManager: the friend / ignore
 # who count lines); neither links this library
 target_link_libraries(swg_client_cui_chat PUBLIC swg_client_hud swg_client_cui_text)
 target_link_libraries(swg_client_cui_chat PUBLIC

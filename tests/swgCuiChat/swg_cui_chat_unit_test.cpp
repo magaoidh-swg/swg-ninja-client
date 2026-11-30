@@ -1,5 +1,5 @@
 // swg_cui_chat_unit_test -- behaviour of the chat window routing core that needs no localized text, with hand-derived expectations.
-// Nothing here builds a ChannelId (display names come from the localization tables) or appends text.
+// Nothing here builds a ChannelId (the display names come from the localization tables) or appends text.
 #include "SwgCuiChatWindow.h"
 #include "TestHarness.h"
 

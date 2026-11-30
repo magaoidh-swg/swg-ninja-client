@@ -1,4 +1,4 @@
-# Ground HUD shell and chat window tests.  Every test name starts with "w8_21_" (ctest -R w8_21_).
+# Ground HUD shell and chat window tests.  Every test name starts with "w8_21_" (ctest -R ^w8_21_).
 #   w8_21_command_parser_test   SwgCuiCommandParserDefault (command table, alias table / file / execution, text output) and CuiChatParserStrategy
 #   w8_21_chat_window_test      SwgCuiChatWindowMediator (page binding, default tabs, spatial chat routing into the output, the command line, collapse)
 #   w8_21_status_hud_test       SwgCuiMfdStatusBar layout maths, SwgCuiStatusGround, SwgCuiHud / SwgCuiHudGround (page binding, picking, selection boxes, target keys)

@@ -5,6 +5,7 @@
 
 #include "clientGraphics/Camera.h"
 #include "Watcher.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 #pragma pack(push, 4)
 class RenderWorldCamera : public Camera
@@ -34,8 +35,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(RenderWorldCamera) == 0x204, "RenderWorldCamera is 0x204 bytes (Camera 0x1f4 + a 12 byte array)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(RenderWorldCamera) == 0x204, "RenderWorldCamera is 0x204 bytes (Camera 0x1f4 + a 12 byte array)");
 
 #endif

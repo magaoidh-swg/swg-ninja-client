@@ -1,5 +1,6 @@
 // TrailAppearance.h -- a camera facing, fading quad stretched between the position of an Object when the trail started and its current position (muzzle flashes, bolt trails).
 //
+//
 // RTTI "TrailAppearance::LocalShaderPrimitive" vtable (20 slots): 0 deleting dtor  2 alter  3 prepareToView
 //   (get3dVertexColorAStaticShader)  4 getPosition_w  5 getDepthSquaredSortKey  6 getVertexBufferSortKey  7 prepareToDraw
 //   8 draw (triangle fan)  19 getSphere (recomputes the sphere from the start / end positions, returns it).  Pool "TrailAppearance::LocalShaderPrimitive
@@ -16,6 +17,7 @@
 #include "Watcher.h"
 #include "clientGraphics/DynamicVertexBuffer.h"
 #include "clientGraphics/ShaderPrimitive.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 
@@ -106,9 +108,7 @@ private:
     DPVS::Object         *m_dpvsObject;             // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TrailAppearance) == 0x5c, "TrailAppearance is 0x5c bytes (MemoryBlockManager element size)");
-static_assert(sizeof(TrailAppearance::LocalShaderPrimitive) == 0x78, "TrailAppearance::LocalShaderPrimitive is 0x78 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TrailAppearance) == 0x5c, "TrailAppearance is 0x5c bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(TrailAppearance::LocalShaderPrimitive) == 0x78, "TrailAppearance::LocalShaderPrimitive is 0x78 bytes");
 
 #endif

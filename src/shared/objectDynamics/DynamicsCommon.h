@@ -11,7 +11,6 @@ namespace ObjectDynamics
 {
     const float cms_alterNextFrame = 0.0f;
 
-    // ecx = transform, [esp+8] = source
     //   x' = (m20*z + m10*y) + x*m00      y' = (m21*z + m01*x) + m11*y      z' = (m22*z + m02*x) + m12*y
     inline Vector rotate_p2l_571cb0(const Transform &t, const Vector &v)
     {
@@ -26,7 +25,6 @@ namespace ObjectDynamics
         return r;
     }
 
-    // ecx = transform, [esp+8] = source
     //   x' = (m02*z + m01*y) + x*m00      y' = (m12*z + m10*x) + m11*y      z' = (m22*z + m20*x) + m21*y
     inline Vector rotate_l2p_4361f0(const Transform &t, const Vector &v)
     {

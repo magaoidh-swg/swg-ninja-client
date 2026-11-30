@@ -19,7 +19,7 @@ public:
     typedef Unicode::String String_t;
     typedef std::vector<String_t> StringVector_t;
 
-    // ERR_NO_USER_OBJECT (32) has no entry in the message table).  Values used as literals by the image: ERR_NOT_ENOUGH_ARGUMENTS 0xC,
+    // Pre-CU numbering: NUM_ERRS = 0x32, and ERR_NO_USER_OBJECT (32) has no entry in the message table.  Values the original uses as literals: ERR_NOT_ENOUGH_ARGUMENTS 0xC,
     // ERR_NO_NODES 0xE, ERR_NO_SUBCOMMAND_SPECIFIED 0xF, ERR_PERMISSION_DENIED 0x1C.
     enum ErrorType
     {

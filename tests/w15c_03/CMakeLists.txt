@@ -1,7 +1,7 @@
-# Build flag and default tests.  Every test name starts with "w15c_03_" (ctest -R "^w15c_03_").
+# Tests (build flags, defaults, cleanup).  Every test name starts with "w15c_03_" (ctest -R "^w15c_03_").
 #   w15c_03_defaults_test   AppearanceTemplateList::install(.., ensureDefaultAppearanceExists = true) Fatals when appearance/defaultappearance.apt is missing and passes when it
 #                           exists; SetupClientObject::Data hook default; the SetupSharedObjectCore::Data defaults
-#   w15c_03_large_address_aware_test   the PE header of the SwgClient executable carries IMAGE_FILE_LARGE_ADDRESS_AWARE (0x20)
+#   w15c_03_large_address_aware_test   the PE header of SwgClient(_r).exe carries IMAGE_FILE_LARGE_ADDRESS_AWARE (0x20)
 if(NOT TARGET swg_shared_object OR NOT TARGET swg_client_object_setup)
     message(STATUS "tests/w15c_03: swg_shared_object / swg_client_object_setup not configured -- skipped")
     return()

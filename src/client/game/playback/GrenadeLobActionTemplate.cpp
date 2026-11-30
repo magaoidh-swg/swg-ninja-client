@@ -55,10 +55,10 @@ GrenadeLobActionTemplate::~GrenadeLobActionTemplate() {}
 
 PlaybackAction *GrenadeLobActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_grenadeLob, *this, "GrenadeLobAction", 0x6fa160);   // original: new GrenadeLobAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_grenadeLob, *this, "GrenadeLobAction", 0x6fa160);   // original: new GrenadeLobAction; here the factory creates the runtime class
 }
 
-// The script's string variable m_hardpointNameVariable (+0x10) is read into an empty
+// the script's string variable m_hardpointNameVariable (+0x10) read into an empty
 // std::string; when the script has it, `hardpointName` is set to it (CrcLowerString::set -> set(text, true), normalised).  A missing variable leaves
 // `hardpointName` untouched and answers false.
 bool GrenadeLobActionTemplate::getHardpointName(const PlaybackScript &script, CrcLowerString &hardpointName) const

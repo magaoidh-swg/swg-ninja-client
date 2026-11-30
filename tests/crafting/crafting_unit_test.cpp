@@ -1,6 +1,7 @@
 // crafting_unit_test -- behaviour of the crafting pages (SwgCuiCraftDraft, SwgCuiCraftAssembly with its filters, SwgCuiCraftAssemblyDialogOption,
-// SwgCuiContainerProviderDraft, CraftSlotMatch) with expectations derived by hand.  No client install needed: the pages are small documents; the 3D list viewer and the tree view are test stand-ins, the neighbours (CuiCraftManager,
-// SwgCuiInventoryInfo, the DraftSchematicInfo text builders) are scripted through CraftingHost.
+// SwgCuiContainerProviderDraft, CraftSlotMatch) with hand-derived expectations.  No game data is needed: the pages are small documents; the 3D
+// list viewer and the tree view are test stand-ins, the neighbours (CuiCraftManager, SwgCuiInventoryInfo, the DraftSchematicInfo text builders)
+// are scripted through CraftingHost.
 #include "TestHarness.h"
 #include "CraftingTestSupport.h"
 
@@ -160,7 +161,7 @@ namespace
         CHECK(Unicode::wideToNarrow(dlg->getText()->GetLocalText()) == "first description");
         dlg->getList()->SelectRow(1);
         dlg->OnButtonPressed(dlg->getButtonOk());
-        // passes the selected ROW (UIList::GetLastSelectedRow) to completeTransfer as the option index, not the option the row stands for
+        // the dialog passes the selected ROW (UIList::GetLastSelectedRow) to completeTransfer as the option index, not the option the row stands for
         CHECK(count(e.craft.log, "transfer:" + std::to_string(foo->getNetworkId().getValue()) + ":0:1") == 1);
         CHECK(!dlg->isActive());
 

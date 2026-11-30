@@ -58,9 +58,9 @@ namespace
         EnvironmentExternals::unimplemented("RenderWorld::addObjectNotifications (clientGraphics render pipeline)");
     }
 
-    void defaultRemoveObjectNotifications(Object &)
+    void defaultRemovePreSceneObject(Object &)
     {
-        EnvironmentExternals::unimplemented("RenderWorld::removeObjectNotifications (clientGraphics render pipeline)");
+        EnvironmentExternals::unimplemented("RenderWorld::removePreSceneObject (clientGraphics render pipeline)");
     }
 
     const Shader *defaultFetchShader(const char *fileName)
@@ -99,7 +99,7 @@ namespace
         h.fetchDefaultEnvironmentTexture = &defaultFetchDefaultEnvironmentTexture;
         h.releaseTexture = &defaultReleaseTexture;
         h.addObjectNotifications = &defaultAddObjectNotifications;
-        h.removeObjectNotifications = &defaultRemoveObjectNotifications;
+        h.removePreSceneObject = &defaultRemovePreSceneObject;
         h.fetchShader = &defaultFetchShader;
         h.releaseShader = &defaultReleaseShader;
         h.createCelestialAppearance = &defaultCreateCelestialAppearance;

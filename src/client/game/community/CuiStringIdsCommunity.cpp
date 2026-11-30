@@ -1,4 +1,4 @@
-// CuiStringIdsCommunity.cpp -- see CuiStringIdsCommunity.h (GENERATED).
+// CuiStringIdsCommunity.cpp -- generated code (see CuiStringIdsCommunity.h).
 #include "CuiStringIdsCommunity.h"
 
 namespace CuiStringIdsCommunity

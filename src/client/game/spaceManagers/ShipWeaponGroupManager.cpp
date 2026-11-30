@@ -167,7 +167,7 @@ void ShipWeaponGroupManager::load()
         return;
     }
 
-    // the original enters WPGS with validation; the Iff here reports a mismatch, which skips the contents
+    // the original enters WPGS with validation; the Iff class here reports a mismatch, which skips the contents
     if (file.enterForm(cs_fileForm))
     {
         if (!file.atEndOfForm())

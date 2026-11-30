@@ -24,7 +24,7 @@ namespace
     ClientObject *clientObjectOf(const NetworkId &id)
     {
         Object *const object = NetworkIdManager::getObjectById(id);
-        return object ? object->asClientObject() : nullptr;                // vtable +0x44
+        return object ? object->asClientObject() : nullptr;
     }
 
     template <typename T> void add(const char *name, const char *path, bool duplicateOnly)

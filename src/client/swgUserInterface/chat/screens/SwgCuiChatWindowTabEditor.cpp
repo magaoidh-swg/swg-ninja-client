@@ -72,7 +72,7 @@ bool SwgCuiChatWindowTabEditor::getChannelIdFromList(UIList &list, ChannelId &id
 UIData *SwgCuiChatWindowTabEditor::createDataFromChannelId(const ChannelId &id)
 {
     UIData *const data = new UIData;
-    data->SetProperty(UIList::DataProperties::TEXT, id.getDisplayName());                  // vtable +0x2c
+    data->SetProperty(UIList::DataProperties::TEXT, id.getDisplayName());
     data->SetPropertyNarrow(propChannelName(), id.getName());
     data->SetPropertyInteger(propChannelType(), static_cast<int>(id.type));
     return data;
@@ -106,7 +106,7 @@ SwgCuiChatWindowTabEditor::SwgCuiChatWindowTabEditor(UIPage &page) :
     getCodeDataObject(TUITextbox, m_textboxSetName, "textboxSetName", false);
 
     setState(MS_closeable);
-    m_listAvailable->GetDataSource()->Clear();                                              // vtable +0x74
+    m_listAvailable->GetDataSource()->Clear();
     m_listCurrent->GetDataSource()->Clear();
 
     registerMediatorObject(*m_buttonOk, true);
@@ -252,27 +252,27 @@ void SwgCuiChatWindowTabEditor::reset()
     dsCurrent->Clear();
 
     // the channels of the tab
-    Tab::ChannelVector cv;
-    m_tab->getChannels(cv);
-    for (Tab::ChannelVector::const_iterator it = cv.begin(); it != cv.end(); ++it)
-        dsCurrent->AddChild(createDataFromChannelId(*it));                                  // vtable +0x40
+    Tab::ChannelVector tabChannels;
+    m_tab->getChannels(tabChannels);
+    for (Tab::ChannelVector::const_iterator it = tabChannels.begin(); it != tabChannels.end(); ++it)
+        dsCurrent->AddChild(createDataFromChannelId(*it));
 
     // the fixed channels the tab lacks, sorted (the set orders them)
     typedef std::set<ChannelId> ChannelSet;
-    ChannelSet cs;
+    ChannelSet missingChannels;
     for (int i = static_cast<int>(SwgCuiChatWindow::CT_chatRoom) + 1; i < static_cast<int>(SwgCuiChatWindow::CT_numTypes); ++i)
     {
         const ChannelId id(static_cast<SwgCuiChatWindow::ChannelType>(i));
         if (!m_tab->hasChannel(id))
-            cs.insert(id);
+            missingChannels.insert(id);
     }
-    for (ChannelSet::const_iterator it = cs.begin(); it != cs.end(); ++it)
+    for (ChannelSet::const_iterator it = missingChannels.begin(); it != missingChannels.end(); ++it)
         dsAvailable->AddChild(createDataFromChannelId(*it));
 
     // the chat rooms the player has entered
-    CuiChatRoomManager::ChatRoomsEnteredVector rv;
-    CuiChatRoomManager::getEnteredRooms(rv);
-    for (CuiChatRoomManager::ChatRoomsEnteredVector::const_iterator it = rv.begin(); it != rv.end(); ++it)
+    CuiChatRoomManager::ChatRoomsEnteredVector enteredRooms;
+    CuiChatRoomManager::getEnteredRooms(enteredRooms);
+    for (CuiChatRoomManager::ChatRoomsEnteredVector::const_iterator it = enteredRooms.begin(); it != enteredRooms.end(); ++it)
     {
         const CuiChatRoomDataNode *const roomNode = CuiChatRoomManager::findRoomNode(*it);
         if (!roomNode)

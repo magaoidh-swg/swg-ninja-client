@@ -25,7 +25,7 @@ namespace MissionLocationMath
         const double dx = r(static_cast<double>(player.x) - static_cast<double>(location.x));
         const double dy = r(static_cast<double>(player.y) - static_cast<double>(location.y));
         const double dz = r(static_cast<double>(player.z) - static_cast<double>(location.z));
-        const double squared = r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx));                 // fmul / faddp chain, z first
+        const double squared = r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx));                 // the squares are summed z first
         const double root = r.pc24() ? X87::sqrt24(squared) : std::sqrt(squared);           // fsqrt
         return ftolTruncate(std::fabs(root));
     }
@@ -36,7 +36,7 @@ namespace MissionLocationMath
         const X87::Rounder r;
         const float x = static_cast<float>(location.x - player.x);                         // Vector(location - player): rounded floats
         const float z = static_cast<float>(location.z - player.z);
-        const float theta = static_cast<float>(std::atan2(static_cast<double>(x), static_cast<double>(z)));   // fpatan, fstp dword
+        const float theta = static_cast<float>(std::atan2(static_cast<double>(x), static_cast<double>(z)));   // stored as a float
         const double pi = 3.1415927410125732;                                              // the float
         const double t = theta;
         const double n1 = r(pi * -0.125), p1 = r(pi * 0.125);

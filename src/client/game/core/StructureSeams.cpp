@@ -1,4 +1,4 @@
-// StructureSeams.cpp -- see StructureSeams.h
+// see StructureSeams.h
 #include "StructureSeams.h"
 
 #include "Appearance.h"
@@ -28,7 +28,7 @@ namespace
 
     void addObjectNotifications(Object &object) { RenderWorld::addObjectNotifications(object); }
 
-    // a new RibbonAppearance: point list, width, VectorArgb colour, closed flag
+    // a RibbonAppearance made from a point list, a width, a VectorArgb colour and a closed flag
     Appearance *createRibbonAppearance(const std::vector<Vector> &points, float width, const float argb[4], bool closed)
     {
         return new RibbonAppearance(points, width, VectorArgb(argb[0], argb[1], argb[2], argb[3]), closed);

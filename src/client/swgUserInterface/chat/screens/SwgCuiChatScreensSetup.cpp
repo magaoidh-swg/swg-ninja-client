@@ -93,7 +93,7 @@ void SwgCuiChatScreensSetup::installBindings()
     // ---- the chat room windows ---------------------------------------------------------------------------------------------------------------------------
     SwgCuiChatRoomsHost::set(&s_boundHost);
 
-    // the chat window's message callbacks and seams (SwgCuiChatWindowBindings)
+    // ---- the chat window's message callbacks and seams (SwgCuiChatWindowBindings) --------------------------------------------------------------
     SwgCuiChatWindowBindings::install();
 }
 
@@ -104,7 +104,7 @@ void SwgCuiChatScreensSetup::installMediators()
         CuiMediatorFactory::addConstructor(SwgCuiChatRooms::MediatorName, new CuiMediatorFactory::Constructor<SwgCuiChatRooms>(SwgCuiChatRooms::PagePath, true));
 
     installBindings();
-    installParserHooks();                                   // sub parsers + Game::gameOptionChanged (the AbstractFile clash is resolved)
+    installParserHooks();                                   // sub parsers + Game::gameOptionChanged
 }
 
 void SwgCuiChatScreensSetup::resetForTests()

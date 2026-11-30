@@ -10,6 +10,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class PortalBarrierAppearance : public SimpleAppearance
 {
@@ -32,8 +33,6 @@ private:
     DPVS::Object *m_dpvsObject;                                                 // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(PortalBarrierAppearance) == 0x5c, "PortalBarrierAppearance is 0x5c bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PortalBarrierAppearance) == 0x5c, "PortalBarrierAppearance is 0x5c bytes (operator new)");
 
 #endif

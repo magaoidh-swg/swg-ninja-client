@@ -3,7 +3,7 @@
 #include "Line2d.h"
 #include "X87Precision.h"
 
-// no abs(): x0 + (x1 - x0) * 0.5
+// no abs: x0 + (x1 - x0) * 0.5
 Vector2d Rectangle2d::getCenter() const
 {
     const X87::Rounder q;
@@ -47,7 +47,12 @@ namespace
     // Used: is v inside [min(a,b), max(a,b)] (inclusive)
     inline bool withinRange(float a, float v, float b)
     {
-        if (a > b) { const float t = a; a = b; b = t; }
+        if (a > b)
+        {
+            const float t = a;
+            a = b;
+            b = t;
+        }
         return a <= v && v <= b;
     }
 

@@ -74,7 +74,7 @@ public:
     const ExperimentVector &getExperiments() const { return m_experiments; }
     int getTotalPoints() const { return m_totalPoints; }
     uint8_t getSequence() const { return m_sequence; }
-    void addExperiment(int attribute, int points)     // the appends of (points > 0 only; the total grows by the points)
+    void addExperiment(int attribute, int points)     // the appends (points > 0 only; the total grows by the points)
     {
         m_experiments.push_back(std::make_pair(attribute, points));
         m_totalPoints += points;

@@ -280,7 +280,7 @@ namespace nm
         const Object *getPlayerCreatureObject() override { return playerCreatureObject; }
         const Object *getCreatureInventory(const Object *c) override { return c == playerCreatureObject ? inventoryObject : nullptr; }
         const Object *getCreatureDatapad(const Object *c) override { return c == playerCreatureObject ? datapadObject : nullptr; }
-        const Object *getCreatureAppearanceInventory(const Object *c) override { return c == playerCreatureObject ? appearanceObject : nullptr; }
+        const Object *getCreatureBank(const Object *c) override { return c == playerCreatureObject ? appearanceObject : nullptr; }
         bool askConfirmDelete() override { return confirmDelete; }
         void showConfirmDelete(const UStr &text) override { log.push_back("confirmDelete:" + N(text)); }
         void destroyObjectLocally(const NetworkId &id) override { log.push_back("destroyLocal:" + std::to_string(id.getValue())); }

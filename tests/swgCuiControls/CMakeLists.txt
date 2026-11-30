@@ -1,4 +1,4 @@
-# Tests of the controls window: the keymap, the command browser and the macro editor.
+# Tests of the controls page, the keymap, the command browser and the macro editor.
 #   w9_16_unit_test    the input scheme residual, the key / shift name texts (CuiKeymap over a hand built inputnames.iff), the tab names and the icon key order
 get_filename_component(SWG_W916_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

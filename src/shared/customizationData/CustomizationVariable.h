@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CustomizationData;
 class ObjectTemplateCustomizationDataWriter;   // tool-side exporter; the client never implements it (slot 5 is empty in every client subclass)
@@ -40,8 +41,6 @@ private:
     CustomizationData *m_owner;   // +4
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(CustomizationVariable) == 8, "CustomizationVariable is 8 bytes (vptr, owner)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CustomizationVariable) == 8, "CustomizationVariable is 8 bytes (vptr, owner)");
 
 #endif

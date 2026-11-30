@@ -51,9 +51,9 @@ void LightningBolt::randomizeWaveForm(WaveForm &waveForm, int pointCount)
 
 void LightningBolt::randomize()
 {
-    randomizeWaveForm(m_waveX, 0x14);
-    randomizeWaveForm(m_waveY, 0x14);
-    randomizeWaveForm(m_waveZ, 0x14);
+    randomizeWaveForm(m_waveX, 20);
+    randomizeWaveForm(m_waveY, 20);
+    randomizeWaveForm(m_waveZ, 20);
 
     WaveFormControlPointIter iterX;
     WaveFormControlPointIter iterY;

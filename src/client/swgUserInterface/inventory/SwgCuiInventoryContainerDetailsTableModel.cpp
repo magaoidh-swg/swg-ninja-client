@@ -44,7 +44,7 @@ namespace
         s_data[Model::I_planet] = ColumnData(InventoryStringIds::inv_details_planet(), UITableTypes::CT_text);
     }
 
-    // the id tables the original keeps at (inventory / datapad) (waypoints) (points of interest) (crafting
+    // the id tables the original keeps (inventory / datapad) (waypoints) (points of interest) (crafting
     // ingredients) and (draft schematics); read from the executable image
     const int kInventorySelf[4] = { Model::I_icon, Model::I_name, Model::I_type, Model::I_volume };
     const int kWaypoints[3] = { Model::I_icon, Model::I_name, Model::I_planet };
@@ -52,8 +52,8 @@ namespace
     const int kCraftIngredients[3] = { Model::I_icon, Model::I_name, Model::I_type };
     const int kDraftSchematics[3] = { Model::I_icon, Model::I_name, Model::I_type };
 
-    // UIWidget::GetCustomDragWidget (virtual slot 54; CuiWidget3dObjectListViewer's slot 54, forwards to it): the custom drag widget
-    // (+0xE0, a TUIWidget property) when one is set, otherwise the widget itself.  The drag offset it also computes is a dummy here.
+    // UIWidget::GetCustomDragWidget (a virtual; CuiWidget3dObjectListViewer's override forwards to it): the custom drag widget
+    // (a TUIWidget property) when one is set, otherwise the widget itself.  The drag offset it also computes is a dummy here.
     UIWidget *customDragWidgetOrSelf(UIWidget &widget)
     {
         UIBaseObject *const custom = widget.GetCustomDragWidget();
@@ -201,7 +201,7 @@ bool SwgCuiInventoryContainerDetailsTableModel::GetValueAtInteger(int visualRow,
         return false;
     if (findColumnId(m_type, col) != I_volume)
         return false;
-    value = std::max(1, obj->getVolume());   // virtual slot 34 (0x88): ClientObject::getVolume
+    value = std::max(1, obj->getVolume());
     return true;
 }
 
@@ -269,32 +269,32 @@ UIWidget *SwgCuiInventoryContainerDetailsTableModel::GetDragWidgetAt(int visualR
     CuiIconViewer *const viewer = m_containerMediator->getWidgetAtPosition(GetLogicalDataRowIndex(visualRow));
     if (!viewer)
         return nullptr;
-    return customDragWidgetOrSelf(viewer->widget());   // slot 54 with the zero point: the viewer itself when it has no custom drag widget
+    return customDragWidgetOrSelf(viewer->widget());   // asked with the zero point: the viewer itself when it has no custom drag widget
 }
 
 void SwgCuiInventoryContainerDetailsTableModel::updateTableColumnSizes(UITable &table) const
 {
-    UITable::ColumnSizeInfoVector csiv = table.GetColumnSizeInfo();   // the copy of table +0x138
-    const int columnCount = FindColumnCount();                        // virtual slot 52
-    csiv.resize(static_cast<size_t>(columnCount));                    // new entries are zero {false, 0, 0}
+    UITable::ColumnSizeInfoVector columnSizes = table.GetColumnSizeInfo();   // a copy
+    const int columnCount = FindColumnCount();
+    columnSizes.resize(static_cast<size_t>(columnCount));                    // new entries are zero {false, 0, 0}
 
     table.GetTotalColumnAvailableWidth();                             // the result is dropped by the 2005 code
 
     int numToDivide = columnCount;
     for (int i = 0; i < columnCount; ++i)
     {
-        UITable::ColumnSizeInfo &csi = csiv[static_cast<size_t>(i)];
+        UITable::ColumnSizeInfo &columnSize = columnSizes[static_cast<size_t>(i)];
         switch (findColumnId(m_type, i))
         {
         case I_icon:
         case I_volume:
-            csi.constant = true;
-            csi.width = table.GetCellHeight() * 2;   // *(table + 0x12C) * 2
+            columnSize.constant = true;
+            columnSize.width = table.GetCellHeight() * 2;
             --numToDivide;
             break;
         case I_equipped:
-            csi.constant = true;
-            csi.width = table.GetCellHeight();
+            columnSize.constant = true;
+            columnSize.width = table.GetCellHeight();
             --numToDivide;
             break;
         default:
@@ -304,12 +304,12 @@ void SwgCuiInventoryContainerDetailsTableModel::updateTableColumnSizes(UITable &
         if (numToDivide != 0)
         {
             const float proportion = 1.0f / static_cast<float>(numToDivide);
-            for (UITable::ColumnSizeInfoVector::iterator it = csiv.begin(); it != csiv.end(); ++it)
+            for (UITable::ColumnSizeInfoVector::iterator it = columnSizes.begin(); it != columnSizes.end(); ++it)
                 it->proportion = proportion;
         }
     }
 
-    table.SetColumnSizeInfo(csiv);
+    table.SetColumnSizeInfo(columnSizes);
 }
 
 int SwgCuiInventoryContainerDetailsTableModel::defaultSortColumnForType(int type)

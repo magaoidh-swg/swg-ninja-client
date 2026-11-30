@@ -44,12 +44,12 @@ SwgCuiReticle::SwgCuiReticle(UIPage &page)
   m_pageSpanHeight(0),
   m_text(nullptr)
 {
-    getCodeDataObject(TUIPage, m_out, "out", false);                            // TUIPage is type 0x19
+    getCodeDataObject(TUIPage, m_out, "out", false);
     getCodeDataObject(TUIPage, m_in, "in", false);
-    getCodeDataObject(TUIText, m_text, "text", false);                          // TUIText is type 0x23
+    getCodeDataObject(TUIText, m_text, "text", false);
 
-    m_inSpanWidth = m_in->GetMaximumSize().x - m_in->GetMinimumSize().x;        // +0xa4 - +0x9c
-    m_inSpanHeight = m_in->GetMaximumSize().y - m_in->GetMinimumSize().y;       // +0xa8 - +0xa0
+    m_inSpanWidth = m_in->GetMaximumSize().x - m_in->GetMinimumSize().x;
+    m_inSpanHeight = m_in->GetMaximumSize().y - m_in->GetMinimumSize().y;
     m_pageSpanWidth = page.GetMaximumSize().x - page.GetMinimumSize().x;
     m_pageSpanHeight = page.GetMaximumSize().y - page.GetMinimumSize().y;
 }
@@ -79,7 +79,7 @@ float SwgCuiReticle::updateReticle(ObjectHandle player, ObjectHandle camera, Obj
         if (s_services.isTargetContained)
             contained = s_services.isTargetContained(target);
         else
-            unimplementedOnce(0, "SwgCuiReticle::updateReticle: the target's container test (vtable +0x20) is not bound; the target counts as not contained");
+            unimplementedOnce(0, "SwgCuiReticle::updateReticle: the target's container test is not bound; the target counts as not contained");
 
         if (!contained)
         {
@@ -98,20 +98,20 @@ float SwgCuiReticle::updateReticle(ObjectHandle player, ObjectHandle camera, Obj
 
     if (!shown)
     {
-        if (isActive())                                                         // (state & 0x800)
+        if (isActive())
             deactivate();
-        return 0.0f;                                                            // fld
+        return 0.0f;                                                            // the constant
     }
 
     if (!isActive())
         activate(nullptr);
-    getPage().SetSize(getPage().GetMaximumSize());                              // vtable +0x78 with the widget at +0xa4
+    getPage().SetSize(getPage().GetMaximumSize());
 
     char buffer[64];
     std::snprintf(buffer, sizeof(buffer), "%d%%", 0);
     m_text->SetLocalText(UIUnicode::narrowToWide(buffer));
 
-    // __ftol truncates; the page is centred on the point (the size halves round toward zero, cdq / sub / sar)
+    // x and y are truncated; the page is centred on the point (the size halves round toward zero)
     const int px = static_cast<int>(x) - getPage().GetSize().x / 2;
     const int py = static_cast<int>(y) - getPage().GetSize().y / 2;
     getPage().SetLocation(UIPoint(px, py), false);
@@ -120,8 +120,8 @@ float SwgCuiReticle::updateReticle(ObjectHandle player, ObjectHandle camera, Obj
 
 void SwgCuiReticle::setRotation(float rotation)
 {
-    if (m_out->IsVisible())                                                     // byte +0x7c & 1
-        m_out->SetRotation(rotation);                                           // +0x4c
+    if (m_out->IsVisible())
+        m_out->SetRotation(rotation);
     else
         m_in->SetRotation(rotation);
 }

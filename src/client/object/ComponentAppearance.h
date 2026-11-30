@@ -5,6 +5,7 @@
 #define SWG_CLIENT_OBJECT_COMPONENTAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BoxExtent;
 class ComponentAppearanceTemplate;
@@ -56,8 +57,6 @@ private:
     ObjectList   *m_objectList;      // +0x5c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ComponentAppearance) == 0x60, "ComponentAppearance is 0x60 bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ComponentAppearance) == 0x60, "ComponentAppearance is 0x60 bytes (allocation size)");
 
 #endif

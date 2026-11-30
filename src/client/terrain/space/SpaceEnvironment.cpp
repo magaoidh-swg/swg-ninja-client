@@ -1,4 +1,4 @@
-// see SpaceEnvironment.h.
+// SpaceEnvironment.cpp -- see SpaceEnvironment.h.
 #include "SpaceEnvironment.h"
 
 #include "AppearanceTemplateList.h"
@@ -21,6 +21,7 @@
 #include "TextureList.h"
 #include "Vector.h"
 #include "X87Precision.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 
 #include <cmath>
 #include <cstdio>
@@ -31,7 +32,7 @@ namespace
 
     float s_keptElapsedTime = 0.0f;
 
-    // a light joins the world (vtable +8) and the render world's pre scene lights
+    // a light joins the world and the render world's pre scene lights
     Light *publishLight(Light *light)
     {
         light->addToWorld();
@@ -46,17 +47,17 @@ namespace
         return object;
     }
 
-    // the ambient light: Light(T_ambient, solid black) named "ambient light", its diffuse colour the zone's ambient
-    // colour (the inline +0xa4 .. +0xcc stores)
+    // the ambient light: Light(T_ambient, solid black) named "ambient light"; its diffuse colour is the zone's ambient
+    // colour
     Light *createAmbientLight(Zone const &zone)
     {
-        Light *const ambient = new Light(Light::T_ambient, VectorArgb::solidBlack);   // operator new(0x128)
+        Light *const ambient = new Light(Light::T_ambient, VectorArgb::solidBlack);   // 0x128 bytes in the original
         ambient->setDebugName("ambient light");
         ambient->setDiffuseColor(zone.getAmbientColor());
         return publishLight(ambient);
     }
 
-    // parallel light `index`: "parallel light %i" (into 128 bytes), diffuse and specular
+    // parallel light `index`: named "parallel light %i" (formatted into 128 bytes), with the zone's diffuse and specular
     // colours, aimed along the zone's direction
     Light *createParallelLight(Zone const &zone, int index)
     {
@@ -77,8 +78,8 @@ namespace
         return publishLight(sun);
     }
 
-    // the fog and the environment texture (TextureList::fetch;
-    // the cell keeps its own reference) of the world cell
+    // the fog and the environment texture of the world cell (the texture comes from TextureList::fetch;
+    // the cell keeps its own reference)
     void dressWorldCell(Zone const &zone)
     {
         bool const fog = zone.getFogEnabled();
@@ -95,7 +96,7 @@ namespace
             environment->release();
     }
 
-    // the "skybox" Object (operator new(0xa0)) when the texture mask is not empty: a cube map texture (TextureList::fetch
+    // the "skybox" Object (operator new(0xa0)) when the texture mask is not empty: a cube map texture (TextureList::fetch)
     // on a SkyBoxAppearance(texture, 1.0f), or a SkyBox6SidedAppearance(mask)
     Object *createSkyBox(Zone const &zone)
     {
@@ -160,7 +161,7 @@ namespace
 
         Object *const body = new Object;
         body->setAppearance(AppearanceTemplateList::createAppearance(appearanceName));
-        body->setPosition_p(where);   // the translation floats, then positionChanged (vtable +0x50)
+        body->setPosition_p(where);   // the translation floats, then positionChanged
         body->yaw_o(turn.x);
         body->pitch_o(turn.y);
         body->roll_o(turn.z);
@@ -185,7 +186,7 @@ namespace
     {
         RenderWorld::removePreSceneLight(*light);
         if (light->isInWorld())
-            light->removeFromWorld();               // vtable +0xc
+            light->removeFromWorld();
         delete light;
     }
 
@@ -198,7 +199,7 @@ namespace
     }
 }
 
-// the yaw of a direction (and for a celestial) are fld x; fld z; fpatan; fst dword
+// the yaw of a direction: the original's instructions (also for a celestial) are fld x; fld z; fpatan; fst dword
 float SpaceEnvironment::computeYaw(Vector const &direction)
 {
     return X87::fpatanToFloat(direction.x, direction.z);
@@ -206,55 +207,26 @@ float SpaceEnvironment::computeYaw(Vector const &direction)
 
 // the pitch: square and add on the FPU (z z + x x), take the root, then fpatan(-y, root).  The sequence is kept as the
 // original's instructions so that every intermediate rounds to the precision control as it does there.
-#if defined(_M_IX86)
-__declspec(noinline) float SpaceEnvironment::computePitch(Vector const &direction)
-{
-    float const vx = direction.x;
-    float const vy = direction.y;
-    float const vz = direction.z;
-    float pitch;
-    __asm {
-        fld dword ptr [vx]
-        fld dword ptr [vz]
-        fld st(0)
-        fmul st(0), st(1)
-        fld st(2)
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp st(2)
-        fstp st(0)
-        fsqrt
-        fld dword ptr [vy]
-        fchs
-        fxch st(1)
-        fpatan
-        fstp dword ptr [pitch]
-    }
-    return pitch;
-}
-#else
 float SpaceEnvironment::computePitch(Vector const &direction)
 {
-    double const dx = direction.x;
-    double const dz = direction.z;
-    double const across = std::sqrt(dz * dz + dx * dx);
-    return static_cast<float>(std::atan2(-static_cast<double>(direction.y), across));
+    // x64: the same instructions as an ml64 routine (X87ClientSequences_x64.asm)
+    float const v[3] = {direction.x, direction.y, direction.z};
+    return X87Client::computePitch(v);
 }
-#endif
 
 SpaceEnvironment::SpaceEnvironment(ClientSpaceTerrainAppearance const &owner)
     : m_clientSpaceTerrainAppearance(owner),
-      m_lightVector(new LightVector),                      // +0x08, operator new(0xc)
-      m_parallelLightVector(new LightVector),              // +0x0c
-      m_objectVector(new ObjectVector),                    // +0x10
-      m_objectsToDisableForHyperspace(new ObjectVector)    // +0x14
+      m_lightVector(new LightVector),                      // operator new(0xc)
+      m_parallelLightVector(new LightVector),
+      m_objectVector(new ObjectVector),
+      m_objectsToDisableForHyperspace(new ObjectVector)
 {
     m_clearColor.r = 0;
     m_clearColor.g = 0;
     m_clearColor.b = 0;
     RenderWorld::setClearDepthAndStencilBeforeResolve(true);
 
-    Zone const &zone = *owner.getSpaceTerrainAppearanceTemplate();   // appearance +4
+    Zone const &zone = *owner.getSpaceTerrainAppearanceTemplate();
     m_clearColor = zone.getClearColor();
 
     // the lights: the ambient one, then one per parallel light; the parallel ones are also kept apart
@@ -288,7 +260,7 @@ SpaceEnvironment::SpaceEnvironment(ClientSpaceTerrainAppearance const &owner)
     }
 }
 
-// the lights, then the objects; the parallel list pointer is cleared (+0xc := 0)
+// the lights, then the objects; the parallel list pointer is cleared
 SpaceEnvironment::~SpaceEnvironment()
 {
     RenderWorld::setClearDepthAndStencilBeforeResolve(false);
@@ -305,7 +277,7 @@ SpaceEnvironment::~SpaceEnvironment()
     delete m_objectsToDisableForHyperspace;
 }
 
-// Object::alter (vtable +0x10, its result dropped) for every sky object; the elapsed time is kept for render
+// Object::alter (its result dropped) for every sky object; the elapsed time is kept for render
 void SpaceEnvironment::alter(float elapsedTime)
 {
     for (Object *const object : *m_objectVector)
@@ -314,7 +286,7 @@ void SpaceEnvironment::alter(float elapsedTime)
 }
 
 // every celestial (dynamic_cast) is updated with the kept time, the sorter's camera and
-// its far plane (Camera +0xfc)
+// its far plane
 void SpaceEnvironment::render() const
 {
     for (Object *const object : *m_objectVector)
@@ -334,7 +306,7 @@ void SpaceEnvironment::addEnvironmentObject(Object &object)
     m_objectVector->push_back(publishSkyObject(&object));
 }
 
-// Object::setActive(false) (vtable +0x30) on the distant bodies
+// Object::setActive(false) on the distant bodies
 void SpaceEnvironment::disableEnvironmentForHyperspace()
 {
     for (Object *const body : *m_objectsToDisableForHyperspace)

@@ -1,4 +1,4 @@
-# Tests of the smaller space UI items; every test name starts with "w29_05_" (ctest -R ^w29_05_)
+# Tests of smaller space UI items; every test name starts with "w29_05_" (ctest -R ^w29_05_)
 #   w29_05_radial_ship_test  the ship of a ship control device in the radial menu facts of the production host (RadialMenuHost.cpp): the datapad ship opens its components
 #   w29_05_space_ui_test  SwgCuiIMEIndicatorSpace + its registration, the IME indicator name (CuiIMEIndicator), getChassisSlotLongName
 # As part of the top-level build: add_subdirectory in tests/CMakeLists.txt.

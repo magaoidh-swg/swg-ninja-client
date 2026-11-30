@@ -56,7 +56,7 @@ namespace
     // only formats the location in retail (no report): the unknown form is skipped by the caller's exitForm.
     void noteUnknownVersion() { ++s_unknownVersions; }
 
-    template <class T> void readEnum(Iff &iff, T &out) { out = static_cast<T>(iff.read_int8()); }   // movsx of the stored byte
+    template <class T> void readEnum(Iff &iff, T &out) { out = static_cast<T>(iff.read_int8()); }   // the stored byte is sign-extended
     template <class T> void readEnumU(Iff &iff, T &out) { out = static_cast<T>(iff.read_uint8()); }
     void readBool(Iff &iff, bool &out) { out = iff.read_uint8() != 0; }
 }
@@ -142,16 +142,16 @@ const ShaderImplementationPassVertexShader *ShaderImplementationPassVertexShader
 
 const ShaderImplementationPassVertexShader *ShaderImplementationPassVertexShader::fetch(const char *filename, bool create)
 {
-    TemporaryCrcString cfn(filename, true);
+    TemporaryCrcString crcFileName(filename, true);
     std::lock_guard<std::recursive_mutex> lock(vertexShaderMutex());
-    VertexShaderMap::iterator i = vertexShaderMap().find(&cfn);
+    VertexShaderMap::iterator i = vertexShaderMap().find(&crcFileName);
     if (i != vertexShaderMap().end())
     {
         i->second->fetch();
         return i->second;
     }
     if (create)
-        return new ShaderImplementationPassVertexShader(cfn);
+        return new ShaderImplementationPassVertexShader(crcFileName);
     return nullptr;
 }
 
@@ -339,16 +339,16 @@ const ShaderImplementationPassPixelShaderProgram *ShaderImplementationPassPixelS
 
 const ShaderImplementationPassPixelShaderProgram *ShaderImplementationPassPixelShaderProgram::fetch(const char *fileName, bool create)
 {
-    TemporaryCrcString cfn(fileName, true);
+    TemporaryCrcString crcFileName(fileName, true);
     std::lock_guard<std::recursive_mutex> lock(programMutex());
-    ProgramMap::iterator i = programMap().find(&cfn);
+    ProgramMap::iterator i = programMap().find(&crcFileName);
     if (i != programMap().end())
     {
         i->second->fetch();
         return i->second;
     }
     if (create)
-        return new ShaderImplementationPassPixelShaderProgram(cfn);
+        return new ShaderImplementationPassPixelShaderProgram(crcFileName);
     return nullptr;
 }
 
@@ -655,7 +655,7 @@ void ShaderImplementationPass::load_0001(Iff &iff)
 }
 
 // PASS 0002 / 0003 share one layout (0003 adds a trailing unused vertex shader tag). The leading byte is the "old pixel shader" flag: when it
-// is set the retail loader creates NO stages (m_stage stays null, `if (bVar8)`).
+// is set the retail loader creates NO stages (m_stage stays null).
 void ShaderImplementationPass::load_0002(Iff &iff)
 {
     ShaderHost::requireForm(iff, TAG_0002, "PASS::load_0002");
@@ -978,7 +978,7 @@ void ShaderImplementationPass::load_0009(Iff &iff)
 
 // =================================================================================================================================
 // ShaderImplementation
-void ShaderImplementation::install() {}      // a bare `ret` in the retail exe
+void ShaderImplementation::install() {}      // an empty function in the retail exe
 void ShaderImplementation::remove() {}
 int ShaderImplementation::unknownVersionCount() { return s_unknownVersions; }
 int ShaderImplementation::liveCount() { return s_liveImplementations; }

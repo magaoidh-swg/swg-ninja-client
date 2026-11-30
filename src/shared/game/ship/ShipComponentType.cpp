@@ -7,15 +7,13 @@ namespace
 {
     const int cs_numTypes = static_cast<int>(ShipComponentType::SCT_num_types);
 
-    // 0199c8c0 (static init; the strings live at reactor, engine, shield
-    // armor, weapon, capacitor, booster, droid_interface, bridge
-    // hangar, targeting_station)
+    // the type names, filled by the static initialiser of the original
     const char *const s_typeNames[cs_numTypes] =
     {
         "reactor", "engine", "shield", "armor", "weapon", "capacitor", "booster", "droid_interface", "bridge", "hangar", "targeting_station"
     };
 
-    // 0199c838 (static init; strings .. 0x18e3a..)
+    // the type prefixes, filled by the static initialiser of the original
     const char *const s_typePrefixes[cs_numTypes] =
     {
         "rct_", "eng_", "shd_", "arm_", "wpn_", "cap_", "bst_", "ddi_", "bdg_", "hgr_", "tst_"

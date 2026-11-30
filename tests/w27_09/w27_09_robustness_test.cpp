@@ -1,4 +1,4 @@
-// w27_09_robustness_test.cpp -- robustness of this client's diagnostics (they have no counterpart in the original: the expectations are
+// w27_09_robustness_test.cpp -- robustness of this client's diagnostics (they have no counterpart in the original; the expectations are
 // the behaviours the items ask for).
 //   1. DbgHelpLock (src/shared/debug/DbgHelpLock.h): recursive for one thread, exclusive between threads, tryEnter times out while another thread holds it, closeForCrash
 //      closes the profiler's door.
@@ -67,7 +67,7 @@ namespace
         options.logPath = logPath;
         CrashCapture::install(options);
         RuntimeProbe::setProfiling(true, 3.0);
-        RuntimeProbe::beginProfile("w27_09 crash region");
+        RuntimeProbe::beginProfile("crash region");
         // the region must really be sampled (symbols initialised, sampler thread started); otherwise the child ends with 3 and the parent's exit code check fails
         if (!RuntimeProbe::isProfileSampling())
             return 3;

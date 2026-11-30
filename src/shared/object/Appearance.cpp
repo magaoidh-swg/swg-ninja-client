@@ -11,6 +11,7 @@
 #include "Sphere.h"
 
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -39,11 +40,11 @@ Appearance::Appearance(const AppearanceTemplate *newAppearanceTemplate)
   m_shadowBlobAllowed(false),
   m_appearanceToWorld()
 {
-    static_assert(offsetof(Appearance, m_appearanceTemplate) == 0x04 && offsetof(Appearance, m_extent) == 0x08 && offsetof(Appearance, m_owner) == 0x0c &&
+    SWG_ORIGINAL_LAYOUT(offsetof(Appearance, m_appearanceTemplate) == 0x04 && offsetof(Appearance, m_extent) == 0x08 && offsetof(Appearance, m_owner) == 0x0c &&
                       offsetof(Appearance, m_renderedFrameNumber) == 0x10 && offsetof(Appearance, m_scale) == 0x14 && offsetof(Appearance, m_keepAlive) == 0x20 &&
                       offsetof(Appearance, m_useRenderEffectsFlag) == 0x21 && offsetof(Appearance, m_shadowBlobAllowed) == 0x22 &&
                       offsetof(Appearance, m_appearanceToWorld) == 0x24,
-                  "Appearance layout recovered");
+                        "Appearance layout recovered");
     if (m_appearanceTemplate)
         m_extent = ObjectExternals::hooks().extentFetch(m_appearanceTemplate->getExtent());
 }
@@ -75,7 +76,7 @@ bool Appearance::isLoaded() const { return true; }
 
 const Sphere *Appearance::getSphere() const
 {
-    const Extent *const extent = getExtent();   // vtable +0x14
+    const Extent *const extent = getExtent();
     return extent ? ObjectExternals::hooks().extentGetSphere(extent) : nullptr;
 }
 
@@ -119,7 +120,7 @@ void Appearance::setOwner(Object *newOwner)
         if (property)
             customizationData = ObjectExternals::hooks().fetchCustomizationDataFromProperty(property);
     }
-    setCustomizationData(customizationData);   // vtable +0x2c
+    setCustomizationData(customizationData);
     if (customizationData)
         ObjectExternals::hooks().releaseCustomizationData(customizationData);
     m_renderedFrameNumber = 0;
@@ -133,12 +134,12 @@ bool Appearance::findHardpoint(const CrcString &hardpointName, Transform &hardpo
 {
     if (!m_appearanceTemplate)
         return false;
-    const int index = getHardpointIndex(hardpointName, true);   // vtable +0x40
+    const int index = getHardpointIndex(hardpointName, true);
     if (index < 0)
         return false;
     Transform scaleTransform;
     scaleTransform.setToScale(m_scale);
-    hardpointTransform.multiply(scaleTransform, getHardpoint(index).getTransform());   // vtable +0x44
+    hardpointTransform.multiply(scaleTransform, getHardpoint(index).getTransform());
     return true;
 }
 
@@ -161,14 +162,14 @@ void Appearance::setScale(const Vector &scale)
 {
     const Vector oldScale = m_scale;
     m_scale = scale;
-    onScaleModified(oldScale, m_scale);   // vtable +0xac
+    onScaleModified(oldScale, m_scale);
 }
 
 const Vector &Appearance::getScale() const { return m_scale; }
 
 void Appearance::addToWorld()
 {
-    DPVS::Object *const dpvsObject = getDpvsObject();   // vtable +0xb0
+    DPVS::Object *const dpvsObject = getDpvsObject();
     if (dpvsObject && m_owner)
         m_owner->addDpvsObject(dpvsObject);
 }
@@ -187,7 +188,7 @@ void Appearance::objectListCameraRender() const
 {
     if (!usesRenderEffectsFlag() || canRenderEffects())
     {
-        render();   // vtable +0x5c
+        render();
         if (m_owner)
         {
             const int count = m_owner->getNumberOfChildObjects();
@@ -200,7 +201,7 @@ void Appearance::objectListCameraRender() const
                     if (childAppearance)
                     {
                         childAppearance->setTransform_w(child->getTransform_o2w());
-                        childAppearance->objectListCameraRender();                    // vtable +0x60
+                        childAppearance->objectListCameraRender();
                     }
                 }
             }
@@ -236,7 +237,7 @@ bool Appearance::isAlive() const
 {
     if (m_keepAlive)
         return true;
-    return realIsAlive();   // vtable +0xa8
+    return realIsAlive();
 }
 
 bool Appearance::getShadowBlobAllowed() const { return m_shadowBlobAllowed; }

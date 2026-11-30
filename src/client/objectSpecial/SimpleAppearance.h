@@ -5,6 +5,7 @@
 #define SWG_CLIENT_OBJECTSPECIAL_SIMPLEAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ShaderPrimitive;
 
@@ -32,8 +33,6 @@ private:
     ShaderPrimitive *m_primitive;                                               // +0x54
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SimpleAppearance) == 0x58, "SimpleAppearance is 0x58 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SimpleAppearance) == 0x58, "SimpleAppearance is 0x58 bytes");
 
 #endif

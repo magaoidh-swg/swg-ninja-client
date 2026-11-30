@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class NebulaVisualQuad
 {
@@ -70,7 +71,7 @@ private:
     mutable bool m_renderShowFront;        // +0xa0
 };
 
-static_assert(sizeof(Transform) == 0x30, "Transform is 12 floats");
-static_assert(sizeof(NebulaVisualQuad) == 0xa4, "NebulaVisualQuad is 0xa4 bytes (MemoryBlockManager element size)");
+SWG_PORTABLE_LAYOUT(sizeof(Transform) == 0x30, "Transform is 12 floats");
+SWG_ORIGINAL_LAYOUT(sizeof(NebulaVisualQuad) == 0xa4, "NebulaVisualQuad is 0xa4 bytes (MemoryBlockManager element size)");
 
 #endif

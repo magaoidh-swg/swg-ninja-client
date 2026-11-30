@@ -2,6 +2,7 @@
 //
 #ifndef SWG_CLIENT_SKELETALANIMATION_STATEGRAPH_ANIMATIONSTATENAMEID_H
 #define SWG_CLIENT_SKELETALANIMATION_STATEGRAPH_ANIMATIONSTATENAMEID_H
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AnimationStateNameId
 {
@@ -22,6 +23,6 @@ private:
     int m_id;
 };
 
-static_assert(sizeof(AnimationStateNameId) == 4, "AnimationStateNameId is a 32-bit handle (vector element stride 4)");
+SWG_ORIGINAL_LAYOUT(sizeof(AnimationStateNameId) == 4, "AnimationStateNameId is a 32-bit handle (vector element stride 4)");
 
 #endif

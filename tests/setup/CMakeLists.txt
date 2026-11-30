@@ -1,4 +1,4 @@
-# SwgClientSetup tests. None of them opens a window.
+# Tests of the setup program (SwgClientSetup). None of them opens a window.
 #
 #   setup_unit_test   logic layer (text semantics, options.cfg reader/writer quirks, command line, launch checks, crash-dump handling,
 #                     registry values) -- the registry tests run against a private key mapped over HKEY_CURRENT_USER with

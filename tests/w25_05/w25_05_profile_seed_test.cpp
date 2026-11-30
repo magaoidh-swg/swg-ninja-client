@@ -4,7 +4,7 @@
 // A fake install is built under %TEMP% with a "player's" swgemu_machineoptions.iff.  Expectations are hand-derived from ProfileRoot.h:
 //   MO_defaults  the root has no swgemu_machineoptions.iff, everything else of the seed is there, the install's file is untouched
 //   MO_file      the root's swgemu_machineoptions.iff is a byte copy of the named file (not of the install's); a missing file is refused before anything is seeded
-//   MO_install  the seed (the install's file), also what the two argument prepare still does
+//   MO_install   the seed (the install's file), also what the two argument prepare still does
 //   a root that an MO_install run left behind is emptied by an MO_defaults run: no machine options survive from it
 //   the values of --machine-options / SWG_RECON_MACHINE_OPTIONS: "defaults" / "" / "install" / a path
 #ifndef WIN32_LEAN_AND_MEAN
@@ -93,7 +93,7 @@ namespace
         writeFile(join(install, "other_options.iff"), "an iff that is not the machine options");
         writeFile(join(install, "dpvs.dll"), "not really a dll");
         writeFile(join(install, "data_static_mesh_00.tre"), "an archive");
-        writeFile(join(install, "profiles\\player\\chat_colors.iff"), "colours");
+        writeFile(join(install, "profiles\\trav\\chat_colors.iff"), "colours");
         writeFile(join(install, "string\\en\\live_motd.stf"), "a string table");
     }
 
@@ -159,7 +159,7 @@ int main()
 
     commandLine();
 
-    // MO_defaults: no machine options in the root, the rest of the seed as before
+    // MO_defaults: no machine options in the root, the rest of the seed as made it
     {
         ProfileRoot::SeedOptions seed;
         seed.machineOptions = ProfileRoot::SeedOptions::MO_defaults;
@@ -188,7 +188,7 @@ int main()
         CHECK(readFile(baseline) == kBaseline);
     }
 
-    // MO_file with a file that does not exist: refused, nothing seeded (the marker of the root is still written first)
+    // MO_file with a file that does not exist: refused, nothing seeded (the marker of the root is still written first, as does)
     {
         const ProfileRoot::Result r = ProfileRoot::prepare(install, root, ProfileRoot::machineOptionsFromValue(join(base, "no_such_options.iff")));
         CHECK(!r.ok);

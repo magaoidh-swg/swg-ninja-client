@@ -1,8 +1,9 @@
 # Client effect and combat playback tests.  Added by the top-level tests/CMakeLists.txt; needs the libraries of src/client/game/effect.
 #   effect_unit_test    behaviour of ClientEffectTemplate (.cef loaders 0001 / 0002 / 0003), ClientEffectTemplateList, the effect factories,
 #                       ClientEffectManager bookkeeping and ClientEventManager on synthetic files (no client install needed).
-#   effect_object_test  PositionClientEffect::execute and ObjectClientEffect::execute on real objects in a ClientWorld, with recording fakes.
-#   combat_unit_test    ClientCombatPlaybackManager and ClientCombatActionInfo on synthetic combat manager files and playback script templates.
+#   effect_object_test  PositionClientEffect::execute and ObjectClientEffect::execute on real Objects / Appearances in a ClientWorld, with recording fakes
+#                       for the asset lists, audio and game state.
+#   combat_unit_test    ClientCombatPlaybackManager and the playback script selection on synthetic files.
 cmake_minimum_required(VERSION 3.16)
 if(NOT TARGET swg_client_game_effect OR NOT TARGET swg_client_game_combat_playback)
     message(STATUS "tests/effect: swg_client_game_effect not configured -- skipped")

@@ -5,6 +5,7 @@
 
 #include "AppearanceTemplate.h"
 #include "Colors.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class ShaderTemplate;
@@ -40,8 +41,6 @@ private:
     const ShaderTemplate *m_shaderTemplate;  // +0x38
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(BeamAppearanceTemplate) == 0x3c, "BeamAppearanceTemplate is 0x3c bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(BeamAppearanceTemplate) == 0x3c, "BeamAppearanceTemplate is 0x3c bytes (operator new)");
 
 #endif

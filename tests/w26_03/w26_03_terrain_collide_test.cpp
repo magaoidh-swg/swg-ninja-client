@@ -1,11 +1,11 @@
-// w26_03_terrain_collide_test -- the terrain part of ClientWorld::collide (-> internalCollide) with the PRODUCTION binding
+// w26_03_terrain_collide_test -- the terrain part of ClientWorld::collide (through internalCollide) with the PRODUCTION binding
 // SetupClientGame::bindClientWorldTerrain (the hooks SetupClientGame::install sets).  FreeChaseCamera::alter casts its rays with flags 0xcd
-// (CF_terrain | CF_tangible | CF_tangibleNotTargetable | 0x40 | 0x80), the default CollideParameters and no exclude object; while the terrain hooks
-// stay on their "no hit" defaults those rays go through the ground (the chase camera pitched under the player ends below the terrain).
-// The terrain object is a real TerrainObject (its collide functions move the segment into the object frame and the hit back out) moved and turned in the world, carrying
+// (CF_terrain | CF_tangible | CF_tangibleNotTargetable | 0x40 | 0x80), the default CollideParameters and no exclude object; with the terrain hooks
+// left on their "no hit" defaults those rays would go through the ground (the chase camera pitched under the player would end below the terrain).
+// The terrain object is a real TerrainObject (move the segment into the object frame and the hit back out) moved and turned in the world, carrying
 // a flat test appearance (the plane y = 0 of its frame).  Expectations worked out by hand:
-//   * CF_terrain: the hit is the terrain's, in world space, with the terrain object as the collision object (it writes *info = this)
-//   * CF_terrainFlora (not part of the camera's 0xcd): the terrain object asks appearance slot 69 and leaves the object of the zeroed info alone
+//   * CF_terrain: the hit is the terrain's, in world space, with the terrain object as the collision object (the terrain object writes *info = this);
+//   * CF_terrainFlora (not part of the camera's 0xcd): asks appearance slot 69 and leaves the object of the zeroed info alone;
 //   * no terrain object: no terrain query at all.
 #include "TestHarness.h"
 

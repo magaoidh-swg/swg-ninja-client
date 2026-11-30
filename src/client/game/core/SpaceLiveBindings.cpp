@@ -30,7 +30,7 @@ namespace
     ShipObject *defaultGetPlayerContainingShip() { return ShipObject::getPlayerContainingShip(); }
     ShipObject *defaultGetPlayerPilotedShip() { return ShipObject::getPlayerPilotedShip(); }
 
-    // camera 0 of the scene.  The original calls the GroundScene accessor on the scene with no type test (the scene of the network game is always a GroundScene);
+    // 0.  The original calls the GroundScene accessor on the scene with no type test (the scene of the network game is always a GroundScene)
     // here a scene of another class answers no camera.
     Object *defaultGetSceneCamera0()
     {
@@ -40,7 +40,7 @@ namespace
 
     const std::string &defaultGetSceneId() { return Game::getSceneId(); }
 
-    // a new HyperspaceIoWin(camera, ship, S_enter, false); the io window opens itself and the IoWinManager owns it
+    // operator new(0x5c), HyperspaceIoWin::HyperspaceIoWin(camera, ship, 0, 0); the io window opens itself and the IoWinManager owns it
     void defaultStartHyperspace(CockpitCamera *camera, ShipObject *ship)
     {
         static_cast<void>(new HyperspaceIoWin(camera, ship, HyperspaceIoWin::S_enter, false));
@@ -57,7 +57,7 @@ namespace
         return s;
     }
 
-    // the ShipObject of an object (Object vtable +0x78 in the original; NULL for every other object)
+    // the ShipObject of an object (a virtual of Object in the original; NULL for every other object)
     ShipObject *asShip(Object &object)
     {
         ClientObject *const clientObject = object.asClientObject();
@@ -94,7 +94,7 @@ namespace
         const Vector shipPosition_w = ship->getTransform_o2w().getPosition_p();
         const Vector direction = HyperspaceManager::getDirectionToHyperspacePoint_w(SpaceLiveBindings::services().getSceneId(), shipPosition_w, point->text,
                                                                                    Vector(point->x, point->y, point->z));
-        PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(ship->getController());     // the controller is at +0x2c
+        PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(ship->getController());     // 0x2c, RTTI
         if (!controller)
             return;
         controller->setThrottlePosition(0.0f, true);
@@ -138,11 +138,11 @@ void SpaceLiveBindings::handleSpaceMessage(int message, const MessageQueue::Data
 
 void SpaceLiveBindings::shipCreated(Object &object, bool hyperspace)
 {
-    ShipObject *const ship = asShip(object);                                                                // vtable +0x78
+    ShipObject *const ship = asShip(object);
     if (!ship || ship == services().getPlayerContainingShip())
         return;
-    const SharedShipObjectTemplate *const shipTemplate = dynamic_cast<const SharedShipObjectTemplate *>(ship->getObjectTemplate());   // the template is at +0x10
-    if ((shipTemplate && shipTemplate->getPlayerControlled()) || hyperspace)                                 // the template's player controlled flag, or the hyperspace byte of the create
+    const SharedShipObjectTemplate *const shipTemplate = dynamic_cast<const SharedShipObjectTemplate *>(ship->getObjectTemplate());   // +0x10
+    if ((shipTemplate && shipTemplate->getPlayerControlled()) || hyperspace)
         ship->onEnterByHyperspace();
 }
 
@@ -188,7 +188,8 @@ void SpaceLiveBindings::remove()
     if (PlayerMessageExternals::hooks().spaceMessage == &handleSpaceMessage)
         PlayerMessageExternals::hooks().spaceMessage = s_previousSpaceMessage;
     s_previousSpaceMessage = nullptr;
-    // the four ship hooks of the scene go back to what was bound before install, each only if it is still this binding's
+    // the four ship hooks of the scene go back to what was bound before install, each only if it is still this binding's (remove
+    // restored only the space message hook)
     GroundSceneExternals::Hooks &scene = GroundSceneExternals::hooks();
     if (scene.shipCreated == &shipCreated)
         scene.shipCreated = s_previousSceneHooks.shipCreated;

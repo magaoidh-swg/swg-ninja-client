@@ -34,7 +34,7 @@ namespace
         int depth = 0;                                              // +0x50: setArgs / log nesting of the thread holding the lock
     };
 
-    enum { kLineCapacity = 0x4000 };
+    enum { kLineCapacity = 16384 };
 
     ManagerState *g_state = nullptr;
     char g_line[kLineCapacity];

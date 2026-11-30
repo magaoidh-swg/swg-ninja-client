@@ -1,7 +1,7 @@
-// w21_02_ui_effect_test -- CuiManager::playUiEffect with expectations derived by hand from the behaviour of the original:
+// w21_02_ui_effect_test -- CuiManager::playUiEffect with expectations derived by hand:
 //   * the text is split at " ," with "=:+" as tokens of their own (Unicode::tokenize); no token is a warning
 //     ("playUiEffect - empty effect string.");
-//   * a value is found like this: the FIRST token that starts with the key (wcsncmp over the key's length), a token starting with "=" after it, the value is the token behind;
+//   * a value is found: the FIRST token that starts with the key (wcsncmp over the key's length), a token starting with "=" after it, the value is the token behind;
 //   * "page=<mediator>" (key 4 of UIManager's word table, without creating) selects the mediator's page, the UI root page otherwise; an unknown mediator is a
 //     warning ("playUiEffect - Mediator (%s) not found.") and the root page stays the target;
 //   * "active=<v>" shows (v starts with "true", case sensitive) or hides the page (vtable +0xb4); "reset=true" cancels every effector below the page (recursive,

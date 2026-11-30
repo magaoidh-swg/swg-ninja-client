@@ -7,6 +7,7 @@
 #endif
 #include <windows.h>
 #include <dbghelp.h>
+#include "../common/ContextRegs.h"
 
 #include <cstdio>
 
@@ -22,15 +23,15 @@ namespace CrashTrace
         std::printf("CRASH: exception %08lx at %p\n", info->ExceptionRecord->ExceptionCode, info->ExceptionRecord->ExceptionAddress);
         STACKFRAME64 frame = {};
         CONTEXT *context = info->ContextRecord;
-        frame.AddrPC.Offset = context->Eip;
+        frame.AddrPC.Offset = SWG_CTX_IP(*context);
         frame.AddrPC.Mode = AddrModeFlat;
-        frame.AddrFrame.Offset = context->Ebp;
+        frame.AddrFrame.Offset = SWG_CTX_BP(*context);
         frame.AddrFrame.Mode = AddrModeFlat;
-        frame.AddrStack.Offset = context->Esp;
+        frame.AddrStack.Offset = SWG_CTX_SP(*context);
         frame.AddrStack.Mode = AddrModeFlat;
         for (int i = 0; i < 40; ++i)
         {
-            if (!StackWalk64(IMAGE_FILE_MACHINE_I386, process, GetCurrentThread(), &frame, context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
+            if (!StackWalk64(SWG_CTX_MACHINE, process, GetCurrentThread(), &frame, context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
                 break;
             char buffer[sizeof(SYMBOL_INFO) + 256] = {};
             SYMBOL_INFO *symbol = reinterpret_cast<SYMBOL_INFO *>(buffer);

@@ -21,7 +21,7 @@ namespace
     bool s_logApplyInteriorLayoutCreates = false;
     bool s_installed = false;
 
-    // `ObjectTemplate const *t = fetch(crcString.getString)` (vtable slot 1 of the crc string), t->createObject (vtable +0x18), t->release (+8)
+    // the template is fetched by name, creates the object and is released again
     Object *defaultCreateObject(const CrcString &objectTemplateName)
     {
         const ObjectTemplate *const objectTemplate = ObjectTemplateList::fetch(objectTemplateName.getString());
@@ -48,14 +48,14 @@ namespace
             if (!object)
                 continue;
             tangibleObject.addClientOnlyInteriorLayoutObject(object);
-            object->setParentCell(&cell);                                                    // vtable slot 13 (+0x34)
+            object->setParentCell(&cell);
             CellProperty::setPortalTransitionsEnabled(false);
-            object->setTransform_o2p(transform_o2p);                                         // copy + vtable +0x58
+            object->setTransform_o2p(transform_o2p);                                         // copies the transform and notifies positionAndRotationChanged
             CellProperty::setPortalTransitionsEnabled(true);
             RenderWorld::addObjectNotifications(*object);
             if (ClientObject *const clientObject = object->asClientObject())
-                clientObject->endBaselines();                                                // vtable slot 31 (+0x7c)
-            object->addToWorld();                                                            // vtable slot 2 (+8)
+                clientObject->endBaselines();
+            object->addToWorld();
         }
     }
 
@@ -71,7 +71,7 @@ void ClientInteriorLayoutManager::install(const ConfigFile *config, bool disable
     ExitChain::add(&removeAtExit, "ClientInteriorLayoutManagerNamespace::remove");
 }
 
-// the exit chain entry: the flag is unregistered
+// the exit chain entry; the flag is unregistered
 void ClientInteriorLayoutManager::remove()
 {
     if (!s_installed)
@@ -115,19 +115,19 @@ void ClientInteriorLayoutManager::update()
             continue;
         cellProperty->setAppliedInteriorLayout();
 
-        const PortalProperty *const portalProperty = cellProperty->getPortalProperty();      // *(cell + 0x20)
+        const PortalProperty *const portalProperty = cellProperty->getPortalProperty();
         if (!portalProperty)
             continue;
         const Object &owner = portalProperty->getOwner();
-        const ClientObject *const clientObject = owner.asClientObject();                      // vtable slot 17 (+0x44)
-        const TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : nullptr;   // vtable slot 28 (+0x70)
+        const ClientObject *const clientObject = owner.asClientObject();
+        const TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : nullptr;
         if (!tangible)
             continue;
-        const InteriorLayoutReaderWriter *const layout = static_cast<const InteriorLayoutReaderWriter *>(tangible->getInteriorLayout());   // slot 42 (+0xa8)
+        const InteriorLayoutReaderWriter *const layout = static_cast<const InteriorLayoutReaderWriter *>(tangible->getInteriorLayout());
         if (!layout)
             continue;
 
-        const TemporaryCrcString cellName(cellProperty->getCellName(), true);                // *(cell + 0x38)
+        const TemporaryCrcString cellName(cellProperty->getCellName(), true);
         createLayoutObjects(const_cast<TangibleObject &>(*tangible), const_cast<CellProperty &>(*cellProperty), *layout, cellName);
     }
 }

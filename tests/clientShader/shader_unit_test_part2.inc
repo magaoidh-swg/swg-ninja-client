@@ -226,7 +226,7 @@
         mod->setTextureCoordinateSet(TAG_STR("DOT3"), 4);     // the old-art hack is dropped once DOT3 is set explicitly
         CHECK(!mod->addedDot3Placeholder());
         {
-            // the setters have no not-found check: no Warning, the graphics data is updated regardless
+            // have no not-found check: no Warning, the graphics data is updated regardless
             const int w1 = FoundationDebug::getWarningCount(), u1 = gl().staticShaderUpdates;
             mod->setMaterial(TAG_STR("MTUN"), nm);
             mod->setTextureCoordinateSet(TAG_STR("TCUN"), 1);

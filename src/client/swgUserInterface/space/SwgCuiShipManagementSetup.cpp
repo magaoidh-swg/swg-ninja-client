@@ -27,8 +27,8 @@ namespace
     ShipObject *shipOfId(const NetworkId &id)
     {
         Object *const object = NetworkIdManager::getObjectById(id);
-        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;              // vtable +0x44
-        return clientObject ? clientObject->asShipObject() : nullptr;                               // vtable +0x78
+        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+        return clientObject ? clientObject->asShipObject() : nullptr;
     }
 
     template <typename T> void add(const char *name, const char *path)
@@ -144,5 +144,5 @@ bool SwgCuiShipManagementSetup::spawnShipComponentManagement(const NetworkId &sh
     return true;
 }
 
-// spawnShipComponentDetail: final -- one body, SwgCuiHudWindowManagerSpace::spawnShipComponentDetail (called by the "shipComponentDetail" action of
+// spawnShipComponentDetail is implemented as SwgCuiHudWindowManagerSpace::spawnShipComponentDetail (space/hud, called by the "shipComponentDetail" action of
 // SwgCuiHudActionSpace); the production space HUD host hands the ship to SwgCuiShipComponentDetail::setShip (SpaceHudBindings)

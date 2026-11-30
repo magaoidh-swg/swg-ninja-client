@@ -1,6 +1,6 @@
-# Tests of the start-up wiring (managers that have to be driven, hosts and hooks that have to be installed).  Every test name starts with "w17_01_"
+# Tests (the start-up wiring: the managers the scene drives, the hosts and hooks the start-up installs).  Every test name starts with "w17_01_"
 # (ctest -R ^w17_01_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
-#   w17_01_wiring_test   no assets: GroundScene's manager updates (community, match making, away from keyboard, playback scripts), the seams bound by
+#   w17_01_wiring_test   GroundScene's manager updates (community, match making, away from keyboard, playback scripts), the seams bound by
 #                        SetupClientGame::bindWiringSeams (flora collision, surface properties, glow line of sight), the AwayFromKeyBoardManager host + install + toggle,
 #                        the mediator / toolbar / workspace / macro / chat output bindings, CuiIoWin's machine option and pointer toggled action, GroundHudBindings, the
 #                        NewbieTutorialRequest receiver, the core and fly text bindings

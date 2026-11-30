@@ -134,10 +134,10 @@ public:
     };
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------
-    // The window itself.  The 2005 class derives from CuiMediator, UIEventCallback, UINotification and MessageDispatch::Receiver (object size 0xe8);
+    // The window itself.  The 2005 class derives from CuiMediator, UIEventCallback, UINotification and MessageDispatch::Receiver (object size 0xe8, vtable)
     // this class is the part that routes chat text into the tabs and does not touch a widget: the tab list, the active tab, the channel routing
     // (appendTextToChannel and its callers) and the receivers of spatial chat, system messages, combat spam, socials, tells, the instant / persistent message events,
-    // the who / friend / ignore lists and the match making strings.  The widget side (the page construction, the destructor,
+    // the who / friend / ignore lists and the match making strings.  The widget side (the page construction, the destructor
     // OnMessage, Notify, the popup / tab editor, the settings, the console helper) is SwgCuiChatWindowMediator; the chat room
     // events are SwgCuiChatWindowRoomCallbacks (chat/screens).
     // Members of the original used here: +a0 UITabbedPane *tabs (active tab index at pane +0x134), +d0 vector<Tab *> *tabVector, +e4 int sceneType.
@@ -164,7 +164,7 @@ public:
     };
 
     enum { kSceneTypeCount = 3 };
-    static const int kHistorySceneType = 2;        // the initial scene type whose windows keep the spatial chat history (see getHistorySceneType)
+    static const int kHistorySceneType = 2;        // the initial value of the history scene type (the scene type whose windows keep the spatial chat history; see getHistorySceneType)
 
     // the payload views of the message callbacks the constructor connects (the transceivers live in libraries this one cannot link; the
     // production binding, SwgCuiChatWindowBindings in chat/screens, converts their payloads) -------------------------------------------------------------------
@@ -195,7 +195,7 @@ public:
 
     void appendTextToChannel(const ChannelId &id, const Unicode::String &str, bool create = false);
     void appendTextToCurrentTab(const Unicode::String &str);
-    // this is the sender of Game::Messages::DebugPrintUi (SwgCuiChatMessages::emitDebugPrintUi): the registered windows' receiver is onDebugPrintUi.
+    // Game::Messages::DebugPrintUi (SwgCuiChatMessages::emitDebugPrintUi); the receiver onDebugPrintUi of every registered window (connected by the constructor
     // Bound to CommandCppFuncs::Services::printToChat, which the chat system host (CuiChatSystemHost::printToChat) and the command functions print through
     static void printPrelocalizedChat(const Unicode::String &text);
     void appendTextToDefaultChannel(const Unicode::String &str);         // the channel "none": every tab
@@ -215,7 +215,7 @@ public:
     void onPmReceived(const PersistentMessage &data);
     void onInstantMessageReceived(const ChatAvatarId &from, const Unicode::String &message);   // the same function, named after its transceiver
 
-    // the receivers of the remaining message callbacks of (the payload conversion is the binding's)
+    // the receivers of the remaining message callbacks of the constructor (the payload conversion is the binding's)
     void onChatRoomStatusMessage(const Unicode::String &text);           // StatusMessage -> the default channel (every tab)
     void onDebugPrintUi(const Unicode::String &text);                    // Game::Messages::DebugPrintUi -> the current tab
     void onInstantMessageFailed(const Unicode::String &text);            // CuiInstantMessageManager MessageFailed -> the default channel
@@ -231,7 +231,7 @@ public:
     void onCharacterMatchRetrieved(const std::vector<Unicode::String> &lines, size_t resultCount, int maximumResults);
     void onShowFriendListMessage();                                      // CommunityManager ShowFriendListMessage -> the friend list in the current tab
     void onShowIgnoreListMessage();                                      // CommunityManager ShowIgnoreListMessage -> the ignore list in the current tab
-    void onFriendOnlineStatusChanged(const Unicode::String &name);       // CommunityManager FriendOnlineStatusChanged (the callback)
+    void onFriendOnlineStatusChanged(const Unicode::String &name);       // CommunityManager FriendOnlineStatusChanged
 
     // the vector part: the tab leaves the window (the pane is told through TabPane::tabRemoved); null when there is no tab at `index`
     Tab *takeTab(int index);

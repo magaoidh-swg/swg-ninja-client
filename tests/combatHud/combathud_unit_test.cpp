@@ -1,5 +1,5 @@
-// combathud_unit_test -- behaviour of the combat HUD (SwgCuiNetStatus, SwgCuiIncap, SwgCuiSystemMessage, SwgCuiTargets, SwgCuiCombatQueue, the network
-// throughput sample, the factory registration) with expectations derived by hand from the behaviour of the original.
+// combathud_unit_test -- behaviour of the combat HUD package (SwgCuiNetStatus, SwgCuiIncap, SwgCuiSystemMessage, SwgCuiTargets, SwgCuiCombatQueue, the network
+// throughput sample, the factory registration) with expectations derived by hand.
 // No client install needed.
 #include "TestHarness.h"
 #include "CombatHudTestSupport.h"
@@ -56,7 +56,7 @@ namespace
         CombatHud::NetStats::update(0.5f);
         CHECK_EQ(CombatHud::NetStats::getRecvBytesPerSecond(), 0);            // not yet a second
         CombatHud::NetStats::update(0.5f);
-        CHECK_EQ(CombatHud::NetStats::getRecvBytesPerSecond(), 0);            // exactly 1.0 does not sample (fcomp, test ah,0x41)
+        CHECK_EQ(CombatHud::NetStats::getRecvBytesPerSecond(), 0);            // exactly 1.0 does not sample
         CombatHud::NetStats::update(0.1f);                                    // 1.1: sample
         CHECK_EQ(CombatHud::NetStats::getRecvBytesPerSecond(), static_cast<int>(2048.0f / 1.1f));
         CHECK_EQ(CombatHud::NetStats::getSendBytesPerSecond(), static_cast<int>(1024.0f / 1.1f));
@@ -95,7 +95,7 @@ namespace
         CHECK(mediator->isCloseDeactivates());
 
         // performActivate / performDeactivate: opening the window turns its per-frame update on and clears the page's
-        // design-time texts (without that the window kept showing "35000" / "88%" / "0.0/0.0" / "500")
+        // design-time texts (otherwise the window keeps showing "35000" / "88%" / "0.0/0.0" / "500")
         CHECK(!mediator->isUpdating());
         mediator->getTextPing()->SetLocalText(UIUnicode::narrowToWide("35000"));
         mediator->getTextPacketLoss()->SetLocalText(UIUnicode::narrowToWide("88%"));
@@ -382,7 +382,7 @@ namespace
             CHECK_EQ(static_cast<int>(icon->GetHeight()), 32);
             CHECK_EQ(static_cast<int>(icon->GetLocation().x), 64);
             CHECK_EQ(static_cast<int>(icon->GetLocation().y), 0);
-            CHECK_EQ(static_cast<int>(icon->GetBackgroundColor().a), 0);        // the alpha is kept: the 0x32 of the constructor is dropped
+            CHECK_EQ(static_cast<int>(icon->GetBackgroundColor().a), 0);        // keeps the alpha: the 0x32 of the constructor is dropped
             CHECK_EQ(static_cast<int>(icon->GetBackgroundColor().r) + icon->GetBackgroundColor().g + icon->GetBackgroundColor().b, 0);
             CHECK(targets->getIcon() == icon);
         }
@@ -690,7 +690,7 @@ namespace
     }
 
     // ------------------------------------------------------------------------------------------------------------------------------- AllTargets
-    // The expectations below are worked out by hand from the behaviour of the original.
+    // The expectations below are worked out by hand.
     bool nearf(float a, float b, float eps = 1e-5f) { return std::fabs(a - b) < eps; }
 
     void testAllTargetsMath()
@@ -763,7 +763,7 @@ namespace
     // the scripted world of the target brackets
     struct TargetsWorld
     {
-        TargetsWorld() : range(160.0f), showWaypoints(true), accuracyOk(true), accuracy(0.739f) {}      // the accuracy is a chance in 0 .. 1
+        TargetsWorld() : range(160.0f), showWaypoints(true), accuracyOk(true), accuracy(0.739f) {}      // answers a chance in 0 .. 1
         CombatHud::CameraFrame camera;
         float range;
         std::vector<CombatHud::ObjectId> scan;

@@ -8,6 +8,7 @@
 #include "clientGraphics/TextureFormat.h"
 #include <cstddef>
 #include <cstdint>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct TextureFormatInfo
 {
@@ -31,9 +32,7 @@ struct TextureFormatInfo
     static void                     setSupported(TextureFormat format, bool supported);
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(TextureFormatInfo) == 0x38, "TextureFormatInfo is 0x38 bytes in the exe");
-static_assert(offsetof(TextureFormatInfo, blockWidth) == 0x28 && offsetof(TextureFormatInfo, name) == 0x34, "TextureFormatInfo layout");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TextureFormatInfo) == 0x38, "TextureFormatInfo is 0x38 bytes in the exe");
+SWG_ORIGINAL_LAYOUT(offsetof(TextureFormatInfo, blockWidth) == 0x28 && offsetof(TextureFormatInfo, name) == 0x34, "TextureFormatInfo layout");
 
 #endif

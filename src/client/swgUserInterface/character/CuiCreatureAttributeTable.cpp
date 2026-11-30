@@ -24,13 +24,13 @@ namespace
     void setCellText(UITableModelDefault &model, int row, int col, const UIString &text)
     {
         if (UIData *const data = model.GetCellDataLogical(row, col))
-            data->SetProperty(UITableModelDefault::DataProperties::Value, text);   // vtable +0x2c
+            data->SetProperty(UITableModelDefault::DataProperties::Value, text);   // the property name global
     }
 
     void setChildWidth(UIWidget &bar, const char *name, long width)
     {
-        if (UIWidget *const child = dynamic_cast<UIWidget *>(bar.GetChild(name)))   // vtable +0x4c, dynamic_cast to UIWidget
-            child->SetWidth(width);                                             // vtable +0x7c
+        if (UIWidget *const child = dynamic_cast<UIWidget *>(bar.GetChild(name)))
+            child->SetWidth(width);
     }
 }
 
@@ -50,18 +50,18 @@ CuiCreatureAttributeTable::CuiCreatureAttributeTable(UIPage &page)
 // per attribute row the value text, the bar, the wounds, the modifier (maximum - unmodified maximum + encumbrance) and the encumbrance
 void CuiCreatureAttributeTable::update(const Values &values)
 {
-    UITableModelDefault *const model = dynamic_cast<UITableModelDefault *>(m_table->GetTableModel());   // table +0x120
+    UITableModelDefault *const model = dynamic_cast<UITableModelDefault *>(m_table->GetTableModel());
     if (!model)
         return;
     for (int row = 0; row < AttributeCount; ++row)
     {
-        const int value = values.value[row];                                    // +0x410[row]
-        const int wounds = values.wounds[row];                                  // +0x4b8[row]
-        const int maximum = values.maximum[row];                                // +0x448[row]
+        const int value = values.value[row];
+        const int wounds = values.wounds[row];
+        const int maximum = values.maximum[row];
         const int woundedMaximum = maximum - wounds;
-        // the six secondary attributes show the encumbrance of their pool (bonus vector +0x504[row / 3]); the three pools (0, 3, 6) show none
+        // the six secondary attributes show the encumbrance of their pool; the three pools (0, 3, 6) show none
         const int encumbrance = (row == 0 || row == 3 || row == 6) ? 0 : values.encumbrance[row / 3];
-        const int modifier = maximum - values.unmodifiedMaximum[row] + encumbrance;   // +0x448 - +0x480 + encumbrance
+        const int modifier = maximum - values.unmodifiedMaximum[row] + encumbrance;
 
         UIString text = formatLong(value);
         if (m_showMaximum)
@@ -72,11 +72,11 @@ void CuiCreatureAttributeTable::update(const Values &values)
         setCellText(*model, row, 1, text);
 
         UIWidget *bar = nullptr;
-        model->GetValueAtWidget(row, 2, bar);                                   // vtable +0x80
+        model->GetValueAtWidget(row, 2, bar);
         if (bar)
         {
             bar->SetProperty(UITableModel::DataProperties::WidgetValue, formatLong(value));
-            const long width = bar->GetWidth();                                 // +0x34
+            const long width = bar->GetWidth();
             setChildWidth(*bar, "maxvalue", width * maximum / kBarScale);
             setChildWidth(*bar, "currentmaxvalue", width * woundedMaximum / kBarScale);
             setChildWidth(*bar, "value", width * value / kBarScale);

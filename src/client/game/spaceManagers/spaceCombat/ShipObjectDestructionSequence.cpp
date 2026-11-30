@@ -18,6 +18,7 @@
 #include "DynamicMeshAppearance.h"
 #include "Fatal.h"
 #include "Game.h"
+#include "MathCommon.h"
 #include "ObjectAudioAdapter.h"
 #include "Random.h"
 #include "RenderWorld.h"
@@ -38,7 +39,7 @@ namespace
     inline double D(float v) { return static_cast<double>(v); }
     inline float F(double v) { return static_cast<float>(v); }
 
-    const float cs_pi = 3.1415927f;
+    // pi is SharedMath::PI (the client reads its own copy of the float)
     const float cs_twoToMinus31 = 4.656613e-10f;
     const float cs_planeOffsetScale = 3.0267983e-10f;   // a draw gives 0 .. 0.65 of the half diagonal
     const float cs_planeOffsetBase = 0.1f;
@@ -65,9 +66,9 @@ namespace
     const float cs_otherSoundFade = 3.0f;               // 0x40400000
     const float cs_emptyFinaleBox = 50.0f;              // 0x42480000
 
-    // float(pi + pi), the static initialiser (fld pi; fadd st0, st0; fstp)
-    const float s_twoPi = static_cast<float>(static_cast<double>(cs_pi) + static_cast<double>(cs_pi));
-    // never written in the original (zero), so the push of the pieces after a cut is zero (its random
+    // float(pi + pi), the static initialiser
+    const float s_twoPi = static_cast<float>(static_cast<double>(SharedMath::PI) + static_cast<double>(SharedMath::PI));
+    // read but never written in the original (zero), so the push of the pieces after a cut is zero (its random
     // draws are still made)
     const float s_pushVelocityScale = 0.0f;
     const float s_pushSpinScale = 0.0f;
@@ -78,12 +79,12 @@ namespace
     Vector s_debugLineEnd(0.0f, 0.0f, 0.0f);
     Vector s_debugHitPoint(0.0f, 0.0f, 0.0f);
 
-    // The leftover explosion period is the exception handler address that ClientDataFile::processBreakpoints pushes at [ebp-8] of its frame.  The
-    // original's addPlane copies its never initialised default element from the caller's stack, and in the constructor that stack is where the frame of
-    // processBreakpoints was: [ebp-0xc] (the saved ExceptionList, the address of the constructor's own frame record: a main thread stack address below
-    // the image base 0x400000) lands in explosionTimer and [ebp-8] in explosionPeriod.  Read as floats: a positive denormal (below every frame time,
-    // so the explosions of these planes play on the first frame) and 3.57e-38 (so they play again every frame).  Any stack address below 2^23 gives
-    // the same behaviour; 0x0012fe00 is stored for it.
+    // The original's addPlane copies its never initialised default element from the caller's stack, and in the constructor that stack is where the frame
+    // of ClientDataFile::processBreakpoints was.  The saved exception list pointer of that frame (the
+    // address of the constructor's own frame record: a main thread stack address below the image base 0x400000) lands in
+    // explosionTimer and the exception handler address the function pushed lands in explosionPeriod.  Read as floats: a positive denormal (below every frame time, so the explosions of these planes
+    // play on the first frame) and 3.57e-38 (so they play again every frame).  Any stack address below 2^23 gives the same behaviour; the
+    // code here stores 0x0012fe00 for it.
     const uint32_t cs_leftoverExplosionTimerBits = 0x0012fe00u;
     const uint32_t cs_leftoverExplosionPeriodBits = 0x0144434bu;
 
@@ -94,9 +95,9 @@ namespace
         return f;
     }
 
-    // ---- the compiler emitted vector routines of the original ------------------------------------------------------------------------------------
+    // ---- the compiler emitted vector routines of the image ---------------------------------------------------------------------------------------
 
-    // result in st0: (z*z + x*x) + y*y
+    // the result stays in the register: (z*z + x*x) + y*y
     double lengthSquared_4af240(const X87::Rounder &r, const Vector &v)
     {
         return r(r(r(D(v.z) * v.z) + r(D(v.x) * v.x)) + r(D(v.y) * v.y));
@@ -110,7 +111,7 @@ namespace
         return Vector(F(r(D(F(r(D(a.x) - b.x))) * 0.5)), F(r(D(F(r(D(a.y) - b.y))) * 0.5)), F(r(D(F(r(D(a.z) - b.z))) * 0.5)));
     }
 
-    // (max + min) / 2: the center of a box (the sums stored to floats first)
+    // (min + max) / 2: the center of a box (the sums stored to floats first)
     Vector centerOf(const X87::Rounder &r, const AxialBox &box)
     {
         const Vector &a = box.getMax();
@@ -132,32 +133,32 @@ namespace
         return Vector(F(r(r(D(a.y) * b.z) - r(D(a.z) * b.y))), F(r(r(D(a.z) * b.x) - r(D(b.z) * a.x))), F(r(r(D(a.x) * b.y) - r(D(a.y) * b.x))));
     }
 
-    // the radius test of the pieces: fsqrt of the squared length of the half size, kept in the register for the compare
+    // the radius test of the pieces: the square root of the half size, kept in the register for the compare
     double radiusOf(const X87::Rounder &r, const AxialBox &box)
     {
         return r(std::sqrt(lengthSquared_4af240(r, halfSize(r, box))));
     }
 
-    // the approximate magnitude of the machine code: the two smaller of |x|, |y|, |z| times 0.25 and 0.34375 plus the largest.
-    // |x| and |y| are stored floats, |z| stays in the register; the swaps store and load through floats like the fstp / fld pairs.
+    // the approximate magnitude of the original: the two smaller of |x|, |y|, |z| times 0.25 and 0.34375 plus the largest.
+    // |x| and |y| are stored floats, |z| stays in the register; the swaps store and load through floats as the original's do.
     double approximateMagnitude(const X87::Rounder &r, double dx, double dy, double dz)
     {
         float smallest = std::fabs(F(dx));
         float middle = F(std::fabs(dy));
         double top = std::fabs(dz);
-        if (middle < smallest)                                   // fld b; fcomp a; test ah, 5; jp
+        if (middle < smallest)
         {
             const float t = smallest;
             smallest = middle;
             middle = t;
         }
-        if (top < D(smallest))                                   // fcom [lo]; test ah, 5; jp
+        if (top < D(smallest))
         {
             const float t = F(top);
             top = D(smallest);
             smallest = t;
         }
-        if (top < D(middle))                                     // fcom [mid]
+        if (top < D(middle))
         {
             const float t = F(top);
             top = D(middle);
@@ -166,7 +167,7 @@ namespace
         return r(r(r(D(smallest) * cs_approximateSmallest) + r(D(middle) * cs_approximateMiddle)) + top);
     }
 
-    // a random value in [low, high): fild draw; fld high; fsub low; fmulp; fmul 2^-31; fadd low (in the register)
+    // a random value in [low, high): ((draw * (high - low)) * 2^-31) + low, kept in the register
     double randomBetween(const X87::Rounder &r, float low, float high)
     {
         const int draw = Random::random();
@@ -183,8 +184,8 @@ namespace
         if (!effect)
             return;
         effect->setUniformScale(scale);
-        effect->execute();                                                                   // slot 1
-        delete effect;                                                                       // slot 0 with 1
+        effect->execute();
+        delete effect;
     }
 
     void defaultPlayEffectOn(const ClientEffectTemplate &effectTemplate, Object &object, const Transform &transform_o, float scale)
@@ -213,8 +214,8 @@ namespace
         piece.setup(cs_debrisLifetime, velocity, spin);
         RenderWorld::addObjectNotifications(piece);
         piece.addNotification(ClientWorld::getIntangibleNotification());
-        piece.addToWorld();                                                                  // slot 2
-        piece.scheduleForAlter();                                                            // slot 15
+        piece.addToWorld();
+        piece.scheduleForAlter();
         if (keepInSequence)
         {
             piece.setInfiniteLifetime(true);
@@ -253,7 +254,7 @@ Plane ShipObjectDestruction::Math::randomPlane(const AxialBox &box, Vector *poin
     const Vector center = centerOf(r, box);                                                  // (min + max) stored, then / 2
     const int draw = Random::random();
     const double factor = r(r.mul(static_cast<double>(draw), D(cs_planeOffsetScale)) + cs_planeOffsetBase);
-    // (z*z + y*y) + x*x of the half size, fsqrt, times the factor
+    // (z*z + y*y) + x*x of the half size, the square root, times the factor
     const double length = r(std::sqrt(r(r(r(D(half.z) * half.z) + r(D(half.y) * half.y)) + r(D(half.x) * half.x))));
     const float scale = F(r(factor * length));
     const Vector u = Vector::randomUnit();
@@ -276,7 +277,7 @@ void ShipObjectDestruction::Math::explosionLine(const TimedPlane &timedPlane, co
     const float length = F(r(D(radius) * cs_lineLengthFactor));
     const float progress = F(r(D(timedPlane.timeLeft) / timedPlane.timeTotal));
 
-    // the point of the plane nearest the box center (((c.z*n.z + c.y*n.y) + c.x*n.x) + d, stored as a float)
+    // the point of the plane nearest the box center: ((c.z*n.z + c.y*n.y) + c.x*n.x) + d, stored as a float
     const Vector &n = plane.getNormal();
     const float distance = F(r(r(r(r(D(center.z) * n.z) + r(D(center.y) * n.y)) + r(D(center.x) * n.x)) + plane.getD()));
     const Vector projection(F(r(D(distance) * n.x)), F(r(D(distance) * n.y)), F(r(D(distance) * n.z)));
@@ -302,8 +303,8 @@ void ShipObjectDestruction::Math::explosionLine(const TimedPlane &timedPlane, co
                      F(r(r(r(r(D(m[2][0]) * ux) + r(D(m[2][1]) * uy)) + r(D(m[2][2]) * uz)) + m[2][3])));
 
     // the end: rolled a random 0.9 pi .. 1.1 pi further, the same products kept in registers this time
-    const float low = F(r(D(cs_pi) * cs_lineTurnLow));
-    const float high = F(r(D(cs_pi) * cs_lineTurnHigh));
+    const float low = F(r(D(SharedMath::PI) * cs_lineTurnLow));
+    const float high = F(r(D(SharedMath::PI) * cs_lineTurnHigh));
     t.roll_l(F(randomBetween(r, low, high)));
     const double ex = r(D(Vector::unitX.x) * length);
     const double ey = r(D(Vector::unitX.y) * length);
@@ -316,7 +317,7 @@ void ShipObjectDestruction::Math::explosionLine(const TimedPlane &timedPlane, co
     const Vector direction(F(r(D(end_o.x) - start_o.x)), F(r(D(end_o.y) - start_o.y)), F(r(D(end_o.z) - start_o.z)));
     const Vector direction_w = CameraMath::rotateL2P_4361f0(object_o2w, direction);
     const Vector direction_c = CameraMath::rotateP2L_571cb0(camera_o2w, direction_w);
-    if (direction_c.z < 0.0f)                                                                // fcomp 0; test ah, 5; jp
+    if (direction_c.z < 0.0f)
     {
         const Vector swap = start_o;
         start_o = end_o;
@@ -392,7 +393,7 @@ const ClientEffectTemplate *ShipObjectDestruction::getRandomSequenceExplosion(co
     const int index = Random::random() % count;                                              // cdq; idiv
     const DestructionSequence::ClientEffectData &data = explosions[static_cast<size_t>(index)];
     const X87::Rounder r;
-    if (data.m_nominalSize > 0.0f)                                                           // fcomp 0; test ah, 0x41; jne
+    if (data.m_nominalSize > 0.0f)
         scale = F(r(D(radius) / data.m_nominalSize));
     else
         scale = 1.0f;
@@ -409,7 +410,7 @@ void ShipObjectDestruction::TimedPlane::resetExplosionTimer(float minimumDelay, 
 {
     const X87::Rounder r;
     explosionTimer = F(r.full(r.full(D(timeLeft) / timeTotal) * explosionPeriod));
-    if (maximumDelay > minimumDelay)                                                         // fld max; fcomp min; test ah, 0x41; jne
+    if (maximumDelay > minimumDelay)
     {
         const double delay = randomBetween(r, minimumDelay, maximumDelay);
         explosionTimer = F(r.full(delay + explosionTimer));
@@ -440,20 +441,20 @@ bool ShipObjectDestruction::TimedPlane::playSequenceExplosion(Object &object, co
     Object *const camera = hooks().getCamera();
     if (!camera)
         return false;
-    const Appearance *const appearance = object.getAppearance();                             // +0x28
+    const Appearance *const appearance = object.getAppearance();
     if (!appearance)
         return false;
 
     Vector start_o;
     Vector end_o;
     Math::explosionLine(*this, object.getTangibleExtent(), objectPlane, object.getTransform_o2w(), camera->getTransform_o2w(), start_o, end_o);
-    const Transform &o2p = object.getTransform_o2p();                                        // +0x50
+    const Transform &o2p = object.getTransform_o2p();
     s_debugLineStart = CameraMath::rotateTranslateL2P_53dda0(o2p, start_o);
     s_debugLineEnd = CameraMath::rotateTranslateL2P_53dda0(o2p, end_o);
 
     CollisionInfo info;
     const CollideParameters parameters(0, 0);                                                // CollideParameters::cms_default
-    if (appearance->collide(start_o, end_o, &parameters, &info))                             // Appearance slot 3
+    if (appearance->collide(start_o, end_o, &parameters, &info))
     {
         s_debugHitPoint = CameraMath::rotateTranslateL2P_53dda0(o2p, info.m_point);
         const Transform transform = Math::hitTransform(info.m_point, info.m_normal);
@@ -491,7 +492,7 @@ void ShipObjectDestruction::DestructionPiece::addPlane(const Plane &plane, float
     element.owner = 0;
     m_planes.push_back(element);                                                             // resize(size + 1, element)
 
-    // fcom 0.1; test ah, 5; jp: below 0.1 takes 0.1; fcom 20; test ah, 0x41; jne: above 20 takes 20 (an unordered time is kept)
+    // below 0.1 takes 0.1, above 20 takes 20 (an unordered time is kept)
     float clamped = time;
     if (time < cs_minimumTime)
         clamped = cs_minimumTime;
@@ -525,7 +526,7 @@ void ShipObjectDestruction::DestructionPiece::copyPlanes(const DestructionPiece 
         if (getObject() != 0)
         {
             const double size = r(D(1.0f) * radius);
-            if (size > 1.0)                                                                  // fcom 1; test ah, 0x41; jne
+            if (size > 1.0)
                 it->explosionPeriod = F(r(D(it->timeTotal) / size));
         }
         it->resetExplosionTimer(0.0f, F(r(D(it->timeTotal) * cs_explosionDelayFactor)));
@@ -537,7 +538,7 @@ void ShipObjectDestruction::DestructionPiece::copyPlanes(const DestructionPiece 
         TimedPlane &first = m_planes.front();
         const Vector &n = first.plane.getNormal();
         const double distance = r(r(r(r(D(center.y) * n.y) + r(D(center.z) * n.z)) + r(D(center.x) * n.x)) + first.plane.getD());
-        if (!(distance > D(radius)))                                                         // fcomp radius; test ah, 0x41; jne
+        if (!(distance > D(radius)))
         {
             // the first plane that cuts the piece is turned by up to pi / 20 in pitch and yaw about its point nearest the origin
             const float negativeD = -first.plane.getD();
@@ -551,7 +552,7 @@ void ShipObjectDestruction::DestructionPiece::copyPlanes(const DestructionPiece 
             m[0][3] = F(r(D(m[0][3]) + offset.x));
             m[1][3] = F(r(D(m[1][3]) + offset.y));
             m[2][3] = F(r(D(m[2][3]) + offset.z));
-            const float limit = F(r(D(cs_pi) * cs_turnFraction));
+            const float limit = F(r(D(SharedMath::PI) * cs_turnFraction));
             const float negativeLimit = -limit;
             t.pitch_l(F(randomBetween(r, negativeLimit, limit)));
             t.yaw_l(F(randomBetween(r, negativeLimit, limit)));
@@ -575,11 +576,11 @@ bool ShipObjectDestruction::DestructionPiece::update(float elapsedTime, DynamicD
         return false;
     const X87::Rounder r;
     TimedPlane &first = m_planes.front();
-    const double explosion = r(D(first.explosionTimer) - elapsedTime);                       // fst: the register keeps the difference
+    const double explosion = r(D(first.explosionTimer) - elapsedTime);                       // stored as a float; the register keeps the difference
     first.explosionTimer = F(explosion);
     const double time = r(D(first.timeLeft) - elapsedTime);
     first.timeLeft = F(time);
-    if (time <= 0.0)                                                                         // fcomp 0; test ah, 0x41; jp
+    if (time <= 0.0)
     {
         if (!split(*object, first.plane, front, back, rollRate, pitchRate))
             Warning("ShipObjectDestruction failed to split object");
@@ -682,19 +683,19 @@ ShipObjectDestruction::ShipObjectDestruction(ShipObject &ship, float /*severity:
     m_clientDataFile(0)
 {
     const X87::Rounder r;
-    m_rollRate = F(r(D(cs_pi) * cs_rollRateFactor));
-    m_pitchRate = F(r(D(cs_pi) * cs_pitchRateFactor));
+    m_rollRate = F(r(D(SharedMath::PI) * cs_rollRateFactor));
+    m_pitchRate = F(r(D(SharedMath::PI) * cs_pitchRateFactor));
     m_clientDataFile = ship.getClientData();
     if (m_clientDataFile)
-        m_clientDataFile->addReference();                                                    // slot 1
+        m_clientDataFile->addReference();
 
     // the hull turns away from the camera: roll the other way when the camera is on the ship's +x side, pitch the other way when it is behind
     if (Object *const camera = hooks().getCamera())
     {
         const Vector camera_s = CameraMath::rotateTranslateP2L_429520(ship.getTransform_o2w(), camera->getTransform_o2w().getPosition_p());
-        if (camera_s.x > 0.0f)                                                               // fcomp 0; test ah, 0x41; jne
+        if (camera_s.x > 0.0f)
             m_rollRate = -m_rollRate;
-        if (camera_s.z < 0.0f)                                                               // fcomp 0; test ah, 5; jp
+        if (camera_s.z < 0.0f)
             m_pitchRate = -m_pitchRate;
     }
 
@@ -705,7 +706,7 @@ ShipObjectDestruction::ShipObjectDestruction(ShipObject &ship, float /*severity:
     m_radius = F(radius);
     m_minimumPieceRadius = F(r(radius * cs_minimumPieceFactor));
 
-    DestructionPiece *const piece = new DestructionPiece(this, &ship);                       // operator new 0x18
+    DestructionPiece *const piece = new DestructionPiece(this, &ship);                       // sizeof 0x18
     m_pieces.push_back(piece);
     RenderWorld::addObjectNotifications(*this);
     addNotification(ClientWorld::getIntangibleNotification());
@@ -718,10 +719,10 @@ ShipObjectDestruction::ShipObjectDestruction(ShipObject &ship, float /*severity:
 
     if (getRandomizePlanes())
     {
-        // ten random planes, each after 0.3 .. 0.9 s.  In the original the never initialised part of addPlane's element is the frame of the random plane
-        // function there (addPlane's [ebp-0x14] / [ebp-0x10] are the random plane function's [ebp-0x10] / [ebp-0xc]: both are called with the constructor's
-        // esp after the time is pushed): its second Vector::randomUnit wrote the normal to [ebp-0x18 .. ebp-0x10] and the random point was stored to
-        // [ebp-0xc .. ebp-4], so explosionTimer = normal.z and explosionPeriod = point.x.
+        // ten random planes, each after 0.3 .. 0.9 s.  The never initialised part of addPlane's element is the stack frame of randomPlane there (both
+        // are called with the constructor's stack pointer after the time is pushed): its second
+        // Vector::randomUnit wrote the normal to [ebp-0x18 .. ebp-0x10] and the random point was stored to [ebp-0xc .. ebp-4], so explosionTimer = normal.z
+        // and explosionPeriod = point.x.
         for (int i = 0; i < 10; ++i)
         {
             const int draw = Random::random();
@@ -777,7 +778,7 @@ ShipObjectDestruction::~ShipObjectDestruction()
     m_pieces.clear();
     if (m_clientDataFile)
     {
-        m_clientDataFile->releaseReference();                                                // slot 2
+        m_clientDataFile->releaseReference();
         m_clientDataFile = 0;
     }
 }
@@ -806,7 +807,7 @@ void ShipObjectDestruction::pushPieces(Object &splitObject)
     const Vector center_w = CameraMath::rotateTranslateL2P_53dda0(splitObject.getTransform_o2w(), centerOf(r, box));
     const double radiusExtended = r(std::sqrt(lengthSquared_4af240(r, halfSize(r, box))));
     const float radius = F(radiusExtended);
-    if (!(radiusExtended > 0.0))                                                             // fcomp 0; test ah, 0x41; jne
+    if (!(radiusExtended > 0.0))
         return;
     for (size_t i = 0; i < m_pieces.size(); ++i)
     {
@@ -825,7 +826,7 @@ void ShipObjectDestruction::pushPieces(Object &splitObject)
         const double dz = r(D(pieceCenter_w.z) - center_w.z);
         const double gap = r(approximateMagnitude(r, dx, dy, dz) - pieceRadius);
         float nearness = 1.0f;
-        if (gap > D(radius))                                                                 // fcom radius; test ah, 0x41; jne
+        if (gap > D(radius))
             nearness = F(r(D(radius) / gap));
         Vector direction(F(dx), F(dy), F(dz));
         if (!direction.approximateNormalize())
@@ -835,7 +836,7 @@ void ShipObjectDestruction::pushPieces(Object &splitObject)
         const Vector pushVelocity(F(r(D(direction.x) * push)), F(r(D(direction.y) * push)), F(r(D(direction.z) * push)));
         const Vector &velocity = debris->getVelocity();
         debris->setVelocity(Vector(F(r(D(pushVelocity.x) + velocity.x)), F(r(D(pushVelocity.y) + velocity.y)), F(r(D(pushVelocity.z) + velocity.z))));
-        const float spinAmount = F(r(r(D(cs_pi) * strength) * s_pushSpinScale));
+        const float spinAmount = F(r(r(D(SharedMath::PI) * strength) * s_pushSpinScale));
         const Vector u = Vector::randomUnit();
         const Vector spinAdd(F(r(D(spinAmount) * u.x)), F(r(D(spinAmount) * u.y)), F(r(D(spinAmount) * u.z)));
         const Vector &spin = debris->getSpinRates();
@@ -850,11 +851,11 @@ float ShipObjectDestruction::alter(float elapsedTime)
     // the hull rolls and pitches away from the camera and this object follows it
     if (ShipObject *const ship = m_ship.getPointer())
     {
-        // fst; fcomp 0; test ah, 0x44; jnp: an angle of 0 is skipped (Object::roll_o / pitch_o: the same test on the stored float, the count of rotations
+        // an angle of 0 is skipped (Object::roll_o / pitch_o: the same test on the stored float, the count of rotations
         // and the reorthonormalisation every 255 of them, rotationChanged(false))
         ship->roll_o(F(r(D(elapsedTime) * m_rollRate)));
         ship->pitch_o(F(r(D(elapsedTime) * m_pitchRate)));
-        setTransform_o2p(ship->getTransform_o2p());                                          // the 12 floats, positionAndRotationChanged(false, old position)
+        setTransform_o2p(ship->getTransform_o2p());
     }
 
     // the ambient sounds sit on the line from the center to the camera, at most a radius away
@@ -880,7 +881,7 @@ float ShipObjectDestruction::alter(float elapsedTime)
                 {
                     for (size_t i = 0; i < m_ambientSounds.size(); ++i)
                     {
-                        const float reach = (m_radius < distance) ? m_radius : distance;    // fcomp; test ah, 5; jnp
+                        const float reach = (m_radius < distance) ? m_radius : distance;
                         const double offset = r(D(ambientSounds[i].m_distanceFactor) * reach);
                         const float offsetZ = F(r(D(direction.z) * offset));
                         const float offsetY = F(r(D(direction.y) * offset));
@@ -931,7 +932,7 @@ float ShipObjectDestruction::alter(float elapsedTime)
             {
                 if (!sides[side])
                     continue;
-                if (radiusOf(r, sides[side]->getTangibleExtent()) > D(m_minimumPieceRadius))   // fcomp; test ah, 0x41; jne
+                if (radiusOf(r, sides[side]->getTangibleExtent()) > D(m_minimumPieceRadius))
                 {
                     DestructionPiece *const next = new DestructionPiece(this, sides[side]);
                     next->copyPlanes(*piece, 1);
@@ -942,7 +943,7 @@ float ShipObjectDestruction::alter(float elapsedTime)
         m_pieces.erase(m_pieces.begin() + static_cast<std::ptrdiff_t>(index));
         ShipObject *const ship = m_ship.getPointer();
         if (ship != object)
-            object->kill();                                                                  // slot 6
+            object->kill();
         else if (ship->isShipKillableByDestructionSequence())
             object->kill();
         else
@@ -981,7 +982,7 @@ float ShipObjectDestruction::alter(float elapsedTime)
         m_finaleTimer = F(r(r(D(elapsedTime) * 0.5f) + m_finaleTimer));
         break;
     }
-    if (!(m_finaleTimer <= 0.0f))                                                            // fcomp 0; test ah, 0x41; jp
+    if (!(m_finaleTimer <= 0.0f))
         return 0.0f;
 
     // the finale: every piece flies off (faster the smaller it is, up to the sequence's radius), with the split effect, and counts its lifetime down;
@@ -1015,10 +1016,10 @@ float ShipObjectDestruction::alter(float elapsedTime)
                 box.add(center_w);
                 float speed = m_radius;
                 const double limit = r(D(m_minimumPieceRadius) + m_minimumPieceRadius);
-                if (D(pieceRadius) > limit)                                                  // fcomp st1; test ah, 0x41; jne
+                if (D(pieceRadius) > limit)
                     speed = F(r(r(limit / pieceRadius) * m_radius));
                 const Vector u = Vector::randomUnit();
-                const Vector spinAdd(F(r(D(u.x) * cs_pi)), F(r(D(u.y) * cs_pi)), F(r(D(u.z) * cs_pi)));
+                const Vector spinAdd(F(r(D(u.x) * SharedMath::PI)), F(r(D(u.y) * SharedMath::PI)), F(r(D(u.z) * SharedMath::PI)));
                 const Vector &spin = object->getSpinRates();
                 const Vector newSpin(F(r(D(spinAdd.x) + spin.x)), F(r(D(spinAdd.y) + spin.y)), F(r(D(spinAdd.z) + spin.z)));
                 const Vector push(F(r(D(u.x) * speed)), F(r(D(u.y) * speed)), F(r(D(u.z) * speed)));

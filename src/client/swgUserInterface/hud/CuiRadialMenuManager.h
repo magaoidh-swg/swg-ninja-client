@@ -8,7 +8,7 @@
 //   performMenuAction clear setRadial setPopup updateRanges updateRanges(helper, object)
 //   waitForServerNotifyState touchCache setObjectMenuDirty performDefaultDoubleClickAction
 //
-// Everything the manager asks of classes outside this library (CuiInventoryManager, the group / conversation / crafting / mission managers, the object
+// Everything the manager asks of classes this library does not link (CuiInventoryManager, the group / conversation / crafting / mission managers, the object
 // classes' predicates ...) goes through Host / ObjectFacts / PlayerFacts below; each member names the original function it stands for.  A hook that is not
 // installed is reported once through CuiMediatorHost::reportUnimplemented and behaves as "no / nothing".
 #ifndef SWG_CLIENT_HUD_CUIRADIALMENUMANAGER_H
@@ -35,7 +35,7 @@ public:
     typedef std::vector<ObjectMenuRequestData> ObjectMenuRequestDataVector;
 
     // Everything populateMenu / performDefaultDoubleClickAction read about the TARGET object.  The original reads these through the object
-    // vtables and managers outside this library; the comments give the callee.  All fields are false / 0 by default.
+    // vtables and other managers; the comments give the callee.  All fields are false / 0 by default.
     struct ObjectFacts
     {
         ObjectFacts()
@@ -50,10 +50,10 @@ public:
               isEnemy(false), creatureMasterIsPlayer(false), creatureRiderIsPlayer(false), clientObjectField280(0), shipInControlDevice()
         {
         }
-        bool isClientObject;            // Object::asClientObject() != 0 (vtable +0x40)
-        bool hasTangible;               // ClientObject::asTangibleObject() (vtable +0x6c)
+        bool isClientObject;            // Object::asClientObject() != 0
+        bool hasTangible;               // ClientObject::asTangibleObject() != 0
         bool isIntangible;              // dynamic_cast<IntangibleObject *>
-        bool hasCreature;               // TangibleObject::asCreatureObject() (vtable +0x5c)
+        bool hasCreature;               // TangibleObject::asCreatureObject() != 0
         bool isMission;                 // dynamic_cast<ClientMissionObject *>
         bool isWaypoint;                // dynamic_cast<ClientWaypointObject *>
         int gameObjectType;             // ClientObject::getGameObjectType (0 without a client object)
@@ -100,9 +100,9 @@ public:
         // double click
         bool isEnemy;                   // CreatureObject
         bool creatureMasterIsPlayer;    // creature->getMasterId (+0x890) == the player id
-        bool creatureRiderIsPlayer;     // creature->getRider() == the player
+        bool creatureRiderIsPlayer;     // the creature's rider == the player
         int clientObjectField280;       // ClientObject +0x280, the third argument
-        NetworkId shipInControlDevice;  // the first ShipObject (vtable +0x74) in the container of a ship control device; invalid when none
+        NetworkId shipInControlDevice;  // the first ShipObject in the container of a ship control device; invalid when none
     };
 
     // The player (Game::getPlayerCreature)
@@ -117,7 +117,7 @@ public:
         NetworkId networkId;
     };
 
-    // The actions performMenuAction forwards: the classes behind them belong to other packages.
+    // The actions performMenuAction forwards: the classes behind them live in other libraries.
     struct Actions
     {
         std::function<bool(int type, const NetworkId &target, int param)> executeMenuCommand;       // Cui::MenuInfoTypes::executeCommandForMenu (data driven client commands)
@@ -230,7 +230,7 @@ public:
 
     // false for the object types that cannot be picked up
     static bool canPickUp(unsigned int gameObjectType);
-    // true when (distance between the objects - the sum of their appearance radii) < range, all in the x87's extended precision
+    // (distance between the objects - the sum of their appearance radii) < range, all in the x87's extended precision
     static bool isInUsableRange(const Object *a, const Object *b, float range);
     static bool populateMenu(CuiMenuInfoHelper &helper, const Object &object, bool defaultOnly);
 
@@ -249,7 +249,7 @@ public:
     static void setPopup(UIPopupMenu *menu);
     static void waitForServerNotifyState(uint16_t selection, const NetworkId &id, uint8_t sequence);
     static void mergeWithServerData(const ObjectMenuRequestDataVector &dataVector);
-    static void performMenuAction(int sel, int index, bool serverNotify, uint8_t sequence, bool radialComplete);
+    static void performMenuAction(int menuItemType, int index, bool serverNotify, uint8_t sequence, bool radialComplete);
 
 private:
     static UIRadialMenu *ms_radial;

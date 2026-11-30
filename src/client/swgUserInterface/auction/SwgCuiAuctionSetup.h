@@ -1,4 +1,4 @@
-// SwgCuiAuctionSetup.h -- the CuiMediatorFactory registrations of the screens of this library.
+// SwgCuiAuctionSetup.h -- the CuiMediatorFactory registration of the bazaar list window.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_AUCTION_SWGCUIAUCTIONSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_AUCTION_SWGCUIAUCTIONSETUP_H
 

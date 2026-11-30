@@ -5,6 +5,7 @@
 #define SWG_CLIENT_OBJECT_DETAILAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class DetailAppearanceTemplate;
 class Texture;
@@ -60,7 +61,7 @@ public:
     float getFade() const { return m_fade; }
     void setLevelLocked(bool locked) { m_levelLocked = locked; }
     Appearance *getLevelIfCreated(int index) const { return m_levels[index]; }
-    int  getCreatedLevelLimit() const { return m_numberOfLevels; }     // +0x54
+    int  getCreatedLevelLimit() const { return m_numberOfLevels; }
 
     Appearance *getLevel(int index) const;                             // creates the level on first use
     int  chooseNextLevel() const;                                      // -1 when no level can be shown
@@ -92,8 +93,6 @@ private:
     mutable float        m_fade;                            // +0xa8
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(DetailAppearance) == 0xac, "DetailAppearance is 0xac bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(DetailAppearance) == 0xac, "DetailAppearance is 0xac bytes (allocation size)");
 
 #endif

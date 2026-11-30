@@ -31,6 +31,14 @@ public:
     static uint32_t computeHash(const char *str);     // CRC over tolower()'d bytes
     static const UILowerString null;
 
+    // New code, no original counterpart ([ClientImprovements] smoothPlay): get() and set() find a hash that is registered already in a
+    // small cache of the calling thread instead of the registry behind its lock.  The registry only ever grows (a hash keeps its first string and the
+    // string keeps its address: std::unordered_map nodes do not move), so a cached answer is exactly the registry's.  The lock and the lookup of get()
+    // are hot: every property map compare (operator<) calls it twice.
+    // Off (the default): every call takes the lock.
+    static void setThreadCache(bool enabled);
+    static bool getThreadCache();
+
 private:
     uint32_t m_hash;
 };

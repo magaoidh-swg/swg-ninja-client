@@ -1,4 +1,4 @@
-# CuiDragInfo / CuiIconManager tests; every test name starts with "cuiicons":
+# CuiDragInfo / CuiIconManager tests; every test name starts with "cuiicons"
 #   cuiicons_unit_test   behaviour with hand-derived expectations (no assets)
 # As part of the top-level build: add_subdirectory(src/client/cuiGame/icons) and add_subdirectory(tests/cuiIcons).
 get_filename_component(SWG_CUIICONS_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

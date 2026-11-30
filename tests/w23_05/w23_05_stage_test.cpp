@@ -295,7 +295,7 @@ namespace
         CHECK_EQ(sizeof(HS::ThirdPersonStage), static_cast<size_t>(0x1c));
         CHECK_EQ(sizeof(HS::Stage), static_cast<size_t>(4));
 #endif
-        // the camera offset direction is initialised to (0, 0.1, -1) and the seconds to disable other objects to 5
+        // the initialiser stores 0, 0x3dcccccd, 0xbf800000; the seconds to disable the other objects start as 0x40a00000 (5.0f)
         const Vector direction = HS::getCameraOffsetDirection();
         CHECK(sameBits(direction.x, 0.0f));
         CHECK(sameBits(direction.y, 0.1f));
@@ -314,7 +314,7 @@ namespace
         CHECK_EQ(HS::getCachedSoundCount(), 0);
     }
 
-    // ---- 2. the stage data and the sound cache ------------------------------------------------------------------------------------------------------------------------
+    // 2. the stage data and the sound cache
     void testLoader()
     {
         std::printf("-- the iff loader and the sound cache\n");
@@ -330,7 +330,7 @@ namespace
         CHECK_EQ(HS::getCachedSoundCount(), 0);
         CHECK(sameBits(HS::getSecondsToDisableOtherObjects(), 5.0f));
 
-        // the file: DATA, STG1, STG2, STG3 in the order the loader reads them
+        // the file: DATA, STG1, STG2, STG3 in the order
         const FileSpec spec = sampleSpec();
         g_files["scene/hyperspace.iff"] = hyperspaceFile(spec);
         CHECK(HS::load());
@@ -353,7 +353,7 @@ namespace
         CHECK(sameBits(leave.particleOffset, -1.25f));
         CHECK_STR(leave.hyperspaceCockpitSoundPath.c_str(), "sound/hyperspace_leave.snd");
 
-        // the cache: enter, leave, third person (the order of the three checks); every reference is released in the same order
+        // the cache: enter, leave, third person (the order of the three checks); every reference is released by in the same order
         CHECK_EQ(g_fetchedSounds.size(), static_cast<size_t>(3));
         CHECK_STR(g_fetchedSounds[0].c_str(), "sound/hyperspace_enter.snd");
         CHECK_STR(g_fetchedSounds[1].c_str(), "sound/hyperspace_leave.snd");
@@ -367,7 +367,7 @@ namespace
         HS::remove();                                                       // the vector is empty: nothing is released twice
         CHECK_EQ(g_releasedSounds.size(), static_cast<size_t>(3));
 
-        // another version of the HYPR form is not read (the original only formats the location into a buffer)
+        // another version of the HYPR form is not read (the image only formats the location into a buffer)
         FileSpec other = sampleSpec();
         other.disable = 99.0f;
         other.enterTime = 50.0f;
@@ -412,7 +412,7 @@ namespace
         }
     }
 
-    // ---- 3. install / exit chain --------------------------------------------------------------------------------------------------------------------------------------
+    // 3. install / exit chain
     void testInstall()
     {
         std::printf("-- install registers the exit chain entry\n");
@@ -501,7 +501,7 @@ namespace
         CHECK(!stage->isDone());                                            // 2.0 < 2.0 is false: the stage ends on the NEXT alter
         stage->alter(0.001f);
         CHECK(stage->isDone());
-        stage->begin();                                                      // no camera, no ship: nothing happens (begin tests both watchers)
+        stage->begin();                                                      // no camera, no ship: nothing happens (tests both watchers)
         CHECK(g_playedSounds.empty());
         delete stage;
 
@@ -514,7 +514,7 @@ namespace
         CHECK(sameBits(leaveStage->getElapsedTime(), 3.25f));
         delete stage;
 
-        // the third person stage counts its time only while both watchers are set (alter does everything inside the test)
+        // the third person stage counts its time only while both watchers are set (does everything inside the test)
         HS::ThirdPersonStage *thirdStage = new HS::ThirdPersonStage(nullptr, nullptr);
         stage = thirdStage;
         stage->alter(10.0f);
@@ -523,7 +523,7 @@ namespace
         delete stage;
     }
 
-    // ---- 6. disableOtherObjectsThisFrame ------------------------------------------------------------------------------------------------------------------------------
+    // 6. disableOtherObjectsThisFrame
     std::vector<const Object *> g_hidden;
     void recordHide(Object *object) { g_hidden.push_back(object); }
 
@@ -668,7 +668,7 @@ namespace
             HS::ThirdPersonStage *stage = new HS::ThirdPersonStage(source, ship);
             stage->begin();
             CHECK(g_playedSounds.size() == 1 && g_playedSounds[0] == "sound/third.snd");
-            CHECK_EQ(g_environmentDeactivations, 1);                         // at the end of begin
+            CHECK_EQ(g_environmentDeactivations, 1);                         // deactivated at the end of begin
             GameCamera *const camera = stage->getCamera();
             if (camera)
             {

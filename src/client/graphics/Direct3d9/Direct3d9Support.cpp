@@ -1,13 +1,13 @@
 // services, configuration and format tables of s207_r.dll
 // Direct3d9Support.cpp
 //
-//   readConfig            [Direct3d9] ConfigFile keys
-//   formatName            D3DFORMAT -> "D3DFMT_xxx"
-//   adapterFormatFor      back buffer format -> display (adapter) format
-//   colorFormatCandidates (colorBits, alphaBits) -> zero-terminated D3DFORMAT list (static tables)
+//   readConfig               [Direct3d9] ConfigFile keys
+//   formatName               D3DFORMAT -> "D3DFMT_xxx"
+//   adapterFormatFor         back buffer format -> display (adapter) format
+//   colorFormatCandidates    (colorBits, alphaBits) -> zero-terminated D3DFORMAT list (static tables)
 //   depthBitsOf / stencilBitsOf
 //   depthFormatCandidates
-//   delay-load hook of "dllexport.dll" -> replaced by resolveServices() (GetProcAddress on the exe)
+//   resolveServices          replaces the original's delay-load hook of "dllexport.dll" (GetProcAddress on the exe)
 #include "Direct3d9Internal.h"
 
 #include <float.h>
@@ -15,6 +15,13 @@
 #include <cstdint>
 #include <cstring>
 #include <intrin.h>
+#include "../../../shared/foundation/X87Precision.h"   // the plugin's own software x87 control word (the fallback of hostX87ControlWord)
+#include "HlslHelperClient.h"                            // the 32-bit HLSL compiler helper (src/tools/hlslHelper)
+#include "HlslInProcess.h"                               // [ClientImprovements] hlslInProcess: a 64-bit compiler dll in this process
+#include "ConfigFile.h"                                  // improvementWord: the exe's configuration read again for a key's word (src/shared/config)
+
+#include <shellapi.h>
+#include <string>
 
 namespace Direct3d9
 {
@@ -31,83 +38,309 @@ namespace Direct3d9
             fn = reinterpret_cast<std::remove_reference_t<decltype(fn)>>(GetProcAddress(exe, mangled));
             if (!fn) ok = false;
         };
-        get("?printf@Report@@SAXPBDZZ", svc.reportPrintf);
-        get("?setFlags@Report@@SAXH@Z", svc.reportSetFlags);
-        get("?Warning@@YAXPBDZZ", svc.warning);
-        get("?Fatal@@YAXPBDZZ", svc.fatal);
-        get("?addStaticText@CrashReportInformation@@SAXPBDZZ", svc.addStaticText);
-        get("?getKeyBool@ConfigFile@@SA_NPBD0_N@Z", svc.getKeyBool);
-        get("?getKeyInt@ConfigFile@@SAHPBD0H@Z", svc.getKeyInt);
-        get("?getVerboseHardwareLogging@ConfigSharedFoundation@@SA_NXZ", svc.verboseHardwareLogging);
-        get("?setLastError@Graphics@@SAXPBD0@Z", svc.setLastError);
-        get("?setSupported@TextureFormatInfo@@SAXW4TextureFormat@@_N@Z", svc.setTextureFormatSupported);
-        get("?allocate@MemoryManager@@SAPAXIK_N0@Z", svc.memoryAllocate);
-        get("?free@MemoryManager@@SAXPAX_N@Z", svc.memoryFree);
-        get("??0StaticIndexBuffer@@QAE@H@Z", svc.constructStaticIndexBuffer);
-        get("?getTransform_o2w@Object@@QBEABVTransform@@XZ", svc.getTransformObjectToWorld);
-        get("?fetch@Texture@@QBEXXZ", svc.textureFetch);
-        get("?release@Texture@@QBEXXZ", svc.textureRelease);
-        get("?getInfo@TextureFormatInfo@@SAABU1@W4TextureFormat@@@Z", svc.textureFormatInfo);
-        get("?isFataling@ExitChain@@SA_NXZ", svc.isFataling);
-        get("?containsPrecalculatedVertexLighting@StaticShader@@QBE_NXZ", svc.shaderContainsPrecalculatedVertexLighting);
-        get("?getAlphaTestReferenceValue@StaticShader@@QBE_NKAAE@Z", svc.shaderGetAlphaTestReferenceValue);
-        get("?getMaterial@StaticShader@@QBE_NKAAVMaterial@@@Z", svc.shaderGetMaterial);
-        get("?getStencilReferenceValue@StaticShader@@QBE_NKAAK@Z", svc.shaderGetStencilReferenceValue);
-        get("?getTextureCoordinateSet@StaticShader@@QBE_NKAAE@Z", svc.shaderGetTextureCoordinateSet);
-        get("?getTextureData@StaticShader@@QBE_NKAAUTextureData@StaticShaderTemplate@@@Z", svc.shaderGetTextureData);
-        get("?getTextureFactor@StaticShader@@QBE_NKAAK@Z", svc.shaderGetTextureFactor);
-        get("?getTextureScroll@StaticShader@@QBE_NKAAUTextureScroll@StaticShaderTemplate@@@Z", svc.shaderGetTextureScroll);
-        get("??0Material@@QAE@XZ", svc.materialConstruct);
-        get("??1Material@@QAE@XZ", svc.materialDestruct);
-        get("?open@TreeFile@@SAPAVAbstractFile@@PBDW4PriorityType@2@_N@Z", svc.treeFileOpen);
+        // (the names are DllExportNames.h's -- on x86 exactly the original's strings, on x64 the x64 compiler's names of the same members)
+        get(SWG_DLLEXPORT_ReportPrintf, svc.reportPrintf);
+        get(SWG_DLLEXPORT_ReportSetFlags, svc.reportSetFlags);
+        get(SWG_DLLEXPORT_Warning, svc.warning);
+        get(SWG_DLLEXPORT_Fatal, svc.fatal);
+        get(SWG_DLLEXPORT_CrashReportInformationAddStaticText, svc.addStaticText);
+        get(SWG_DLLEXPORT_ConfigFileGetKeyBool, svc.getKeyBool);
+        get(SWG_DLLEXPORT_ConfigFileGetKeyInt, svc.getKeyInt);
+        get(SWG_DLLEXPORT_ConfigSharedFoundationGetVerboseHardwareLogging, svc.verboseHardwareLogging);
+        get(SWG_DLLEXPORT_GraphicsSetLastError, svc.setLastError);
+        get(SWG_DLLEXPORT_TextureFormatInfoSetSupported, svc.setTextureFormatSupported);
+        get(SWG_DLLEXPORT_MemoryManagerAllocate, svc.memoryAllocate);
+        get(SWG_DLLEXPORT_MemoryManagerFree, svc.memoryFree);
+        get(SWG_DLLEXPORT_StaticIndexBufferConstructor, svc.constructStaticIndexBuffer);
+        get(SWG_DLLEXPORT_ObjectGetTransformObjectToWorld, svc.getTransformObjectToWorld);
+        get(SWG_DLLEXPORT_TextureFetch, svc.textureFetch);
+        get(SWG_DLLEXPORT_TextureRelease, svc.textureRelease);
+        get(SWG_DLLEXPORT_TextureFormatInfoGetInfo, svc.textureFormatInfo);
+        get(SWG_DLLEXPORT_ExitChainIsFataling, svc.isFataling);
+        get(SWG_DLLEXPORT_StaticShaderContainsPrecalculatedVertexLighting, svc.shaderContainsPrecalculatedVertexLighting);
+        get(SWG_DLLEXPORT_StaticShaderGetAlphaTestReferenceValue, svc.shaderGetAlphaTestReferenceValue);
+        get(SWG_DLLEXPORT_StaticShaderGetMaterial, svc.shaderGetMaterial);
+        get(SWG_DLLEXPORT_StaticShaderGetStencilReferenceValue, svc.shaderGetStencilReferenceValue);
+        get(SWG_DLLEXPORT_StaticShaderGetTextureCoordinateSet, svc.shaderGetTextureCoordinateSet);
+        get(SWG_DLLEXPORT_StaticShaderGetTextureData, svc.shaderGetTextureData);
+        get(SWG_DLLEXPORT_StaticShaderGetTextureFactor, svc.shaderGetTextureFactor);
+        get(SWG_DLLEXPORT_StaticShaderGetTextureScroll, svc.shaderGetTextureScroll);
+        get(SWG_DLLEXPORT_MaterialConstructor, svc.materialConstruct);
+        get(SWG_DLLEXPORT_MaterialDestructor, svc.materialDestruct);
+        get(SWG_DLLEXPORT_TreeFileOpen, svc.treeFileOpen);
+        // optional (a host without it leaves the plugin on its own module's word), so it does not decide `ok`
+        svc.x87ControlWord = reinterpret_cast<unsigned short (__cdecl *)()>(reinterpret_cast<void *>(GetProcAddress(exe, SWG_RECON_X87_CONTROL_WORD_EXPORT)));
+        svc.setX87ControlWord = reinterpret_cast<void (__cdecl *)(unsigned short)>(reinterpret_cast<void *>(GetProcAddress(exe, SWG_RECON_SET_X87_CONTROL_WORD_EXPORT)));
         svc.ok = ok;
         return ok;
+    }
+
+    // see Direct3d9Internal.h
+    unsigned short hostX87ControlWord()
+    {
+        return svc.x87ControlWord ? svc.x87ControlWord() : X87::controlWord();
+    }
+    DWORD deviceBehaviorFlags = 0;
+
+    // see Direct3d9Internal.h -- what x86 Direct3D 9 does to the thread's x87 word, done to the exe's (or, without the exports, the plugin's own) word
+    void applyDirect3dFpuSetup(DWORD behaviorFlags)
+    {
+        if (behaviorFlags & D3DCREATE_FPU_PRESERVE)
+            return;
+        const unsigned short word = static_cast<unsigned short>((hostX87ControlWord() & 0x1000) | 0x007f);
+        if (svc.setX87ControlWord && svc.x87ControlWord)
+            svc.setX87ControlWord(word);
+        else
+            X87::setControlWord(word);
+    }
+
+    // Improvement (no original counterpart): see Direct3d9Internal.h
+    bool improvementOn(const char *key)
+    {
+        return svc.getKeyBool && svc.getKeyBool("ClientImprovements", "enabled", true) && svc.getKeyBool("ClientImprovements", key, true);
+    }
+
+    void improvementReportV(const char *key, const char *format, va_list ap)
+    {
+        if (!svc.reportPrintf)
+            return;
+        char text[1024];
+        _vsnprintf(text, sizeof(text) - 1, format, ap);
+        text[sizeof(text) - 1] = 0;
+        if (svc.reportSetFlags) svc.reportSetFlags(2);
+        if (key)
+            svc.reportPrintf("Direct3d9 [ClientImprovements] %s: %s\n", key, text);
+        else
+            svc.reportPrintf("Direct3d9 [ClientImprovements] %s\n", text);
+    }
+
+    namespace { RendererNoteHook s_rendererNoteHook = nullptr; }
+    void setRendererNoteHook(RendererNoteHook hook) { s_rendererNoteHook = hook; }
+    void noteRendererInUse(const char *d3dDescription, unsigned driverA, unsigned driverB, unsigned driverC, unsigned driverD)
+    {
+        if (s_rendererNoteHook)
+            s_rendererNoteHook(d3dDescription, driverA, driverB, driverC, driverD);
+    }
+    namespace { RendererSearchFailedHook s_rendererSearchFailedHook = nullptr; }
+    void setRendererSearchFailedHook(RendererSearchFailedHook hook) { s_rendererSearchFailedHook = hook; }
+    bool rendererSearchFailed(IDirect3D9 *object) { return s_rendererSearchFailedHook && s_rendererSearchFailedHook(object); }
+    namespace { RendererObjectIsDxvkHook s_rendererObjectIsDxvkHook = nullptr; }
+    void setRendererObjectIsDxvkHook(RendererObjectIsDxvkHook hook) { s_rendererObjectIsDxvkHook = hook; }
+    bool rendererObjectIsDxvk(IDirect3D9 *object, const char **fallbackReason)
+    {
+        if (fallbackReason) *fallbackReason = "";
+        return s_rendererObjectIsDxvkHook && s_rendererObjectIsDxvkHook(object, fallbackReason);
+    }
+
+    void improvementReport(const char *key, const char *format, ...)
+    {
+        va_list ap;
+        va_start(ap, format);
+        improvementReportV(key, format, ap);
+        va_end(ap);
+    }
+
+    namespace
+    {
+        std::string utf8(const wchar_t *wide)
+        {
+            const int n = WideCharToMultiByte(CP_UTF8, 0, wide, -1, nullptr, 0, nullptr, nullptr);
+            if (n <= 1) return std::string();
+            std::string s(static_cast<size_t>(n - 1), '\0');
+            WideCharToMultiByte(CP_UTF8, 0, wide, -1, &s[0], n, nullptr, nullptr);
+            return s;
+        }
+    }
+
+    namespace
+    {
+        // the configuration of improvementWord, read once per install (not again for every word, up to three times an install)
+        ConfigFile *s_wordSettings = nullptr;
+        std::string s_wordSource;
+    }
+
+    void improvementWordsReload()
+    {
+        delete s_wordSettings;
+        s_wordSettings = nullptr;
+        s_wordSource.clear();
+    }
+
+    // Improvement (no original counterpart): see Direct3d9Internal.h
+    std::string improvementWord(const char *key, std::string &source)
+    {
+        if (!s_wordSettings)
+        {
+            s_wordSettings = new ConfigFile;
+            ConfigFile &settings = *s_wordSettings;
+            const bool loaded = settings.load("swgemu.cfg");
+            int argc = 0;
+            LPWSTR *argv = CommandLineToArgvW(GetCommandLineW(), &argc);
+            int overrides = 0;
+            if (argv)
+            {
+                for (int i = 1; i < argc; ++i)
+                {
+                    if (std::wstring(argv[i]) != L"-s" || i + 2 >= argc) continue;
+                    const std::string section = utf8(argv[i + 1]), keyValue = utf8(argv[i + 2]);
+                    i += 2;
+                    const size_t equals = keyValue.find('=');
+                    if (equals == std::string::npos || equals == 0) continue;
+                    settings.loadString("[" + section + "]\n" + keyValue.substr(0, equals) + "=" + keyValue.substr(equals + 1) + "\n", ".", "<command line>");
+                    ++overrides;
+                }
+                LocalFree(argv);
+            }
+            s_wordSource = std::string(loaded ? "swgemu.cfg" : "no swgemu.cfg") + (overrides ? " and the command line" : "");
+        }
+        source = s_wordSource;
+        return s_wordSettings->getKeyString("ClientImprovements", key, 0, "");
     }
 
     namespace
     {
         HMODULE s_compilerProvider = nullptr;
         ShaderCompiler s_compiler = {};
-        // RVAs of the statically linked D3DX entry points inside the original s207_r.dll.  D3DXAssembleShader is not used any
+        // RVAs of the statically linked D3DX entry points inside the original s207_r.dll (image base 0x62A00000).  D3DXAssembleShader is not used any
         // more (ShaderAssembler.cpp); its thunk is still checked to recognise the original dll.
         const size_t kAssembleShaderRva = 0x4f42e;
         const size_t kCompileShaderRva = 0x4f9db;
         const unsigned char kThunkPrologue[5] = { 0x8b, 0xff, 0x55, 0x8b, 0xec };       // mov edi, edi / push ebp / mov ebp, esp
     }
 
+    namespace
+    {
+        // The x64 process cannot load the original 32-bit s207_r.dll; hlslHelper.exe (x86) does and compiles through a pipe.  The files
+        // are looked up next to the exe (SWG_HLSL_HELPER_EXE and SWG_HLSL_COMPILER_DLL name others).
+        bool s_helperTried = false;
+        bool s_helperUsable = false;
+        std::wstring s_compilerFile;
+
+        void helperFloatingPoint(unsigned &x87, unsigned &sse)
+        {
+            // the words the x86 plugin reads from the hardware: the exe's x87 word of this thread, the C runtime's SSE word
+            x87 = X87::crtFromControlWord(hostX87ControlWord());
+            sse = _control87(0, 0);
+        }
+
+        std::wstring environmentValue(const wchar_t *name)
+        {
+            wchar_t buffer[MAX_PATH * 2] = {};
+            const DWORD n = GetEnvironmentVariableW(name, buffer, MAX_PATH * 2 - 1);
+            return n > 0 && n < MAX_PATH * 2 - 1 ? std::wstring(buffer, n) : std::wstring();
+        }
+    }
+
+    namespace
+    {
+        // Improvement (no original counterpart): [ClientImprovements] hlslInProcess, default 1 (0: the helper).  1: the "//hlsl" programs are compiled in this
+        // process by a 64-bit dll of the system -- D3DCompiler_47.dll, or the first that loads of the list SWG_HLSL_INPROCESS_DLL names (separated by ';';
+        // d3dx9_24.dll .. d3dx9_31.dll of the DirectX end-user runtime are the compilers nearest to the original's).  Their bytecode is not the original's
+        // (docs/improvements.md).  SWG_HLSL_INPROCESS=1 | 0 does the same for a run whose configuration does not set the key (the tests' clients).
+        bool s_inProcess = false;
+
+        bool inProcessWanted()
+        {
+            if (!svc.getKeyBool || !svc.getKeyBool("ClientImprovements", "enabled", true))
+                return false;
+            const bool withTrue = svc.getKeyBool("ClientImprovements", "hlslInProcess", true), withFalse = svc.getKeyBool("ClientImprovements", "hlslInProcess", false);
+            if (withTrue == withFalse)
+                return withTrue;                                  // the key is set
+            const std::wstring environment = environmentValue(L"SWG_HLSL_INPROCESS");
+            return environment != L"0";                           // default 1: the helper only with 0
+        }
+
+        // true: s_compiler is the in-process compiler.  false (a line in the log says why): the helper is used.
+        bool useInProcessCompiler()
+        {
+            const std::wstring candidates = environmentValue(L"SWG_HLSL_INPROCESS_DLL");
+            std::string why;
+            if (!HlslInProcess::configure(candidates.empty() ? nullptr : candidates.c_str(), why))
+            {
+                improvementReport("hlslInProcess", "no 64-bit compiler could be loaded (%s) -- the helper process compiles", why.c_str());
+                return false;
+            }
+            const HlslInProcess::Compiler &compiler = HlslInProcess::shared();
+            improvementReport("hlslInProcess", "on: the \"//hlsl\" vertex programs are compiled in this process by %ls (%s)", compiler.file().c_str(),
+                              compiler.kind() == HlslInProcess::kD3dx9 ? "D3DXCompileShader" : "D3DCompile, the programs rewritten for it");
+            s_compiler.compile = &HlslInProcess::compileThunk;
+            s_compilerFile = compiler.file();
+            s_inProcess = true;
+            return true;
+        }
+    }
+
+    const wchar_t *shaderCompilerFile() { return s_helperUsable ? s_compilerFile.c_str() : nullptr; }
+
+    bool shaderCompilerInProcess() { return s_inProcess; }
+
     const ShaderCompiler *shaderCompiler()
     {
-        if (s_compilerProvider)
-            return &s_compiler;
-        // The provider's C runtime start-up resets the x87 control word (53-bit precision); the thread keeps the word Direct3D set for the device
-        unsigned control = 0;
-        _controlfp_s(&control, 0, 0);
-        HMODULE module = LoadLibraryA("s207_r.dll");
-        unsigned ignored = 0;
-        _controlfp_s(&ignored, control, _MCW_PC | _MCW_RC | _MCW_EM);
-        if (!module)
-            return nullptr;
-        const unsigned char *base = reinterpret_cast<const unsigned char *>(module);
-        if (std::memcmp(base + kAssembleShaderRva, kThunkPrologue, sizeof(kThunkPrologue)) != 0 || std::memcmp(base + kCompileShaderRva, kThunkPrologue, sizeof(kThunkPrologue)) != 0)
+        if (s_helperTried)
+            return s_helperUsable ? &s_compiler : nullptr;
+        s_helperTried = true;
+        if (inProcessWanted())
         {
-            FreeLibrary(module);                                  // some other s207_r.dll
-            return nullptr;
+            if (useInProcessCompiler())
+            {
+                s_helperUsable = true;                            // "a compiler is usable": the helper's files are not looked for
+                return &s_compiler;
+            }
         }
-        s_compilerProvider = module;
-        s_compiler.compile = reinterpret_cast<decltype(s_compiler.compile)>(const_cast<unsigned char *>(base) + kCompileShaderRva);
+        else if (svc.getKeyBool && svc.getKeyBool("ClientImprovements", "enabled", true))
+            improvementReport("hlslInProcess", "off ([ClientImprovements] hlslInProcess=0 or SWG_HLSL_INPROCESS=0) -- the helper process compiles");
+        wchar_t exe[MAX_PATH * 2] = {};
+        GetModuleFileNameW(nullptr, exe, MAX_PATH * 2 - 1);
+        std::wstring directory = exe;
+        const size_t slash = directory.find_last_of(L"\\/");
+        directory = slash == std::wstring::npos ? std::wstring(L".") : directory.substr(0, slash);
+        std::wstring helper = environmentValue(L"SWG_HLSL_HELPER_EXE");
+        std::wstring dll = environmentValue(L"SWG_HLSL_COMPILER_DLL");
+        if (helper.empty())
+            helper = directory + L"\\hlslHelper.exe";
+        if (dll.empty())
+        {
+            // the places the x86 branch's LoadLibraryA("s207_r.dll") finds the dll the client runs with: the exe's directory first, then the
+            // working directory (the install, or an automated run's profile root that holds a copy of the install's dlls, ProfileRoot.h).  The system
+            // directories the loader searches in between never hold s207_r.dll.
+            dll = directory + L"\\s207_r.dll";
+            if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES)
+            {
+                wchar_t current[MAX_PATH * 2] = {};
+                const DWORD n = GetCurrentDirectoryW(MAX_PATH * 2 - 1, current);
+                if (n > 0 && n < MAX_PATH * 2 - 1)
+                {
+                    const std::wstring candidate = std::wstring(current, n) + L"\\s207_r.dll";
+                    if (GetFileAttributesW(candidate.c_str()) != INVALID_FILE_ATTRIBUTES)
+                        dll = candidate;
+                }
+            }
+        }
+        HlslHelper::shared().configure(helper, dll);
+        // The original dll's FILE is needed here (the cache identity, as on x86).  The helper exe is needed only for a program the cache does not have: a prewarmed
+        // cache (hlslHelper --prewarm) serves a client that ships without it, and a compile that finds it missing fails with the helper's own message (Fatal).
+        if (GetFileAttributesW(dll.c_str()) == INVALID_FILE_ATTRIBUTES)
+            return nullptr;                                       // the caller reports it (Fatal for an HLSL program the cache does not have)
+        HlslHelper::setFloatingPointProvider(helperFloatingPoint);
+        s_compiler.compile = &HlslHelper::compileThunk;
+        s_compilerFile = dll;
+        s_helperUsable = true;
         return &s_compiler;
     }
 
+    // the module whose D3DXCompileShader shaderCompiler() hands out (NULL before the first HLSL program): the shader cache keys on its file
+    HMODULE shaderCompilerModule() { return s_compilerProvider; }
+
     // reconstruction only.  The provider stays loaded until the process ends: the display driver compiles shaders on its own threads and calls back into the
-    // D3DX library the provider links; unloading it at device removal let such a thread jump into the unloaded image (an access violation in nvd3dum.dll right
-    // after "Shutdown complete" whenever shader compiles were still queued, found by with the terrain's still refining water and chunk shaders).
+    // D3DX library the provider links; unloading it at device removal would let such a thread jump into the unloaded image (an access violation in nvd3dum.dll right
+    // after "Shutdown complete" whenever shader compiles are still queued, for example the terrain's still refining water and chunk shaders).
     void releaseShaderCompiler()
     {
     }
 
     void fatalHr(const char *format, HRESULT hr) { svc.fatal(format, (unsigned)hr & 0xffffu); }
 
-    // the original's operator new: push 1 (leakTest), push 0 (array), push [ebp+4] (owner = return address), push size -> MemoryManager::allocate
+    // MemoryManager::allocate(size, owner = the caller's return address, array = false, leakTest = true)
     __declspec(noinline) void *engineAllocate(unsigned size)
     {
         return svc.memoryAllocate(size, static_cast<unsigned long>(reinterpret_cast<uintptr_t>(_ReturnAddress())), false, true);
@@ -130,8 +363,8 @@ namespace Direct3d9
         config.disableMultiStreamVertexBuffers = svc.getKeyBool("Direct3d9", "disableMultiStreamVertexBuffers", false);
         config.screenShotBackBuffer = svc.getKeyBool("Direct3d9", "screenShotBackBuffer", false);
         config.createShaders = svc.getKeyBool("Direct3d9", "createShaders", true);
-        config.dynamicVertexBufferSize = svc.getKeyInt("Direct3d9", "dynamicVertexBufferSize", 0x100);
-        config.dynamicIndexBufferSize = svc.getKeyInt("Direct3d9", "dynamicIndexBufferSize", 0x40);
+        config.dynamicVertexBufferSize = svc.getKeyInt("Direct3d9", "dynamicVertexBufferSize", 256);
+        config.dynamicIndexBufferSize = svc.getKeyInt("Direct3d9", "dynamicIndexBufferSize", 64);
         config.maxVertexShaderVersion = svc.getKeyInt("Direct3d9", "maxVertexShaderVersion", 0xffff);
         config.maxPixelShaderVersion = svc.getKeyInt("Direct3d9", "maxPixelShaderVersion", 0xffff);
         config.discardDynamicBuffersAtBeginning = svc.getKeyBool("Direct3d9", "discardDynamicBuffersAtBeginningOfFrame", false);
@@ -227,30 +460,30 @@ namespace Direct3d9
     namespace
     {
         // Candidate tables (zero terminated lists of D3DFORMAT).
-        const int c_any[]      = { 0x15, 0x14, 0x16, 0x19, 0x17, 0x18, 0 };   // (-1,-1)
-        const int c_a0[]       = { 0x14, 0x16, 0x17, 0x18, 0 };               // (-1,0)
-        const int c_a1[]       = { 0x19, 0 };                                  // (-1,1)
-        const int c_a8[]       = { 0x15, 0 };                                  // (-1,8)
-        const int c15_any[]    = { 0x19, 0x18, 0 };                            // (15,-1)
-        const int c15_0[]      = { 0x18, 0 };                                  // (15,0)
-        const int c15_1[]      = { 0x19, 0 };                                  // (15,1)
-        const int c16[]        = { 0x17, 0 };                                  // (16,-1..0)
-        const int c24_any[]    = { 0x15, 0x16, 0x14, 0 };                      // (24,-1)
-        const int c24_0[]      = { 0x16, 0x14, 0 };                            // (24,0)
-        const int c24_8[]      = { 0x15, 0 };                                  // (24,8)
+        const int c_any[]      = { 0x15, 0x14, 0x16, 0x19, 0x17, 0x18, 0 };
+        const int c_a0[]       = { 0x14, 0x16, 0x17, 0x18, 0 };
+        const int c_a1[]       = { 0x19, 0 };
+        const int c_a8[]       = { 0x15, 0 };
+        const int c15_any[]    = { 0x19, 0x18, 0 };
+        const int c15_0[]      = { 0x18, 0 };
+        const int c15_1[]      = { 0x19, 0 };
+        const int c16[]        = { 0x17, 0 };
+        const int c24_any[]    = { 0x15, 0x16, 0x14, 0 };
+        const int c24_0[]      = { 0x16, 0x14, 0 };
+        const int c24_8[]      = { 0x15, 0 };
 
-        const int d_any[]      = { 0x4b, 0x4f, 0x47, 0x4d, 0x50, 0x49, 0 };   // (-1,-1)
-        const int d_s0[]       = { 0x47, 0x4d, 0x50, 0 };                      // (-1,0)
-        const int d_s1[]       = { 0x49, 0 };                                  // (-1,1)
-        const int d_s4[]       = { 0x4f, 0 };                                  // (-1,4)
-        const int d_s8[]       = { 0x4b, 0 };                                  // (-1,8)
-        const int d15[]        = { 0x49, 0 };                                  // 15,-1|1
-        const int d16[]        = { 0x50, 0 };                                  // (16,-1..0)
-        const int d24_any[]    = { 0x4b, 0x4f, 0x4d, 0 };                      // (24,-1)
-        const int d24_0[]      = { 0x4d, 0 };                                  // (24,0)
-        const int d24_4[]      = { 0x4f, 0 };                                  // (24,4)
-        const int d24_8[]      = { 0x4b, 0 };                                  // (24,8)
-        const int d32[]        = { 0x47, 0 };                                  // (32,-1..0)
+        const int d_any[]      = { 0x4b, 0x4f, 0x47, 0x4d, 0x50, 0x49, 0 };
+        const int d_s0[]       = { 0x47, 0x4d, 0x50, 0 };
+        const int d_s1[]       = { 0x49, 0 };
+        const int d_s4[]       = { 0x4f, 0 };
+        const int d_s8[]       = { 0x4b, 0 };
+        const int d15[]        = { 0x49, 0 };
+        const int d16[]        = { 0x50, 0 };
+        const int d24_any[]    = { 0x4b, 0x4f, 0x4d, 0 };
+        const int d24_0[]      = { 0x4d, 0 };
+        const int d24_4[]      = { 0x4f, 0 };
+        const int d24_8[]      = { 0x4b, 0 };
+        const int d32[]        = { 0x47, 0 };
     }
 
     const int *colorFormatCandidates(int colorBits, int alphaBits)
@@ -288,10 +521,10 @@ namespace Direct3d9
     {
         switch (f)
         {
-            case 0x47: return 0x20;
-            case 0x49: return 0xf;
-            case 0x4b: case 0x4d: case 0x4f: return 0x18;
-            case 0x50: return 0x10;
+            case 0x47: return 32;
+            case 0x49: return 15;
+            case 0x4b: case 0x4d: case 0x4f: return 24;
+            case 0x50: return 16;
             default: return 0;
         }
     }

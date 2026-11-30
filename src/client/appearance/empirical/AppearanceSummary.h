@@ -1,4 +1,5 @@
-// AppearanceSummary.h -- canonical one-line summary of a parsed appearance asset.
+// AppearanceSummary.h -- canonical one-line summary of a parsed appearance asset, byte-identical to the Python reference
+// canon. Used by tests/appearance for the C++ <-> Python cross-check and by the appearance_dump tool.
 #ifndef SWG_APPEARANCE_APPEARANCESUMMARY_H
 #define SWG_APPEARANCE_APPEARANCESUMMARY_H
 

@@ -1,4 +1,4 @@
-# swg_client_cui_space_navigation -- the space navigation screens
+# swg_client_cui_space_navigation -- the space navigation screens:
 #   SwgCuiHyperspaceMap  (WS_HyperspaceMap -> /space.hyperspace)
 #   SwgCuiSpaceZoneMap  (WS_SpaceZoneMap -> /space.ZoneMap) with SwgCuiSpaceZoneMapNamespace::PaletteResetCallback
 #   SwgCuiCommandParserNebula ("/nebula")

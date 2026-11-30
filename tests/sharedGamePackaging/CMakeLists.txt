@@ -35,7 +35,7 @@ set(PKG_LIBS swg_shared_game_packaging swg_shared_game_data swg_shared_skill_sys
 enable_testing()
 
 # ---------------------------------------------------------------------------------------------------------------------
-# packaging_unit_test: behaviour / error path / synthetic table tests.
+# packaging_unit_test: behaviour, error path and synthetic table tests.
 add_executable(packaging_unit_test packaging_unit_test.cpp)
 target_link_libraries(packaging_unit_test PRIVATE ${PKG_LIBS})
 target_include_directories(packaging_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SWG_PT_ROOT}/tests/datatable)

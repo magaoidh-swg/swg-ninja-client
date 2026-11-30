@@ -1,10 +1,10 @@
 // MiscScreenHosts.cpp -- the smaller production hosts: the auction / vendor screens (SwgCuiAuctionHost), the community window (SwgCuiCommunityHost) and the prose variable
 // expansion (CuiStringVariablesManager::Host).
 //   * SwgCuiAuctionHost: the player, the scene, the radial menu ranges, the game object type names, the money, the inventory / datapad, the commands and the waypoint request.
-//     populateMergedAttributes (ObjectAttributeManager) and the UITreeView type tree are not implemented and keep the default.
+//     populateMergedAttributes (ObjectAttributeManager) and the UITreeView type tree are not bound here and keep the default.
 //   * SwgCuiCommunityHost: the library default forwards to the PlayerObject members (toggles, title, language, biography, badges); the production host adds nothing.
 //   * CuiStringVariablesManager::Host: completes the host CuiCombatBindings installed (the species string, the game object type name and the
-//     player's localized title, PlayerObject +0x414, were left empty there).
+//     player's localized title, PlayerObject +0x414, are left empty there).
 #include "SwgCuiAuctionHost.h"
 #include "SwgCuiCommunityHost.h"
 
@@ -55,8 +55,8 @@ namespace
             const ClientObject *const player = playerClient();
             if (!player)
                 return false;
-            cash = player->getCashBalance();                                                                                                // +0x250
-            bank = player->getBankBalance();                                                                                                // +0x26c
+            cash = player->getCashBalance();
+            bank = player->getBankBalance();
             return true;
         }
         ClientObject *getPlayerInventory() override { const CreatureObject *const c = Game::getPlayerCreature(); return c ? c->getInventory() : nullptr; }

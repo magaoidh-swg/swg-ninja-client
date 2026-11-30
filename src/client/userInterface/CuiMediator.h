@@ -138,7 +138,7 @@ public:
     bool getLockedAspectRatio(UIFloatPoint &ratio) const;
     bool getIconLocation(UIPoint &loc) const;
     UIWidget *getIcon() const { return m_icon; }
-    // `icon` is the workspace icon widget, `iconCallback` its UIEventCallback face (the original adds icon + 0x128 as the callback)
+    // `icon` is the workspace icon widget, `iconCallback` its UIEventCallback face (the original adds the icon's UIEventCallback base as the callback)
     void setIcon(UIWidget *icon, UIEventCallback *iconCallback);
 
     CuiWorkspaceHost *getContainingWorkspace() { return m_containingWorkspace; }
@@ -152,6 +152,8 @@ public:
     void release();
     static void garbageCollect(bool force);
     static int getRemainingMediatorCount();
+    // reconstruction diagnostics (no original counterpart): every mediator of the list as "<page name>[<debug name>] refs=<n> active=<0|1>"
+    static void getMediatorCensus(std::vector<std::string> &result);
     static void updateAll(float deltaTimeSecs);
     static void debugPrintMediators(std::string &str);
     // mediators created but not yet part of the list (test / shutdown inspection)
@@ -168,10 +170,10 @@ public:
     void raisePopupHelp();
     void onPopupHelpClose(CuiMediator &popupHelp, bool okNext);
     const std::string &getMediatorDebugName() const { return m_mediatorDebugName; }
-    void setMediatorDebugName(const std::string &name) { m_mediatorDebugName = name; }   // string assign; the settings owner of the mediator, SwgCuiInventory
+    void setMediatorDebugName(const std::string &name) { m_mediatorDebugName = name; }   // string assign; the settings owner of the mediator, e.g. SwgCuiInventory
 
     void setAssociatedObjectId(const NetworkId &id);
-    void setMaxRangeFromObject(float range);
+    void setMaxRangeFromObject(float maxRange);
 
     // ---- CodeData ---------------------------------------------------------------------------------------------------------------------------------------
     // resolves the CodeData property `name` (a path from the page, or a direct child of the page) into an object of type `id`.  Missing / wrong-type

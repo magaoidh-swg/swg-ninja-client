@@ -62,7 +62,7 @@ namespace SpaceControllerMessage
     };
 }
 
-// the message flag combinations the controllers append with (GameControllerMessageFlags: SEND 0x01? -- the retail value of "send reliable to the server" is 0x83)
+// the message flag combinations the controllers append with (GameControllerMessageFlags; the retail value of "send reliable to the server" is 0x83)
 namespace SpaceControllerFlags
 {
     const uint32_t sendReliableToServer = 0x83;
@@ -90,8 +90,8 @@ struct ShipDamageMessage
 {
     NetworkId attacker;
     uint32_t values[4];          // 8: the position x, y, z and the damage (stores them raw)
-    // 0x18: the "local hit" byte (param 4): 1 only for the client's own projectile hits on the player's ship (ShipProjectile)
-    // the network unpack leaves it 0 (train 3 integration)
+    // 0x18: the "local hit" byte (the fourth parameter): 1 only for the client's own projectile hits on the player's ship
+    // (ShipProjectile); the network unpack leaves it 0
     bool localHit;
     ShipDamageMessage() : localHit(false) { values[0] = values[1] = values[2] = values[3] = 0; }
 };

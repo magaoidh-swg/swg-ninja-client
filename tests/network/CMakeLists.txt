@@ -24,9 +24,9 @@ if(NOT TARGET swg_client_game_network)
     add_subdirectory(${SWG_NET_ROOT}/src/client/game/network ${CMAKE_BINARY_DIR}/src_client_game_network)
 endif()
 
-# LoginFlow / GameSession (a login and world session state machine over a bare UdpManager) are not part of the client: GameNetwork is the transport.  They stay
-# here as test support: the login tests drive the state machine with synthetic messages.
-add_library(swg_loginflow_reference STATIC loginflow/LoginFlow.cpp loginflow/GameSession.cpp)
+# LoginFlow (the login and character selection sequence over a bare UdpManager) is not part of the client: GameNetwork is the transport.  It stays
+# here as the reference state machine of network_login_test.
+add_library(swg_loginflow_reference STATIC loginflow/LoginFlow.cpp)
 target_include_directories(swg_loginflow_reference PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/loginflow)
 target_link_libraries(swg_loginflow_reference PUBLIC swg_client_game_network swg_shared_network_messages swg_shared_config ws2_32)
 target_compile_features(swg_loginflow_reference PUBLIC cxx_std_17)

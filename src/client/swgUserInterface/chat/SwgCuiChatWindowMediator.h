@@ -8,8 +8,8 @@
 //
 // The transceivers of most message callbacks of the constructor live in libraries this one cannot link (the chat room manager, the instant / persistent message managers,
 // the community managers, the tab editor of chat/screens): Hooks::connectWindowCallbacks (bound by SwgCuiChatWindowBindings, chat/screens) connects them for each window.
-// Not implemented (UNIMPLEMENTED): the IME enable of performActivate.  The window connects the three text
-// messages ChatStartInput / DebugPrintUi / WhoStatusMessage (SwgCuiChatMessages.h) and the root window's CommandParserRequest receiver itself.
+// NOT implemented (logged UNIMPLEMENTED once): the IME enable of performActivate.  The three text
+// messages ChatStartInput / DebugPrintUi / WhoStatusMessage are declared in SwgCuiChatMessages.h; the root window's CommandParserRequest receiver is connected through Hooks::connectCommandRequest.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHAT_SWGCUICHATWINDOWMEDIATOR_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CHAT_SWGCUICHATWINDOWMEDIATOR_H
 
@@ -43,8 +43,8 @@ class UIWidget;
 
 class SwgCuiChatWindowMediator;
 
-// SwgCuiChatWindow::SwgCuiChatWindowAction (RTTI .?AVSwgCuiChatWindowAction@SwgCuiChatWindow@@, object 8 bytes: +4 the window): the object the 23 chat action ids
-// (chatTab*, chatCollapse, chatCursor*, chatHistory*, chatCommandCompletion, chatBackspace, chatDelete, chatEnter, chatFont*) are registered with
+// SwgCuiChatWindow::SwgCuiChatWindowAction (8 bytes: the vtable, +4 the window): the object the 23 chat action ids
+// (chatTab*, chatCollapse, chatCursor*, chatHistory*, chatCommandCompletion, chatBackspace, chatDelete, chatEnter, chatFont*) are registered with.
 class ActionHandler
 {
 public:
@@ -61,22 +61,22 @@ public:
         std::function<CommandParser *()> createSocialsParser;
         // the strategy's "commands" parser (CuiCommandTableParser, cuiGame/chat; bound by SwgCuiChatWindowBindings)
         std::function<CommandParser *()> createAuxParser;
-        // CuiPreferences::getModalChat (the per-scene byte): unset reads as false (logged UNIMPLEMENTED once)
+        // CuiPreferences::getModalChat (a per-scene byte): unset reads as false (logged UNIMPLEMENTED once)
         std::function<bool()> getModalChat;
         // CuiActionManager::addAction(id, action, 0) / removeAction(action) for the chat window's actions (the library cannot reach cuiGame/settings)
         std::function<void(const std::string &id, ActionHandler *action)> addAction;
         std::function<void(ActionHandler *action)> removeAction;
-        // a route of the process-wide CommandParserRequest transceiver (CuiMessageQueueManager::executeCommandByString, the hot keys' "/command" lines): the ROOT
-        // window's strategy onCommand.  The original does not connect it; the production route is connectCommandRequest below.
-        // The hook stays for a host that wants the strategy (the test); the binding does the connecting and answers the handle (released with the window)
+        // a route of the process-wide CommandParserRequest transceiver (CuiMessageQueueManager::executeCommandByString, the hot keys' "/command" lines) to the ROOT
+        // window's strategy onCommand.  The original never connects it (nothing there references the strategy's onCommand); the production route is connectCommandRequest below.
+        // The hook stays for a host that wants the strategy (a test); the binding does the connecting and answers the handle (released with the window)
         std::function<std::shared_ptr<void>(CuiChatParserStrategy &strategy)> connectCommandParser;
-        // the root window's receiver (the constructor connects an OwnedTransceiver of the CommandParserRequest transceiver): the transceiver
+        // the root window's receiver (the constructor connects an OwnedTransceiver of the CommandParserRequest transceiver, connect): the transceiver
         // lives in the core library, so the binding connects it to window.onCommandParserRequest(payload.first) and answers the handle that keeps the connection (released
         // with the window)
         std::function<std::shared_ptr<void>(SwgCuiChatWindowMediator &window)> connectCommandRequest;
-        // two of the message callbacks the end of connects for EVERY chat window (the Callback list at +0xc8): the combat spam
-        // (CuiCombatManager::Messages::CombatSpam, at -> onCombatSpamReceived) and the system messages
-        // CuiSystemMessageManager::Messages::Received, at -> onSystemMessageReceived with the translated text +0x1c.  Their transceivers
+        // two of the message callbacks the end of the constructor connects for EVERY chat window (the Callback list at +0xc8): the combat spam
+        // (CuiCombatManager::Messages::CombatSpam -> onCombatSpamReceived) and the system messages
+        // (CuiSystemMessageManager::Messages::Received -> onSystemMessageReceived with the translated text +0x1c).  Their transceivers
         // live in libraries this one cannot link, so the binding connects them to the window's core and answers the handle that keeps the connections (released with
         // the window, before the core).  Unset: the window gets neither (logged UNIMPLEMENTED once).
         std::function<std::shared_ptr<void>(SwgCuiChatWindow &core)> connectMessageCallbacks;
@@ -84,17 +84,17 @@ public:
         // the persistent message header, the tab editor's ChangeCompleted, the match making strings, the character match results, the friend / ignore lists and the friend
         // online status).  The socials are connected by cuiGame/hosts' SocialChatBinding.  Answers the handle that keeps the connections.
         std::function<std::shared_ptr<void>(SwgCuiChatWindowMediator &window)> connectWindowCallbacks;
-        // updateParserChatRoom: CuiChatRoomManager::findRoomNode(name) (the room id +0xc of the node; false when the room is unknown), the planet / group /
+        // updateParserChatRoom: CuiChatRoomManager::findRoomNode(name) (the room id +0xc of the node; false when the room is unknown), the planet / group
         // guild room ids, and SwgCuiCommandParserChatRoom's current room
         std::function<bool(const std::string &name, uint32_t &roomId)> findChatRoomId;
         std::function<uint32_t()> getPlanetRoomId;
         std::function<uint32_t()> getGroupRoomId;
         std::function<uint32_t()> getGuildRoomId;
         std::function<void(uint32_t roomId)> setChatRoomParserRoom;
-        // the TabEditor of the workspace (by its type), else a new one (createInto the workspace page, setSettingsAutoSizeLocation,
+        // the TabEditor of the workspace (with the type), else a new one (into the workspace page, setSettingsAutoSizeLocation
         // addMediator); then activate, focusMediator and setTab
         std::function<void(SwgCuiChatWindowMediator &window, const SwgCuiChatWindow::Tab &tab)> openTabEditor;
-        // CuiDragInfo(widget) / ~CuiDragInfo: the drag type (+0x38; 2 = Command), the command string (+0xc "CmdStr") and the command value (+0x3c,
+        // CuiDragInfo(widget) / ~CuiDragInfo: the drag type (+0x38; 2 = Command), the command string (+0xc "CmdStr") and the command value (+0x3c
         // valid flag +0x40)
         std::function<void(const UIWidget &dragged, int &type, std::string &cmdStr, float &value, bool &valueValid)> readDragInfo;
         // CuiActionManager::performAction (the popup's "tab_channel_join" opens "chatRoomBrowser")
@@ -103,7 +103,7 @@ public:
     static Hooks &hooks();
     static void resetHooks();
 
-    // `sceneType`: 0 ground, 1 space (CuiMessageBoxes use 2: the history window); `createDefaultTabs`: the tab set of the root window (with localization off);
+    // `sceneType`: 0 ground, 1 space (CuiMessageBoxes use 2: the history window); `createDefaultTabs`: the tab set of the root window (with localization off)
     // `tabId`: the id of a torn-off (non-root) window (0: the next free one of the scene); the root window keeps 0.
     SwgCuiChatWindowMediator(UIPage &page, int sceneType, bool createDefaultTabs, int tabId = 0);
 
@@ -164,7 +164,7 @@ public:
     // owns the returned tab (null when there is none)
     SwgCuiChatWindow::Tab *removeTab(int index);
     void openTabEditor(int index);
-    void onTabEditorChangeCompleted(const SwgCuiChatWindow::Tab &tab);           // TabEditor::Messages::ChangeCompleted
+    void onTabEditorChangeCompleted(const SwgCuiChatWindow::Tab &edited);        // TabEditor::Messages::ChangeCompleted
     // the "chatTab <id>" action: the window holding the tab selects it and takes the focus; false when no window holds it
     static bool selectTabByTabId(int tabId);
     // a new torn-off window of this scene type over a copy of this page (`tabId` 0: the next free id); `activate`: it joins the workspace, activates and takes the
@@ -210,8 +210,8 @@ protected:
 private:
     static bool getModalChat();                                                   // through Hooks::getModalChat
     CuiWorkspace *getWorkspace();                                                 // +0x2c as the concrete workspace
-    void setTabIconAndColor(int index, bool modified);                            // used by Notify
-    bool readChatTabDrag(const UIWidget &dragged, int &tabId) const;              // the CuiDragInfo test of OnMessage's 0x1c / 0x1a cases
+    void setTabIconAndColor(int index, bool modified);
+    bool readChatTabDrag(const UIWidget &dragged, int &tabId) const;              // the CuiDragInfo test of the DragOver / DragEnd cases
 
     class Pane : public SwgCuiChatWindow::TabPane
     {
@@ -227,7 +227,7 @@ private:
     };
     friend class Pane;
 
-    // the CallbackReceivers of the CuiChatManager font size / key click callbacks:
+    // the CallbackReceivers of the CuiChatManager font size / key click callbacks (one of each per scene type),
     // attached by the root window of a scene type, detached when the last window of the type goes
     static void attachChatManagerReceivers(int sceneType);
     static void detachChatManagerReceivers(int sceneType);
@@ -269,13 +269,13 @@ private:
     CommandParserHistory *m_commandHistory;                                       // +0xb4
     ConsoleStrategy *m_consoleStrategy;
     CuiConsoleHelper *m_console;                                                  // +0xbc
-    std::shared_ptr<void> m_commandParserConnection;                              // the strategy route (+0x18 of the strategy), unbound in production
+    std::shared_ptr<void> m_commandParserConnection;                              // the strategy route, unbound in production
     std::shared_ptr<void> m_commandRequestConnection;                             // the root window's receiver of the CommandParserRequest transceiver
     std::shared_ptr<void> m_messageCallbacks;                                     // the combat spam / system message callbacks of +0xc8 (Hooks::connectMessageCallbacks)
     std::shared_ptr<void> m_windowCallbacks;                                      // the other callbacks of +0xc8 (Hooks::connectWindowCallbacks)
     MessageDispatch::Callback m_callback;                                         // +0xc8: the callbacks this library connects itself (CuiConsoleHelper OutputGenerated)
     CuiMessageBox *m_resetDefaultsBox;                                            // +0xd8 (kept after performDeactivate closed it, like the original)
-    bool m_resetDefaultsBoxConnected = false;                                     // the entry of +0xc8 is connected
+    bool m_resetDefaultsBoxConnected = false;                                     // the closed callback entry of +0xc8 is connected
     bool m_resetDefaultsBoxClosed = false;                                        // performDeactivate closed the box (once)
     Action *m_action;                                                             // +0xc4 (root window only)
     MessageDispatch::MemberFunctionReceiver<SwgCuiChatWindowMediator> m_receiver;       // +0x8c

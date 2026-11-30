@@ -1,4 +1,4 @@
-// SwgCuiServiceSetup.h -- the mediator registrations of the help screens (package).  SwgCuiMediatorFactorySetup::install makes one Constructor<T> per window with
+// SwgCuiServiceSetup.h -- the mediator registrations of the help screens.  SwgCuiMediatorFactorySetup::install makes one Constructor<T> per window with
 // CuiMediatorFactory::addConstructor; the ones of this package, in the order of that function
 //   "WS_Holocron"  "/pda.help"  duplicate only  Constructor<SwgCuiHolocron>  vtable
 //   "WS_TicketListAddComment"  "/PDA.Service.edit"  duplicate only  Constructor<SwgCuiService::TicketList::AddComment> vtable

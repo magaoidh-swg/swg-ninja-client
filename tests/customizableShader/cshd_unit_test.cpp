@@ -1,6 +1,6 @@
 // cshd_unit_test.cpp -- behaviour tests of CustomizableShaderTemplate ('CSHD') / CustomizableShader on hand-built IFF images.
 //
-// Expected values come from the file format and literal numbers chosen here; they are never produced by running the code under test on itself.
+// Expected values come from the file format and from literal numbers chosen here; they are never produced by running the code under test on itself.
 #include "CshdTestSupport.h"
 
 #include "BasicRangedIntCustomizationVariable.h"

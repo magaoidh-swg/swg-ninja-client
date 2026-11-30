@@ -155,7 +155,7 @@ void ChatLogManager::showEnabledText()
 
     char text[256];
     Unicode::String sizeText;
-    if (fileInfo.st_size > 0x100000)
+    if (fileInfo.st_size > 1048576)
     {
         // "%.1f" of size / 1048576 (an exact power of two scale)
         std::snprintf(text, sizeof(text), "%.1f", static_cast<double>(fileInfo.st_size) * (1.0 / 1048576.0));

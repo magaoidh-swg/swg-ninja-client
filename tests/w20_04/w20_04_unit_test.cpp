@@ -1,5 +1,5 @@
-// w20_04_unit_test.cpp -- hand worked scenarios for the water / terrain remainders.  The expectations are the behaviour of the original client,
-// written out here and not read back from the implementation.
+// w20_04_unit_test.cpp -- hand worked scenarios for the water / terrain remainders.  The expectations are written out by hand
+// (not read back from the implementation).
 //
 //   * WaterEnvironmentMap::paint (GroundEnvironment::updateWaterEnvironmentMap) on a 64 x 64 gradient whose pixels encode their own row and column: the pixel column that the
 //     time of day selects, the 32 sampled rows, the quarter darkening, which cube face gets which colour, and the clear colour branch;

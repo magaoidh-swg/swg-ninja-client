@@ -24,7 +24,7 @@ namespace
     // GameObjectTypes' name table maps 0x20000003 to "ship_station"; the original looks the name up in it.  The table is not part of this
     // code base, so the one entry this manager asks for is written here.
     const char *const cs_shipStationTypeName = "ship_station";
-    const uint32_t cs_shipStationType = 0x20000003u;
+    const uint32_t cs_shipStationType = GameObjectTypes::GOT_ship_station;
     bool lookupGameObjectType(const char *name, uint32_t &type)
     {
         if (std::strcmp(name, cs_shipStationTypeName) == 0)                        // the name compare against the table entry
@@ -35,7 +35,7 @@ namespace
         return false;
     }
 
-    const float cs_radiusSquared = 6400.0f;                                         // 0x45c80000
+    const float cs_radiusSquared = 6400.0f;
     const float cs_leaveFactor = 1.5f;
 
     uint32_t s_commandCrc = Crc::calculate("comm");
@@ -66,14 +66,14 @@ AutoCommManager::Entry::Entry() : position_w(0.0f, 0.0f, 0.0f), radiusSquared(0.
 
 AutoCommManager::Entry::Entry(const NetworkId &station, const Vector &position) : position_w(position), radiusSquared(cs_radiusSquared), id(station) {}
 
-// fcomp + `test ah, 0x41; jp`: true when the squared distance is below or equal to the radius (false when unordered)
+// true when the squared distance is below or equal to the radius (false when unordered)
 bool AutoCommManager::Entry::isWithinRange(const Vector &position) const
 {
     const double d2 = distanceSquared(position_w, position);
     return d2 <= static_cast<double>(radiusSquared);
 }
 
-// fld radius; fmul 1.5; fcompp + `test ah, 1; jne`: C0 (radius * 1.5 below the squared distance, or unordered) answers false
+// false when radius * 1.5 is below the squared distance (or the comparison is unordered)
 bool AutoCommManager::Entry::isWithinLeaveRange(const Vector &position) const
 {
     X87::Rounder r;
@@ -93,14 +93,14 @@ void AutoCommManager::registerStation(ShipObject &ship)
     if (!GameObjectTypes::isTypeOf(static_cast<unsigned int>(ship.getGameObjectType()), s_shipStationType))
         return;
 
-    const Appearance *const appearance = ship.getAppearance();                     // +0x28 (the original calls through it without a test)
+    const Appearance *const appearance = ship.getAppearance();                     // the original calls through it without a test
     if (!appearance)
         return;
     int index = 1;
     char name[32];
     std::snprintf(name, sizeof(name), "autocomm%02i", index);
     Transform hardpoint;                                                           // the identity the original sets up before the first lookup
-    bool found = appearance->findHardpoint(ConstCharCrcString(name), hardpoint);   // vtable +0x38
+    bool found = appearance->findHardpoint(ConstCharCrcString(name), hardpoint);
     while (found)
     {
         // the hardpoint's translation (+0x0c / +0x1c / +0x2c) through the ship's world transform
@@ -124,7 +124,8 @@ void AutoCommManager::unregisterStation(const ShipObject &ship)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// the decision part: fld timer; fadd elapsed; fst timer; fcomp interval -- below the interval nothing else happens.  Otherwise the timer restarts; without a
+// the decision part: the timer advances by the elapsed time and is stored as a float, but the comparison with the interval uses the register
+// sum -- below the interval nothing else happens.  Otherwise the timer restarts; without a
 // piloting player the flag goes down.  The flag of the last frame is kept in a register (bl) before the leave test can clear it: entering a station sends "comm" only
 // when the flag was down at the start of this test.
 NetworkId AutoCommManager::step(float elapsedTime, bool piloting, const Vector &position_w)

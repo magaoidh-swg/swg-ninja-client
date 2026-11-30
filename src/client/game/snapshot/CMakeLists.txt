@@ -23,7 +23,8 @@ add_library(swg_client_game_snapshot STATIC
 target_include_directories(swg_client_game_snapshot PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(swg_client_game_snapshot PUBLIC
     swg_client_game_object swg_client_game_object_template swg_client_render_world swg_shared_object swg_shared_object_template swg_shared_utility
-    swg_shared_utility_services swg_shared_math swg_shared_foundation_core swg_shared_diagnostics swg_shared_config swg_shared_debug)
+    swg_shared_utility_services swg_shared_math swg_shared_foundation_core swg_shared_diagnostics swg_shared_config swg_shared_debug
+    swg_shared_frame_stutter)   # improved, diagnostics: the "snapshotUpdate" scope of the "[stutter]" lines
 target_compile_features(swg_client_game_snapshot PUBLIC cxx_std_17)
 if(MSVC)
     target_compile_options(swg_client_game_snapshot PRIVATE /W4 /wd4458 /D_CRT_SECURE_NO_WARNINGS /utf-8)

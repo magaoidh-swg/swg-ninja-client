@@ -34,7 +34,7 @@ bool ChangeScaleAction::initialize(PlaybackScript &script)
     CreatureObject *const creature = dynamic_cast<CreatureObject *>(script.getActor(actionTemplate.getActorIndex()));   // Object -> CreatureObject
     if (!creature)
         return false;
-    const float currentScale = creature->getScaleFactor();                                // +0x734
+    const float currentScale = creature->getScaleFactor();
 
     m_duration = cs_defaultDuration;
     if (!script.getFloatVariable(actionTemplate.getTimeDurationVariable(), m_duration))
@@ -49,7 +49,7 @@ bool ChangeScaleAction::initialize(PlaybackScript &script)
         return false;
 
     const X87::Rounder r;
-    double change = 0.0;                                                                    // fld 0.0 before the switch: the value of the other blend modes
+    double change = 0.0;                                                                    // 0.0 is the value of the other blend modes
     switch (static_cast<int>(actionTemplate.getBlendMode()))
     {
     case 0:

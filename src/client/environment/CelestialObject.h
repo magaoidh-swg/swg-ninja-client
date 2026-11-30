@@ -7,6 +7,7 @@
 #include "Object.h"
 
 #include <cstdint>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 
@@ -49,8 +50,6 @@ private:
     float m_glowAlpha;                                              // +0xb4
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(CelestialObject) == 0xb8, "CelestialObject is 0xb8 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(CelestialObject) == 0xb8, "CelestialObject is 0xb8 bytes (operator new)");
 
 #endif

@@ -1,8 +1,8 @@
 // ConfigClientUserInterface.h -- the [ClientUserInterface] section of swgemu.cfg, minus the chat keys.
 //
 //
-// What the original does with the values (consumers named by address): cameraInertia / firstPersonCameraInertia / drawNetworkIds / drawObjectNames / ... are the
-// DEFAULTS of CuiPreferences::install (reads them ..); numberOfSecondsUntilCuiSave is the CuiSettings autosave period
+// What the original does with the values: cameraInertia / firstPersonCameraInertia / drawNetworkIds / drawObjectNames / ... are the
+// DEFAULTS of CuiPreferences::install; numberOfSecondsUntilCuiSave is the CuiSettings autosave period;
 // settingsEnabled gates CuiSettings load / save.
 #ifndef SWG_CLIENT_CUIGAME_SETTINGS_CONFIGCLIENTUSERINTERFACE_H
 #define SWG_CLIENT_CUIGAME_SETTINGS_CONFIGCLIENTUSERINTERFACE_H

@@ -29,15 +29,51 @@ namespace
         typedef MessageDispatch::Transceiver<const GroupObject::Messages::LootMasterChanged::Payload &, GroupObject::Messages::LootMasterChanged> LootMasterChanged;
         typedef MessageDispatch::Transceiver<const GroupObject::Messages::LootRuleChanged::Payload &, GroupObject::Messages::LootRuleChanged> LootRuleChanged;
 
-        MembersChanged &membersChanged() { static MembersChanged *const t = new MembersChanged; return *t; }
-        MemberAdded &memberAdded() { static MemberAdded *const t = new MemberAdded; return *t; }
-        MemberRemoved &memberRemoved() { static MemberRemoved *const t = new MemberRemoved; return *t; }
-        MemberShipsChanged &memberShipsChanged() { static MemberShipsChanged *const t = new MemberShipsChanged; return *t; }
-        MemberShipAdded &memberShipAdded() { static MemberShipAdded *const t = new MemberShipAdded; return *t; }
-        MemberShipRemoved &memberShipRemoved() { static MemberShipRemoved *const t = new MemberShipRemoved; return *t; }
-        FormationNameCrcChanged &formationNameCrcChanged() { static FormationNameCrcChanged *const t = new FormationNameCrcChanged; return *t; }
-        LootMasterChanged &lootMasterChanged() { static LootMasterChanged *const t = new LootMasterChanged; return *t; }
-        LootRuleChanged &lootRuleChanged() { static LootRuleChanged *const t = new LootRuleChanged; return *t; }
+        MembersChanged &membersChanged()
+        {
+            static MembersChanged *const t = new MembersChanged;
+            return *t;
+        }
+        MemberAdded &memberAdded()
+        {
+            static MemberAdded *const t = new MemberAdded;
+            return *t;
+        }
+        MemberRemoved &memberRemoved()
+        {
+            static MemberRemoved *const t = new MemberRemoved;
+            return *t;
+        }
+        MemberShipsChanged &memberShipsChanged()
+        {
+            static MemberShipsChanged *const t = new MemberShipsChanged;
+            return *t;
+        }
+        MemberShipAdded &memberShipAdded()
+        {
+            static MemberShipAdded *const t = new MemberShipAdded;
+            return *t;
+        }
+        MemberShipRemoved &memberShipRemoved()
+        {
+            static MemberShipRemoved *const t = new MemberShipRemoved;
+            return *t;
+        }
+        FormationNameCrcChanged &formationNameCrcChanged()
+        {
+            static FormationNameCrcChanged *const t = new FormationNameCrcChanged;
+            return *t;
+        }
+        LootMasterChanged &lootMasterChanged()
+        {
+            static LootMasterChanged *const t = new LootMasterChanged;
+            return *t;
+        }
+        LootRuleChanged &lootRuleChanged()
+        {
+            static LootRuleChanged *const t = new LootRuleChanged;
+            return *t;
+        }
     }
 
     const uint32_t kCrcNull = 0;   // Crc::crcNull (the CRC of the empty string)
@@ -101,21 +137,21 @@ GroupObject::GroupObject(const SharedObjectTemplate *newTemplate)
       m_lootRule(0)
 {
     // the registration order of the constructor (ClientObject::addSharedVariable_np for every variable)
-    addSharedVariable_np(m_groupMembers);               // +0x2ac
-    addSharedVariable_np(m_groupShipFormationMembers);  // +0x2e4
-    addSharedVariable_np(m_groupName);                  // +0x288
-    addSharedVariable_np(m_groupLevel);                 // +0x31c
-    addSharedVariable_np(m_formationNameCrc);           // +0x32c
-    addSharedVariable_np(m_lootMaster);                 // +0x348
-    addSharedVariable_np(m_lootRule);                   // +0x370
+    addSharedVariable_np(m_groupMembers);
+    addSharedVariable_np(m_groupShipFormationMembers);
+    addSharedVariable_np(m_groupName);
+    addSharedVariable_np(m_groupLevel);
+    addSharedVariable_np(m_formationNameCrc);
+    addSharedVariable_np(m_lootMaster);
+    addSharedVariable_np(m_lootRule);
 
-    m_formationNameCrc.setSourceObject(this);           // +0x344
-    m_lootMaster.setSourceObject(this);                 // +0x36c
-    m_lootRule.setSourceObject(this);                   // +0x388
+    m_formationNameCrc.setSourceObject(this);
+    m_lootMaster.setSourceObject(this);
+    m_lootRule.setSourceObject(this);
 
-    m_groupMembers.setOnChanged(this, &GroupObject::membersOnChanged);                     // slot +0x28
-    m_groupMembers.setOnInsert(this, &GroupObject::membersOnInsert);                       // slot +0x30
-    m_groupMembers.setOnErase(this, &GroupObject::membersOnErase);                         // slot +0x2c
+    m_groupMembers.setOnChanged(this, &GroupObject::membersOnChanged);
+    m_groupMembers.setOnInsert(this, &GroupObject::membersOnInsert);
+    m_groupMembers.setOnErase(this, &GroupObject::membersOnErase);
     m_groupShipFormationMembers.setOnChanged(this, &GroupObject::memberShipsOnChanged);
     m_groupShipFormationMembers.setOnErase(this, &GroupObject::memberShipsOnErase);
     m_groupShipFormationMembers.setOnInsert(this, &GroupObject::memberShipsOnInsert);
@@ -167,7 +203,7 @@ void GroupObject::memberShipsOnErase(unsigned int, const GroupShipFormationMembe
     Transceivers::memberShipRemoved().emitMessage(payload);
 }
 
-// the member with this id (a 24 byte stride walk over the member vector); isLeader = it is the first one
+// the member with this id; isLeader = it is the first one
 const GroupObject::GroupMember *GroupObject::findMember(const NetworkId &id, bool &isLeader) const
 {
     const GroupMemberVector &members = m_groupMembers.get();
@@ -204,7 +240,7 @@ const GroupObject::GroupMember *GroupObject::findMember(const std::string &name,
             match = wideEqualsNoCase(StringId::decodeString(Unicode::narrowToWide(groupMemberName)), wideName);
         if (match)
         {
-            isLeader = true;   // stores 1 for every match (the retail code does not look at the index here; verified by the differential test)
+            isLeader = true;   // the original stores true for every match: it does not look at the index here
             return &*it;
         }
     }
@@ -295,7 +331,7 @@ bool GroupObject::isGroupMember(const NetworkId &networkId) const
 
 void GroupObject::targetGroupMember(CreatureObject &creature, int index)
 {
-    GroupObject *const group = dynamic_cast<GroupObject *>(creature.getGroup().getObject());   // +0x7b8
+    GroupObject *const group = dynamic_cast<GroupObject *>(creature.getGroup().getObject());
     if (!group)
         return;
     if (creature.getSeatType() == 0)                                                           // not in a ship seat

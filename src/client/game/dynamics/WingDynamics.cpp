@@ -21,8 +21,9 @@ namespace
 
     void defaultPlaySound(const SoundTemplate *soundTemplate, const Vector &position_w, Object *)
     {
-        // Audio::playSound(name, position, parentCell): Object::getParentCell never returns null; there is no CellProperty -> AudioCell
-        // mapping in this build, so the sound is placed in the world cell (exact for the usual case, a ship outside any building)
+        // Audio::playSound(name, position, parentCell): Object::getParentCell never returns null.  This default cannot map a CellProperty to
+        // its AudioCell (AudioBindings installs the hook that does), so it places the sound in the world cell (exact for the usual case, a ship outside
+        // any building)
         UtilityDiag::unimplemented("WingDynamics: owner->getParentCell() for Audio::playSound is not installed (sound played in the world cell)");
         Audio::playSound(soundTemplate->getName(), position_w, &AudioCell::world());
     }

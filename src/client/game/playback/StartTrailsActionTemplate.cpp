@@ -51,7 +51,7 @@ StartTrailsActionTemplate::~StartTrailsActionTemplate() {}
 
 PlaybackAction *StartTrailsActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_startTrails, *this, "StartTrailsAction", 0x5a70e0);   // original: new StartTrailsAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_startTrails, *this, "StartTrailsAction", 0x5a70e0);   // original: new StartTrailsAction; here the factory creates the runtime class
 }
 
 void StartTrailsActionTemplate::load_0000(Iff &iff)

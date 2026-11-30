@@ -847,7 +847,7 @@ void UITextbox::MoveCaratToStartOfLine()
     CalculateCaratRect();
 }
 
-// After going to the start of the line the original steps right until the end of the TEXT (sic).
+// As in the original (sic): after going to the start of the line, the caret steps right until the end of the TEXT.
 void UITextbox::MoveCaratToEndOfLine()
 {
     if (mTextDirty)

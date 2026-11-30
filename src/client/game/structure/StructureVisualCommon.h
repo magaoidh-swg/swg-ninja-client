@@ -31,8 +31,8 @@ namespace StructureVisual
     // attached as a child of `owner` and listed in `list`
     Object *createNode(Object &owner, ObjectList &list, const std::string &appearancePath, const Vector &position, bool rotate, float yaw);
 
-    // m_ribbonObject: new Object + RibbonAppearance(points, width, colour, flag), render world notifications, child of `owner`
-    Object *createRibbonObject(Object &owner, const std::vector<Vector> &points, const StructureVisualSettings &settings, bool ribbonFlag);
+    // m_ribbonObject: new Object + RibbonAppearance(points, width, colour, closed), render world notifications, child of `owner`
+    Object *createRibbonObject(Object &owner, const std::vector<Vector> &points, const StructureVisualSettings &settings, bool closed);
 
     // the reset boundary function (see above)
     void followTerrain(Object &owner, Object *ribbonObject, float heightOffset);

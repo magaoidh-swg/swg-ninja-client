@@ -26,7 +26,12 @@ namespace
         explicit DeltaFrameSwitcher(int numberOfStates) : m_numberOfStates(numberOfStates), m_currentState(0) {}
         virtual bool needsAlter() const { return false; }
         virtual void alter(float) {}
-        virtual int getState() const { const int result = m_currentState; if (++m_currentState == m_numberOfStates) m_currentState = 0; return result; }
+        virtual int getState() const
+        {
+            const int result = m_currentState;
+            if (++m_currentState == m_numberOfStates) m_currentState = 0;
+            return result;
+        }
         virtual int getNumberOfStates() const { return m_numberOfStates; }
     private:
         int m_numberOfStates;
@@ -39,7 +44,11 @@ namespace
         explicit DeltaRandomFrameSwitcher(int numberOfStates) : m_numberOfStates(numberOfStates), m_currentState(0) {}
         virtual bool needsAlter() const { return false; }
         virtual void alter(float) {}
-        virtual int getState() const { m_currentState = m_numberOfStates ? Random::random() % m_numberOfStates : 0; return m_currentState; }
+        virtual int getState() const
+        {
+            m_currentState = m_numberOfStates ? Random::random() % m_numberOfStates : 0;
+            return m_currentState;
+        }
         virtual int getNumberOfStates() const { return m_numberOfStates; }
     private:
         int m_numberOfStates;
@@ -173,8 +182,11 @@ namespace
     public:
         explicit DeltaFrameSwitcherTemplate(Iff &iff) : m_numberOfStates(0)
         {
-            ShaderHost::requireForm(iff, TAG_DFST, "DeltaFrameSwitcherTemplate"); ShaderHost::requireChunk(iff, TAG_0000, "DeltaFrameSwitcherTemplate");
-            m_numberOfStates = iff.read_int32(); iff.exitChunk(); iff.exitForm();
+            ShaderHost::requireForm(iff, TAG_DFST, "DeltaFrameSwitcherTemplate");
+            ShaderHost::requireChunk(iff, TAG_0000, "DeltaFrameSwitcherTemplate");
+            m_numberOfStates = iff.read_int32();
+            iff.exitChunk();
+            iff.exitForm();
         }
         virtual Switcher *create() const { return new DeltaFrameSwitcher(m_numberOfStates); }
     private:
@@ -185,8 +197,11 @@ namespace
     public:
         explicit DeltaRandomFrameSwitcherTemplate(Iff &iff) : m_numberOfStates(0)
         {
-            ShaderHost::requireForm(iff, TAG_DRFS, "DeltaRandomFrameSwitcherTemplate"); ShaderHost::requireChunk(iff, TAG_0000, "DeltaRandomFrameSwitcherTemplate");
-            m_numberOfStates = iff.read_int32(); iff.exitChunk(); iff.exitForm();
+            ShaderHost::requireForm(iff, TAG_DRFS, "DeltaRandomFrameSwitcherTemplate");
+            ShaderHost::requireChunk(iff, TAG_0000, "DeltaRandomFrameSwitcherTemplate");
+            m_numberOfStates = iff.read_int32();
+            iff.exitChunk();
+            iff.exitForm();
         }
         virtual Switcher *create() const { return new DeltaRandomFrameSwitcher(m_numberOfStates); }
     private:
@@ -197,8 +212,12 @@ namespace
     public:
         explicit DeltaTimeSwitcherTemplate(Iff &iff) : m_frameTime(0.f), m_numberOfStates(0)
         {
-            ShaderHost::requireForm(iff, TAG_DTST, "DeltaTimeSwitcherTemplate"); ShaderHost::requireChunk(iff, TAG_0000, "DeltaTimeSwitcherTemplate");
-            m_numberOfStates = iff.read_int32(); m_frameTime = iff.read_float(); iff.exitChunk(); iff.exitForm();
+            ShaderHost::requireForm(iff, TAG_DTST, "DeltaTimeSwitcherTemplate");
+            ShaderHost::requireChunk(iff, TAG_0000, "DeltaTimeSwitcherTemplate");
+            m_numberOfStates = iff.read_int32();
+            m_frameTime = iff.read_float();
+            iff.exitChunk();
+            iff.exitForm();
         }
         virtual Switcher *create() const { return new DeltaTimeSwitcher(m_frameTime, m_numberOfStates); }
     private:
@@ -210,8 +229,13 @@ namespace
     public:
         explicit MinMaxSwitcherTemplate(Iff &iff) : m_minimumTime(0.f), m_maximumTime(0.f), m_numberOfStates(0)
         {
-            ShaderHost::requireForm(iff, TAGV, "MinMaxSwitcherTemplate"); ShaderHost::requireChunk(iff, TAG_0000, "MinMaxSwitcherTemplate");
-            m_numberOfStates = iff.read_int32(); m_minimumTime = iff.read_float(); m_maximumTime = iff.read_float(); iff.exitChunk(); iff.exitForm();
+            ShaderHost::requireForm(iff, TAGV, "MinMaxSwitcherTemplate");
+            ShaderHost::requireChunk(iff, TAG_0000, "MinMaxSwitcherTemplate");
+            m_numberOfStates = iff.read_int32();
+            m_minimumTime = iff.read_float();
+            m_maximumTime = iff.read_float();
+            iff.exitChunk();
+            iff.exitForm();
         }
         virtual Switcher *create() const { return new S(m_minimumTime, m_maximumTime, m_numberOfStates); }
     private:

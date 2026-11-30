@@ -1,5 +1,5 @@
-# species / appearance customization tests.
-#   creation_customization_bindings_test  the customization bindings of the creation screens, without a window, input or device
+# species / appearance customization tests.  Select with: ctest -R customization
+#   creation_customization_bindings_test  the customization bindings of the creation flow on the scripted world; no window, input or device
 #   w9_05_customization_unit_test  hand-derived expectations: SwgCuiAvatarCreation (species list, gender, models, description, Next / Back), SwgCuiAvatarCustomizationBase
 #                                  (groups, tabs, morph sliders, hair styles, colour pickers, randomize) and SwgCuiAvatarCustomize2 on pages built from text with the real widgets,
 #                                  the real CustomizationManager on synthetic data tables and real CustomizationData, behind a scripted world

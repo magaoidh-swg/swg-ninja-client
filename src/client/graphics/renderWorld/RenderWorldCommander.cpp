@@ -1,6 +1,6 @@
 // see RenderWorldCommander.h
 // RenderWorldCommander.cpp -- RenderWorldCommander, plus RenderWorldNamespace::PortalAppearance ..
-// The command switch follows the jump table at (byte index table, 0x42 entries).
+// The command switch follows the jump table (byte index table, 0x42 entries).
 #include "RenderWorldCommander.h"
 
 #include "Appearance.h"
@@ -10,6 +10,7 @@
 #include "RenderWorld.h"
 #include "clientGraphics/Graphics.h"
 #include "clientGraphics/ShaderPrimitiveSorter.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // improvement: SWG_W33_01_STATS
 
 namespace
 {
@@ -116,7 +117,9 @@ void RenderWorldCommander::command(int what)
         if (owner->isActive())
         {
             appearance->setTransform_w(owner->getTransform_o2w());
-            appearance->render();                                           // vtable +0x5c
+            const RenderCpuStatistics::Scope statistics(RenderCpuStatistics::S_appearanceRender);   // statistics only
+            const RenderCpuStatistics::PartScope part("render", RenderCpuStatistics::classOf(*appearance));   // measurement only
+            appearance->render();
             appearance->setRenderedThisFrame();
         }
         return;
@@ -132,7 +135,7 @@ void RenderWorldCommander::command(int what)
         Object *owner = appearance->getOwner();
         if (owner)
             appearance->setTransform_w(owner->getTransform_o2w());
-        appearance->preRender();                                            // vtable +0x58
+        appearance->preRender();
         appearance->setRenderedThisFrame();
         return;
     }
@@ -140,7 +143,7 @@ void RenderWorldCommander::command(int what)
     case C_regionOfInfluenceEnter:
     {
         Object *object = static_cast<Object *>(getInstance()->getObject()->getUserPointer());
-        object->setRegionOfInfluenceEnabled(true);                          // vtable +0x1c
+        object->setRegionOfInfluenceEnabled(true);
         return;
     }
 

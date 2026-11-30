@@ -6,6 +6,8 @@
 #include "CrcStrings.h"
 
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../ClientGraphics/EngineObjectLayout.h"      // the fields the graphics plugin reads, per architecture
 
 class Iff;
 class ShaderImplementation;
@@ -38,9 +40,9 @@ private:
     ShaderEffect &operator=(const ShaderEffect &);
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(ShaderEffect) == 0x1c, "ShaderEffect is 0x1c bytes (allocates 0x1c)");
-static_assert(offsetof(ShaderEffect, m_implementation) == 0x14 && offsetof(ShaderEffect, m_containsPrecalculatedVertexLighting) == 0x18, "ShaderEffect layout");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderEffect) == 0x1c, "ShaderEffect is 0x1c bytes (allocates 0x1c)");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderEffect, m_implementation) == 0x14 && offsetof(ShaderEffect, m_containsPrecalculatedVertexLighting) == 0x18, "ShaderEffect layout");
+// the field the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+SWG_PORTABLE_LAYOUT(offsetof(ShaderEffect, m_implementation) == EngineObjectLayout::ShaderEffect::implementation, "ShaderEffect: the implementation the plugin reads");
 
 #endif

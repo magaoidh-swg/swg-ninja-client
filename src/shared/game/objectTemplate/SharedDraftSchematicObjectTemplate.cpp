@@ -1,4 +1,4 @@
-// SharedDraftSchematicObjectTemplate.cpp -- generated from the object template specification; see SharedDraftSchematicObjectTemplate.h.
+// SharedDraftSchematicObjectTemplate.cpp -- generated code (see SharedDraftSchematicObjectTemplate.h).
 #include "SharedDraftSchematicObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

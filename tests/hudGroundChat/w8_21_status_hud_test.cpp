@@ -1,5 +1,5 @@
 // w8_21_status_hud_test -- SwgCuiMfdStatusBar::setValue, SwgCuiStatusGround and SwgCuiHud / SwgCuiHudGround with expectations derived by
-// hand from the behaviour of the original client (the integer layout maths of the bar, the rect clamp, the page binding of the constructors).
+// hand from the behaviour of the original (the integer layout maths of the bar, the rect clamp, the page binding of the constructors).
 #include "CuiMediator.h"
 #include "CuiRadialMenuManager.h"
 #include "CuiWorkspace.h"
@@ -240,7 +240,7 @@ namespace
         CHECK(world.iconStyles.size() >= 1);
         CHECK_STR(world.iconStyles.back().c_str(), "/p/1");                      // the posture icon style
         CHECK(status->getBar(0)->getValueText() != nullptr);
-        // a new target runs update(1000.0f) at once (a call through vtable + 0x10): the bars show the new values before the next frame
+        // a new target runs update(1000.0f) at once (vtable + 0x10): the bars show the new values before the next frame
         if (status->getBar(0)->getValueText())
             CHECK_STR(N(status->getBar(0)->getValueText()->GetLocalText()).c_str(), "800");
 

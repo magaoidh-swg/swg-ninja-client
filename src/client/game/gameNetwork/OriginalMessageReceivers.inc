@@ -1,5 +1,5 @@
-// Generated data -- do not edit.
-// The message names the ORIGINAL client connects a receiver to through MessageDispatch (Receiver::connectToMessage,
+// Generated table.
+// The message names the ORIGINAL client connects a receiver to through MessageDispatch (Receiver::connectToMessage
 // connectToEmitter, MessageManager::connectToMessage ...).
 // { name, crc, lowest address of a function that connects it, number of connecting functions }.  Names assembled at run time (arrays of names) are not here.
 { "AbortTradeMessage", 0x9CA80F98U, 0x005E1220U, 1 },

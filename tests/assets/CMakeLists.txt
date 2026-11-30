@@ -1,8 +1,6 @@
+# vfs_test: the startup semantics of ConfigFile + TreeFile on a synthetic client directory.  InstallVfs.h builds the TreeFile file
+# system of a client directory from its configuration.
 # Standalone build:  cmake -S tests/assets -B build/assets -G Ninja -DCMAKE_BUILD_TYPE=Release
-#
-#   vfs_test   the startup semantics of ConfigFile + TreeFile on a synthetic client directory that the test builds in a temporary directory
-#
-# InstallVfs.h and Sha256.h are helper headers that other test directories include.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_assets_tests CXX)   # standalone only; a subdirectory of the top-level project otherwise

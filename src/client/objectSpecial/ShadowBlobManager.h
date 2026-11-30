@@ -9,6 +9,7 @@
 #include "clientGraphics/ShaderPrimitive.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 class ShadowBlobObject;
@@ -65,10 +66,8 @@ namespace ShadowBlobManagerNamespace
     int getPooledVertexListCount();
 }
 
-#if defined(_M_IX86)
-static_assert(sizeof(ShadowBlobManagerNamespace::Vertex) == 0x14, "a shadow blob vertex is 0x14 bytes");
-static_assert(sizeof(ShadowBlobManagerNamespace::ShadowBlobShaderPrimitive) == 0x38, "ShadowBlobShaderPrimitive is 0x38 bytes (pool)");
-#endif
+SWG_PORTABLE_LAYOUT(sizeof(ShadowBlobManagerNamespace::Vertex) == 0x14, "a shadow blob vertex is 0x14 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ShadowBlobManagerNamespace::ShadowBlobShaderPrimitive) == 0x38, "ShadowBlobShaderPrimitive is 0x38 bytes (pool)");
 
 class ShadowBlobManager
 {

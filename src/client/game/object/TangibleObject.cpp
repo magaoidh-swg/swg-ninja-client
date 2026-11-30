@@ -33,9 +33,6 @@ namespace
 
     const unsigned int s_conditionOnOff = 0x1u;
 
-    const int s_gotToolCrafting = 0x8001;             // GOT_tool_crafting (the test)
-    const int s_gotMiscCraftingStation = 0x2006;      // GOT_misc_crafting_station (the test)
-
     void enqueueCommandByName(const char *name, const NetworkId &target)
     {
         const ClientObjectExternals::Hooks &h = hooks();
@@ -181,7 +178,7 @@ void TangibleObject::initializeFromTemplate(const SharedObjectTemplate *objectTe
             removeProperty(PropertyIds::customizationDataProperty);
             delete existing;
         }
-        hooks().tangibleInitializeCustomization(*this, *tangibleTemplate, appearance);   // template vtable slot 17
+        hooks().tangibleInitializeCustomization(*this, *tangibleTemplate, appearance);   // the template's customization and the slot customization ..
 
         if (appearance)
             setAppearance(appearance);
@@ -216,10 +213,10 @@ float TangibleObject::alter(float time)
         }
     }
 
-    // The tail of alter: while the object's appearance was rendered this frame the interesting object
-    // disk (+0x3b8) is put a quarter metre above the smoothed head point: translation = Vector::unitY * 0.25 + CuiObjectTextManager::
+    // while the object's appearance was rendered this frame the interesting object
+    // disk (+0x3b8) is put a quarter metre above the smoothed head point: translation = Vector::unitY * 0.25 + CuiObjectTextManager
     // getCurrentObjectHeadPoint_o (object space), written into the disk's object-to-parent transform (+0x5c / +0x6c / +0x7c), then positionChanged(false,
-    // old position) (vtable +0x50) -- Object::setPosition_p.
+    // old position) -- Object::setPosition_p.
     if (Object *const disk = m_interestingAttachedObject.getPointer())
     {
         const Appearance *const appearance = getAppearance();
@@ -252,7 +249,7 @@ void TangibleObject::removeFromWorld()
             if (object)
             {
                 if (object->getAttachedTo())
-                    object->detachFromObjectKeepCell();   // vtable slot 14 (+0x38)
+                    object->detachFromObjectKeepCell();
                 delete object;
             }
         }
@@ -291,9 +288,9 @@ bool TangibleObject::isTargettable() const
 // first use) aimed at itself with empty parameters.  Other types do nothing.
 void TangibleObject::startCrafting()
 {
-    if (getGameObjectType() != s_gotToolCrafting)
+    if (getGameObjectType() != GameObjectTypes::GOT_tool_crafting)
         return;
-    if (getClientSynchronizedUi() == nullptr)           // +0x164
+    if (getClientSynchronizedUi() == nullptr)
         setSynchronizedUi(new CraftingToolSyncUi(*this));
     enqueueCommandByName("synchronizedUiListen", getNetworkId());
 }
@@ -301,7 +298,7 @@ void TangibleObject::startCrafting()
 // the same type test; the command "synchronizedUiStopListening" at itself.  The synchronized ui stays (the original never deletes it here).
 void TangibleObject::stopCrafting()
 {
-    if (getGameObjectType() != s_gotToolCrafting)
+    if (getGameObjectType() != GameObjectTypes::GOT_tool_crafting)
         return;
     enqueueCommandByName("synchronizedUiStopListening", getNetworkId());
 }
@@ -309,7 +306,7 @@ void TangibleObject::stopCrafting()
 // type 0x2006 only; the sync ui's second CachedNetworkId (+0x68 = the value of the variable at +0x58) resolves
 Object *TangibleObject::getCraftingManfSchematicObject() const
 {
-    if (getGameObjectType() != s_gotMiscCraftingStation)
+    if (getGameObjectType() != GameObjectTypes::GOT_misc_crafting_station)
         return nullptr;
     const CraftingToolSyncUi *const sync = dynamic_cast<const CraftingToolSyncUi *>(getClientSynchronizedUi());   // the original: safe_cast (a checked cast in the debug build only)
     if (!sync)
@@ -336,7 +333,7 @@ void TangibleObject::setUntargettableOverride(bool untargettableOverride) { m_un
 void TangibleObject::filterLocalizedName(Unicode::String &localizedName) const
 {
     ClientObject::filterLocalizedName(localizedName);
-    if (GameObjectTypes::isTypeOf(static_cast<unsigned int>(getGameObjectType()), 0x10000u))
+    if (GameObjectTypes::isTypeOf(static_cast<unsigned int>(getGameObjectType()), GameObjectTypes::GOT_vehicle))
     {
         const unsigned int condition = m_condition.get();
         if (getMaxHitPoints() == 0 && ((condition >> 8) & 1) == 0)
@@ -370,13 +367,13 @@ void TangibleObject::Callbacks::AppearanceData::modified(TangibleObject &target,
 }
 
 // a non-empty customization string is loaded into the customization data property; only when that property exists (getProperty
-// with its id) the object is scheduled for alter
+// with id) the object is scheduled for alter
 void TangibleObject::applyAppearanceData(const std::string &appearanceData)
 {
     if (!appearanceData.empty())
     {
         if (hooks().tangibleApplyAppearanceData(*this, appearanceData))   // getCustomizationData, loadFromString, release
-            scheduleForAlter();   // vtable slot 15 (+0x3c)
+            scheduleForAlter();
     }
 }
 
@@ -384,7 +381,7 @@ void TangibleObject::applyAppearanceData(const std::string &appearanceData)
 void TangibleObject::setAppearanceData(const std::string &appearanceData)
 {
     if (appearanceData != m_appearanceData.get())
-        m_appearanceData.set(appearanceData);   // vtable slot 7
+        m_appearanceData.set(appearanceData);
 }
 
 void TangibleObject::Callbacks::DamageTaken::modified(TangibleObject &target, const int &oldValue, const int &value, bool) const
@@ -446,7 +443,7 @@ void TangibleObject::applyConditionChange(unsigned int oldCondition, unsigned in
         const bool onOff = (newCondition & s_conditionOnOff) != 0;
         if (onOff != m_lastOnOffStatus)
         {
-            hooks().clientDataFileApplyStaticEndBaselines(clientData, *this, onOff);   // clientData, object, on/off
+            hooks().clientDataFileApplyOnOff(clientData, *this, onOff);   // clientData, object, on/off
             m_lastOnOffStatus = onOff;
         }
     }
@@ -472,7 +469,7 @@ void TangibleObject::applyConditionChange(unsigned int oldCondition, unsigned in
         setChildrenCondition(((newCondition >> 14) & 1) != 0);
 
     if (isInWorld())
-        scheduleForAlter();   // vtable slot 15
+        scheduleForAlter();
 }
 
 // the child objects that are tangible objects get the hidden bit
@@ -505,7 +502,7 @@ void TangibleObject::setCondition(unsigned int condition)
     if (value != m_condition.get())
         m_condition.set(value);
     if (hooks().getSinglePlayer())
-        conditionModified(static_cast<int>(old), static_cast<int>(m_condition.get()));   // vtable slot 43
+        conditionModified(static_cast<int>(old), static_cast<int>(m_condition.get()));
 }
 
 void TangibleObject::clearCondition(unsigned int condition)
@@ -551,7 +548,7 @@ float TangibleObject::getDamageLevel() const { return static_cast<float>(damageL
 void TangibleObject::setTestDamageLevel(float level)
 {
     m_testDamageLevel = level;
-    scheduleForAlter();   // vtable slot 15 (+0x3c)
+    scheduleForAlter();
 }
 
 // the "interesting object" disk that is attached to objects with condition bit 11 (ground) or 15 (space)
@@ -568,7 +565,7 @@ void TangibleObject::updateInterestingObject(unsigned int condition)
     if (((condition >> 11) & 1) == 0 && ((condition >> 15) & 1) == 0)
         return;
 
-    Object *const disk = new Object();   // operator new(0xa0)
+    Object *const disk = new Object();   // sizeof 0xa0
     m_interestingAttachedObject = disk;
     const char *const appearanceName = ((condition >> 15) & 1) == 0 ? "appearance/info_disk.apt" : "appearance/space_info_disk.apt";
     disk->setAppearance(AppearanceTemplateList::createAppearance(appearanceName));
@@ -576,8 +573,8 @@ void TangibleObject::updateInterestingObject(unsigned int condition)
         disk->addNotification(*notification);
     hooks().renderWorldAddObjectNotifications(*disk);
     disk->attachToObject_p(this, false);
-    disk->addToWorld();                                  // vtable slot 2
-    if (Dynamics *const dynamics = hooks().createRotatingDynamics(*disk, 0.5f, 0.0f, 0.0f))   // the rotation rate
+    disk->addToWorld();
+    if (Dynamics *const dynamics = hooks().createRotatingDynamics(*disk, 0.5f, 0.0f, 0.0f))   // the disk rotates about its own axis
         disk->setDynamics(dynamics);
 }
 

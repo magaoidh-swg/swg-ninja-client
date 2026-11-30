@@ -22,7 +22,7 @@ namespace
 
     const Vector &unitZ() { return Vector::unitZ; }
 
-    // fld a; fsub b; fstp dword
+    // a - b computed on the x87 and stored as a float
     float subFloat(float a, float b)
     {
         const X87::Rounder r;

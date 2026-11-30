@@ -1,4 +1,4 @@
-// CraftingStringIds.h -- the StringIds and string table names of the crafting pages that no other package provides.
+// CraftingStringIds.h -- the StringIds and string table names of the crafting pages that no other library provides.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CRAFTING_CRAFTINGSTRINGIDS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CRAFTING_CRAFTINGSTRINGIDS_H

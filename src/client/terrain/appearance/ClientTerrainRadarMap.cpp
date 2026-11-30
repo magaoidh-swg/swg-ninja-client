@@ -35,8 +35,8 @@ namespace
 }
 
 // Diagnostic of the reconstruction (not in the original): what the radar texture holds, for the first textures of a run and every 20th after them (every texture while
-// SWG_RECON_RADAR_DUMP is set: the replay test judges the textures made after the scene loaded, whenever that was).  The light vector, the pixels the terrain covered, how
-// many colours, the brightness range.  It is written as [radardiag] lines of the client log.
+// SWG_RECON_RADAR_DUMP is set, so that the textures made after the scene loaded can be judged, whenever that was).  The light vector, the pixels the terrain covered, how
+// many colours, the brightness range.  It is written as the [radardiag] lines of the client log.
 void ClientTerrainRadarMap::reportTexture(const unsigned char *pixels, int pitch, int size, unsigned background, bool drawCells)
 {
     const int index = s_reportedTextures++;
@@ -164,7 +164,7 @@ bool ClientTerrainRadarMap::renderCells(unsigned char *pixels, int pitch, int si
     TerrainQuadTree::Iterator it(m_tree.getTopNode());
     for (Node *node = it.getCurNode(); node;)
     {
-        // the node must overlap the square: max >= min on x and z, min < max on x and z (the compares are the ordered ones of the original)
+        // the node must overlap the square: max >= min on x and z, min < max on x and z (ordered compares, as in the original)
         const BoxExtent &extent = node->getBoxExtent();
         if (extent.getMax().x < minimum.x || extent.getMax().z < minimum.z || !(extent.getMin().x < maximum.x) || !(extent.getMin().z < maximum.z))
         {
@@ -186,8 +186,8 @@ bool ClientTerrainRadarMap::renderCells(unsigned char *pixels, int pitch, int si
         const double cellExtended = rd(static_cast<double>(chunk->getChunkWidthInMeters()) / static_cast<double>(cells));      // fidiv
         const float cellWidth = static_cast<float>(cellExtended);
         const float cellPixels = static_cast<float>(rd(cellExtended * static_cast<double>(scale)));
-        const swg::terrain::Array2d<swg::terrain::PackedRgb> *colors = chunk->getData().getColorMap();                     // +0xc4
-        const swg::terrain::Array2d<swg::terrain::Vec3f> *normals = chunk->getData().getVertexNormalMap();                // +0xd8
+        const swg::terrain::Array2d<swg::terrain::PackedRgb> *colors = chunk->getData().getColorMap();
+        const swg::terrain::Array2d<swg::terrain::Vec3f> *normals = chunk->getData().getVertexNormalMap();
 
         float z0 = extent.getMin().z;
         for (int row = 0; row <= cells; ++row)

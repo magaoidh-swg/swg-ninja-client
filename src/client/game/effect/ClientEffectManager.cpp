@@ -299,7 +299,7 @@ void ClientEffectManager::removeAllClientEffectsForObject(const Object *object)
         Object *const particle = mps->particleSystem.getPointer();
         if (particle && particle->isInWorld())
         {
-            particle->removeFromWorld();              // virtual slot 3
+            particle->removeFromWorld();
             delete particle;
         }
         delete mps;

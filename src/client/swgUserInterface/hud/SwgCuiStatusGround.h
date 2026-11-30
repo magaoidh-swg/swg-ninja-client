@@ -1,19 +1,19 @@
 // SwgCuiStatusGround.h -- the ground "status" MFD: the name, distance, difficulty / posture / state icons and the health, action and mind bars (plus the Force bar) of
 // one target object (the player's own status window, the target window).
 //
-// Virtual slots: 4 update, 8 destructor, 9 performActivate, 10 performDeactivate, 12 setTargetId, 13 setTarget,
-//   14 getTargetIdAddress, 15 setNamePrefix, 16 setNameText, 17 setLastName, 18 updateName, 19 setShowDistance,
-//   20 handleMfdStatusUpdate (its argument is the ClientMfdStatusUpdateMessage, see below), 21 setShow,
+// Virtual slots: 4 update, 8 destructor, 9 performActivate, 10 performDeactivate, 12 setTargetId, 13 setTarget
+//   14 getTargetIdAddress, 15 setNamePrefix, 16 setNameText, 17 setLastName, 18 updateName, 19 setShowDistance
+//   20 handleMfdStatusUpdate (its argument is the ClientMfdStatusUpdateMessage, see below), 21 setShow
 //   22 updateDirectionArrow, 23 updateDirection.
 //
 // Layout (0xf8 bytes): SwgCuiMfdStatus 0xa0 | +a0/+a4/+a8 SwgCuiMfdStatusBar * (pageH / pageM / pageA) | +ac "pageF" force bar | +b0/+b4/+b8 int attribute index per bar
 //   (0, 3, 6) | +bc "volumeStates" | +c0 "sampleStateIcon" | +c4 "textName" UIText | +c8 "iconPosture" | +cc/+cd/+ce bool show bars / states / posture (1,1,1) |
-//   d0 UIString name prefix | +dc float last name update | +e0 bool show distance | +e4 "iconDifficulty" | +e8 UIString last name | +f4 ClientMfdStatusUpdateMessage *
+//   +d0 UIString name prefix | +dc float last name update | +e0 bool show distance | +e4 "iconDifficulty" | +e8 UIString last name | +f4 ClientMfdStatusUpdateMessage * (
 //   the last status update the server sent for a target that is out of sight; the constructor clears it, replays it every frame while the object does not resolve, the
 //   first frame the object resolves deletes it, the destructor deletes it).
 //
 // The server sends a ClientMfdStatusUpdateMessage (scene name, source id, world coordinates) for a group member / target whose object the client does not have.  SwgCuiManager hands
-// it to (onMfdStatusUpdate), which gives it to every status panel whose target is the message's source (slot 20): same scene -> the direction arrow points at the
+// it to onMfdStatusUpdate, which gives it to every status panel whose target is the message's source (slot 20): same scene -> the direction arrow points at the
 // coordinates, with the distance shown after the name when the panel shows distances; another scene -> "<name> (<planet>)" and no arrow.  The arrow is grey (96, 96, 96).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_HUD_SWGCUISTATUSGROUND_H
 #define SWG_CLIENT_SWGUSERINTERFACE_HUD_SWGCUISTATUSGROUND_H
@@ -52,7 +52,7 @@ public:
     void updateBarColors();
     void updatePostureIcon();
     void onVisualPostureChanged(const NetworkId &id);
-    // calls slot 20 (handleMfdStatusUpdate) of every status panel whose target is the
+    // slot 20 of every status panel whose target is the
     // message's source id
     static void onMfdStatusUpdate(const ClientMfdStatusUpdateMessage &message);
     const ClientMfdStatusUpdateMessage *getLastMfdStatus() const { return m_lastMfdStatus; }   // +0xf4
@@ -83,7 +83,7 @@ private:
     void updateCreature(const SwgCuiHudServices::TargetInfo &creature, float deltaTime);
     void updateNonCreature(const SwgCuiHudServices::TargetInfo &target, float deltaTime);
     void updateSingleBar(int current, int max, float deltaTime);
-    bool updateStateIcon(const std::string &key, bool active, UIWidget *&iconCache);       // true: the layout changed
+    bool updateStateIcon(const std::string &key, bool active, UIWidget *&previous);        // true: the layout changed
     void packContainer();                                                        // tail: UIPage::SetPackDirty on the bars' container
     // the arithmetic: the arrow turns by the angle from the viewer to the target minus the viewer's heading, in turns, minus a quarter
     void rotateDirectionArrow(float targetX, float targetZ, float viewerX, float viewerZ, float forwardX, float forwardZ);

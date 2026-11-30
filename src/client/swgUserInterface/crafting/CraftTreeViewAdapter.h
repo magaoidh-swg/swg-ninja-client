@@ -1,6 +1,6 @@
-// CraftTreeViewAdapter.h -- the CraftTreeView face (CraftingHost.h) of the real UITreeView (src/client/uiData, reconstructed).
+// CraftTreeViewAdapter.h -- the CraftTreeView face (CraftingHost.h) of the real UITreeView (src/client/uiData).
 // The crafting draft page and the survey window reach their tree widget through the face; the widget class cannot implement it (the UI library does not know the crafting
-// package), so the page wraps the widget it found in this adapter.  Every method is a direct call of the UITreeView member the original calls (addresses in CraftingHost.h).
+// library), so the page wraps the widget it found in this adapter.  Every method is a direct call of the UITreeView member the original calls.
 // UITreeViewFace<Base> adds the CraftTreeView methods to any face class derived from CraftTreeView (the survey's ResourceTreeFace adds clearData / removeRowSelection).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CRAFTING_CRAFTTREEVIEWADAPTER_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CRAFTING_CRAFTTREEVIEWADAPTER_H

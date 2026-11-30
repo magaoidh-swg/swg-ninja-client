@@ -6,7 +6,7 @@
 
 #include <new>
 
-// The compiler-generated member initialisation of the original: Camera, three zeroed array pointers, vtable,
+// The compiler-generated member initialisation of the original: Camera, three zeroed array pointers, vtable
 // then CellProperty::addPortalCrossingNotification(this).
 RenderWorldCamera::RenderWorldCamera() : Camera(), m_padding1f4(0), m_hideBegin(nullptr), m_hideEnd(nullptr), m_hideCapacity(nullptr)
 {
@@ -28,7 +28,7 @@ void RenderWorldCamera::drawScene() const
 {
     for (const ObjectWatcher *w = m_hideBegin; w != m_hideEnd; ++w)
     {
-        Object *object = w->getPointer();                         // *(watcher + 4)
+        Object *object = w->getPointer();
         if (object)
             CameraExternals::hooks().renderWorldHideObject(object);
     }
@@ -76,7 +76,7 @@ void RenderWorldCamera::clearObjectsToHide()
     m_hideEnd = m_hideBegin;
 }
 
-// The list becomes the object alone (a NULL object leaves it empty).
+// the list becomes object alone (a NULL object leaves it empty).
 void RenderWorldCamera::setObjectToHide(const Object *object)
 {
     clearObjectsToHide();

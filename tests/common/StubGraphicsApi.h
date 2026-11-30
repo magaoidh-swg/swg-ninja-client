@@ -89,26 +89,23 @@ namespace StubGraphicsApi
 
     inline StaticVertexBufferGraphicsData *__cdecl createStatic(const StaticVertexBuffer &vb)
     {
-        uint32_t flags;
-        int count;
-        std::memcpy(&flags, reinterpret_cast<const uint8_t *>(&vb) + 4, 4);
-        std::memcpy(&count, reinterpret_cast<const uint8_t *>(&vb) + 0x18, 4);
+        // the format is read through the accessors: raw reads at +4 / +0x18 would only fit the x86 layout (x64 has an 8-byte vptr and the format elsewhere)
+        const uint32_t flags = vb.getFormat().getFlags();
+        const int count = vb.getNumberOfVertices();
         StaticVertexData *const d = new StaticVertexData(flags, count);
         staticBuffers()[&vb] = d;
         return d;
     }
     inline DynamicVertexBufferGraphicsData *__cdecl createDynamic(const DynamicVertexBuffer &vb)
     {
-        uint32_t flags;
-        std::memcpy(&flags, reinterpret_cast<const uint8_t *>(&vb) + 4, 4);
+        const uint32_t flags = vb.getFormat().getFlags();
         DynamicVertexData *const d = new DynamicVertexData(flags);
         dynamicBuffers()[&vb] = d;
         return d;
     }
     inline StaticIndexBufferGraphicsData *__cdecl createIndex(const StaticIndexBuffer &ib)
     {
-        int count;
-        std::memcpy(&count, reinterpret_cast<const uint8_t *>(&ib) + 8, 4);
+        const int count = ib.getNumberOfIndices();
         IndexData *const d = new IndexData(count);
         indexBuffers()[&ib] = d;
         return d;

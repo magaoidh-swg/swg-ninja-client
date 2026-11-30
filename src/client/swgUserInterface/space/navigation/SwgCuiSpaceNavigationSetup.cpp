@@ -20,12 +20,12 @@ void SwgCuiSpaceNavigationSetup::installMediators()
         CuiMediatorFactory::addConstructor(MediatorNames::SpaceZoneMap, new CuiMediatorFactory::Constructor<SwgCuiSpaceZoneMap>(SwgCuiSpaceZoneMap::PagePath, true));
 }
 
-// spawnHyperspaceMap exists once, as SwgCuiHudWindowManagerSpace::spawnHyperspaceMap.
+// spawnHyperspaceMap is implemented as SwgCuiHudWindowManagerSpace::spawnHyperspaceMap (space/hud)
 
 CuiMediator *SwgCuiSpaceNavigationSetup::spawnSpaceZoneMap(const Unicode::String &params)
 {
     CuiMediator *const mediator = CuiMediatorFactory::toggleInWorkspace(MediatorNames::SpaceZoneMap);
-    SwgCuiSpaceZoneMap *const zoneMap = dynamic_cast<SwgCuiSpaceZoneMap *>(mediator);               // `iVar5 + -4`: the mediator is the second base of the window
+    SwgCuiSpaceZoneMap *const zoneMap = dynamic_cast<SwgCuiSpaceZoneMap *>(mediator);               // the mediator is the second base of the window
     if (zoneMap)
     {
         std::string sceneId = Unicode::wideToNarrow(params);
@@ -38,7 +38,7 @@ CuiMediator *SwgCuiSpaceNavigationSetup::spawnSpaceZoneMap(const Unicode::String
 
 bool SwgCuiSpaceNavigationSetup::routeAction(const std::string &id, const Unicode::String &params, bool playerInShip, bool inSpaceScene)
 {
-    if (id == "planetMap" && playerInShip)                                                           // the player sits in a ship: spawnSpaceZoneMap(params), the route answers true
+    if (id == "planetMap" && playerInShip)                                                           // Game::getPlayerContainingShip is not null: spawnSpaceZoneMap(params), the route answers true
     {
         spawnSpaceZoneMap(params);
         return true;

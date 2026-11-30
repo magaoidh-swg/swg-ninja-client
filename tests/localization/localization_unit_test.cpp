@@ -1,5 +1,5 @@
 // localization_unit_test.cpp -- behaviour tests of StringId / LocalizedString / LocalizedStringTable / LocalizationManager on
-// synthetic .stf data. Expected values come from the behaviour of the original client.
+// synthetic .stf data. Expected values follow the behaviour of the original client.
 #include "LocalizationManager.h"
 #include "LocalizedStringTable.h"
 #include "StringId.h"
@@ -261,7 +261,7 @@ static void testManager()
     CHECK(LocalizationManager::getManager("en").isUsingEnglishLocale());
 
     // the path prefix globals are overwritten by every manager constructor: the LAST installed locale ("en") wins
-    // (verified behaviour); the German manager therefore also reads string/en/...
+    // (the original behaves the same); the German manager therefore also reads string/en/...
     {
         StringId one("menu", "one");
         String out;

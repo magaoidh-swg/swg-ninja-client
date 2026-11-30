@@ -48,11 +48,24 @@ namespace CuiLayer
         const std::string &GetShaderName() const { return mShaderName; }
         const std::string &GetTextureName() const { return mTextureName; }
 
-        // two process-wide values every use stamps into the canvas (hypothesis: the frame stamp used to age textures out)
+        // two process-wide values every use stamps into the canvas (the time and frame CuiManager::update compares to age unused textures out)
         static void SetUseStamp(float time, int frame);
-        float GetStampTime() const { return mStampA; }
-        int GetStampFrame() const { return mStampB; }
+        float GetStampTime() const { return mStampTime; }
+        int GetStampFrame() const { return mStampFrame; }
         static void SetLogging(bool enabled);       // debug flag ClientUserInterface/canvases
+
+        // Improvement ([ClientImprovements] smoothPlay; no original counterpart): the held read-ahead of a canvas's texture file.  The client sets
+        // the two functions when smoothPlay is on (TreeFile::readAheadHeld / dropHeldReadAhead on the file workers); without them (the default, and
+        // smoothPlay off) nothing below does anything and every canvas behaves like the original one.  A canvas marked with SetReadAhead(true) has its texture file read
+        // ahead now when it is not loaded, and again each time it gives its texture back (Unload: the sweep of CuiManager::update after 10 s
+        // unused), so that its next first draw takes the bytes instead of reading and inflating the file on the main thread.  The file and the texture
+        // made from it are the same; only the time of the read moves.  SetReadAhead(false) forgets the held bytes.
+        typedef bool (*ReadAheadFunction)(const char *fileName);
+        typedef void (*DropReadAheadFunction)(const char *fileName);
+        static void SetReadAheadFunctions(ReadAheadFunction readAhead, DropReadAheadFunction drop);
+        static bool IsReadAheadOn();
+        void SetReadAhead(bool enabled);
+        bool GetReadAhead() const { return mReadAhead; }
 
     protected:
         virtual ~TextureCanvas();
@@ -63,8 +76,9 @@ namespace CuiLayer
         std::string mTextureName;                  // +a8
         Shader *mShader;                           // +b4
         bool mLoaded;                              // +b8
-        float mStampA;                             // bc  (CuiManager::update stores the time here: compares it with 10.0)
-        int mStampB;                               // +c0  (the frame number: compared with 300)
+        float mStampTime;                          // bc  (CuiManager::update stores the time here: compares it with 10.0)
+        int mStampFrame;                           // +c0  (the frame number: compared with 300)
+        bool mReadAhead;                           // improvement (no original member): SetReadAhead
     };
 
     // The destination canvas: draws the UI onto the back buffer through CuiLayerRenderer.
@@ -85,7 +99,7 @@ namespace CuiLayer
         virtual ~EngineCanvas() {}
     };
 
-    // live2: the mouse cursor of the UI (vtable, 0x14 bytes: +4 UICursor * (attached)  +8 the Texture given to the device  +c the blank
+    // the mouse cursor of the UI (vtable, 0x14 bytes: +4 UICursor * (attached)  +8 the Texture given to the device  +c the blank
     // texture "texture/ui_cursor_blank.dds"  +10 bool the device cursor is shown (true)).  UIManager::Render calls render every frame.
     //   hardware cursor (Graphics::getHardwareMouseCursorEnabled): the MAIN texture of the cursor's image canvas goes to
     //     Graphics::setMouseCursor(texture, hot spot) when it changed (or after a device reset / a window activation / alwaysSetMouseCursor), and

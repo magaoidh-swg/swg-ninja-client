@@ -3,7 +3,7 @@
 #   StringIds (CuiStringIdsInstantMessage), the UI sound names (CuiSounds) and CuiChatRoomManagerListener (CmdStartScene, ChatOnConnectAvatar,
 #   ChatFriendsListUpdate, ChatRoomList ... fanned out to the chat room manager, the community manager and the chat window).
 #   The bindings (CuiChatBindings) plug the manager into CuiManagerManager and the four /tell family command functions into CommandCppFuncs.
-# Top-level integration (after src/client/cuiGame/managers, src/client/swgUserInterface/chat, src/client/game/command, src/client/game/ship, and after
+# Top-level integration (after src/client/cuiGame/managers, src/client/swgUserInterface/chat, src/client/game/command, src/client/game/ship and
 #   src/client/cuiGame/settings, which the chat room libraries below need):
 #     add_subdirectory(src/client/cuiGame/chat)
 # The neighbours (Game, GameNetwork, the sound player, the chat window line, the look-at target) are reached through CuiChatSystemHost; the chat room manager
@@ -37,7 +37,7 @@ if(MSVC)
     target_compile_options(swg_client_cui_game_chat PRIVATE /W4 /wd4458 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 endif()
 
-# The chat room manager (same directory, separate libraries).
+# The chat room manager (same directory, separate libraries):
 # swg_client_cui_chat_rooms -- the chat room manager of the client: CuiChatRoomManager (room tree, enter / leave / create / destroy,
 # invitations, bans, moderators, kicks, room messages, friends), CuiChatRoomDataNode (one tree node with its member lists) and CuiChatAvatarId.
 #

@@ -1,4 +1,4 @@
-# Tests of the memory pieces: Game's memory limit collection, the MemoryManager counters and two reference count races.  One ctest regex selects them all:  ^w22_01_
+# Memory tests: Game's memory limit collection, the MemoryManager counters and the reference counts of MeshGeneratorTemplate.  One ctest regex selects them all:  ^w22_01_
 #   w22_01_memory_unit_test     the counting operator new / delete (block sizes worked out by hand), MemoryManager limit / report, ClientMemoryLimit, the GameMemoryLimit
 #                               arithmetic, the debug heap checks finding a damaged block and a write after free (Debug builds)
 #   w22_01_template_race_test   MeshGeneratorTemplate reference counts while a second thread pins templates through the asynchronous loader's fetch function

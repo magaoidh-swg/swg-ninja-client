@@ -64,7 +64,7 @@ protected:
     virtual ~UIDropdownbox();
 
 private:
-    void RenderSelectedRow(UICanvas &) const;                                      // the tail of (was waiting for UITemplate / UITemplateCache)
+    void RenderSelectedRow(UICanvas &) const;
     UIDropdownbox(const UIDropdownbox &);
     UIDropdownbox &operator=(const UIDropdownbox &);
 

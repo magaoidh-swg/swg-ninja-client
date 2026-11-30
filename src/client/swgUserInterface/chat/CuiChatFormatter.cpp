@@ -5,6 +5,7 @@
 #include "CuiChatHost.h"
 #include "CuiChatText.h"
 #include "CuiSpatialChatManager.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "GameLanguageManager.h"
 #include "LocalizationManager.h"
@@ -24,15 +25,15 @@ namespace
     const LocalizedStringTable *s_prepositionTable = nullptr;
     Unicode::String s_defaultPreposition;
 
-    const char *const s_abbrevsTableName = "chat_format_abbrevs";    // 's sibling, string
+    const char *const s_abbrevsTableName = "chat_format_abbrevs";
     const char *const s_prepositionsTableName = "chat_prepositions"; // string
 
-    Unicode::String narrow(const char *s) { return Unicode::narrowToWide(s); }
+    using CuiTextUtils::wide;
 
-    const Unicode::String s_msgSep = narrow(": ");
-    const Unicode::String s_green = narrow("\\#11ff44");
-    const Unicode::String s_white = narrow("\\#ffffff");
-    const Unicode::String s_yellow = narrow("\\#ffff44");
+    const Unicode::String s_msgSep = wide(": ");
+    const Unicode::String s_green = wide("\\#11ff44");
+    const Unicode::String s_white = wide("\\#ffffff");
+    const Unicode::String s_yellow = wide("\\#ffff44");
 
     // the static locals of the formatters: the locale test against "ja" is made once, on the first call of each function
     bool isJapanese() { return CuiChatHost::get().getUiLocale() == "ja"; }
@@ -76,7 +77,7 @@ void CuiChatFormatter::install()
     if (!s_prepositionTable)
     {
         WarningStrictFatal("Unable to locate chat prepositions table: %s", s_prepositionsTableName);
-        s_defaultPreposition = narrow("ERROR_PREPOSITION");
+        s_defaultPreposition = wide("ERROR_PREPOSITION");
         return;
     }
 
@@ -270,11 +271,11 @@ void CuiChatFormatter::formatStandard(const MessageQueueSpatialChat &spatialChat
                 str.append(1, ']');
         }
 
-        str += narrow(".\\#.");
+        str += wide(".\\#.");
     }
     else
     {
-        phrase += narrow(", \\#.\"");
+        phrase += wide(", \\#.\"");
         str = s_green + phrase + str;
         str.append(1, '"');
 
@@ -298,7 +299,7 @@ void CuiChatFormatter::formatStandard(const MessageQueueSpatialChat &spatialChat
             if (useJapanese)
                 str.append(1, ']');
 
-            str += narrow(".\\#.");
+            str += wide(".\\#.");
         }
     }
 }
@@ -378,7 +379,7 @@ void CuiChatFormatter::formatProse(const MessageQueueSpatialChat &spatialChat, U
     const size_t first_start = str.find_first_not_of(Unicode::whitespace);
     if (first_start == Unicode::String::npos)
     {
-        str = narrow("empty string in prose formatter.\n");
+        str = wide("empty string in prose formatter.\n");
         return;
     }
 

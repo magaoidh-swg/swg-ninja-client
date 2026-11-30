@@ -1,4 +1,4 @@
-// AudioObject.h -- the seam between clientAudio and the (not yet reconstructed) Object / CellProperty classes.
+// AudioObject.h -- the seam between clientAudio and the Object / CellProperty classes (src/shared/object).
 //
 // The original clientAudio uses exactly three services of sharedObject's Object:
 //   * Object::getTransform_o2w  (listener position/orientation, sound position, hardpoint base)
@@ -6,8 +6,8 @@
 //   * the WatchedByList embedded at Object+0x84 (Watcher<Object> members of Audio and Sound2)
 // and, for hardpoint attachment, the object's appearance (Object+0x28): `appearance->vtable[1]()` asks "has hardpoints",
 // `appearance->vtable[0x38](hardpointName, Transform&)` returns the hardpoint transform.
-// shared-object-core (milestone 1) will provide Object; until then AudioObject is the minimal interface the audio code
-// needs, and a real Object adapter only has to implement the four virtuals.  Tests implement it with a mock.
+// AudioObject is the minimal interface the audio code needs; the game binds a real Object through ObjectAudioAdapter
+// (src/client/game/audio), which implements the four virtuals.  Tests implement it with a mock.
 #ifndef SWG_CLIENT_AUDIO_AUDIOOBJECT_H
 #define SWG_CLIENT_AUDIO_AUDIOOBJECT_H
 
@@ -24,7 +24,11 @@ struct AudioCell
     // CellProperty::getWorldCellProperty: the cell of every object that is not inside a building.  Object::getParentCell
     // never returns null -- it walks the parent chain and falls back to this cell.  Its +0x20 member is not exposed by
     // any audio code path other than the owner comparison, and the world cell has no owning building, so it is modelled as null.
-    static const AudioCell &world() { static const AudioCell cell = { nullptr }; return cell; }
+    static const AudioCell &world()
+    {
+        static const AudioCell cell = { nullptr };
+        return cell;
+    }
 };
 
 class AudioObject
@@ -40,7 +44,12 @@ public:
     // true when the object's appearance can report hardpoints (appearance->vtable[1])
     virtual bool hasHardpoints() const { return false; }
     // appearance->vtable[0x38]: appearance-relative hardpoint transform; false when the hardpoint does not exist
-    virtual bool getHardpointTransform(const CrcString &hardpointName, Transform &out) const { (void)hardpointName; (void)out; return false; }
+    virtual bool getHardpointTransform(const CrcString &hardpointName, Transform &out) const
+    {
+        (void)hardpointName;
+        (void)out;
+        return false;
+    }
 
     // Object+0x84 WatchedByList (required by Watcher<T>)
     WatchedByList &getWatchedByList() const { return m_watchedBy; }

@@ -2,11 +2,9 @@
 #   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1), then  cmake --build build/foundation && ctest --test-dir build/foundation
 # As part of the top-level build: add_subdirectory(src/shared/foundation) and add_subdirectory(tests/foundation).
 #
-# foundation_core_test   : behaviour tests of the sharedFoundation services.
-# automated_desktop_test : the AutomatedDesktop policy (a test run leaves the user's desktop alone).
-# headless_os_test       : Os::openURL / Os::copyTextToClipboard in headless mode, with the Win32 imports replaced by fakes.
-#
-# TestHarness.h is the assertion header shared by most test directories.
+# foundation_core_test   : behaviour tests of the sharedFoundation core (CRC, strings, ConfigFile, MemoryBlockManager, ExitChain, Os, ...).
+# automated_desktop_test : the policy that keeps an automated run away from the user's desktop (AutomatedDesktop.h).
+# headless_os_test       : Os::openURL / Os::copyTextToClipboard do nothing in a headless test run.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_foundation_tests CXX)

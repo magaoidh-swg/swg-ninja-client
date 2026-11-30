@@ -9,6 +9,7 @@
 #include "CuiChatParser.h"
 #include "CuiSpatialChatManager.h"
 #include "CuiStringIdsAlarm.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "LocalizedStringTable.h"
 #include "MoodManager.h"
@@ -29,7 +30,7 @@ namespace
     typedef Unicode::String String_t;
     typedef Unicode::unicode_char_t UChar;
 
-    // the sub command table (33 rows and the terminator), built at run time by the initialiser at from the strings
+    // the sub command table (33 rows and the terminator), which the original builds at run time from the strings
     // and the name pointers.
     const CommandParser::CmdInfo s_commandTable[] = {
         { "help", 0, "[command]", "List clientside commands." },
@@ -86,7 +87,7 @@ namespace
 
     void unimplemented(const char *what) { CuiChatExternals::unimplemented(what); }
 
-    String_t wide(const char *s) { return Unicode::narrowToWide(s); }
+    using CuiTextUtils::wide;
     String_t ch(char c) { return String_t(1, static_cast<UChar>(static_cast<unsigned char>(c))); }
 
     // wcscmp semantics: the text up to the first NUL
@@ -177,7 +178,7 @@ SwgCuiCommandParserDefault::SwgCuiCommandParserDefault(const HistorySource *hist
     createDelegateCommands(s_commandTable);
     s_instances.push_back(this);
 
-    // the default aliases the 2005 build removes again ("warpme", "warp", "drawNetworkIds"): an alias table that was loaded from an older
+    // the original removes these default aliases again ("warpme", "warp", "drawNetworkIds"): an alias table that was loaded from an older
     // aliases.txt must not keep the developer shortcuts
     removeAlias(wide("warpme"));
     removeAlias(wide("warp"));
@@ -385,7 +386,7 @@ bool SwgCuiCommandParserDefault::performParsing(const NetworkId &userId, const S
         if (host().sendConGenericMessage)
             host().sendConGenericMessage(text);
         else
-            unimplemented("SwgCuiCommandParserDefault serverhelp: ConGenericMessage send through GameNetwork (sendConGenericMessage hook not installed)");
+            unimplemented("SwgCuiCommandParserDefault serverhelp: ConGenericMessage send (GameNetwork)");
         return true;
     }
 
@@ -512,7 +513,7 @@ bool SwgCuiCommandParserDefault::performParsing(const NetworkId &userId, const S
     if (isCommand(cmd, "exception"))
     {
         // the original adds "exception from UI" to the crash report text, then stores to address 0 (an access violation); a deliberate null store is undefined
-        // behaviour in C++, so the reconstruction ends the process through Fatal instead
+        // behaviour in C++, so this code ends the process through Fatal instead
         CrashReportInformation::addStaticText("exception from UI\n");
         Fatal("exception from UI\n");
         return true;
@@ -772,7 +773,7 @@ bool SwgCuiCommandParserDefault::performParsing(const NetworkId &userId, const S
         return true;
     }
 
-    // ---- the alarms (AlarmManager) ----------------------------------------------------------------------------------------------------
+    // ---- the alarms (AlarmManager) ------------------------------------------------------------------------------------------------------------
     const bool addInRepeat = isCommand(cmd, "alarmAddInRepeat");
     const bool addAtRepeat = isCommand(cmd, "alarmAddAtRepeat");
     const bool addIn = isCommand(cmd, "alarmAddIn");
@@ -1006,7 +1007,7 @@ bool SwgCuiCommandParserDefault::performParsing(const NetworkId &userId, const S
         return true;
     }
 
-    // ---- the fall-through: a user alias -------------------------------------------------------------------------------------------------
+    // ---- the fall-through: a user alias -------------------------------------------------------------------------------------------------------------
     AliasMap::const_iterator alias = s_aliases.end();
     for (AliasMap::const_iterator it = s_aliases.begin(); it != s_aliases.end(); ++it)
     {

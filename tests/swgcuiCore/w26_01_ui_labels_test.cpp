@@ -1,7 +1,7 @@
-// w26_01_ui_labels_test.cpp -- the command name in the tooltips of the HUD button bar.  A key in the wrong case shows the raw tooltip "cmd_ui_n:[CMD_uiInventoryClose] (CTRL+I)":
+// w26_01_ui_labels_test.cpp -- the HUD button bar once showed the raw tooltip "cmd_ui_n:[CMD_uiInventoryClose] (CTRL+I)".
 // CuiMessageQueueManager::constructTooltipForObject calls CuiKeymap::getCommandName, which lower cases the command (Unicode::toLower)
 // before it builds StringId("cmd_ui_n", name); the string table keys are lower case.  This test checks the tooltip with an in-memory "cmd_ui_n" table whose key is lower case
-// (as in the client's cmd_ui_n.stf), for a command given in mixed case, as the .ui files give it.  No client install is needed.
+// (as in the client's cmd_ui_n.stf), for a command given in mixed case, as the .ui files give it.  The expectations are derived by hand.
 #include "TestHarness.h"
 #include "CuiCoreTestSupport.h"
 #include "CuiMessageQueueManager.h"

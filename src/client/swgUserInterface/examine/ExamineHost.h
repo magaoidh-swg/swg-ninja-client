@@ -1,5 +1,5 @@
-// ExamineHost.h -- the seams between the examine screens (SwgCuiExamine, SwgCuiInventoryInfo, SwgCuiInventoryEquipment) and the parts of the client that other
-// libraries own.
+// ExamineHost.h -- the seams between the examine screens (SwgCuiExamine, SwgCuiInventoryInfo, SwgCuiInventoryEquipment) and the parts of the client that live in
+// other libraries.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_EXAMINE_EXAMINEHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_EXAMINE_EXAMINEHOST_H
@@ -19,7 +19,7 @@ class Vector;
 
 namespace ExamineHost
 {
-    // CuiWidget3dObjectListViewer as SwgCuiInventoryInfo drives it.  The 3D widget package derives its widget from UIWidget AND this interface (widget() returns
+    // CuiWidget3dObjectListViewer as SwgCuiInventoryInfo drives it.  The bound widget of cuiWidgets3d/bindings derives from the widget AND this interface (widget() returns
     // *this); SwgCuiInventoryInfo finds it with dynamic_cast<ObjectViewer *> on the "viewer" widget of its page (the original: __RTDynamicCast to
     // CuiWidget3dObjectListViewer).  Every method names the original function.
     class ObjectViewer
@@ -59,8 +59,8 @@ namespace ExamineHost
         virtual void setObject(ClientObject *object, const Vector &cameraOffsetMin, const Vector &cameraOffsetMax) = 0;
         virtual void setTargetZoom(float zoom) = 0;                    // stores min(max(0, zoom), 1) into +0x1c4
         virtual void setZoomInterpolating(bool b) = 0;
-        virtual void setObjectYaw(float yaw) = 0;                      // stored at +0x19c
-        virtual void setRotateSpeed(float speed) = 0;                  // stored at +0x1b8
+        virtual void setObjectYaw(float yaw) = 0;                      // +0x19c
+        virtual void setRotateSpeed(float speed) = 0;                  // +0x1b8
     };
 
     class Host
@@ -79,10 +79,10 @@ namespace ExamineHost
         // the biography of a player object (PlayerObject +0x3f8)
         virtual Unicode::String getBiography(const PlayerObject &player);
 
-        // sends a GuildRequestMessage(id) through GameNetwork::send (reliable)
+        // GuildRequestMessage(id) through GameNetwork::send (reliable)
         virtual void sendGuildRequest(const NetworkId &id);
 
-        // BadgeManager::getBadgeDescriptions (BadgeManager.h, part of this package): the default implementation is the real one; a Host overrides it for tests.
+        // BadgeManager::getBadgeDescriptions (BadgeManager.h, part of this library): the default implementation is the real one; a Host overrides it for tests.
         virtual std::vector<Unicode::String> getBadgeDescriptions(const std::vector<uint32_t> &bitmasks);
 
         // GameObjectTypes::getLocalizedName(clientObject.getGameObjectType)

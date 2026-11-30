@@ -52,7 +52,7 @@ namespace
     std::string nonInstanceSceneId()
     {
         std::string id = DatapadExternals::hooks().getSceneId();
-        if (id.find("_2") != std::string::npos)
+        if (id.find("_2") != std::string::npos)                                         // strstr with "_2"
             id.erase(id.size() - 2);
         return id;
     }
@@ -62,7 +62,7 @@ namespace
         return waypoint.getPlanetName() == nonInstanceSceneId();
     }
 
-    // the width of a capacity bar: fild(parent width - 2 * left) * ratio, __ftol
+    // the width of a capacity bar: (parent width - 2 * left) * ratio, truncated
     int capacityBarWidth(UIPage &bar, float ratio)
     {
         const UIWidget *const parent = bar.GetParentWidget();
@@ -79,7 +79,7 @@ SwgCuiDataStorage::FilterWps::FilterWps() : m_currentPlanetOnly(false), m_groupW
 bool SwgCuiDataStorage::FilterWps::showObject(const ClientObject &obj) const
 {
     const ClientWaypointObject *const waypoint = dynamic_cast<const ClientWaypointObject *>(&obj);
-    if (!waypoint || waypoint->isGroupWaypoint() != m_groupWaypoints)                                                     // (flags +0x3c0 >> 1 & 1) != this+9
+    if (!waypoint || waypoint->isGroupWaypoint() != m_groupWaypoints)                                                     // flag bit 1 of the waypoint
         return false;
     if (!m_currentPlanetOnly)
         return true;
@@ -109,7 +109,7 @@ void SwgCuiDataStorage::CallbackReceiverShowGroupWaypoints::receive()
 // ------------------------------------------------------------------------------------------------------------------------------------------------ the mediator
 int SwgCuiDataStorage::activeTabOrInvalid(const UITabbedPane &tabs)
 {
-    const long tab = tabs.GetActiveTab();                                                                                // +0x134
+    const long tab = tabs.GetActiveTab();
     return (tab < 0 || tab > 4) ? 5 : static_cast<int>(tab);
 }
 
@@ -283,7 +283,7 @@ void SwgCuiDataStorage::performActivate()
     updateGroupWaypointsTab();
     if (m_window)
         m_window->activate(nullptr);
-    OnTabbedPaneChanged(m_tabs);                                                                                         // UIEventCallback slot 22
+    OnTabbedPaneChanged(m_tabs);
     CuiManager::requestPointer(true);
     m_callback->connect(*this, &SwgCuiDataStorage::onContainerChanged, static_cast<ClientObject::Messages::AddedToContainer *>(nullptr));
     m_callback->connect(*this, &SwgCuiDataStorage::onContainerChanged, static_cast<ClientObject::Messages::RemovedFromContainer *>(nullptr));
@@ -310,7 +310,7 @@ void SwgCuiDataStorage::performDeactivate()
     {
         int mode = 0;
         SwgCuiDatapadViewer *last = v3;
-        if (!v1->getMediator()->isActive())                                                                              // (states +0x1c & 0x800)
+        if (!v1->getMediator()->isActive())
         {
             if (v3->getMediator()->isActive())
             {
@@ -353,7 +353,7 @@ void SwgCuiDataStorage::OnButtonPressed(UIWidget *context)
     Object *const player = SwgCuiDatapadHost::get().getClientPlayer();
     if (!player)
         return;
-    SwgCuiDatapadHost::get().createWaypointAtPlayer(player->getTransform_o2w().getPosition_p());                         // the transform's position (+0xc, +0x1c, +0x2c)
+    SwgCuiDatapadHost::get().createWaypointAtPlayer(player->getTransform_o2w().getPosition_p());
 }
 
 void SwgCuiDataStorage::handleCheckbox(UIWidget *context)
@@ -361,11 +361,11 @@ void SwgCuiDataStorage::handleCheckbox(UIWidget *context)
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
     if (context == m_checkCurrentPlanetOnly)
     {
-        m_filterWps->m_currentPlanetOnly = m_checkCurrentPlanetOnly->IsChecked();                                        // +8 = checkbox +0x108
+        m_filterWps->m_currentPlanetOnly = m_checkCurrentPlanetOnly->IsChecked();
     }
     else if (context == m_checkSingleWaypointMode)
     {
-        m_filterWps->m_singleWaypointMode = m_checkSingleWaypointMode->IsChecked();                                      // +10
+        m_filterWps->m_singleWaypointMode = m_checkSingleWaypointMode->IsChecked();
         ClientObject *const selected = m_viewers[0] ? m_viewers[0]->getLastSelectedObject() : nullptr;
         host.setSingleWaypointMode(m_checkSingleWaypointMode->IsChecked(), selected, false);
     }
@@ -397,7 +397,7 @@ void SwgCuiDataStorage::OnTabbedPaneChanged(UIWidget *context)
         return;
     SwgCuiDatapadViewer *target = nullptr;
     SwgCuiDatapadViewer *others[3] = { nullptr, nullptr, nullptr };
-    const long tab = m_tabs->GetActiveTab();                                                                             // +0x134
+    const long tab = m_tabs->GetActiveTab();
     if (tab == 0 || tab == 1)
     {
         m_filterWps->m_groupWaypoints = tab == 1;                                                                        // *(filter + 9)
@@ -436,7 +436,7 @@ void SwgCuiDataStorage::OnTabbedPaneChanged(UIWidget *context)
     {
         if (!others[i])
             continue;
-        if (others[i]->getMediator()->isActive() && target)                                                              // (states +0x1c & 0x800)
+        if (others[i]->getMediator()->isActive() && target)
             target->setViewMode(others[i]->getViewMode());
         others[i]->getMediator()->deactivate();
     }
@@ -479,23 +479,23 @@ void SwgCuiDataStorage::updateCapacity()
     const VolumeContainer *const volume = SwgCuiContainerInterface::getVolumeContainer(*container);
     if (!volume)
         return;
-    const int total = volume->getTotalVolume();                                                                          // +0x24
-    const int current = volume->getCurrentVolume();                                                                      // +0x20
+    const int total = volume->getTotalVolume();
+    const int current = volume->getCurrentVolume();
     float ratio = 0.0f;
     if (total < 0 || current < 0)
         Warning(cs_capacityWarning, total, current);
     else if (total != 0)
     {
-        // fild / fidiv / fstp dword: at PC_24 the quotient is rounded once to 24 bits (div24, not a double quotient rounded again)
+        // current / total stored as a float: at 24 bit precision the quotient is rounded once to 24 bits (div24, not a double quotient rounded again)
         const X87::Rounder q;
         ratio = static_cast<float>(q.pc24() ? X87::div24(static_cast<double>(current), static_cast<double>(total)) : static_cast<double>(current) / static_cast<double>(total));
     }
-    // imul eax, eax, 0x64 (32-bit, wraps) / cdq / idiv
+    // current * 100 is a 32-bit product that wraps, then a signed division
     const int percent = total != 0 ? static_cast<int>(static_cast<uint32_t>(current) * 100u) / total : 0;
-    char text[0x20];
+    char text[32];
     std::snprintf(text, sizeof(text), cs_capacityFormat, percent, current, total);                                       // "%3d%% (%d/%d)" into a 0x20 byte buffer
 
-    m_capacityBar->SetWidth(capacityBarWidth(*m_capacityBar, ratio));                                                    // vtable +0x7c
+    m_capacityBar->SetWidth(capacityBarWidth(*m_capacityBar, ratio));
     m_capacityLabel->SetPreLocalized(true);
     m_capacityLabel->SetLocalText(SwgCuiDatapadUtil::widen(text));
     m_capacityBarWp->SetWidth(capacityBarWidth(*m_capacityBarWp, ratio));
@@ -514,9 +514,9 @@ void SwgCuiDataStorage::updateGroupWaypointsTab()
         return;
     if (visible && m_tabs->GetActiveTab() == 1)
         m_tabs->SetActiveTab(0);
-    tab->SetVisible(!visible);                                                                                           // vtable +0xb4
+    tab->SetVisible(!visible);
     tab->SetEnabled(!visible);
-    m_tabs->SetSize(m_tabs->GetSize());                                                                                  // vtable +0x78 with the size at +0x34
+    m_tabs->SetSize(m_tabs->GetSize());
 }
 
 void SwgCuiDataStorage::saveViewerSettings(SwgCuiDatapadViewer *viewer, const char *columnKey, const char *selectionKey) const
@@ -566,9 +566,9 @@ void SwgCuiDataStorage::loadSettings()
     {
         m_checkCurrentPlanetOnly->SetChecked(value, true);
         if (!value)
-            OnCheckboxUnset(m_checkCurrentPlanetOnly);                                                                   // callback slot 13
+            OnCheckboxUnset(m_checkCurrentPlanetOnly);
         else
-            OnCheckboxSet(m_checkCurrentPlanetOnly);                                                                     // callback slot 12
+            OnCheckboxSet(m_checkCurrentPlanetOnly);
     }
     bool singleMode = host.getSingleWaypointModeDefault();
     if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keySingleWaypointMode, singleMode))
@@ -588,7 +588,7 @@ void SwgCuiDataStorage::loadSettings()
     {
         m_tabs->SetActiveTab(tab);
         updateGroupWaypointsTab();
-        OnTabbedPaneChanged(m_tabs);                                                                                     // callback slot 22
+        OnTabbedPaneChanged(m_tabs);
     }
     m_checkShowWaypointIndicators->SetChecked(host.getShowWaypointIndicators(), true);
     ClientObject *const selected = m_viewers[0] ? m_viewers[0]->getLastSelectedObject() : nullptr;

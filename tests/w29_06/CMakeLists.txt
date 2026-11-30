@@ -1,4 +1,4 @@
-# tests (one ctest regex selects them: ^w29_06_)
+# Tests (one ctest regex selects them: ^w29_06_)
 #   w29_06_config_test  ConfigClientGame::getShowClientRegionChanges (default true)
 cmake_minimum_required(VERSION 3.16)
 

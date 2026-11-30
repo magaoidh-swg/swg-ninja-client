@@ -4,12 +4,14 @@
 #include "BoxTree.h"
 #include "Fatal.h"
 #include "TriangleTests.h"
+#include "X87Precision.h"
 
 #include <cmath>
 
 namespace
 {
     inline float f(double v) { return static_cast<float>(v); }
+    inline float f(const X87::Ext &v) { return v.toFloat(); }   // fstp dword of an x87 register value
 }
 
 CollisionMesh::CollisionMesh()
@@ -155,15 +157,18 @@ Sphere CollisionMesh::getBoundingSphere() const
     return m_extent->getShape().getBoundingSphere();
 }
 
-// vertices of the source mesh are scaled, transformed and stored into this mesh
+// vertices of the source mesh are scaled, transformed and stored into this mesh.  The scaled vertex and
+// every product and partial sum stay x87 register values, rounded to the precision control (X87::Ext, 24 bits in the retail client's
+// collision update, identity at 53); only the transformed vertex is stored as a float.
 void CollisionMesh::transform(const CollisionMesh *sourceMesh, const Transform &tform, float scale)
 {
+    typedef X87::Ext E;
+    const X87::Rounder q;
     const float (&m)[3][4] = tform.matrix;
     for (int i = 0; i < sourceMesh->getVertexCount(); ++i)
     {
         const Vector &v = sourceMesh->getVertex(i);
-        // the scaled vertex stays in extended precision; only the transformed result is stored as a float
-        const double A = static_cast<double>(scale) * v.x, B = static_cast<double>(scale) * v.y, C = static_cast<double>(scale) * v.z;
+        const E A = q.e(scale) * v.x, B = q.e(scale) * v.y, C = q.e(scale) * v.z;
         const Vector t(f(((C * m[0][2] + B * m[0][1]) + A * m[0][0]) + m[0][3]),
                        f(((B * m[1][1] + C * m[1][2]) + A * m[1][0]) + m[1][3]),
                        f(((B * m[2][1] + C * m[2][2]) + A * m[2][0]) + m[2][3]));
@@ -177,7 +182,8 @@ bool CollisionMesh::hasBoxTree() const
     return m_boxTree != nullptr;
 }
 
-// one box per triangle (grown by 0.01), then BoxTree::build
+// one box per triangle (grown by 0.01), then BoxTree::build.  No arithmetic of its own: the tree it builds
+// depends on the merge volumes of BoxTree's findClosestPair, which round to the precision control (BoxTree.cpp).
 void CollisionMesh::buildBoxTree()
 {
     std::vector<AxialBox> boxes;
@@ -194,8 +200,10 @@ void CollisionMesh::buildBoxTree()
     m_boxTree->build(boxes);
 }
 
-// nearest front-facing triangle along the normalised direction of the segment; surfaceNormal is the triangle normal
-// time the hit distance divided by the segment length (fraction of the segment).
+// nearest front-facing triangle along the normalised direction of the segment; surfaceNormal is the triangle normal,
+// time the hit distance divided by the segment length (fraction of the segment).  The segment length (the three
+// fsub, ((dz*dz + dy*dy) + dx*dx), fsqrt) stays in a register and divides the hit distance (fdivr), every step rounded to the precision control
+// (X87::Ext: 24 bits in the retail client's collision update, identity at 53); the quotient is stored as a float.
 bool CollisionMesh::intersect(const Vector &begin, const Vector &end, Vector *surfaceNormal, float *time) const
 {
     Vector delta(f(static_cast<double>(end.x) - begin.x), f(static_cast<double>(end.y) - begin.y), f(static_cast<double>(end.z) - begin.z));
@@ -228,10 +236,12 @@ bool CollisionMesh::intersect(const Vector &begin, const Vector &end, Vector *su
         *surfaceNormal = getTriangle(bestTri).getNormal();
     if (time)
     {
-        const double dx = static_cast<double>(end.x) - begin.x;
-        const double dy = static_cast<double>(end.y) - begin.y;
-        const double dz = static_cast<double>(end.z) - begin.z;
-        *time = f(static_cast<double>(bestTime) / std::sqrt((dz * dz + dy * dy) + dx * dx));
+        typedef X87::Ext E;
+        const X87::Rounder q;
+        const E dx = q.e(end.x) - begin.x;
+        const E dy = q.e(end.y) - begin.y;
+        const E dz = q.e(end.z) - begin.z;
+        *time = f(q.e(bestTime) / q.sqrt((dz * dz + dy * dy) + dx * dx));
     }
     return true;
 }

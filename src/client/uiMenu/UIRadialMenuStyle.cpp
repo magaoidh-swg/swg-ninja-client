@@ -34,8 +34,6 @@ UI_RMS_NAME(ItemRadius, "ItemRadius");
 UI_RMS_NAME(ItemPopupTimeout, "ItemPopupTimeout");
 #undef UI_RMS_NAME
 
-typedef UIRadialMenuStyle::PropertyName PN;
-
 UIRadialMenuStyle::UIRadialMenuStyle() : UIWidgetStyle(), mItemHeight(16), mItemMargin(8, 4), mItemPopupTimeout(10), mItemRadius(64)
 {
     for (int i = 0; i < BST_NumButtonStyles; ++i)
@@ -61,70 +59,70 @@ UIBaseObject *UIRadialMenuStyle::Clone() const { return new UIRadialMenuStyle; }
 // the sixteen style links in alphabetical order (E N NE NW S SE SW W, buttons then popups), then the widget style links
 void UIRadialMenuStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::ButtonStyle_E);
-    out.push_back(PN::ButtonStyle_N);
-    out.push_back(PN::ButtonStyle_NE);
-    out.push_back(PN::ButtonStyle_NW);
-    out.push_back(PN::ButtonStyle_S);
-    out.push_back(PN::ButtonStyle_SE);
-    out.push_back(PN::ButtonStyle_SW);
-    out.push_back(PN::ButtonStyle_W);
-    out.push_back(PN::PopupStyle_E);
-    out.push_back(PN::PopupStyle_N);
-    out.push_back(PN::PopupStyle_NE);
-    out.push_back(PN::PopupStyle_NW);
-    out.push_back(PN::PopupStyle_S);
-    out.push_back(PN::PopupStyle_SE);
-    out.push_back(PN::PopupStyle_SW);
-    out.push_back(PN::PopupStyle_W);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_E);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_N);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_NE);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_NW);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_S);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_SE);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_SW);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_W);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_E);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_N);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_NE);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_NW);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_S);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_SE);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_SW);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_W);
     UIWidgetStyle::GetLinkPropertyNames(out);
 }
 
 void UIRadialMenuStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::ButtonStyle_E);
-    out.push_back(PN::ButtonStyle_N);
-    out.push_back(PN::ButtonStyle_NE);
-    out.push_back(PN::ButtonStyle_NW);
-    out.push_back(PN::ButtonStyle_S);
-    out.push_back(PN::ButtonStyle_SE);
-    out.push_back(PN::ButtonStyle_SW);
-    out.push_back(PN::ButtonStyle_W);
-    out.push_back(PN::PopupStyle_E);
-    out.push_back(PN::PopupStyle_N);
-    out.push_back(PN::PopupStyle_NE);
-    out.push_back(PN::PopupStyle_NW);
-    out.push_back(PN::PopupStyle_S);
-    out.push_back(PN::PopupStyle_SE);
-    out.push_back(PN::PopupStyle_SW);
-    out.push_back(PN::PopupStyle_W);
-    out.push_back(PN::ItemRadius);
-    out.push_back(PN::ItemHeight);
-    out.push_back(PN::ItemMargin);
-    out.push_back(PN::ItemPopupTimeout);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_E);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_N);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_NE);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_NW);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_S);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_SE);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_SW);
+    out.push_back(UIRadialMenuStyle::PropertyName::ButtonStyle_W);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_E);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_N);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_NE);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_NW);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_S);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_SE);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_SW);
+    out.push_back(UIRadialMenuStyle::PropertyName::PopupStyle_W);
+    out.push_back(UIRadialMenuStyle::PropertyName::ItemRadius);
+    out.push_back(UIRadialMenuStyle::PropertyName::ItemHeight);
+    out.push_back(UIRadialMenuStyle::PropertyName::ItemMargin);
+    out.push_back(UIRadialMenuStyle::PropertyName::ItemPopupTimeout);
     UIWidgetStyle::GetPropertyNames(out, forCopy);
 }
 
 UIRadialMenuStyle::ButtonStyleType UIRadialMenuStyle::LookupButtonStyleType(const UILowerString &name, bool &isButton)
 {
     isButton = true;
-    if (name == PN::ButtonStyle_N) return BST_N;
-    if (name == PN::ButtonStyle_NE) return BST_NE;
-    if (name == PN::ButtonStyle_NW) return BST_NW;
-    if (name == PN::ButtonStyle_S) return BST_S;
-    if (name == PN::ButtonStyle_SE) return BST_SE;
-    if (name == PN::ButtonStyle_SW) return BST_SW;
-    if (name == PN::ButtonStyle_E) return BST_E;
-    if (name == PN::ButtonStyle_W) return BST_W;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_N) return BST_N;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_NE) return BST_NE;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_NW) return BST_NW;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_S) return BST_S;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_SE) return BST_SE;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_SW) return BST_SW;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_E) return BST_E;
+    if (name == UIRadialMenuStyle::PropertyName::ButtonStyle_W) return BST_W;
     isButton = false;
-    if (name == PN::PopupStyle_N) return BST_N;
-    if (name == PN::PopupStyle_NE) return BST_NE;
-    if (name == PN::PopupStyle_NW) return BST_NW;
-    if (name == PN::PopupStyle_S) return BST_S;
-    if (name == PN::PopupStyle_SE) return BST_SE;
-    if (name == PN::PopupStyle_SW) return BST_SW;
-    if (name == PN::PopupStyle_E) return BST_E;
-    if (name == PN::PopupStyle_W) return BST_W;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_N) return BST_N;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_NE) return BST_NE;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_NW) return BST_NW;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_S) return BST_S;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_SE) return BST_SE;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_SW) return BST_SW;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_E) return BST_E;
+    if (name == UIRadialMenuStyle::PropertyName::PopupStyle_W) return BST_W;
     return BST_NumButtonStyles;
 }
 
@@ -148,18 +146,18 @@ bool UIRadialMenuStyle::SetProperty(const UILowerString &name, const UIString &v
         }
         return UIWidgetStyle::SetProperty(name, value);
     }
-    if (name == PN::ItemHeight)
+    if (name == UIRadialMenuStyle::PropertyName::ItemHeight)
         return UIUtils::ParseLong(value, mItemHeight);
-    if (name == PN::ItemRadius)
+    if (name == UIRadialMenuStyle::PropertyName::ItemRadius)
     {
         if (!UIUtils::ParseLong(value, mItemRadius))
             return false;
         FireStyleChanged();
         return true;
     }
-    if (name == PN::ItemMargin)
+    if (name == UIRadialMenuStyle::PropertyName::ItemMargin)
         return UIUtils::ParsePoint(value, mItemMargin);
-    if (name == PN::ItemPopupTimeout)
+    if (name == UIRadialMenuStyle::PropertyName::ItemPopupTimeout)
     {
         long tmp = 0;
         if (!UIUtils::ParseLong(value, tmp))
@@ -190,13 +188,13 @@ bool UIRadialMenuStyle::GetProperty(const UILowerString &name, UIString &value) 
             return true;
         }
     }
-    else if (name == PN::ItemHeight)
+    else if (name == UIRadialMenuStyle::PropertyName::ItemHeight)
         return UIUtils::FormatLong(value, mItemHeight);
-    else if (name == PN::ItemRadius)
+    else if (name == UIRadialMenuStyle::PropertyName::ItemRadius)
         return UIUtils::FormatLong(value, mItemRadius);
-    else if (name == PN::ItemMargin)
+    else if (name == UIRadialMenuStyle::PropertyName::ItemMargin)
         return UIUtils::FormatPoint(value, mItemMargin);
-    else if (name == PN::ItemPopupTimeout)
+    else if (name == UIRadialMenuStyle::PropertyName::ItemPopupTimeout)
         return UIUtils::FormatLong(value, static_cast<long>(mItemPopupTimeout));
     return UIWidgetStyle::GetProperty(name, value);
 }

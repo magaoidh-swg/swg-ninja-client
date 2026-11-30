@@ -49,7 +49,7 @@ namespace entest
     }
 
     // appearance seam: every appearance template file of the install is answered with an empty 'NRND' form (the mesh / lod loaders belong to other
-    // packages), so a camera appearance name creates a NoRenderAppearance
+    // libraries), so a camera appearance name creates a NoRenderAppearance
     inline bool aptExists(const char *path) { return env().synthetic || env().install.vfs.exists(lower(path)); }
     inline bool aptRead(const char *path, std::vector<uint8_t> &data)
     {

@@ -11,7 +11,7 @@ namespace
 
 void BasicRangedIntCustomizationVariable::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("BasicRangedIntCustomizationVariable memoryBlockManager", true, 0x1c, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("BasicRangedIntCustomizationVariable memoryBlockManager", true, memoryBlockElementSize<BasicRangedIntCustomizationVariable>(0x1c), 0, 0, 0);
     ExitChain::add(&BasicRangedIntCustomizationVariable::remove, "BasicRangedIntCustomizationVariable::remove", 0, false);
 }
 
@@ -36,7 +36,7 @@ void BasicRangedIntCustomizationVariable::operator delete(void *p)
         s_memoryBlockManager->free(p);
 }
 
-// ctor(param_1 = min, param_2 = value, param_3 = max) stores value@+0x10, min@+0x14, max@+0x18
+// the arguments come in the order (min, value, max); stores value@+0x10, min@+0x14, max@+0x18
 BasicRangedIntCustomizationVariable::BasicRangedIntCustomizationVariable(int minRangeInclusive, int value, int maxRangeExclusive)
     : RangedIntCustomizationVariable(),
       m_value(value),

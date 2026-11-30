@@ -219,7 +219,7 @@ void CuiResourceManager::emptyHopper(const NetworkId &resourceTypeId, int amount
 
     Object *const player = Game::getPlayer();                     // Game::getClientPlayer
     if (!player || !SwgCuiResourceHost::get().playerHasController(*player))
-        return;                                                   // no player or no controller (+0x2c): nothing is sent, no box (the tests)
+        return;                                                   // no player or no controller: nothing is sent, no box (the tests)
 
     if (s_listener)
         s_listener->cancelRequest(s_requestEmptyHopperBox);

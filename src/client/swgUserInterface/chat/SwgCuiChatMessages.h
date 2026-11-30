@@ -5,14 +5,14 @@
 // The original declares the tags as nested types of Game and PlayerObject; as for the community messages (SwgCuiCommunityMessages) the
 // tags here live next to their receiver, because Game and PlayerObject are below the user interface.
 //
-//   ChatStartInput  Game::Messages::ChatStartInput.  Senders: SwgCuiHudAction::performAction, the routes startChat (""),
+//   ChatStartInput   Game::Messages::ChatStartInput.  Senders: SwgCuiHudAction::performAction and the routes startChat (""),
 //                    startChatCommand ("/"), startChatTell ("/tell "), startChatGroup ("/GroupChat ") and startChatReply ("/tell <last sender> ").
 //                    Every window's receiver shows its command line with the text (SwgCuiChatWindowMediator::startChatWithText).
-//   DebugPrintUi  Game::Messages::DebugPrintUi, emitted with a wide text or with a narrow text that is widened first.
+//   DebugPrintUi     Game::Messages::DebugPrintUi, emitted with a wide text or with a narrow text that is widened first.
 //                    Senders: the command parser's result line (CuiChatParserStrategy), the CSR / debug
-//                    command functions, the chat log manager, the customer service listeners and others.  Every window's receiver
+//                    command functions, the chat log manager, the customer service listeners and 15 other callers.  Every window's receiver
 //                    appends the text to its current tab (SwgCuiChatWindow::appendTextToCurrentTab).
-//   WhoStatusMessage PlayerObject::Messages::WhoStatusMessage, emitted by PlayerObject's
+//   WhoStatusMessage PlayerObject::Messages::WhoStatusMessage, emitted by an out of line function and, inlined, by PlayerObject's
 //                    match making bits callback.  Every window's receiver colours the text as a system message and appends it to its current tab.
 // Each sender is a Transceiver::emitMessage on a process-wide static transceiver.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CHAT_SWGCUICHATMESSAGES_H

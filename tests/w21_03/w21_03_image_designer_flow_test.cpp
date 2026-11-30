@@ -1,12 +1,11 @@
 // w21_03_image_designer_flow_test -- the image designer session from the server's ImageDesignStartMessage to the open windows.
 //
 // The message is the one the Core3 server writes (ImageDesignMessage.h: ObjectControllerMessage(object, 0x1B, 0x23A), the designer, the target, the tent, the ascii holo emote; the
-// writer below is written from Core3, not from the client's code).  It runs the whole chain of the executable except the scene and the network:
+// writer below is written from Core3, not from the client's message classes).  It runs the whole chain of the executable except the scene and the network:
 //   bytes -> ObjControllerMessage -> ControllerWireBridge::makeQueueData -> PlayerCreatureController::handleMessage -> PlayerMessageBindings'
 //   performUiAction -> CuiManagersHost (ManagersServices) -> CuiActionManager::performAction -> SwgCuiHudAction::performAction -> the router the HUD owns ->
 //   ScreenHostsInternal's image designer route (ImageDesignerRoutes.cpp) -> CuiMediatorFactory::activateInWorkspace -> SwgCuiImageDesignerDesigner / Recipient on the page copied
 //   from the UI tree -> setTerminal / setCurrentHoloemote / setRecipient or setDesigner -> SharedImageDesignerManager's session and the first ImageDesignChange the designer sends.
-// Without the route the action stops in SwgCuiHudAction::performAction and neither window opens.
 //
 // The windows are the real mediators on the pages of tests/imageDesigner (the designer page with the widgets of the real SwgCuiAvatarCustomizationBase base class, the recipient page
 // with two 3D viewer stand-ins), the creatures are real CreatureObjects and the session manager is the real SharedImageDesignerManager.  No client install is needed.

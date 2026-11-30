@@ -1,12 +1,12 @@
-// w9_02_controller_test.cpp -- the creature part of the controller messages: CreatureController::handleMessage (0x13b sit on object, 0x166 flourish, 0x229 / 0x22a buffs),
-// PlayerObject::setBiography, CuiInventoryManager::itemIsEquipped / canPotentiallyEquip / findLeastOccupiedArrangementForEquipping
+// w9_02_controller_test.cpp -- the creature part of the controller messages: CreatureController::handleMessage (0x13b sit on object, 0x166 flourish,
+// 0x229 / 0x22a buffs), PlayerObject::setBiography, CuiInventoryManager::itemIsEquipped / canPotentiallyEquip / findLeastOccupiedArrangementForEquipping
 // and the wire bridge queue data of those messages.
 //
-// Expectations are hand derived from the original's behaviour, never from this implementation:
-//   * sit on object: the closest chair sets the chair animation flag (+0x8d9) and starts the sit script, no chair gives the visual posture 8; the buff messages read the
-//     id at +4 and the duration (a float) at +8; the flourish the int at +4,
-//   * findLeastOccupiedArrangementForEquipping: the arrangement whose slots hold the fewest objects wins (each object counted once by max(volume, 1)), ties go to the fewer slots, the first of equal ones
-//     stays; an empty single slot arrangement ends the search.
+// Expectations are hand derived from the original's behaviour, never from the code under test:
+//   * the creature messages: the closest chair sets the chair animation flag (+0x8d9) and starts the sit script, no chair gives the visual posture 8; the buff
+//     messages read the id at +4 and the duration (a float) at +8; the flourish the int at +4,
+//   * the arrangement for equipping: the arrangement whose slots hold the fewest objects wins (each object counted once by max(volume, 1)), ties go to the
+//     fewer slots, the first of equal ones stays; an empty single slot arrangement ends the search.
 #include "TestHarness.h"
 
 #include "CellProperty.h"
@@ -165,7 +165,7 @@ namespace
         c = Creature();
     }
 
-    // ---- the creature messages ----------------------------------------------------------------------------------------------------------------------------
+    // the creature messages
     std::vector<std::string> g_log;
     Object *g_chair = 0;
 
@@ -316,7 +316,7 @@ namespace
         }
     }
 
-    // ---- PlayerObject::setBiography -----------------------------------------------------------------------------------------------------------------------
+    // PlayerObject::setBiography
     struct CommandSent
     {
         uint32_t crc;

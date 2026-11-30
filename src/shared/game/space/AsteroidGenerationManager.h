@@ -11,6 +11,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SpatialSubdivisionHandle;
 class WaveForm3D;
@@ -96,6 +97,6 @@ private:
     AsteroidGenerationManager &operator=(const AsteroidGenerationManager &);
 };
 
-static_assert(sizeof(AsteroidGenerationManager::AsteroidData) == 0x2c, "AsteroidData is 0x2c bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(AsteroidGenerationManager::AsteroidData) == 0x2c, "AsteroidData is 0x2c bytes");
 
 #endif

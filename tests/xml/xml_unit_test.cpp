@@ -1,7 +1,7 @@
 // xml_unit_test.cpp -- behaviour tests of sharedXml (XmlTreeNode Fatal texts and rules, XmlTreeDocument / XmlTreeDocumentList caching and
 // reference counting, SetupSharedXml / SetupSharedRegex install rules).  libxml2 is replaced by a stub parser that returns a small fixed tree,
 // so the document list logic (TreeFile read, cache hit, release, stopTracking) is tested without a real XML parser.
-// The messages and rules are the original's.
+// Messages and rules are the original's.
 #include "AbstractFile.h"
 #include "ConfigFile.h"
 #include "CrcStrings.h"

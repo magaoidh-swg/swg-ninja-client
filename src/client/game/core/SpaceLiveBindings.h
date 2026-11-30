@@ -1,5 +1,5 @@
-// SpaceLiveBindings.h -- space against the live server: the bindings of the live path into space.
-// The offline flights build their ship locally; the server's path goes through these.
+// SpaceLiveBindings.h -- space against the live server: the bindings of the live path into space.  The offline flights (SpaceFlightReplay) build their ship
+// locally; the server's path goes through these.
 //
 #ifndef SWG_CLIENT_GAME_CORE_SPACELIVEBINDINGS_H
 #define SWG_CLIENT_GAME_CORE_SPACELIVEBINDINGS_H
@@ -21,7 +21,7 @@ namespace SpaceLiveBindings
         ShipObject *(*getPlayerPilotedShip)();                     // Game::getPlayerPilotedShip (ShipObject::getPlayerPilotedShip)
         Object *(*getSceneCamera0)();                              // Game::ms_scene -> GroundScene::getCamera(0); NULL without a scene
         const std::string &(*getSceneId)();                        // Game::getSceneId
-        void (*startHyperspace)(CockpitCamera *camera, ShipObject *ship);   // a new HyperspaceIoWin(camera, ship, S_enter, false)
+        void (*startHyperspace)(CockpitCamera *camera, ShipObject *ship);   // operator new(0x5c) + HyperspaceIoWin(camera, ship, S_enter, false)
     };
     Services &services();
     void resetServices();

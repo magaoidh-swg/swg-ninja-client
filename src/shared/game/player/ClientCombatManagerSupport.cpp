@@ -37,8 +37,8 @@ namespace
             iff.enterForm(TAG_ENTR);
             iff.enterChunk(TAG_KEY);
             std::string value = iff.read_string();
-            // The binary copies the key with Iff::read_string, which IGNORES its length argument (0x3ff) and overflows the 1 KB stack buffer for longer
-            // keys; the reconstruction keeps the intended bound (char buffer[1024]; buffer[1023] = 0) instead of reproducing a stack smash.
+            // The original copies the key with Iff::read_string, which IGNORES its length argument (0x3ff) and overflows the 1 KB stack buffer for longer
+            // keys; this implementation keeps the intended bound (char buffer[1024]; buffer[1023] = 0) instead of reproducing a stack smash.
             if (value.size() > 1023)
                 value.resize(1023);
             iff.exitChunk();

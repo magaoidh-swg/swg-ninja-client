@@ -2,6 +2,7 @@
 //
 #ifndef SWG_CLIENT_SKELETALANIMATION_STATEGRAPH_ANIMATIONTRACKID_H
 #define SWG_CLIENT_SKELETALANIMATION_STATEGRAPH_ANIMATIONTRACKID_H
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AnimationTrackId
 {
@@ -22,6 +23,6 @@ private:
     int m_trackIdValue;
 };
 
-static_assert(sizeof(AnimationTrackId) == 4, "AnimationTrackId is a 32-bit handle");
+SWG_ORIGINAL_LAYOUT(sizeof(AnimationTrackId) == 4, "AnimationTrackId is a 32-bit handle");
 
 #endif

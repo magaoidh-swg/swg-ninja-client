@@ -5,6 +5,7 @@
 #include "Shapes3d.h"
 #include "AxialBox.h"
 #include "MultiShape.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace Intersect3d
 {
@@ -16,7 +17,7 @@ namespace Intersect3d
         Vector m_surfaceNormal;      // +4
         float  m_length;             // +0x10
     };
-    static_assert(sizeof(ResultData) == 0x14, "ResultData is 0x14 bytes (writes +0..+0x10)");
+    SWG_ORIGINAL_LAYOUT(sizeof(ResultData) == 0x14, "ResultData is 0x14 bytes (writes +0..+0x10)");
 
     // parametric line/ray/segment versus volume
     Range IntersectLineSphere(const Line3d &line, const Sphere &sphere);
@@ -50,8 +51,8 @@ namespace Intersect3d
     Range HalfLineAtLeast(float p, float d, float bound);
     Range HalfLineAtMost(float p, float d, float bound);
     Range IntersectPointCircle(const Vector &point, const Vector &normal, const Sphere &circle);
-    // Intersect2d::IntersectCirclePoint: the point moving by -V against the circle; the circle as {centre, radius}.  This is the one
-    // body shared by the swept chain (world/Intersect3dSwept) and FloorGeometry::Intersect2d (floor).
+    // Intersect2d::IntersectCirclePoint: the point moving by -V against the circle; the circle as {centre, radius}.  The one
+    // body behind the swept chain (world/Intersect3dSwept) and FloorGeometry::Intersect2d (floor)
     Range IntersectCirclePoint(const Sphere &circle, const Vector &velocity, const Vector &point);
     bool  SolveQuadratic(const float coefficients[3], float rhs, float *t0, float *t1);
     // Distance3d::DistancePointPoint(point, velocity, center) -> Quadratic {a, b, c} of |point + t velocity - center|^2, and

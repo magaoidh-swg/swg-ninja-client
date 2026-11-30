@@ -47,7 +47,7 @@ namespace
             FoundationDebug::reportf(FoundationDebug::RF_log, "UNIMPLEMENTED: %s\n", what);
     }
 
-    const float cms_pitch = static_cast<float>(3.14159265358979323846) * 0.5f;   // float(pi) * 0.5f (fld pi, fmul 0.5f, fstp)
+    const float cms_pitch = static_cast<float>(3.14159265358979323846) * 0.5f;   // pi times 0.5f, stored as a float
     const float cms_minimumRadarZoom = 25.0f;
     const float cms_radarZoomRange = 725.0f;                                     // 750 - 25
     const float cms_creatureHaloScale = 1.1f;
@@ -93,14 +93,14 @@ namespace
             const Object *const object = World::getObject(listIndex, i);
             if (!object)
                 continue;
-            const Appearance *const appearance = object->getAppearance();                   // +0x28
+            const Appearance *const appearance = object->getAppearance();
             if (!appearance)
                 continue;
-            const IndexedTriangleList *const shape = appearance->getRadarShape();           // vtable +0x70
+            const IndexedTriangleList *const shape = appearance->getRadarShape();
             if (!shape)
                 continue;
 
-            const Sphere *const sphere = appearance->getSphere();                           // vtable +8
+            const Sphere *const sphere = appearance->getSphere();
             if (sphere && camera.testVisibility_w(object->rotateTranslate_o2w(*sphere)))
                 OverheadMapHost::renderIndexedTriangleList(object->getTransform_o2w(), object->getScale(), *shape, color);
 
@@ -234,29 +234,29 @@ namespace
                 if (OverheadMap::getAllowRotate() && chaseCamera)
                 {
                     const Vector k = chaseCamera->getTransform_o2w().getLocalFrameK_p();
-                    radarCamera->yaw_o(CameraMath::x87Atan2(k.x, k.z));                         // fpatan
+                    radarCamera->yaw_o(CameraMath::x87Atan2(k.x, k.z));
                 }
-                radarCamera->setPosition_p(playerPosition);                                     // the three stores + positionChanged (slot 20)
+                radarCamera->setPosition_p(playerPosition);
             }
             else if (!player->isInWorldCell())
             {
                 //-- space: inside the cell of a ship (a ship with an interior) the camera takes the ship's transform and stands over the player; a pilot in the world
                 //   cell (a fighter's seat) leaves the camera where the reset put it.  The heading is the chase camera's, turned into the ship's frame.
                 const CellProperty *const cell = player->getParentCell();
-                const PortalProperty *const portal = cell ? cell->getPortalProperty() : nullptr; // +0x20
+                const PortalProperty *const portal = cell ? cell->getPortalProperty() : nullptr;
                 if (portal)
                 {
-                    const Object &ship = portal->getOwner();                                    // +4
+                    const Object &ship = portal->getOwner();
                     radarCamera->setTransform_o2w(ship.getTransform_o2w());
                     if (OverheadMap::getAllowRotate() && chaseCamera)
                     {
                         const Vector k = chaseCamera->getTransform_o2w().getLocalFrameK_p();
                         const Vector inShip = CameraMath::rotateP2L_571cb0(ship.getTransform_o2w(), k);
-                        const float yaw = CameraMath::x87Atan2(inShip.x, inShip.z);             // fpatan
+                        const float yaw = CameraMath::x87Atan2(inShip.x, inShip.z);
                         if (yaw != 0.0f)
-                            radarCamera->yaw_o(yaw);                                            // the rotation count, slot 0x54
+                            radarCamera->yaw_o(yaw);
                     }
-                    // the player's world position (the y kept), moved into the space of the camera's parent when it has one, becomes the camera's position
+                    // the player's world position (the y kept), into the space of the camera's parent when it has one
                     const Vector position_w = playerTransform.getPosition_p();
                     const Object *const parent = radarCamera->getAttachedTo();
                     radarCamera->setPosition_p(parent ? parent->getTransform_o2w().rotateTranslate_p2l(position_w) : position_w);
@@ -279,7 +279,7 @@ namespace
                 if (cell)
                 {
                     cells.push_back(cell);
-                    const PortalProperty *const portal = cell->getPortalProperty();             // +0x20
+                    const PortalProperty *const portal = cell->getPortalProperty();
                     if (portal)
                     {
                         for (int i = 1; i < portal->getNumberOfCells(); ++i)
@@ -347,9 +347,9 @@ namespace
                 for (size_t i = 0; i < waypoints.size(); ++i)
                 {
                     ClientWaypointObject *const waypoint = waypoints[i].getPointer();
-                    if (!waypoint || !waypoint->isWaypointActive())                                          // +0x2ac
+                    if (!waypoint || !waypoint->isWaypointActive())
                         continue;
-                    const ClientWaypointObject *const worldObject = waypoint->getWorldObject();              // +0x394
+                    const ClientWaypointObject *const worldObject = waypoint->getWorldObject();
                     if (!worldObject || !marker)
                         continue;
 
@@ -378,9 +378,9 @@ namespace
             for (int i = 0; i < World::getNumberOfObjects(cms_listTangible); ++i)
             {
                 Object *const object = World::getObject(cms_listTangible, i);
-                ClientObject *const clientObject = object ? object->asClientObject() : nullptr;           // vtable +0x40
-                CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr;   // vtable +0x5c
-                if (!creature || creature->isDead())                                                      // posture 0x0e
+                ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+                CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : nullptr;
+                if (!creature || creature->isDead())                                                      // posture 14
                     continue;
                 if (playerInside)
                 {
@@ -461,7 +461,7 @@ float OverheadMapHost::getWaypointOpacity(float elapsedTime)
     return scaled + 0.25f;
 }
 
-// the waypoint scale: (zoom - 25) / 725 clamped to 0 .. 1, plus one
+// (zoom - 25) / 725 clamped to 0 .. 1, plus one
 float OverheadMapHost::getWaypointScale(float radarZoom)
 {
     float fraction = (radarZoom - cms_minimumRadarZoom) / cms_radarZoomRange;

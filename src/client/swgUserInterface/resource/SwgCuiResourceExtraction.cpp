@@ -9,6 +9,7 @@
 #include "CuiMediatorFactory.h"
 #include "CuiMessageBox.h"
 #include "CuiResourceManager.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "Game.h"
 #include "InstallationObject.h"
@@ -41,13 +42,13 @@ namespace
     const char *const c_fontLarge = "/Fonts.arial_black_20";
     const char *const c_fontSmall = "/Fonts.arial_black_14";
 
-    // less helpers: the text of the narrow format buffer as a UIString
-    UIString narrow(const char *text) { return UIUnicode::narrowToWide(text); }
+    // the text of the narrow format buffer as a UIString
+    using CuiTextUtils::narrowToUi;
 
     void setProperty(UIWidget *widget, const char *name, const UIString &value)
     {
         if (widget)
-            widget->SetProperty(UILowerString(name), value);                           // vtable +0x2c with the UILowerString
+            widget->SetProperty(UILowerString(name), value);
     }
 
 }
@@ -122,7 +123,7 @@ SwgCuiResourceExtraction::SwgCuiResourceExtraction(UIPage &page)
     getCodeDataObject(TUIText, m_currentResourceEfficiencyText, "efficiencytext", false);     // IsA, FATAL when missing
 
     onChangeName();
-    m_currentResourceBar->SetWidth(0);                                                // vtable +0x7c
+    m_currentResourceBar->SetWidth(0);
     CraftResultHost::host().runnerSetPaused(*m_runnerL, true);
     CraftResultHost::host().runnerSetPaused(*m_runnerR, true);
 }
@@ -315,7 +316,7 @@ void SwgCuiResourceExtraction::onChangeExtractionRate(const ClientInstallationSy
         return;
     char buffer[128];
     std::snprintf(buffer, sizeof(buffer), "%.2f", static_cast<double>(sync.getExtractionRateInstalled()));
-    m_textExtractionRate->SetText(narrow(buffer));
+    m_textExtractionRate->SetText(narrowToUi(buffer));
 }
 
 void SwgCuiResourceExtraction::onChangeExtractionRateMax(const ClientInstallationSynchronizedUi &sync)
@@ -324,7 +325,7 @@ void SwgCuiResourceExtraction::onChangeExtractionRateMax(const ClientInstallatio
         return;
     char buffer[128];
     std::snprintf(buffer, sizeof(buffer), "%d", sync.getExtractionRateMax());
-    m_textExtractionRateSpec->SetText(narrow(buffer));
+    m_textExtractionRateSpec->SetText(narrowToUi(buffer));
 }
 
 void SwgCuiResourceExtraction::onChangeActive(const ClientInstallationSynchronizedUi &sync)
@@ -348,7 +349,7 @@ void SwgCuiResourceExtraction::onChangeResourcePool(const ClientInstallationSync
         m_currentResourceName->SetText(SwgCuiResourceStringIds::res_noresourceselected().localize());
         ResourceViewer::clearObjects(m_currentResourceIcon);
         ResourceViewer::setViewDirty(m_currentResourceIcon, true);
-        m_currentResourceEfficiencyText->SetText(narrow("0%"));
+        m_currentResourceEfficiencyText->SetText(narrowToUi("0%"));
     }
 
     UIString label;
@@ -357,7 +358,7 @@ void SwgCuiResourceExtraction::onChangeResourcePool(const ClientInstallationSync
 
     char buffer[64];
     std::snprintf(buffer, sizeof(buffer), "%d%%", info ? static_cast<int>(info->efficiency) : 0);
-    m_currentResourceEfficiencyText->SetText(narrow(buffer));
+    m_currentResourceEfficiencyText->SetText(narrowToUi(buffer));
 
     Object *const object = static_cast<Object *>(ResourceIconManager::getObjectForType(pool));
     if (object)
@@ -376,15 +377,15 @@ void SwgCuiResourceExtraction::onChangeHopper(const ClientInstallationSynchroniz
     const X87::Rounder r;
     const float cur = sync.getHopperContentsCur();
     const int max = sync.getHopperContentsMax();
-    const int percent = max > 0 ? static_cast<int>(r(r(static_cast<double>(cur) * 100.0) / static_cast<double>(max))) : 0;     // fld / fmul 100.0 / fidiv / __ftol
+    const int percent = max > 0 ? static_cast<int>(r(r(static_cast<double>(cur) * 100.0) / static_cast<double>(max))) : 0;
 
     char buffer[128];
     std::snprintf(buffer, sizeof(buffer), "%d%%", percent);
-    m_textHopperPercent->SetText(narrow(buffer));
-    setProperty(m_textHopperPercent, "Font", narrow(percent < 100 ? c_fontLarge : c_fontSmall));
+    m_textHopperPercent->SetText(narrowToUi(buffer));
+    setProperty(m_textHopperPercent, "Font", narrowToUi(percent < 100 ? c_fontLarge : c_fontSmall));
 
-    std::snprintf(buffer, sizeof(buffer), "%.2f", r(static_cast<double>(percent) * c_hundredth));               // fild / fmul 0.01f / fstp qword
-    setProperty(m_hopperPie, "PieValue", narrow(buffer));
+    std::snprintf(buffer, sizeof(buffer), "%.2f", r(static_cast<double>(percent) * c_hundredth));
+    setProperty(m_hopperPie, "PieValue", narrowToUi(buffer));
 
     if (m_mediatorHopper && m_mediatorHopper->isActive())
         m_mediatorHopper->update();
@@ -402,11 +403,11 @@ void SwgCuiResourceExtraction::onChangeHopperMax(const ClientInstallationSynchro
 
     char buffer[128];
     std::snprintf(buffer, sizeof(buffer), "%d%%", percent);
-    m_textHopperPercent->SetText(narrow(buffer));
-    setProperty(m_textHopperPercent, "Font", narrow(percent < 100 ? c_fontLarge : c_fontSmall));
+    m_textHopperPercent->SetText(narrowToUi(buffer));
+    setProperty(m_textHopperPercent, "Font", narrowToUi(percent < 100 ? c_fontLarge : c_fontSmall));
 
     std::snprintf(buffer, sizeof(buffer), "%.2f", r(static_cast<double>(percent) * c_hundredth));
-    setProperty(m_hopperPie, "PieValue", narrow(buffer));
+    setProperty(m_hopperPie, "PieValue", narrowToUi(buffer));
 
     if (m_mediatorHopper && m_mediatorHopper->isActive())
         m_mediatorHopper->update();
@@ -428,8 +429,8 @@ void SwgCuiResourceExtraction::onChangeCondition(const ClientInstallationSynchro
 
     const X87::Rounder r;
     char buffer[128];
-    std::snprintf(buffer, sizeof(buffer), "%.2f", r(static_cast<double>(sync.getCondition()) * c_hundredth));  // movsx / fild / fmul 0.01f / fstp qword
-    setProperty(m_damagePie, "PieValue", narrow(buffer));
+    std::snprintf(buffer, sizeof(buffer), "%.2f", r(static_cast<double>(sync.getCondition()) * c_hundredth));
+    setProperty(m_damagePie, "PieValue", narrowToUi(buffer));
 
     if (m_mediatorHopper && m_mediatorHopper->isActive())
         m_mediatorHopper->update();
@@ -454,7 +455,7 @@ void SwgCuiResourceExtraction::onDataReady(const ClientInstallationSynchronizedU
 
 void SwgCuiResourceExtraction::toggleShowData(bool showData)
 {
-    m_window->SetVisible(showData);                                                   // vtable +0xb4
+    m_window->SetVisible(showData);
 }
 
 void SwgCuiResourceExtraction::setActive(bool active, bool calledByServer)
@@ -499,6 +500,6 @@ void SwgCuiResourceExtraction::updateCurrentResourceBar()
     const int efficiency = info ? static_cast<int>(info->efficiency) : 0;
 
     const X87::Rounder r;
-    const int width = static_cast<int>(r(r(static_cast<double>(efficiency) * c_hundredth) * static_cast<double>(m_currentResourceBarBack->GetWidth())));    // fild / fmul 0.01f / fimul / __ftol
-    m_currentResourceBar->SetWidth(width);                                            // vtable +0x7c
+    const int width = static_cast<int>(r(r(static_cast<double>(efficiency) * c_hundredth) * static_cast<double>(m_currentResourceBarBack->GetWidth())));
+    m_currentResourceBar->SetWidth(width);
 }

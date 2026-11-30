@@ -206,9 +206,9 @@ namespace
     Property *createVolumeContainer(Object &owner, int limit) { return new VolumeContainer(owner, limit); }
     void volumeContainerRecalculate(Property *container) { static_cast<VolumeContainer *>(container)->recalculateVolume(); }
     void clientObjectEnqueueCommand(uint32_t crc, const NetworkId &target, const Unicode::String &params) { ClientCommandQueue::enqueueCommand(crc, target, params); }
-    void containerRemoveItem(Property *container, ClientObject &item) { static_cast<Container *>(container)->internalItemRemoved(item); }        // vtable slot 13
-    void containerAddItem(Property *container, ClientObject &item) { static_cast<Container *>(container)->depersistContents(item); }            // vtable slot 12
-    bool containerExposesItem(Property *container, ClientObject &item) { return static_cast<Container *>(container)->isContentItemExposedWith(item); }   // vtable slot 6
+    void containerRemoveItem(Property *container, ClientObject &item) { static_cast<Container *>(container)->internalItemRemoved(item); }
+    void containerAddItem(Property *container, ClientObject &item) { static_cast<Container *>(container)->depersistContents(item); }
+    bool containerExposesItem(Property *container, ClientObject &item) { return static_cast<Container *>(container)->isContentItemExposedWith(item); }
     void cellAddItem(Property *cell, ClientObject &item) { static_cast<Container *>(cell)->depersistContents(item); }
     void slottedContainerAddItem(Property *container, ClientObject &item, int arrangement) { static_cast<SlottedContainer *>(container)->depersistSlotContents(item, arrangement); }
     void slottedContainerChangeArrangement(Property *container, ClientObject &item, int oldArrangement, int newArrangement)
@@ -216,7 +216,7 @@ namespace
         static_cast<SlottedContainer *>(container)->updateArrangement(item, oldArrangement, newArrangement);
     }
     void cellSetPortalTransitionsEnabled(bool enabled) { CellProperty::setPortalTransitionsEnabled(enabled); }
-    // the UpdateCellPermissionMessage handler (CellObject::setAccessAllowed after the dynamic_cast) and the
+    // the UpdateCellPermissionMessage handler (CellObject::setAccessAllowed after the dynamic_cast, typeinfo) and the
     // "a cell is never destroyed by the stream" test of SceneDestroyObject
     void groundSceneCellSetAccessAllowed(Object &cell, bool allowed)
     {
@@ -225,8 +225,8 @@ namespace
     }
     bool groundSceneIsCellObject(const Object &object) { return dynamic_cast<const CellObject *>(&object) != nullptr; }
     // CollisionWorld::objectWarped as GroundScene::receiveMessage calls it for an UpdateContainmentMessage (a position local to the new
-    // container that was out of range, a player that was not initialized yet and sits in a cell) and for a create of an object that exists (placed again).  Without the
-    // binding the hook of GroundSceneMessages logs UNIMPLEMENTED and a creature that enters or leaves a building by a containment update keeps its footprint on the old floor.
+    // container that was out of range, a player that was not initialized yet and sits in a cell) and for a create of an object that exists (placed again).  It
+    // moves the footprint of a creature that enters or leaves a building by a containment update to the new floor.
     void groundSceneCollisionObjectWarped(Object &object) { CollisionWorld::objectWarped(&object); }
     // new PortalBarrierAppearance(verts, color) / new ForceFieldAppearance(verts, color) (the
     // SimpleAppearance family of src/client/objectSpecial)
@@ -243,13 +243,13 @@ namespace
     bool terrainExists() { return TerrainObject::getInstance() != nullptr; }
 
     // ClientWorld::internalCollide calls TerrainObject::collide (CF_terrain) and collideObjects (CF_terrainFlora) on the terrain object
-    // with a zeroed 8 float CollisionInfo.  Without these bindings the camera rays (flags 0xcd) never meet the ground and the chase camera goes under it.
-    bool terrainCollideWorld(const float start[3], const float end[3], float *info)
+    // with a zeroed 8 float CollisionInfo.  These bindings are what let the camera rays (flags 0xcd) hit the ground, which keeps the chase camera above it.
+    bool terrainCollideWorld(const float start[3], const float end[3], CollisionInfo *info)
     {
         const TerrainObject *const terrain = TerrainObject::getInstance();
         return terrain && terrain->collide(Vector(start[0], start[1], start[2]), Vector(end[0], end[1], end[2]), info);
     }
-    bool terrainCollideObjectsWorld(const float start[3], const float end[3], float *info)
+    bool terrainCollideObjectsWorld(const float start[3], const float end[3], CollisionInfo *info)
     {
         const TerrainObject *const terrain = TerrainObject::getInstance();
         return terrain && terrain->collideObjects(Vector(start[0], start[1], start[2]), Vector(end[0], end[1], end[2]), info);
@@ -272,8 +272,8 @@ namespace
         if (ObjectAttributeManager::isInstalled())
             ObjectAttributeManager::handleAttributeListMessage(message);
     }
-    // ClientCommandQueue::executeClientCommands, the first call of ClientWorld::update: without it the C++ functions of the command table
-    // (/target, /follow, /logout, the client half of /sit ...) never run and the client-only deque grows without end
+    // the first call of ClientWorld::update.  It runs the C++ functions of the command table
+    // (/target, /follow, /logout, the client half of /sit ...) and drains the client-only deque
     void executeClientCommands() { ClientCommandQueue::executeClientCommands(); }
 
     // ---- CameraExternals --------------------------------------------------------------------------------------------------------------------------
@@ -282,13 +282,13 @@ namespace
     bool loadFile(const char *path, std::vector<uint8_t> &out) { return s_files && s_files->open(path, out); }
     bool readSkeletalFile(const char *path, std::vector<uint8_t> &out) { return s_files && s_files->open(path, out); }
 
-    // the default appearance (the box with the question mark) answered a request; once per (reason, name)
+    // logs that the default appearance (the box with the question mark) answered a request; called once per (reason, name)
     void logDefaultAppearanceFallback(const char *requestedName, const char *reason)
     {
         Log::write("[appdiag] the default appearance stands in for '%s' (%s)", requestedName, reason);
     }
 
-    // SetupClientParticle::setAddNotificationsFunction and CelestialObject's notification function: Object::addNotification(object,
+    // SetupClientParticle::setAddNotificationsFunction and CelestialObject's notification function: Object::addNotification(object
     // ClientWorld's IntangibleNotification)
     void addIntangibleNotification(Object &object) { object.addNotification(ClientWorld::getIntangibleNotification()); }
 
@@ -320,7 +320,8 @@ namespace
     bool gameIsSpace() { return Game::isSpace(); }
     void textureFetch(const Texture *texture) { texture->fetch(); }
     void textureRelease(const Texture *texture) { texture->release(); }
-    // The TextureList cleanup callback (registered by SetupClientGraphics::install) is the original's: CellProperty::releaseWorldCellEnvironmentTexture.
+    // the TextureList cleanup callback is the original's: the callback (registered by SetupClientGraphics::install) loads the world cell's pointer and,
+    // when it is not null, calls setEnvironmentTexture(0) on it, i.e. CellProperty::releaseWorldCellEnvironmentTexture.
 
     // WingDynamics::alter reads the "wings opened" condition of the object the wing is attached to: `*(parent + 0x38c) >> 14 & 1`, the TangibleObject
     // condition bit 14 (ShipObject::C_wingsOpened 0x4000, the bit ShipObject and the /openCloseWings command set and clear).  An object that is not a
@@ -332,7 +333,7 @@ namespace
         return tangible && tangible->hasCondition(ShipObject::C_wingsOpened);
     }
 
-    // ---- SpaceVisualsExternals: the zone map and nebula seams the client can answer ----
+    // ---- SpaceVisualsExternals: the zone map and nebula seams the client answers -------------------------------------
     // TerrainObject::getConstInstance->getMapWidthInMeters as the ZoneMapObject constructor reads it; false without a terrain object
     bool spaceVisualsTerrainMapWidth(float &widthInMeters)
     {
@@ -342,7 +343,7 @@ namespace
         widthInMeters = terrain->getMapWidthInMeters();
         return true;
     }
-    // the space terrain the nebulas need (TerrainObject::getInstance + a dynamic_cast of its appearance to ClientSpaceTerrainAppearance)
+    // the space terrain the nebulas need (TerrainObject::getInstance + __RTDynamicCast of its appearance to ClientSpaceTerrainAppearance)
     ClientSpaceTerrainAppearance *spaceTerrainAppearance()
     {
         TerrainObject *const terrain = TerrainObject::getInstance();
@@ -375,7 +376,7 @@ namespace
             CoreDiag::unimplementedOnce("SpaceEnvironment::addEnvironmentObject without a ClientSpaceTerrainAppearance (the original would dereference NULL)");
     }
     // CockpitCamera::setDustEnabled / ShipTurretCamera: the dust of the camera, only when the terrain's template is a SpaceTerrainAppearanceTemplate
-    // (TerrainObject::getConstInstance, Appearance +4, dynamic_cast): a new Object (0xa0 bytes) with a DustAppearance
+    // TerrainObject::getConstInstance, Appearance +4, dynamic_cast: a new Object (0xa0) with a DustAppearance
     // of the template's dust count and radius around the camera's target, RenderWorld::addObjectNotifications, attached to the camera
     Object *spaceControlCreateDust(Object &parent, Object &target)
     {
@@ -396,7 +397,7 @@ namespace
         const TerrainObject *const terrain = TerrainObject::getConstInstance();
         return terrain ? terrain->getMapWidthInMeters() : 0.0f;
     }
-    // the off branch: removeFromWorld (vtable +0xc) and the deleting destructor (vtable +0)
+    // the off branch: removeFromWorld and the deleting destructor
     void spaceControlDestroyDust(Object *dust)
     {
         if (!dust)
@@ -404,7 +405,7 @@ namespace
         dust->removeFromWorld();
         delete dust;
     }
-    // CreatureObject::hasCommand on Game::getPlayerCreature: the command list of the creature's PlayerObject (PlayerObject
+    // CreatureObject::hasCommand on Game::getPlayerCreature: the command list of the creature's PlayerObject (returns PlayerObject
     // +0x2ac, or an empty static list without one), compared name by name.  Without a player creature the answer is false (the original would call it on NULL).
     bool spaceVisualsPlayerHasCommand(const std::string &commandName)
     {
@@ -416,7 +417,7 @@ namespace
     {
         info.networkId = waypoint.getNetworkId();
         info.planetName = waypoint.getPlanetName();
-        info.active = waypoint.isWaypointActive();                           // +0x2ac
+        info.active = waypoint.isWaypointActive();
         info.localizedName = waypoint.getLocalizedName();
         info.location = waypoint.getLocation();
     }
@@ -457,14 +458,14 @@ namespace
             Audio::detachSound(*audioObject, fadeOutTime);
     }
 
-    // ---- SpaceControlExternals: the seams of the ship controllers / cockpit cameras this client can answer ----
+    // ---- SpaceControlExternals: the seams of the ship controllers / cockpit cameras this client can answer ------------------------
     const ConfigFile *s_spaceControlConfig = nullptr;
     // ConfigFile::getKeyFloat(section, key, default) of the process wide ConfigFile
     float spaceControlConfigGetFloat(const char *section, const char *key, float defaultValue)
     {
         return s_spaceControlConfig ? s_spaceControlConfig->getKeyFloat(section, key, 0, defaultValue) : defaultValue;
     }
-    // the current camera index (+0x9c) of dynamic_cast<GroundScene *>(Game::getScene); false without a GroundScene
+    // GroundScene::getCurrentCameraIndex on dynamic_cast<GroundScene *>(Game::getScene) (the current camera index +0x9c); false without a GroundScene
     bool spaceControlGetGroundSceneCameraMode(int &mode)
     {
         const GroundScene *const scene = dynamic_cast<const GroundScene *>(Game::getScene());
@@ -477,7 +478,7 @@ namespace
     // ClientWorld::collide as the turret camera boom calls it: the default CollideParameters, flags 0xcd, no exclude object
     bool spaceControlCollideCamera(CellProperty *cell, const Vector &start_w, const Vector &end_w, Vector &hitPoint_w)
     {
-        // CollideParameters::cms_default: +0 quality 0, +4 type 0 (collidable); ClientWorld::collide hands the pointer to the appearances
+        // CollideParameters::cms_default: +0 quality 0, +4 type 0 (collidable); ClientWorld::collide hands the pointer to the appearances,
         // which read exactly these two ints (the layout NebulaManagerClient passes the same way)
         struct LocalCollideParameters { int quality; int type; };
         const LocalCollideParameters parameters = { 0, 0 };
@@ -503,8 +504,8 @@ namespace
             controller->respondToCollision(deltaToMoveBack_p, newReflection_p, normalOfSurface_p);
     }
 
-    // ShipObject (docking started), after GroundScene::setCurrentCamera(4): dynamic_cast<FlyByCamera *>(GroundScene::getCurrentCamera)
-    // -> FlyByCamera::setTarget(ship); nothing without a GroundScene (the original tests the scene first)
+    // ShipObject calls this when docking starts, after GroundScene::setCurrentCamera(4): a current camera that is a FlyByCamera
+    // gets the ship as its target (FlyByCamera::setTarget); nothing happens without a GroundScene (the original tests the scene pointer first)
     void shipFlyByCameraSetShip(const ShipObject &ship)
     {
         GroundScene *const scene = dynamic_cast<GroundScene *>(Game::getScene());
@@ -514,10 +515,10 @@ namespace
             camera->setTarget(const_cast<ShipObject *>(&ship));
     }
 
-    // ---- SaddleExternals / WanderController ----
+    // ---- SaddleExternals / WanderController --------------------------------------------------------------------------------
     // SaddleManager's hardpoint objects: operator new (the HardpointObject MemoryBlockManager) + HardpointObject::HardpointObject(CrcString const &)
     Object *saddleCreateHardpointObject(const CrcString &hardpointName) { return new HardpointObject(hardpointName); }
-    // dynamic_cast<HardpointObject *>; the hardpoint name is the PersistentCrcString at +0xa0
+    // dynamic_cast<HardpointObject *> (against the type descriptor); the hardpoint name is the PersistentCrcString at +0xa0
     bool saddleGetHardpointObjectName(const Object &object, const CrcString *&name)
     {
         const HardpointObject *const hardpointObject = dynamic_cast<const HardpointObject *>(&object);
@@ -526,7 +527,7 @@ namespace
         name = &hardpointObject->getHardpointName();
         return true;
     }
-    // mounts and vehicles live: the seams of the mount / seat transitions of CreatureObject (CreatureMountExternals)
+    // the seams of the mount / seat transitions of CreatureObject (CreatureMountExternals)
     bool mountIsSpaceScene() { return Game::isSpace(); }                                                              // the "space_" scene id flag
     Object *mountGetSaddleObject(Object &mount) { return SaddleManager::getSaddleObjectFromMount(mount); }
     const CrcString *mountGetRiderPoseNameForMount(const CreatureObject &mount, int seatingCapacity, int riderSeatIndex)
@@ -539,7 +540,7 @@ namespace
     }
     void mountAddDressingToMount(CreatureObject &mount) { SaddleManager::addDressingToMount(mount); }
     Object *mountAddRiderSaddleToMount(CreatureObject &mount) { return SaddleManager::addRiderSaddleToMount(mount); }
-    bool mountIsHardpointObject(const Object &object) { return dynamic_cast<const HardpointObject *>(&object) != 0; }
+    bool mountIsHardpointObject(const Object &object) { return dynamic_cast<const HardpointObject *>(&object) != 0; }   // against
     void mountSitOnSaddle(Object &rider) { GamePlaybackScript::sitOnSaddle(rider, rider, ConstCharCrcString("player")); }   // only the rider is used
     void mountStandFromSaddle(Object &rider) { GamePlaybackScript::standFromSaddle(rider); }
     TransformModifier *mountCreateRiderSpineTransformModifier(const Vector &direction) { return new RiderSpineTransformModifier(direction); }
@@ -554,7 +555,7 @@ namespace
             if (CreatureObject *const creatureObject = clientObject->asCreatureObject())
                 creatureObject->handleContainmentUpdate(newContainer);
     }
-    // ---- the seams of the shared terrain / glow appearance ----
+    // ---- the seams of the shared terrain / glow appearance ---------------------------------------------------------------------------
     // ProceduralTerrainAppearance::createFlora (after the position, before addToWorld): operator new + CollisionProperty::CollisionProperty(object), the flora
     // flag (+0x79) set, Object::addProperty -- the collidable flora (tree trunks, boulders) blocks the player and the cameras
     void attachFloraCollision(Object &object)
@@ -592,17 +593,17 @@ namespace
         return terrain && terrain->getHeight(position_w, height);
     }
 
-    // ---- WorldSnapshot ----
+    // ---- WorldSnapshot ----------------------------------------------------------------------------------------------------
     // GroundScene's SceneCreateObject handler passes the low dword of the network id of a client cached object the server replaced
     void worldSnapshotRemoveObject(int64_t id) { WorldSnapshot::removeObject(static_cast<int>(id)); }
 
-    // ---- ClientDataFile ----
-    // the SharedObjectTemplate client data loader: ClientDataTemplateList::fetch(const char *)
+    // ---- ClientDataFile -----------------------------------------------------------------------------------------------------
+    // the SharedObjectTemplate client data loader -> ClientDataTemplateList::fetch(const char *)
     const SharedObjectTemplateClientData *loadClientData(const char *clientDataFileName) { return ClientDataTemplateList::fetch(clientDataFileName); }
     // dynamic_cast<ClientDataFile *> of the template's client data (+0x350)
     const ClientDataFile *getClientDataFile(const SharedObjectTemplate &objectTemplate) { return dynamic_cast<const ClientDataFile *>(objectTemplate.getClientData()); }
     void clientDataApplyEndBaselines(const ClientDataFile *clientData, ClientObject &object) { if (clientData) clientData->apply(&object); }
-    void clientDataApplyStaticEndBaselines(const ClientDataFile *clientData, ClientObject &object, bool on) { if (clientData) clientData->applyOnOff(&object, on); }
+    void clientDataApplyOnOff(const ClientDataFile *clientData, ClientObject &object, bool on) { if (clientData) clientData->applyOnOff(&object, on); }
     void clientDataApplyDamageLevel(const ClientDataFile *clientData, ClientObject &object, bool on, float oldLevel, float newLevel)
     {
         if (clientData)
@@ -612,8 +613,8 @@ namespace
 
 }
 
-// ClientWorld::internalCollide asks the terrain object for CF_terrain and CF_terrainFlora hits.  Without these the hooks
-// stay on their "no hit" defaults and the chase camera's rays (flags 0xcd) go through the ground.
+// ClientWorld::internalCollide asks the terrain object for CF_terrain and CF_terrainFlora hits.  The hooks' defaults
+// answer "no hit", which would let the chase camera's rays (flags 0xcd) go through the ground.
 void SetupClientGame::bindClientWorldTerrain()
 {
     ClientWorldExternals::Hooks &cw = ClientWorldExternals::hooks();
@@ -623,12 +624,11 @@ void SetupClientGame::bindClientWorldTerrain()
 }
 
 // The mount / seat transitions of CreatureObject reach the saddle tables, the playback scripts, the ships and the ground scene through these seams.
-// One function so that a test can assert every hook is bound; the saddle code reaches HardpointObject through SaddleExternals
-// (the original calls it directly).
+// One function so that a test can assert every hook is bound; the saddle code reaches HardpointObject through SaddleExternals (the original calls it directly).
 void SetupClientGame::bindMountSeams()
 {
     SaddleExternals::hooks().createHardpointObject = &saddleCreateHardpointObject;
-    SaddleExternals::hooks().getHardpointObjectName = &saddleGetHardpointObjectName;    // the name at HardpointObject +0xa0
+    SaddleExternals::hooks().getHardpointObjectName = &saddleGetHardpointObjectName;    // a dynamic_cast to HardpointObject, then +0xa0
     CreatureMountExternals::Hooks &mh = CreatureMountExternals::hooks();
     mh.isSpaceScene = &mountIsSpaceScene;
     mh.getSaddleObject = &mountGetSaddleObject;
@@ -648,7 +648,8 @@ void SetupClientGame::bindMountSeams()
     mh.setGroundSceneCamera = &SpaceRuntimeStubBindings::setGroundSceneCamera;
 }
 
-// the seams of the shared terrain / glow appearance and of the object placement (SetupClientGame::install calls it; one function so that a test can assert every hook is bound)
+// the flora collision, surface properties, glow line of sight and object warp seams (SetupClientGame::install calls it; one function so that a test can assert
+// every hook is bound)
 void SetupClientGame::bindWiringSeams()
 {
     ProceduralTerrainAppearance::setAttachFloraCollisionFunction(&attachFloraCollision);
@@ -678,14 +679,15 @@ void SetupClientGame::installFileAccess(const TreeFile &files)
 
 const TreeFile *SetupClientGame::getFiles() { return s_files; }
 
+// a subset of the original's install, see the header
 void SetupClientGame::install(const Data &data, const ConfigFile &config)
 {
     // the UI font locale, [SharedGame] fontLocale (ConfigSharedGame, default empty)
     UITextStyleManager::SetFontLocale(config.getKeyString("SharedGame", "fontLocale", 0, ""));
     s_installed = true;
 
-    // ClientGameAppearanceEvents::install (the five appearance event ids; CreatureController installed it lazily, the lightsaber / thrown sword appearances read the
-    // ids before any creature exists)
+    // ClientGameAppearanceEvents::install (the five appearance event ids; the lightsaber / thrown sword appearances read the
+    // ids before any creature exists, so the lazy install of CreatureController would come too late)
     ClientGameAppearanceEvents::install();
     // the PortalProperty cell object factory (CellObjectHooks; the door style table load inside it is logged)
     CellObjectHooks::install();
@@ -696,7 +698,7 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     CellProperty::setPortalBarrierFactory(&portalBarrierAppearanceFactory);
     CellProperty::setForceFieldFactory(&forceFieldAppearanceFactory);
 
-    // the extent statics (SimpleExtent) and the collision world (CollisionWorld::install with the terrain hooks of the world, BoxTree::install).
+    // the extent statics (SimpleExtent) and the collision world (CollisionWorld::install with the terrain hooks of the world, BoxTree::install
     // The floor part of the world install (for the client): FloorMesh::install (the 'FLOR' binding).  The sharedObject floor seams
     // (appearance template floors, cell floors, PortalProperty's containing cell search) are bound to the floor library: the original calls it directly.
     {
@@ -709,13 +711,13 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     // functions of the object factory, the rotating dynamics of the interesting object disk and the resource container icon
     WorldObjectBindings::bindAll();
 
-    // ---- rendering side: the part of SetupClientGraphics::install (RenderWorld::install, CellProperty texture hooks) that the executable's
+    // rendering side: the part of SetupClientGraphics::install (RenderWorld::install, CellProperty texture hooks) that the executable's
     // graphics set-up leaves to the world ----
     if (!DpvsBridge::load("."))
         Log::write("SetupClientGame: dpvs.dll could not be loaded; the world cannot be drawn");
     else if (!RenderWorld::isInstalled())
         RenderWorld::install();
-    // the client's SetupClientGraphics::install (ClientGraphicsSetup) runs these installs at their original places; a host without
+    // the client's SetupClientGraphics::install (ClientGraphicsSetup) runs, at their original places; a host without
     // that install (the tests that start the game systems alone) gets them here
     CellProperty::setTextureHookFunctions(&textureFetch, &textureRelease);
     if (!TextureList::hasCleanupCallbackFunction(&CellProperty::releaseWorldCellEnvironmentTexture))
@@ -735,12 +737,12 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     // ---- the object system ----
     // the customization variables of the appearances: the original installs the manager inside SetupSharedGame::install (the application hands the
     // install to SetupSharedGame through SetupSharedGame::Data, see WorldObjectBindings::bindSharedGameCustomization).  Only a caller that did not run
-    // SetupSharedGame with those installs (tests) reaches the fallback; in the client the manager is installed exactly once, there.
+    // SetupSharedGame with those installs (tests) reaches the fallback; in the client the manager is installed exactly once, there
     if (!AssetCustomizationManager::isInstalled())
         AssetCustomizationManager::install("customization/asset_customization_manager.iff");
     if (!data.viewer)
     {
-        // the mount saddle tables, with the three file names, right before
+        // the mount saddle tables, with the three literals, right before
         // CreatureObject::install in the original's game branch; the saddle code reaches HardpointObject through SaddleExternals (the original calls it
         // directly).  createVehicleHoverDynamicsClient is bound by VehicleHoverBinding::install below.
         bindMountSeams();                                                              // the SaddleExternals / CreatureMountExternals hooks, see below
@@ -750,7 +752,7 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     }
     ClientObjectTemplates::installAll(data.viewer);                                   // the Client*ObjectTemplate installs
     if (!data.viewer)
-        ClientObjectTerrainModificationNotification::install();                       // it only registers its debug flag
+        ClientObjectTerrainModificationNotification::install();                       // between of that list; it only registers its debug flag
     CreatureBuildingInstall::installCreatureBuilding();                               // CreatureObject::install + the factory functions + ClientController
 
     ClientObjectExternals::Hooks &co = ClientObjectExternals::hooks();
@@ -782,21 +784,21 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     co.portalPropertyCreateAppearance = &portalPropertyCreateAppearance;
     co.renderWorldAddObjectNotifications = &renderWorldAddObjectNotifications;
     co.requestUnknownObject = &WorldSnapshot::loadIfClientCached;
-    // TangibleObject::filterLocalizedName and CreatureObject::filterLocalizedName call the prose formatter directly in every mode,
-    // so the hook is bound here for the viewer set-up as well
-    // (idempotent; VehicleHoverBinding::install also binds it, for the tests that install the vehicle seams alone)
+    // TangibleObject::filterLocalizedName and CreatureObject::filterLocalizedName call the prose formatter directly in every mode
+    // so the hook is bound here for the viewer as well, not only by VehicleHoverBinding::install in the !viewer branch above (idempotent; VehicleHoverBinding::install
+    // also binds it for the tests that install the vehicle seams alone)
     TangibleNameDecoration::install();
     // the client data files (the template's +0x350 through the loader, the apply calls of endBaselines / damage)
     co.getClientDataFile = &getClientDataFile;
     co.clientDataFileApplyEndBaselines = &clientDataApplyEndBaselines;
-    co.clientDataFileApplyStaticEndBaselines = &clientDataApplyStaticEndBaselines;
+    co.clientDataFileApplyOnOff = &clientDataApplyOnOff;
     co.clientDataFileApplyDamageLevel = &clientDataApplyDamageLevel;
     CreatureBuildingExternals::hooks().clientDataHasWearables = &clientDataHasWearables;
     CreatureBuildingExternals::hooks().getBuildingNotification = &getBuildingNotification;
     InteriorBindings::install();                                                            // the cell render world notification, environment block, floor
-    // bound elsewhere: the rotating dynamics and the resource container icon by WorldObjectBindings::bindAll (above), the
-    // "callback manager" (TangibleObject's CallbackReceiver on CuiPreferences' show-interesting-appearance callback) by
-    // the CUI screen hosts (ChatPrefsHooks.cpp, ClientScreenHosts::installAll; CuiPreferences links this library, so it cannot be bound from here)
+    // bound elsewhere: the rotating dynamics and the resource container icon by WorldObjectBindings::bindAll (above), the "callback manager" (TangibleObject's
+    // CallbackReceiver on CuiPreferences' show-interesting-appearance callback) by the CUI screen hosts
+    // (ChatPrefsHooks.cpp, ClientScreenHosts::installAll; CuiPreferences links this library, so it cannot be bound from here)
 
     // the members other installs bound before (SetupClientObject -> SetupClientObjectSpecial::bindClientObjectHost, the shadow seams) are kept
     ClientObjectHost host = ClientObjectHost::get();
@@ -804,11 +806,11 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     ClientObjectHost::set(host);
 
     // ShipObject::install, DynamicDebrisObject::install, ShipObjectDestruction::install and the K_Ship factory
-    // function (a new ShipObject, 0xdb8 bytes in the original).
-    // The ShipObject controller / power effect seams point at the controllers, and the SpaceControlExternals seams this
-    // client can answer are bound (the ConfigFile, the GroundScene cameras, head tracking, the turret camera collision, the nebula hits, the space dust,
-    // the GroundScene controller message queue).
-    // ShipObjectExternals::flyByCameraSetShip is bound (GroundScene::init creates the fly by camera 4).
+    // function (operator new(0xdb8) + ShipObject::ShipObject).  The ShipObject controller / power effect seams point at the controllers, and the
+    // SpaceControlExternals seams this library can answer are bound here (the ConfigFile, the GroundScene cameras and controller message queue, head
+    // tracking, the turret camera collision, the nebula hits, the space dust).  The CUI system messages / damage log (sendSystemMessage, shipDamageMessage) are bound
+    // by the user interface libraries, the collision world sweep by SpaceRuntimeStubBindings::install below.  ShipObjectExternals::flyByCameraSetShip
+    // relies on the fly by camera 4 that GroundScene::init creates.
     {
         s_spaceControlConfig = &config;
         SpaceControlExternals::Hooks &sc = SpaceControlExternals::hooks();
@@ -836,8 +838,8 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
         ShipObjectExternals::hooks().nebulaPlayerEnter = &NebulaManagerClient::handlePlayerEnter;
         ShipObjectExternals::hooks().nebulaPlayerExit = &NebulaManagerClient::handlePlayerExit;
         // RenderWorld::addObjectNotifications for the objects the ship code adds below the ship -- the cockpit frame of CockpitCamera::setActive
-        // and the component attachments (ShipObjectAttachments).  Unbound, they never get the OcclusionNotification, so their DPVS objects keep
-        // the matrix of the moment they entered the world: once the ship has flown away the cockpit is culled (only the canopy of the hull stays, a grey hexagon)
+        // and the component attachments (ShipObjectAttachments).  It gives them the OcclusionNotification; without it their DPVS objects keep
+        // the matrix of the moment they entered the world and the cockpit is culled once the ship has flown away
         ShipObjectExternals::hooks().addRenderWorldNotifications = &RenderWorld::addObjectNotifications;
         // `if (ship +0x8c) *(ship +0x8c + 0x7a) = player`: the CollisionProperty of the player's ship collides as the player's
         ShipObjectExternals::hooks().setPlayerCollision = [](Object &ship, bool isPlayer) {
@@ -847,7 +849,7 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     }
     if (!data.viewer)
     {
-        // WanderController::install (after DynamicDebrisObject and before ClientNoBuildNotification /
+        // WanderController::install (after DynamicDebrisObject and before ClientNoBuildNotification
         // TurretObject in the original; it registers its debug flag and exit chain entry and reads the [WanderController] keys) and its terrain height
         WanderController::hooks().getTerrainHeight = &wanderGetTerrainHeight;
         WanderController::install(config);
@@ -898,7 +900,7 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     gh.creatureContainmentUpdate = &groundSceneCreatureContainmentUpdate;
     gh.isMountForThisClientPlayer = &groundSceneIsMountForThisClientPlayer;
     gh.cellSetAccessAllowed = &groundSceneCellSetAccessAllowed;
-    gh.isCellObject = &groundSceneIsCellObject;                                       // the CellObject dynamic_cast in SceneDestroyObject
+    gh.isCellObject = &groundSceneIsCellObject;                                       // the dynamic_cast to CellObject in SceneDestroyObject
     gh.collisionWorldObjectWarped = &groundSceneCollisionObjectWarped;                // CollisionWorld::objectWarped
     // the ship cases of the object stream (enter by hyperspace, leave by hyperspace, the piloted ship, the destruction
     // sequence) and the space controller messages 0x3fe / 0x42d / 0x42e / 0x42f of PlayerCreatureController::handleMessage (the live path into space)
@@ -908,9 +910,8 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
     TerrainSeams::bind();                                                             // placement, particles, wander, lots, footprints, creature ground info on the real terrain
     WalkSeams::bind();                                                                // ClientCollisionProperty, the cell and player lights, PlayerCreatureController and chase camera seams
 
-    // the datapad seams with a real target.  Left on their defaults: GameNetwork::send (sendGameMessage), the CUI system message /
-    // prose translation / quest alarm sound, ClientWaypointObject::getActiveWaypoints, the crafting state, ConfigClientGame::getShowClientRegionChanges and the region
-    // debug drawing (DatapadExternals.h names each)
+    // the datapad seams this library can answer.  The others (DatapadExternals.h names each) are bound where their targets live: GameNetwork::send
+    // (sendGameMessage) by GameNetworkBindings, the quest alarm sound by AudioBindings, the CUI ones by the user interface; the region debug drawing stays on its default.
     DatapadExternals::Hooks &dx = DatapadExternals::hooks();
     dx.getSceneId = &Game::getSceneId;
     dx.getPlayerCreature = &Game::getPlayerCreature;
@@ -944,7 +945,7 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
         fx.getCamera = &getGameCamera;
         fx.getTerrainHeight = &getEffectTerrainHeight;
         fx.isSpace = &gameIsSpace;
-        // left on their UNIMPLEMENTED defaults: getPlayerPilotedShip (space), getScreenShake (CuiPreferences), getEffectForEvent (ClientDataFile).
+        // left on their defaults: getPlayerPilotedShip (space), getScreenShake (CuiPreferences).  getEffectForEvent (ClientDataFile) and the
         // playSound / attachSound of the effects are bound by CombatEffectBindings::install below.
 
         SetupClientGamePlayback::install(true);                                       // the action templates, GamePlaybackScript::install
@@ -958,16 +959,17 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
         PlayerMusicManagerPerformance::install();                                     // the sample finished timer and the tear down of the band
         GameMusicBindings::install(&config);                                          // the GameMusicManager world (terrain environment blocks, creature state, space ships); GroundScene::init runs GameMusicManager::install
         AlarmManager::install();
-        // CombatSpecialMoveVisualData::install("combat/special_move_visuals.iff") and the combat playback's special move effect
+        // CombatSpecialMoveVisualData::install("combat/special_move_visuals.iff") (after the installs of other
+        // libraries) and the combat playback's special move effect
         if (s_files)
             CombatVisualsInstall::installSpecialMoveVisuals(*s_files);
         // StartTrailsAction::install (after ClientGameNetworkConnection / InputActivityManager; it only registers its ExitChain entry)
         StartTrailsAction::install();
         SetupClientParticle::setAddNotificationsFunction(&addIntangibleNotification);
         CelestialObject::setCollideFunction(&celestialCollide, 0x1ff);
-        // ClientUniverse::install and the resource class tree load (ResourceClassObject::loadTreeFromIff), right before GroundScene::install in the original.
+        // ClientUniverse::install and ResourceClassObject::loadTreeFromIff, right before GroundScene::install in the original.
         // The resource class tree is what ResourceIconManager (the icon of a ResourceContainerObject, bound by WorldObjectBindings) walks up for a class without an icon;
-        // without a Universe the first resource container of a world replay died in Universe::getInstance (Fatal).
+        // without a Universe the first resource container dies in Universe::getInstance (Fatal).
         ClientUniverse::install();
         ResourceClassObject::loadTreeFromIff();
     }
@@ -976,12 +978,12 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
 
     if (!data.viewer)
     {
-        // the clientGame WorldSnapshot.  The building interior layout hooks and the cell
-        // notification of CellObject are the seams through which the object package reaches the snapshot package (the original calls them directly).
+        // the WorldSnapshot.  The building interior layout hooks and the cell notification of CellObject are the seams through which the object
+        // library reaches the snapshot library (the original calls them directly).
         BuildingInteriorLayouts::install();
         WorldSnapshot::install(&config);
         WorldSnapshot::setEnvironment(Game::getSinglePlayer(), WorldSnapshot::getIgnorePobChangesSwitch(), WorldSnapshot::getPreloadWorldSnapshotSwitch());
-        ClientInteriorLayoutManager::install(&config, false);
+        ClientInteriorLayoutManager::install(&config, false);                          // data byte 1: clear it in WinMain
 
         SlotCustomizationVariable::install();
         SlotRule::install();
@@ -989,11 +991,12 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
         ProjectileDynamics::install();
 
         // the space combat managers, in the original's order.  ConfigClientGame::getPreloadWorldSnapshot
-        // is the same switch the WorldSnapshot engine reads.  The other SpaceManagersExternals seams (Missile, Countermeasure, ShipProjectile)
-        // are bound by SpaceCombatInstall::install below.
+        // is the same switch the WorldSnapshot engine reads.  The other SpaceManagersExternals seams are bound elsewhere: Missile, Countermeasure and
+        // ShipProjectile by SpaceCombatInstall::install below, ShipController above, Game::getPlayerPath by the user interface.
         SpaceManagersExternals::hooks().getPreloadWorldSnapshot = &WorldSnapshot::getPreloadWorldSnapshotSwitch;
-        // the space visuals seams this client can answer (terrain map width, the space terrain and its environment's lights / objects, the player's commands,
-        // waypoints, sounds on objects).  Game::getElapsedTime (accumulated by Game::runGameLoopOnce) is bound.
+        // the space visuals seams this library can answer (terrain map width, the space terrain and its environment's lights / objects, the player's commands,
+        // waypoints, sounds on objects, Game::getElapsedTime -- accumulated by Game::runGameLoopOnce).  The group mission critical objects
+        // are bound by the user interface.
         SpaceVisualsExternals::Hooks &spaceVisuals = SpaceVisualsExternals::hooks();
         spaceVisuals.getTerrainMapWidthInMeters = &spaceVisualsTerrainMapWidth;
         spaceVisuals.querySpaceTerrain = &spaceVisualsQuerySpaceTerrain;              // the ClientSpaceTerrainAppearance cast
@@ -1021,7 +1024,7 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
         // fetches its shared object template (ObjectTemplateList::fetch)
         ShipComponentDescriptor::fetchSharedObjectTemplates();
         CockpitCamera::install();
-        // the ship target indicator of the cockpit / turret cameras: its DebugFlags key "disable" (true unless the configuration clears it)
+        // the ship target indicator of the cockpit / turret cameras: its DebugFlags key "disable" (true unless the configuration clears it),
         // the "showTargetStatusForAllShips" option, the dynamic vertex buffer, the ExitChain entry; GroundScene keeps the object (+0xd4) and draws it
         SpaceTargetBracketOverlay::install();
         ZoneMapObject::install();
@@ -1038,17 +1041,18 @@ void SetupClientGame::install(const Data &data, const ConfigFile &config)
         // ShipProjectile::install, SpaceDeath::install, the Missile / Countermeasure / ShipProjectile seams of SpaceManagersExternals and the
         // ClientDataFile seams of ShipObjectExternals
         SpaceCombatInstall::install();
-        // the wing of a ship (WingDynamics, made by ClientDataFile for the wing children) follows the ship's "wings opened" condition; the seam
-        // is bound here (unbound, every wing logs UNIMPLEMENTED each frame and stays closed)
+        // the wing of a ship (WingDynamics, made by ClientDataFile for the wing children) follows the ship's "wings opened" condition; unbound, every wing
+        // would log UNIMPLEMENTED each frame and stay closed
         WingDynamics::externals().isWingsOpened = &wingDynamicsIsWingsOpened;
     }
-    // What is left of the original list.  Installed elsewhere (by the application, after the game exists, because their Hosts live above this library):
+    // what is left of the original list.  Installed elsewhere (by the application, after the game exists, because their Hosts live above this library):
     // ClientSecureTradeManager, MatchMakingManager, CustomerServiceManager, ClientTextManager, CommunityManager, ChatLogManager,
     // AwayFromKeyBoardManager (ClientScreenHosts::installAfterGame, AwayFromKeyBoardHost.cpp), ClientObjectTemplate .. (ClientObjectTemplates::installAll), ClientGameAppearanceEvents
     // (above), the SharedObjectTemplate client data loader (above), PlayerCreationManagerClient (CreationPlayerBindings), TerrainWiring::install.
-    // The CelestialObject collide function (the sun / moon occlusion query) and SpaceTargetBracketOverlay are installed above; the font locale is set at the top of install.
-    // Not installed, with no effect on the game: the install that creates the string id registry (it is created on first use anyway) and
-    // the audio / particle debug text objects and their colours (the original stores their callbacks into globals that nothing reads).
+    // Installed above: the UI font locale (at the top of install), the CelestialObject collide function (the
+    // sun / moon occlusion query) and SpaceTargetBracketOverlay.  Not installed, with no effect: the explicit creation of the string id registry, which is
+    // created on first use anyway, and the audio / particle debug text callbacks, which the original stores
+    // into globals that none of its functions reads.
 }
 
 void SetupClientGame::remove()

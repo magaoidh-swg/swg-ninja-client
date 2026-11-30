@@ -4,6 +4,7 @@
 #define SWG_SHARED_OBJECTDYNAMICS_STATEDYNAMICS_H
 
 #include "Dynamics.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class StateDynamics : public Dynamics
 {
@@ -30,8 +31,6 @@ private:
     float m_timerElapsed;    // +0x10
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(StateDynamics) == 0x14, "StateDynamics is 0x14 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(StateDynamics) == 0x14, "StateDynamics is 0x14 bytes");
 
 #endif

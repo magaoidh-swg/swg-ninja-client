@@ -4,6 +4,7 @@
 #define SWG_SHARED_COLLISION_CONTACTPOINT_H
 
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CollisionSurface;
 class Iff;
@@ -36,7 +37,7 @@ private:
     int m_hitId;
 };
 
-static_assert(sizeof(ContactPoint) == 0x18 || sizeof(void *) != 4, "ContactPoint is 0x18 bytes on the 32-bit client");
+SWG_ORIGINAL_LAYOUT(sizeof(ContactPoint) == 0x18, "ContactPoint is 0x18 bytes on the 32-bit client");
 
 struct LineIntersectResult
 {

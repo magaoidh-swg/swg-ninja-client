@@ -102,7 +102,7 @@ void PlayParticleSystemAction::shutdown(PlaybackScript &script)
     if (!particleAppearance)
     {
         if (hardpointObject)
-            hardpointObject->kill();                       // vtable slot 6
+            hardpointObject->kill();
     }
     else
         particleAppearance->setEnabled(false);             // the particles die out, then the effect removes the object

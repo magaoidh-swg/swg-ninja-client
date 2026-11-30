@@ -4,14 +4,14 @@
 //   +0x00 vptr            +0x04..+0x53 Appearance            +0x54 ObjectList * (TerrainAppearance)
 //   +0x58 int pad (3)     +0x5c int upperPad (2)             +0x60 Sphere sphere {center xyz = 0, radius 2048.0}
 //   +0x70 CreateChunkBuffer createChunkBuffer (0x90: 12 Array2d)       +0x100 CreateChunkBuffer generateHeightChunkBuffer
-//   +0x190 int maximumNumberOfChunksAllowed (the static at construction)
+//   +0x190 int maximumNumberOfChunksAllowed (the static's value at construction)
 //   +0x194 int maximumNumberOfChunksAlongSide (ftol(mapWidth/... see the constructor note))
 //   +0x198 const ProceduralTerrainAppearanceTemplate *   +0x19c vector<TerrainGenerator::Layer *> * (runtime rules)   +0x1a0 int chunksGeneratedThisFrame
 //   +0x1a4 bool m_server   +0x1a8 map<uint32, Object *> * m_floraMap   +0x1ac map<uint32, Object *> * m_cachedFloraMap
 //   +0x1b0 map<const Object *, ClearCollidableFloraEntry> * m_clearCollidableFloraMap       sizeof 0x1b4
 //
 // ---- virtual slots added by the class (94..100) ----
-//   94 findChunk(x, z, chunkSize) = 0 (0x178)  95 findFirstRenderableChunk(x, z) = 0 (0x17c)  96 findAnyChunk (returns 0)
+//   94 findChunk(x, z, chunkSize) = 0 (0x178)  95 findFirstRenderableChunk(x, z) = 0 (0x17c)  96 findAnyChunk
 //   97 addChunk(chunk, chunkSize) = 0 (0x184)    98 createChunk(x, z, chunkSize, hasLargerNeighborFlags) = 0 (0x188)
 //   99 removeUnnecessaryChunk = 0 (0x18c)  100 prepareForDelete(chunk) (-> destroyFlora)
 // and the overrides: 2 getSphere, 45 getHeight+normal, 46 getHeight, 47 getHeightForceChunkCreation,
@@ -35,6 +35,7 @@
 #include <cstdint>
 #include <map>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 class ObjectTemplate;
@@ -57,7 +58,7 @@ class ProceduralTerrainAppearance : public TerrainAppearance
 {
 public:
     typedef void (*CreateFloraHookFunction)(Object &object);
-    // the Object that carries a collision property for a collidable flora object: sharedCollision's CollisionProperty is not part of this package, the caller supplies it
+    // the Object that carries a collision property for a collidable flora object: sharedCollision's CollisionProperty is not part of this library, the caller supplies it
     typedef void (*AttachFloraCollisionFunction)(Object &object);
 
     // CreateChunkData
@@ -243,8 +244,8 @@ public:
     };
     static const CreateFloraStatistics &getCreateFloraStatistics();
     static void resetCreateFloraStatistics();
-    const std::map<uint32_t, Object *> &getFloraMap() const { return *m_floraMap; }   // inspection: the live static collidable flora objects (+0x1a8)
-    const std::map<uint32_t, Object *> &getCachedFloraMap() const { return *m_cachedFloraMap; }   // inspection: the parked ones (+0x1ac)
+    const std::map<uint32_t, Object *> &getFloraMap() const { return *m_floraMap; }   // inspection (no original counterpart): the live static collidable flora objects (+0x1a8)
+    const std::map<uint32_t, Object *> &getCachedFloraMap() const { return *m_cachedFloraMap; }   // inspection (no original counterpart): the parked ones (+0x1ac)
     int getNumberOfCachedFloraObjects() const { return static_cast<int>(m_cachedFloraMap->size()); }
     int getNumberOfClearCollidableFloraEntries() const { return static_cast<int>(m_clearCollidableFloraMap->size()); }
     const ClearCollidableFloraMap &getClearCollidableFloraMap() const { return *m_clearCollidableFloraMap; }   // pointer in the original
@@ -308,9 +309,7 @@ private:
     friend class Chunk;
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ProceduralTerrainAppearance) == 0x1b4, "ProceduralTerrainAppearance is 0x1b4 bytes (the last member is the clear-flora map pointer at +0x1b0)");
-static_assert(sizeof(ProceduralTerrainAppearance::Chunk) == 0xb4, "Chunk is 0xb4 bytes: getChunkMemorySize adds 0x3c * 3 = 180 to the map sizes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ProceduralTerrainAppearance) == 0x1b4, "ProceduralTerrainAppearance is 0x1b4 bytes (the last member is the clear-flora map pointer at +0x1b0)");
+SWG_ORIGINAL_LAYOUT(sizeof(ProceduralTerrainAppearance::Chunk) == 0xb4, "Chunk is 0xb4 bytes: getChunkMemorySize adds 0x3c * 3 = 180 to the map sizes");
 
 #endif

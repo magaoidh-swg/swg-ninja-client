@@ -42,5 +42,5 @@ CuiChatAvatarId::CuiChatAvatarId(const ChatAvatarId &id, const NetworkId &nid) :
 
 bool CuiChatAvatarId::operator==(const CuiChatAvatarId &rhs) const { return CuiChatRoomAvatar::equals(chatId, rhs.chatId); }
 
-// the sort order of the member lists
+// the order of the member lists (std::sort)
 bool CuiChatAvatarId::operator<(const CuiChatAvatarId &rhs) const { return CuiChatRoomAvatar::less(chatId, rhs.chatId); }

@@ -32,18 +32,18 @@ namespace
 
     Controller *createFlagController(Object &flagObject, float windSpeedScale, float maxAnimationSpeed)
     {
-        return new FlagController(&flagObject, windSpeedScale, maxAnimationSpeed);                                      // 0x14 bytes in the original
+        return new FlagController(&flagObject, windSpeedScale, maxAnimationSpeed);                                      // operator new(0x14)
     }
 
     Controller *createBannerController(Object &bannerObject, float windSpeedScale, float liftRadiansPerUnitSpeed, float maxAnimationSpeed)
     {
-        return new BannerController(&bannerObject, windSpeedScale, liftRadiansPerUnitSpeed, maxAnimationSpeed);         // 0x18 bytes in the original
+        return new BannerController(&bannerObject, windSpeedScale, liftRadiansPerUnitSpeed, maxAnimationSpeed);         // operator new(0x18)
     }
 
     const ObjectNotification *getClearNonCollidableFloraNotification() { return &ClearNonCollidableFloraNotification::getInstance(); }
 
-    // GlowData::createAppearance -> a new GlowAppearance (0x6c bytes in the original) from the GlowData members at +0x58, +0x5c, &+0x30, +0x40, +0x44, +0x48;
-    // unbound, the glows of the client data files -- ship engines and boosters, lights -- are not created
+    // GlowData::createAppearance -> operator new(0x6c) + GlowAppearance(+0x58, +0x5c, &+0x30, +0x40, +0x44, +0x48) (objectSpecial):
+    // the glows of the client data files -- ship engines and boosters, lights
     Appearance *createGlowAppearance(const GlowData &glow)
     {
         return new GlowAppearance(glow.m_shaderTemplateFront, glow.m_shaderTemplateBack, glow.m_color, glow.m_scaleMin, glow.m_scaleMaxFront, glow.m_scaleMaxBack);

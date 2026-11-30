@@ -23,7 +23,7 @@ public:
     typedef TransformAnimationController::AnimationMessageCallback AnimationMessageCallback;
     typedef std::vector<const SkeletonTemplate *> SkeletonTemplateVector;
 
-    // what the resolver needs from the appearance template / appearance that own it (implemented by the skeletal appearance library)
+    // what the resolver needs from the appearance template / appearance that own it (implemented in appearance/SkeletalAppearance2.cpp)
     class Host
     {
     public:

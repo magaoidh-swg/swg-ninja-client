@@ -1,14 +1,14 @@
 // AudioTypes.h -- clientAudio enums, SoundId and SampleId.
 //
-// Enum values of the original:
-//   AttenuationMethod  name table: 0 "attenuation: none", 1 "attenuation: 2D", 2 "attenuation: 3D", else "invalid".
-//   SoundCategory      the pre-CU client has 13 categories (loop bound 0xd in Audio::install initialising the
+// Enum values:
+//   AttenuationMethod (name table: 0 "attenuation: none", 1 "attenuation: 2D", 2 "attenuation: 3D", else "invalid").
+//   SoundCategory  the pre-CU client has 13 categories (loop bound 0xd in Audio::install initialising the
 //                      volume array): 0 ambient 1 explosion 2 item 3 movement 4 userInterface 5 vehicle 6 vocalization
-//                      7 weapon 8 backGroundMusic 9 playerMusic 10 machine 11 installation 12 combatMusic.  The volume
-//                      setters group them: sound effects -> 1,2,5,6,7,3,0,10,11, background music -> 8, player music -> 9,
-//                      user interface -> 4.  The template loader re-organises priorities (category 0 -> 5, 9 -> 3).
-//   PlayBackStatus     for a sound: 0 = unknown sound, else 3 - isDone; for a sample: Miles status 2 -> stored status, 4 -> 2, else 3.
-//   RoomType           26 values + RT_notSupported (0x1a); engine <-> Miles EAX mapping tables.
+//                      7 weapon 8 backGroundMusic 9 playerMusic 10 machine 11 installation 12 combatMusic.  Related code: the category
+//                      volume groups (soundEffectVolume -> 1,2,5,6,7,3,0,10,11; 8; 9;
+//                      4), the category-8 exception and the priority re-organisation (0 -> 5, 9 -> 3).
+//   PlayBackStatus  0 = unknown sound, else 3 - isDone; from a Miles status: 2 -> stored status, 4 -> 2, else 3.
+//   RoomType  26 values + RT_notSupported (0x1a); engine <-> Miles EAX mapping tables.
 #ifndef SWG_CLIENT_AUDIO_AUDIOTYPES_H
 #define SWG_CLIENT_AUDIO_AUDIOTYPES_H
 

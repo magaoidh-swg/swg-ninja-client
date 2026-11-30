@@ -37,13 +37,13 @@
 
 namespace
 {
-    CreatureBuildingExternals::Hooks &cbHooks() { return CreatureBuildingExternals::hooks(); }
+    CreatureBuildingExternals::Hooks &creatureBuildingHooks() { return CreatureBuildingExternals::hooks(); }
 
     // x87 with the 53 bit precision control: double arithmetic, floats are stored with a rounding
     inline double d(float v) { return static_cast<double>(v); }
     inline float f(double v) { return static_cast<float>(v); }
 
-    // the animation state name ids created by installAnimationNames
+    // the animation state name ids (created by CreatureController::install)
     AnimationStateNameId s_combat;                // "combat"
     AnimationStateNameId s_aimed;                 // "aimed"
     AnimationStateNameId s_sittingChair;          // "sitting_chair"
@@ -57,11 +57,11 @@ namespace
     bool s_flagsRegistered = false;
 
 
-    ClientObjectExternals::Hooks &coHooks() { return ClientObjectExternals::hooks(); }
+    ClientObjectExternals::Hooks &clientObjectHooks() { return ClientObjectExternals::hooks(); }
 
     const Tag TAG_ATRG = TAG_STR("ATRG");   // the attack target object variable of the combat playback scripts
 
-    // the appearance of the owner as a skeletal appearance (the original reads *(owner + 0x28)->vtable[0x78] or assumes it once m_animationValid is set)
+    // the appearance of the owner as a skeletal appearance (the original asks the appearance, or assumes it once m_animationValid is set)
     SkeletalAppearance2 *skeletalAppearanceOf(Object *object)
     {
         if (!object)
@@ -105,7 +105,7 @@ void CreatureController::installAnimationNames()
 // SkeletalAppearanceHooks (SkeletalAnimationConfig.h), bound here:
 //   appearance + 4 (the appearance template) -> the alwaysPlayActionGeneratorAnimations byte; no template -> the frame test
 //   Graphics::getFrameNumber
-//   the action lookup (resolver at appearance + 0x68, action name, &id, &isAdd, NULL); the id / isAdd answers are dropped
+//   the resolver's playAction (resolver at appearance + 0x68, action name, &id, &isAdd, NULL); the id / isAdd answers are dropped
 namespace
 {
     bool hookAlwaysPlayActionGeneratorAnimations(SkeletalAppearance2 *appearance)
@@ -150,7 +150,7 @@ SkeletalAppearance2 *CreatureController::getSkeletalAppearance() const
     return skeletalAppearanceOf(const_cast<CreatureController *>(this)->getOwner());
 }
 
-// the owner's appearance is a skeletal appearance (its vtable slot 30 answers) -> the animation part of the controller is valid
+// the owner's appearance is a skeletal appearance -> the animation part of the controller is valid
 void CreatureController::initializeAnimationValidity()
 {
     if (getSkeletalAppearance())
@@ -199,7 +199,7 @@ void CreatureController::buildAnimationStatePath(CreatureObject &creature, Anima
     {
         if (m_groundFlag && !creature.getHasMount())                       // swimming (+0x55) and not riding
         {
-            chosen = (posture >= 0xc && posture <= 0xe) ? s_incapacitatedWater : s_swimming;
+            chosen = (posture >= 12 && posture <= 14) ? s_incapacitatedWater : s_swimming;
             append = true;
         }
         else
@@ -230,7 +230,7 @@ void CreatureController::updateAnimationState(bool aimed)
     if (SkeletalAppearance2 *const appearance = getSkeletalAppearance())
         appearance->getAnimationResolver().setDestinationState(*m_currentStatePath, false, true);
     m_currentStatePath->copyTo(*m_previousStatePath);
-    m_postureRequested = false;                                            // +0x2d
+    m_postureRequested = false;
 }
 
 // the posture override jumps the resolver to the state of that posture (the controller's aim flag decides about "combat")
@@ -259,20 +259,20 @@ void CreatureController::updateAnimationTarget(Object *target)
         appearance->setTargetObject(target);
 }
 
-// Called by ClientCombatPlaybackManager::handleCombatAction and HardpointTargetAction: the Watcher at +0x28 (created on first
-// use) watches the target, the flag goes to +0x2c, and the skeletal appearance of the owner (+0x28 of the owner, vtable +0x78) gets the target at once -- unlike
-// updateAnimationTarget this does not test m_animationValid (the appearance part was missing)
+// callers: ClientCombatPlaybackManager::handleCombatAction, HardpointTargetAction: the Watcher at +0x28 (created on first
+// use) watches the target, the flag goes to +0x2c, and the skeletal appearance of the owner gets the target at once -- unlike
+// updateAnimationTarget this does not test m_animationValid
 void CreatureController::setLookAtOverride(Object *target, bool flag)
 {
     if (!m_lookAtOverrideWatcher)
         m_lookAtOverrideWatcher = new Watcher<Object>;
     *m_lookAtOverrideWatcher = target;
-    m_targetFlag = flag;                                                   // +0x2c
+    m_targetFlag = flag;
     if (SkeletalAppearance2 *const appearance = getSkeletalAppearance())
         appearance->setTargetObject(target);
 }
 
-// the cleanup after in realAlter: the watcher is removed from the target's watched-by list and nulled
+// the cleanup in realAlter: the watcher is removed from the target's watched-by list and nulled
 void CreatureController::releaseLookAtOverride()
 {
     if (m_lookAtOverrideWatcher && m_lookAtOverrideWatcher->getPointer())
@@ -347,13 +347,13 @@ void CreatureController::getLookAtTarget(Object *&target, bool &flag) const
     getLookAtTargetSource(target, flag);
     if (!flag)
         return;
-    if (!cbHooks().disableVehicleRiderCombatAnimationState())
+    if (!creatureBuildingHooks().disableVehicleRiderCombatAnimationState())
         return;
     Object *const owner = const_cast<CreatureController *>(this)->getOwner();
     if (!owner)
         return;
-    ClientObject *const clientObject = owner->asClientObject();             // vtable +0x40
-    CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : 0;   // vtable +0x5c
+    ClientObject *const clientObject = owner->asClientObject();
+    CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : 0;
     if (!creature)
         return;
     if (!creature->hasState(CreatureObject::S_ridingMount))
@@ -361,7 +361,7 @@ void CreatureController::getLookAtTarget(Object *&target, bool &flag) const
     CreatureObject *const mount = creature->getMountedCreature();
     if (!mount)
         return;
-    if (GameObjectTypes::isTypeOf(mount->getGameObjectType(), 0x10000))
+    if (GameObjectTypes::isTypeOf(mount->getGameObjectType(), GameObjectTypes::GOT_vehicle))
         flag = false;
 }
 
@@ -375,8 +375,8 @@ bool CreatureController::allowLookAtTarget(const SkeletalAppearance2 &lookerAppe
         return false;
     CreatureControllerMath::LookAtQuery query;
     query.minimumDot = CreatureControllerMath::lookAtMinimumDot();
-    ClientObject *const ownerClient = owner->asClientObject();                 // vtable +0x40
-    CreatureObject *const ownerCreature = ownerClient ? ownerClient->asCreatureObject() : 0;   // vtable +0x5c
+    ClientObject *const ownerClient = owner->asClientObject();
+    CreatureObject *const ownerCreature = ownerClient ? ownerClient->asCreatureObject() : 0;
     query.ownerIsIncapacitatedOrDead = ownerCreature && (ownerCreature->getVisualPosture() == CreatureObject::P_incapacitated || ownerCreature->getVisualPosture() == CreatureObject::P_dead);   // 0xd / 0xe
 
     query.inCombatState = false;
@@ -387,7 +387,7 @@ bool CreatureController::allowLookAtTarget(const SkeletalAppearance2 &lookerAppe
         query.inCombatState = stateController->getDestinationPath().hasState(s_combat);
     }
 
-    const SkeletalAppearance2 *const appearance = static_cast<const SkeletalAppearance2 *>(lookerAppearance.asSkeletalAppearance2());   // vtable +0x74
+    const SkeletalAppearance2 *const appearance = static_cast<const SkeletalAppearance2 *>(lookerAppearance.asSkeletalAppearance2());
     query.hasSkeletalAppearance = appearance != 0;
     query.hasTargetObject = false;
     query.targetPositionValid = false;
@@ -401,7 +401,7 @@ bool CreatureController::allowLookAtTarget(const SkeletalAppearance2 &lookerAppe
         if (target)
         {
             // the local player's creature; a target that is the mount the player rides is not looked at
-            Object *const playerObject = coHooks().getPlayer ? coHooks().getPlayer() : 0;
+            Object *const playerObject = clientObjectHooks().getPlayer ? clientObjectHooks().getPlayer() : 0;
             ClientObject *const playerClient = playerObject ? playerObject->asClientObject() : 0;
             CreatureObject *const player = playerClient ? playerClient->asCreatureObject() : 0;
             query.targetIsPlayersMount = player && player->getHasMount() && player->getMountedCreature() == target;
@@ -426,7 +426,7 @@ void CreatureController::updateCombatVisuals(bool inCombat)
     const int attachedCount = appearance->getAttachedAppearanceCount();
     for (int i = 0; i < attachedCount; ++i)
         if (Appearance *const attached = appearance->getAttachedAppearance(i))
-            attached->onEvent(eventId);                                     // vtable slot 41 (+0xa4)
+            attached->onEvent(eventId);
     const int wearableCount = appearance->getWearableCount();
     for (int i = 0; i < wearableCount; ++i)
         if (SkeletalAppearance2 *const wearable = appearance->getWearableAppearance(i))
@@ -459,7 +459,7 @@ void CreatureController::applyAnimationLocomotion(float time)
         Transform result;
         result.multiply(current, rotationTransform);
         const Vector oldPosition(current.matrix[0][3], current.matrix[1][3], current.matrix[2][3]);   // +0x5c / +0x6c / +0x7c before the store
-        owner->setTransform_o2p(result);                                    // the 12 floats are stored, then vtable +0x58 (positionAndRotationChanged) with the old position
+        owner->setTransform_o2p(result);                                    // then positionAndRotationChanged with the old position
         (void)oldPosition;
     }
 
@@ -506,7 +506,7 @@ void CreatureController::playActionTowardsTarget(const CrcLowerString &actionNam
         appearance->getAnimationResolver().playAction(actionName, m_transitionState, m_flag54, notification);
     animationId = m_transitionState;
     animationIsAdd = m_flag54;
-    m_hasTransitionTarget = true;                                           // +0x49
+    m_hasTransitionTarget = true;
 }
 
 void CreatureController::clearTransitionTarget()
@@ -559,7 +559,7 @@ void CreatureController::updateTurnState(float time)
     state.lastYaw = m_lastYaw;
     state.direction = m_turnDirection;
     state.timer = m_turnTimer;
-    const bool setDirection = CreatureControllerMath::turnStep(state, yaw, time, m_turnLogicDisabled, cbHooks().disableCreatureTurningAnimation(),
+    const bool setDirection = CreatureControllerMath::turnStep(state, yaw, time, m_turnLogicDisabled, creatureBuildingHooks().disableCreatureTurningAnimation(),
                                                                 CreatureControllerMath::turnThresholdRadiansPerSecond());
     m_lastYaw = state.lastYaw;
     m_turnTimer = state.timer;

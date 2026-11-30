@@ -67,7 +67,13 @@ public:
     int32_t getCacheVersionPersist() const { return m_cacheVersionPersist.get(); }
 
 private:
-    void init() { addVariable(m_planetName); addVariable(m_cacheVersionStatic); addVariable(m_cacheVersionDynamic); addVariable(m_cacheVersionPersist); }
+    void init()
+    {
+        addVariable(m_planetName);
+        addVariable(m_cacheVersionStatic);
+        addVariable(m_cacheVersionDynamic);
+        addVariable(m_cacheVersionPersist);
+    }
     Archive::AutoVariable<std::string> m_planetName;
     Archive::AutoVariable<int32_t> m_cacheVersionStatic, m_cacheVersionDynamic, m_cacheVersionPersist;
 };

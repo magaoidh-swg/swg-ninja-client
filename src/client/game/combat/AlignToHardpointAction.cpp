@@ -42,7 +42,7 @@ bool AlignToHardpointAction::update(float, PlaybackScript &script)
     Transform hardpointTransform;
     {
         const CrcLowerString crcHardpointName(hardpointName.c_str());
-        if (!appearance->findHardpoint(crcHardpointName, hardpointTransform))                 // vtable slot 14 (+0x38)
+        if (!appearance->findHardpoint(crcHardpointName, hardpointTransform))
             return false;
     }
     Transform alignedTransform;
@@ -50,7 +50,7 @@ bool AlignToHardpointAction::update(float, PlaybackScript &script)
 
     if (RemoteCreatureController *const remote = dynamic_cast<RemoteCreatureController *>(mover->getController()))
         remote->setServerTransform(aligner->getParentCell(), alignedTransform, 0.0f);
-    mover->setParentCell(aligner->getParentCell());                                           // vtable slot 13 (+0x34)
-    mover->setTransform_o2p(alignedTransform);                                                // 12 dwords + positionAndRotationChanged (slot 22)
+    mover->setParentCell(aligner->getParentCell());
+    mover->setTransform_o2p(alignedTransform);                                                // the transform is copied, then positionAndRotationChanged
     return false;
 }

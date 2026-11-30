@@ -32,9 +32,6 @@ const UILowerString UIPopupMenu::DataProperties::SubMenu("SubMenu");
 const UILowerString UIPopupMenu::DataProperties::Opacity("Opacity");
 const UILowerString UIPopupMenu::DataProperties::IsLabel("IsLabel");
 
-typedef UIPopupMenu::PropertyName PN;
-typedef UIPopupMenu::DataProperties DP;
-
 namespace
 {
     // An original defect is kept: the IsA test is applied to the widget itself on every step, so a widget that is not a page gets no owner and a
@@ -101,7 +98,7 @@ UIStyle *UIPopupMenu::GetStyle() const { return mStyle; }
 
 void UIPopupMenu::SetStyle(UIPopupMenuStyle *style)
 {
-    RemoveProperty(PN::Style);
+    RemoveProperty(UIPopupMenu::PropertyName::Style);
     if (style != mStyle)
         AttachMember(mStyle, style);
     RecreateButtons();
@@ -109,21 +106,21 @@ void UIPopupMenu::SetStyle(UIPopupMenuStyle *style)
 
 void UIPopupMenu::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::Style);
+    out.push_back(UIPopupMenu::PropertyName::DataSource);
+    out.push_back(UIPopupMenu::PropertyName::Style);
     UIWidget::GetLinkPropertyNames(out);
 }
 
 void UIPopupMenu::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::Style);
+    out.push_back(UIPopupMenu::PropertyName::DataSource);
+    out.push_back(UIPopupMenu::PropertyName::Style);
     UIPage::GetPropertyNames(out, forCopy);
 }
 
 bool UIPopupMenu::SetProperty(const UILowerString &name, const UIString &value)
 {
-    if (name == PN::DataSource)
+    if (name == UIPopupMenu::PropertyName::DataSource)
     {
         UIDataSourceContainer *const container = static_cast<UIDataSourceContainer *>(GetObjectFromPath(value, TUIDataSourceContainer));
         if (container || value.empty())
@@ -132,7 +129,7 @@ bool UIPopupMenu::SetProperty(const UILowerString &name, const UIString &value)
             return true;
         }
     }
-    else if (name == PN::Style)
+    else if (name == UIPopupMenu::PropertyName::Style)
     {
         UIPopupMenuStyle *const style = static_cast<UIPopupMenuStyle *>(GetObjectFromPath(value, TUIPopupMenuStyle));
         if (style || value.empty())
@@ -146,7 +143,7 @@ bool UIPopupMenu::SetProperty(const UILowerString &name, const UIString &value)
 
 bool UIPopupMenu::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::DataSource)
+    if (name == UIPopupMenu::PropertyName::DataSource)
     {
         if (mDataSourceContainer)
         {
@@ -154,7 +151,7 @@ bool UIPopupMenu::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::Style && mStyle)
+    else if (name == UIPopupMenu::PropertyName::Style && mStyle)
     {
         GetPathTo(value, mStyle);
         return true;
@@ -248,7 +245,7 @@ long UIPopupMenu::GetItemCount() const { return mDataSourceContainer ? static_ca
 // the menu does not listen to the container: the 2005 code never registers, so Notify's container branch is only reachable by a caller that does
 void UIPopupMenu::SetDataSourceContainer(UIDataSourceContainer *container)
 {
-    RemoveProperty(PN::DataSource);
+    RemoveProperty(UIPopupMenu::PropertyName::DataSource);
     if (container != mDataSourceContainer)
         AttachMember(mDataSourceContainer, container);
     RecreateButtons();
@@ -351,7 +348,7 @@ void UIPopupMenu::RecreateButtons()
         UIButton *const button = new UIButton;
         button->SetIsPopupButton(mPopupButtonBehavior);
         UIString dummy;
-        if (source->GetProperty(DP::SubMenu, dummy))
+        if (source->GetProperty(UIPopupMenu::DataProperties::SubMenu, dummy))
         {
             button->SetContextCapable(true, true);
             button->SetIsPopupEatPress(true);
@@ -363,16 +360,16 @@ void UIPopupMenu::RecreateButtons()
         button->SetName(source->GetName());
 
         UIString text;
-        if (!source->GetProperty(DP::LocalText, text) && !source->GetProperty(DP::Text, text))
+        if (!source->GetProperty(UIPopupMenu::DataProperties::LocalText, text) && !source->GetProperty(UIPopupMenu::DataProperties::Text, text))
             text.clear();
         bool isLabel = false;
-        if (source->GetPropertyBoolean(DP::IsLabel, isLabel))
+        if (source->GetPropertyBoolean(UIPopupMenu::DataProperties::IsLabel, isLabel))
         {
             button->SetGetsInput(false);
             button->SetStyle(labelStyle);
         }
         float opacity = 1.0f;
-        if (source->GetPropertyFloat(DP::Opacity, opacity))
+        if (source->GetPropertyFloat(UIPopupMenu::DataProperties::Opacity, opacity))
             button->SetOpacity(opacity);
         bool enabled = false;
         if (source->GetPropertyBoolean(UILowerString("Enabled"), enabled))
@@ -457,7 +454,7 @@ void UIPopupMenu::LayoutButtons()
             }
         }
     }
-    SetMaximumSize(UISize(0x4000, 0x4000));
+    SetMaximumSize(UISize(16384, 16384));
     SetMinimumSize(UISize(0, 0));
     const UISize size(static_cast<int>(maxWidth), position.y);
     SetMaximumSize(size);
@@ -494,8 +491,8 @@ UIDataSource *UIPopupMenu::AddItem(const std::string &name, const UIString &loca
     UIDataSource *const source = AddItem(name, name);
     if (source)
     {
-        source->SetProperty(DP::Text, localLabel);
-        source->SetProperty(DP::LocalText, localLabel);
+        source->SetProperty(UIPopupMenu::DataProperties::Text, localLabel);
+        source->SetProperty(UIPopupMenu::DataProperties::LocalText, localLabel);
     }
     return source;
 }
@@ -510,7 +507,7 @@ UIDataSource *UIPopupMenu::AddItem(const std::string &name, const std::string &g
     }
     UIDataSource *const source = new UIDataSource;
     source->SetName(name);
-    source->SetProperty(DP::Text, UIUnicode::narrowToWide(globalLabel));
+    source->SetProperty(UIPopupMenu::DataProperties::Text, UIUnicode::narrowToWide(globalLabel));
     mDataSourceContainer->AddChild(source);
     return source;
 }
@@ -553,7 +550,7 @@ void UIPopupMenu::spawnSubMenu(UIButton &button)
     if (!base || !base->IsA(TUIDataSource))
         return;
     std::string subMenu;
-    base->GetPropertyNarrow(DP::SubMenu, subMenu);
+    base->GetPropertyNarrow(UIPopupMenu::DataProperties::SubMenu, subMenu);
     if (subMenu.empty())
         return;
     if (mSubMenu)

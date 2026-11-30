@@ -1,4 +1,4 @@
-// ClientGlobalWaterManager2.cpp -- see ClientGlobalWaterManager2.h.  Addresses are those.
+// ClientGlobalWaterManager2.cpp -- see ClientGlobalWaterManager2.h.
 #include "ClientGlobalWaterManager2.h"
 
 #include "Appearance.h"
@@ -87,7 +87,12 @@ public:
     }
 
 protected:
-    void reset() const { m_vertexArray.clear(); m_indexArray.clear(); m_isEmpty = true; }
+    void reset() const
+    {
+        m_vertexArray.clear();
+        m_indexArray.clear();
+        m_isEmpty = true;
+    }
 
     void tesselate(const Vector &reference, float fov, float farPlane, float resolution, unsigned quadrants) const
     {
@@ -98,12 +103,12 @@ protected:
     {
         return GlobalWaterMesh::getPotentiallyVisibleQuadrants(viewOf(camera), m_height, m_heightDelta);
     }
-    void fill(const VertexBufferDescriptor &d, uint8_t *vertices, uint16_t *indices, bool above) const
+    void fill(const VertexBufferDescriptor &descriptor, uint8_t *vertices, uint16_t *indices, bool above) const
     {
         if (m_usesVertexShader)
-            GlobalWaterMesh::fillVs(m_vertexArray, m_indexArray, d, vertices, indices);
+            GlobalWaterMesh::fillVs(m_vertexArray, m_indexArray, descriptor, vertices, indices);
         else
-            GlobalWaterMesh::fillFfp(m_vertexArray, m_indexArray, d, vertices, indices, Vector(0.0f, above ? 1.0f : -1.0f, 0.0f), m_shaderSize, m_time, m_heightDelta, m_clipRegion);
+            GlobalWaterMesh::fillFfp(m_vertexArray, m_indexArray, descriptor, vertices, indices, Vector(0.0f, above ? 1.0f : -1.0f, 0.0f), m_shaderSize, m_time, m_heightDelta, m_clipRegion);
     }
     const Appearance &m_appearance;
     float             m_mapWidthInMeters;
@@ -127,10 +132,14 @@ protected:
 class ClientGlobalWaterManager2::StaticShaderPrimitive : public ClientGlobalWaterManager2::LocalShaderPrimitive
 {
 public:
-    StaticShaderPrimitive(const Appearance &a, float w, const char *name, float size, float height, const Rectangle2d *clip)
-    : LocalShaderPrimitive(a, w, name, size, height, clip), m_renderQuadrants(0xf), m_vertexBuffer(nullptr), m_indexBuffer(nullptr), m_above(false),
+    StaticShaderPrimitive(const Appearance &appearance, float mapWidthInMeters, const char *shaderTemplateName, float shaderSize, float height, const Rectangle2d *clipRegion)
+    : LocalShaderPrimitive(appearance, mapWidthInMeters, shaderTemplateName, shaderSize, height, clipRegion), m_renderQuadrants(0xf), m_vertexBuffer(nullptr), m_indexBuffer(nullptr), m_above(false),
       m_fieldOfView(0.0f), m_farPlane(0.0f), m_resolution(0.0f) {}
-    virtual ~StaticShaderPrimitive() { delete m_vertexBuffer; delete m_indexBuffer; }
+    virtual ~StaticShaderPrimitive()
+    {
+        delete m_vertexBuffer;
+        delete m_indexBuffer;
+    }
 
     virtual void prepareToDraw() const
     {
@@ -188,8 +197,10 @@ public:
 private:
     void buildGraphicsBuffers() const
     {
-        delete m_vertexBuffer; m_vertexBuffer = nullptr;
-        delete m_indexBuffer; m_indexBuffer = nullptr;
+        delete m_vertexBuffer;
+        m_vertexBuffer = nullptr;
+        delete m_indexBuffer;
+        m_indexBuffer = nullptr;
         reset();
         tesselate(Vector(0.0f, m_height + 2.0f, 0.0f), m_fieldOfView, m_farPlane, m_resolution, GlobalWaterMesh::ALL_QUADRANTS);
         if (m_isEmpty)
@@ -198,8 +209,8 @@ private:
         m_indexBuffer = new StaticIndexBuffer(static_cast<int>(m_indexArray.size()));
         m_vertexBuffer->lock();
         m_indexBuffer->lock();
-        VertexBufferReadWriteIterator vv = m_vertexBuffer->begin();
-        fill(*vv.getDescriptor(), vv.rawData(), m_indexBuffer->begin(), m_above);
+        VertexBufferReadWriteIterator vertexIterator = m_vertexBuffer->begin();
+        fill(*vertexIterator.getDescriptor(), vertexIterator.rawData(), m_indexBuffer->begin(), m_above);
         m_vertexBuffer->unlock();
         m_indexBuffer->unlock();
     }
@@ -218,8 +229,8 @@ private:
 class ClientGlobalWaterManager2::DynamicShaderPrimitive : public ClientGlobalWaterManager2::LocalShaderPrimitive
 {
 public:
-    DynamicShaderPrimitive(const Appearance &a, float w, const char *name, float size, float height, const Rectangle2d *clip)
-    : LocalShaderPrimitive(a, w, name, size, height, clip), m_vertexBuffer(makeFormat(m_usesVertexShader)) {}   // vertex buffer, index buffer
+    DynamicShaderPrimitive(const Appearance &appearance, float mapWidthInMeters, const char *shaderTemplateName, float shaderSize, float height, const Rectangle2d *clipRegion)
+    : LocalShaderPrimitive(appearance, mapWidthInMeters, shaderTemplateName, shaderSize, height, clipRegion), m_vertexBuffer(makeFormat(m_usesVertexShader)) {}   // vertex buffer, index buffer
     virtual ~DynamicShaderPrimitive() {}
 
     virtual void prepareToDraw() const
@@ -235,9 +246,9 @@ public:
             return;
         const bool above = m_height < position.y;
         m_vertexBuffer.lock(static_cast<int>(m_vertexArray.size()));
-        VertexBufferWriteIterator vv = m_vertexBuffer.begin();
+        VertexBufferWriteIterator vertexIterator = m_vertexBuffer.begin();
         m_indexBuffer.lock(static_cast<int>(m_indexArray.size()));
-        fill(*vv.getDescriptor(), vv.rawData(), m_indexBuffer.begin(), above);
+        fill(*vertexIterator.getDescriptor(), vertexIterator.rawData(), m_indexBuffer.begin(), above);
         m_vertexBuffer.unlock();
         m_indexBuffer.unlock();
         if (m_usesVertexShader)

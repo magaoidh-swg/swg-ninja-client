@@ -1,7 +1,7 @@
 // controller_unit_test -- behavioural tests of the animation controller layer.
 //
-// The expectations follow the behaviour of the original code.  The controllers run on CycleAnimation test doubles (ControllerTestSupport.h)
-// and on synthetic .ash / .lat / mapper files.
+// The expectations are the behaviour of the original controllers.  The controllers run on CycleAnimation test doubles
+// (ControllerTestSupport.h) and on SYNTHETIC .ash / .lat / mapper files.
 #include "AlignmentTransformModifier.h"
 #include "AnimationControllerHooks.h"
 #include "AnimationEnvironment.h"

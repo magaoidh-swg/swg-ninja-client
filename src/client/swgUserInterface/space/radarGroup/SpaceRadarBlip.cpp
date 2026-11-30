@@ -10,6 +10,7 @@
 #include "UIImage.h"
 #include "UIWidget.h"
 #include "X87Precision.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 
 #include <cfloat>
 #include <cmath>
@@ -18,10 +19,10 @@
 
 namespace SpaceRadarBlip
 {
-    const float BlipSizeLarge = 7.0f;               // 0x40e00000
-    const float BlipSizeSmall = 3.0f;               // 0x40400000
-    const float OneOverPi = 0.318309873f;           // 0x3ea2f983: 1.0f / 3.14159274f
-    const float RadarRadiusScale = 0.45f;           // 0x3ee66666
+    const float BlipSizeLarge = 7.0f;
+    const float BlipSizeSmall = 3.0f;
+    const float OneOverPi = 0.318309873f;           // 1.0f / 3.14159274f
+    const float RadarRadiusScale = 0.45f;
     const float OuterRingSize = 15.0f;
 
     namespace
@@ -30,7 +31,7 @@ namespace SpaceRadarBlip
     }
 
     // The finite path only (the NaN / infinity / overflow / underflow branches return the CRT's error results and are never reached with pixel sized values).
-    // The x87 instructions are the ones of the machine code, run under the control word the CRT sets (extended precision): the intermediate values are stored as doubles at the same places.
+    // The x87 instructions are the original's, run under the control word the CRT sets (extended precision): the intermediate values are stored as doubles at the same places.
     double crtHypot(const X87::Rounder &, double x, double y)
     {
         if (x != x || y != y)
@@ -39,47 +40,20 @@ namespace SpaceRadarBlip
             return HUGE_VAL;                                             // infinity
         double a = x;
         double b = y;
-        if (!(a >= 0.0))                                                 // fcomp; sahf; jae
+        if (!(a >= 0.0))                                                 // compared with the 0.0
             a = -a;
         if (!(b >= 0.0))
             b = -b;
-        const double big = (b <= a) ? a : b;                             // fcomp; sahf; jbe
+        const double big = (b <= a) ? a : b;
         if (big == 0.0)
             return 0.0;                                                  // the control word is restored and +0.0 is returned
 
-        unsigned short savedControl = 0;
-        const unsigned short extendedControl = 0x037f;                   // round to nearest, 64 bit mantissa, exceptions masked
-        double na = 0.0, nb = 0.0, squares = 0.0, root = 0.0, product = 0.0;
-        __asm
-        {
-            fnstcw savedControl
-            fldcw extendedControl
-            fld qword ptr [a]
-            fdiv qword ptr [big]
-            fstp qword ptr [na]
-            fld qword ptr [b]
-            fdiv qword ptr [big]
-            fstp qword ptr [nb]
-            fld qword ptr [na]
-            fmul qword ptr [na]
-            fld qword ptr [nb]
-            fmul qword ptr [nb]
-            faddp st(1), st
-            fstp qword ptr [squares]
-            fld qword ptr [squares]
-            fsqrt
-            fstp qword ptr [root]
-        }
+        // x64: the two blocks are ml64 routines with the same instructions (X87ClientSequences_x64.asm); frexp / ldexp are the C library's, as above
+        const double root = X87Client::radarNormRoot(a, b, big);
         int rootExponent = 0, bigExponent = 0;
         const double rootMantissa = std::frexp(root, &rootExponent);
         const double bigMantissa = std::frexp(big, &bigExponent);
-        __asm
-        {
-            fld qword ptr [rootMantissa]
-            fmul qword ptr [bigMantissa]
-            fstp qword ptr [product]
-            fldcw savedControl
-        }
+        const double product = X87Client::radarExtMul(rootMantissa, bigMantissa);
         return std::ldexp(product, rootExponent + bigExponent);
     }
 
@@ -99,9 +73,9 @@ namespace SpaceRadarBlip
     float approximateConeRadius(float radiusX, float radiusY)
     {
         const X87::Rounder r;
-        float a = radiusX < 0.0f ? -radiusX : radiusX;          // fabs, [ebp+0x14]
-        float b = radiusY < 0.0f ? -radiusY : radiusY;          // [ebp+0x10]
-        double c = 0.0;                                         // fld qword; fabs: the register
+        float a = radiusX < 0.0f ? -radiusX : radiusX;
+        float b = radiusY < 0.0f ? -radiusY : radiusY;
+        double c = 0.0;                                         // the third component stays at register precision
         if (b < a)
         {
             const float t = a;
@@ -126,7 +100,7 @@ namespace SpaceRadarBlip
 
     bool convertToWidgetSpace(const UIWidget &pane, const Object *ship, Vector &widgetPosition, bool abortOutOfRange, float &targetDistance)
     {
-        const Vector shipPosition = ship->getTransform_o2w().getPosition_p();           // the transform's +0xc / +0x1c / +0x2c
+        const Vector shipPosition = ship->getTransform_o2w().getPosition_p();
         const float radarRange = Game::getSpaceRadarRange();
 
         // the transform that takes the world position into the view: the piloted ship's own, else the camera's (no camera: nothing to show)
@@ -143,7 +117,7 @@ namespace SpaceRadarBlip
     {
         const X87::Rounder r;
 
-        // (dz^2 + dy^2) + dx^2, stored as a float
+        // the squared distance, summed as (dz^2 + dy^2) + dx^2 and stored as a float
         const double dx = r(static_cast<double>(widgetPosition.x) - shipPosition.x);
         const double dy = r(static_cast<double>(widgetPosition.y) - shipPosition.y);
         const double dz = r(static_cast<double>(widgetPosition.z) - shipPosition.z);
@@ -152,11 +126,11 @@ namespace SpaceRadarBlip
         if (abortOutOfRange)
         {
             const double rangeSquared = r(static_cast<double>(radarRange) * radarRange);
-            if (static_cast<double>(distanceSquared) > rangeSquared)                    // fcompp, `test ah, 0x41`: unordered continues
+            if (static_cast<double>(distanceSquared) > rangeSquared)                    // an unordered compare continues
                 return false;
         }
 
-        targetDistance = static_cast<float>(std::sqrt(static_cast<double>(distanceSquared)));      // fsqrt
+        targetDistance = static_cast<float>(std::sqrt(static_cast<double>(distanceSquared)));
 
         Vector local(0.0f, 0.0f, 0.0f);
         if (!viewTransform)
@@ -168,13 +142,13 @@ namespace SpaceRadarBlip
         if (targetDistance > local.z)
         {
             const double ratio = r(static_cast<double>(local.z) / targetDistance);
-            renderScale = static_cast<float>(r(crtAcos(r, ratio) * static_cast<double>(OneOverPi)));
+            renderScale = static_cast<float>(r(crtAcos(r, ratio) * static_cast<double>(OneOverPi)));      // acos times 1 / pi
         }
 
-        const double zDistance = crtHypot(r, local.x, local.y);                            // stays in the register
+        const double zDistance = crtHypot(r, local.x, local.y);                            // stays at register precision
 
-        const float radiusX = static_cast<float>(r(static_cast<double>(paneSize.x) * RadarRadiusScale));    // fild [this+0x34]; fmul
-        const float radiusY = static_cast<float>(r(static_cast<double>(paneSize.y) * RadarRadiusScale));    // [this+0x38]
+        const float radiusX = static_cast<float>(r(static_cast<double>(paneSize.x) * RadarRadiusScale));
+        const float radiusY = static_cast<float>(r(static_cast<double>(paneSize.y) * RadarRadiusScale));
 
         float widgetX = radiusX;
         float widgetY = radiusY;
@@ -184,8 +158,8 @@ namespace SpaceRadarBlip
             widgetX = static_cast<float>(r(r(r(static_cast<double>(local.x) * zInverse) * radiusX) * renderScale));
             const double widgetYRegister = r(r(r(zInverse * local.y) * radiusY) * renderScale);
             widgetY = static_cast<float>(widgetYRegister);
-            // fst [ebp-8] stores the float while the register (not its float rounding) goes to the second hypot call; the x operand is reloaded from memory
-            const float outwardFloat = static_cast<float>(crtHypot(r, widgetX, widgetYRegister));      // fstp dword [ebp+8]
+            // widgetY is stored as a float while the register value (not its float rounding) goes to the second hypot call; the x operand is reloaded from memory
+            const float outwardFloat = static_cast<float>(crtHypot(r, widgetX, widgetYRegister));
             const float coneRadius = approximateConeRadius(radiusX, radiusY);
 
             if (!(outwardFloat < coneRadius) && outwardFloat > FLT_MIN)
@@ -219,10 +193,10 @@ namespace SpaceRadarBlip
         const X87::Rounder r;
         const UIColor oldColor = canvas.GetColor();
         canvas.SetColor(color);
-        canvas.ModifyColor(blip.GetBackgroundTint());                                   // the tint at +0x94
+        canvas.ModifyColor(blip.GetBackgroundTint());
 
         // blipScale = clamp(distance / range, 0, 1); the width = ((3 - 7) * scale + 7) * bracket * waypoint, truncated
-        double scale = r(static_cast<double>(distanceToTarget) / radarRange);                // fdivr: the range is read again
+        double scale = r(static_cast<double>(distanceToTarget) / radarRange);                // the original reads the range again here
         if (scale < 0.0)
             scale = 0.0;
         else if (scale > 1.0)
@@ -232,21 +206,21 @@ namespace SpaceRadarBlip
         double size = r(r(r(static_cast<double>(BlipSizeSmall) - BlipSizeLarge) * scale) + BlipSizeLarge);
         size = r(size * bracketFactor);
         size = r(size * waypointFactor);
-        long blipWidthAbs = UIFtol(size);                                               // __ftol
+        long blipWidthAbs = UIFtol(size);
 
         if (isBlinking)
-            blipWidthAbs *= blinkEnabled ? 2 : 1;                                       // [this+0x12c]
+            blipWidthAbs *= blinkEnabled ? 2 : 1;
 
-        long blipWidth = blipWidthAbs < 3 ? 3 : (blipWidthAbs > 0x13 ? 0x13 : blipWidthAbs);
+        long blipWidth = blipWidthAbs < 3 ? 3 : (blipWidthAbs > 19 ? 19 : blipWidthAbs);
         if (isLargeShip)
             blipWidth *= 2;
 
         const long x = (paneSize.x - blipWidth) / 2 + UIFtol(objectPosition.x);
         const long y = (paneSize.y - blipWidth) / 2 + UIFtol(objectPosition.y);
 
-        blip.SetSize(UISize(blipWidth, blipWidth));                                     // vtable +0x78
+        blip.SetSize(UISize(blipWidth, blipWidth));
         canvas.Translate(x, y);
-        blip.Render(canvas);                                                            // vtable +0xd0
+        blip.Render(canvas);
         canvas.Translate(-x, -y);
         canvas.SetColor(oldColor);
     }

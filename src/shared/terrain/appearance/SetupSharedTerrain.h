@@ -1,5 +1,5 @@
 // SetupSharedTerrain::install
-// SetupSharedTerrain.h -- the install of the sharedTerrain library (retires the src/client/game/core stand-in of the same name).
+// SetupSharedTerrain.h -- the install of the sharedTerrain library.
 //
 #ifndef SWG_SHARED_TERRAIN_APPEARANCE_SETUPSHAREDTERRAIN_H
 #define SWG_SHARED_TERRAIN_APPEARANCE_SETUPSHAREDTERRAIN_H

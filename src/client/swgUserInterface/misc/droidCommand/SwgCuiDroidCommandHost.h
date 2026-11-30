@@ -2,7 +2,7 @@
 // programming to the server.
 //
 // The screen talks to classes that live elsewhere (Game, the controller of the player creature, GameNetwork).  Those neighbours are reached through this single interface, like
-// the earlier packages do with their Host classes (SocialHost, SwgCuiAuctionHost).  The default answers like a client without a game world (no player creature) and logs
+// other screens do with their Host classes (SocialHost, SwgCuiAuctionHost).  The default answers like a client without a game world (no player creature) and logs
 // "UNIMPLEMENTED: <what>" once where the original would have sent something; the production host (src/client/cuiGame/hosts/DroidCommandScreenHost.cpp) binds both.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_MISC_DROIDCOMMAND_SWGCUIDROIDCOMMANDHOST_H

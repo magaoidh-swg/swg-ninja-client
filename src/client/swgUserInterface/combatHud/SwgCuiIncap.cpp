@@ -18,8 +18,8 @@ SwgCuiIncap::SwgCuiIncap(UIPage &page)
   m_elapsed(0.0f),
   m_total(0)
 {
-    getCodeDataObject(TUIText, m_text, "text", false);                          // type 0x23
-    getCodeDataObject(TUIPage, m_valueBar, "valueBar", false);                  // type 0x19
+    getCodeDataObject(TUIText, m_text, "text", false);
+    getCodeDataObject(TUIPage, m_valueBar, "valueBar", false);
     setIsUpdating(true);
     if (m_text)
         m_text->SetPreLocalized(true);
@@ -43,7 +43,7 @@ void SwgCuiIncap::update(float deltaTimeSecs)
         return;
     }
 
-    const int count = CombatHud::getPlayerIncapacitationCount();               // TangibleObject count (+0x378)
+    const int count = CombatHud::getPlayerIncapacitationCount();               // the incapacitation time in seconds
     int shown = count;
     if (!isActive())
     {
@@ -52,10 +52,10 @@ void SwgCuiIncap::update(float deltaTimeSecs)
         activate(nullptr);
     }
 
-    m_elapsed = deltaTimeSecs + m_elapsed;                                      // fld dt; fadd [esi+0x94]; fst [esi+0x94]
+    m_elapsed = deltaTimeSecs + m_elapsed;                                      // operand order of the original: the frame time plus the running total
     if (m_lastCount == count)
     {
-        const int remaining = count - static_cast<int>(m_elapsed);              // __ftol(elapsed)
+        const int remaining = count - static_cast<int>(m_elapsed);              // the elapsed time is truncated
         shown = remaining > 0 ? remaining : 0;
     }
     else
@@ -83,7 +83,7 @@ void SwgCuiIncap::update(float deltaTimeSecs)
         UIWidget *const parent = m_valueBar->GetParentWidget();
         int width = 0;
         if (m_total != 0 && parent)
-            width = (static_cast<int>(parent->GetSize().x) * bar) / m_total;    // imul / cdq / idiv (32 bit)
-        m_valueBar->SetWidth(static_cast<UIScalar>(width));                     // vtable +0x7c
+            width = (static_cast<int>(parent->GetSize().x) * bar) / m_total;    // 32-bit integer arithmetic, as in the original
+        m_valueBar->SetWidth(static_cast<UIScalar>(width));
     }
 }

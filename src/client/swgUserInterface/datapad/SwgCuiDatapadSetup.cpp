@@ -5,6 +5,7 @@
 #include "SwgCuiDataStorage.h"
 #include "SwgCuiLocations.h"
 #include "SwgCuiPlanetMap.h"
+#include "SwgCuiPlanetMapReadAhead.h"
 #include "SwgCuiQuestJournal.h"
 #include "SwgCuiWaypointMonitorBox.h"
 
@@ -25,4 +26,7 @@ void SwgCuiDatapadSetup::registerMediators()
     add<SwgCuiWaypointMonitorBox>(true);
     add<SwgCuiPlanetMap>(true);
     add<SwgCuiQuestJournal>(true);
+    // new code, no counterpart in the original: the listener of the planet map's texture read-ahead -- it marks nothing unless [ClientImprovements]
+    // smoothPlay set the canvases' read-ahead functions (SwgCuiPlanetMapReadAhead.h)
+    SwgCuiPlanetMapReadAhead::install();
 }

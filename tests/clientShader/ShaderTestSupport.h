@@ -37,7 +37,7 @@ namespace shd
         if (_a != _b) shd::failf(__FILE__, __LINE__, "CHECK_STR(%s, %s): '%s' != '%s'", #a, #b, _a.c_str(), _b.c_str()); } while (0)
 
     // ------------------------------------------------------------------------------------------------------------------------------------
-    // in-memory IFF writer (big-endian sizes, payload little-endian, no padding)
+    // in-memory IFF writer (big-endian sizes, payload little-endian, no padding: the format)
     class IffWriter
     {
     public:

@@ -71,7 +71,7 @@ void CuiConsentManager::setWindowAtPlacement(CuiConsent *consent, int placement)
     const UIScalar position = (placement % 10 + 5) * 20;                     // 100 + 20 * (placement % 10) for x and y
     const UIPoint finalPlacement(position, position);
     UIPage &page = consent->getPage();
-    if (CuiWorkspaceHost *const workspace = consent->getContainingWorkspace())      // +0x2c
+    if (CuiWorkspaceHost *const workspace = consent->getContainingWorkspace())
         workspace->autoPositionMovingRect(page, UIRect(finalPlacement, page.GetSize()), false);
     else
         page.SetLocation(finalPlacement, false);

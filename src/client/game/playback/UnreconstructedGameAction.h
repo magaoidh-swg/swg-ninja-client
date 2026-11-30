@@ -1,10 +1,11 @@
-// UnreconstructedGameAction.h -- stand-in for the runtime PlaybackAction classes of the game action templates that are not reconstructed yet.
+// UnreconstructedGameAction.h -- stand-in for a runtime PlaybackAction class of the game action templates while no factory is installed for it.
 //
 // The clientGame action templates (UseLightningActionTemplate, ThrowSwordActionTemplate, ...) create their runtime action in
-// createPlaybackAction.  Those action classes (UseLightningAction, ThrowSwordAction, ...) drive CreatureObject / weapons /
-// appearances and belong to the object layer.  Until they exist the template returns this action: it keeps the script's thread structure
+// createPlaybackAction.  Those action classes (UseLightningAction, ThrowSwordAction, ...) drive CreatureObject / weapons
+// appearances and live in src/client/game/combat, which installs a factory per class (GamePlaybackServices::setActionFactory).  Without a factory the
+// template returns this action: it keeps the script's thread structure
 // intact (so indices used by StopActionTemplate / FireSetup etc. stay valid) and finishes on its first update, logging
-// "UNIMPLEMENTED <ActionClass>::update (action class not reconstructed)" once per class.  It does not simulate the action's effect.
+// "UNIMPLEMENTED <ActionClass> (original ctor 0x....)" once per class.  It does not simulate the action's effect.
 #ifndef SWG_CLIENT_GAME_PLAYBACK_UNRECONSTRUCTEDGAMEACTION_H
 #define SWG_CLIENT_GAME_PLAYBACK_UNRECONSTRUCTEDGAMEACTION_H
 

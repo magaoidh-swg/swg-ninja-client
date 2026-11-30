@@ -21,8 +21,8 @@
 LoginFlowConfig LoginFlowConfig::fromConfig(const ConfigFile &c)
 {
     LoginFlowConfig cfg;
-    // Original: ClientGame::loginServerAddress%i / loginServerPort%i (B formats the key with the index)
-    // the plain keys are the single-server form (B, defaults 44453 and "localhost").
+    // Original: ClientGame::loginServerAddress%i / loginServerPort%i (the key is formatted with the index);
+    // the plain keys are the single-server form (defaults 44453 and "localhost").
     const std::string plainAddr = c.getKeyString("ClientGame", "loginServerAddress", 0, "localhost");
     const int plainPort = c.getKeyInt("ClientGame", "loginServerPort", 0, 44453);
     if (c.getKeyCount("ClientGame", "loginServerAddress0") > 0)
@@ -370,7 +370,7 @@ void LoginFlow::onConnectionServerOpened()
     ClientIdMsg id(m_cfg.gameBitsToClear, m_token, m_cfg.networkVersion);
     sendOn(m_cs.get(), id);
     setState(ClientIdSent);
-    // ConnectionServerConnection::onConnectionOpened -> updateLagStats() sends the first LagRequest at once (N, C)
+    // ConnectionServerConnection::onConnectionOpened -> updateLagStats() sends the first LagRequest at once
     GameNetworkMessage lag("LagRequest");
     m_lagRequestMs = m_lastLagRequestSentMs = UdpMisc::Clock();
     sendOn(m_cs.get(), lag);
@@ -398,7 +398,7 @@ void LoginFlow::registerConnectionServerHandlers()
             fail("the connection server denied the login (canLogin = false)");
             return;
         }
-        m_selectPending = true; // SelectCharacter goes out on the next update() (C: same send group as the lag reports)
+        m_selectPending = true; // SelectCharacter goes out on the next update() (the same send group as the lag reports)
     });
     d.registerHandler("ConnectionServerLagResponse", [this](Archive::ReadIterator &) {
         m_connectionServerLag = static_cast<int>(UdpMisc::Clock() - m_lagRequestMs);
@@ -418,7 +418,7 @@ void LoginFlow::registerConnectionServerHandlers()
         m_sceneDisableWorldSnapshot = s.getDisableWorldSnapshot();
         m_sceneTimeSeconds = s.getTimeSeconds();
         setState(SceneStarted);
-        m_disconnectLoginPending = true; // H: the login session is no longer needed
+        m_disconnectLoginPending = true; // the login session is no longer needed
         log("received CmdStartScene for scene \"" + m_sceneName + "\"");
     });
     d.registerHandler("ErrorMessage", [this](Archive::ReadIterator &it) {
@@ -586,7 +586,7 @@ void LoginFlow::update()
     }
 
     const int64_t now = UdpMisc::Clock();
-    // periodic lag probes (ConnectionServerConnection::updateLagStats, N)
+    // periodic lag probes (ConnectionServerConnection::updateLagStats)
     if (m_cs && m_cs->isConnected() && m_state >= ClientIdSent && m_cfg.lagRequestDelayMs > 0 &&
         now - m_lastLagRequestSentMs > m_cfg.lagRequestDelayMs)
     {

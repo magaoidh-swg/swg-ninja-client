@@ -22,7 +22,7 @@ SoundTemplate::SoundTemplate()
 SoundTemplate::SoundTemplate(const char *name)
     : m_samplePathList(new StringList)
     , m_referenceCount(0)
-    , m_crcName(name, true)          // this+0xc, name, applyNormalize = 1
+    , m_crcName(name, true)
 {
 }
 
@@ -44,7 +44,7 @@ bool SoundTemplate::operator==(const SoundTemplate &rhs) const
     return *m_samplePathList == *rhs.m_samplePathList;
 }
 
-// `!(vtable[1](rhs))`
+// the negation of the virtual operator
 bool SoundTemplate::operator!=(const SoundTemplate &rhs) const
 {
     return !(*this == rhs);
@@ -66,8 +66,8 @@ void SoundTemplate::addSample(const char *path, bool forceCacheSample)
     const int limit = s_memoryLimit;
     const size_t size = m_samplePathList->size();
     // Skipped (returns without adding) iff  limit < 375 && (limit > 259 || size > 1) && (limit > 374 || size > 2) && !toolApplication
-    // constants 0x177 / 0x103 / 0x176.  The tool-application flag is.
-    const bool skip = (limit < 0x177) && (limit > 0x103 || size > 1) && (limit > 0x176 || size > 2) && !Audio::isToolApplication();
+    // The tool-application flag is Audio's.
+    const bool skip = (limit < 375) && (limit > 259 || size > 1) && (limit > 374 || size > 2) && !Audio::isToolApplication();
     if (skip)
         return;
 

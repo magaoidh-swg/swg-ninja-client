@@ -17,7 +17,7 @@ namespace
     const float cs_lifetime = 10.0f;
     const double cs_oneOverRandMax = 1.0 / 2147483648.0;
 
-    // ((max - min) * rand) * 2^-31 + min: the difference stays on the FPU stack, the fild of the 31 bit draw is exact, the result is stored as a float
+    // ((max - min) * rand) * 2^-31 + min: the difference stays on the FPU stack, the conversion of the 31 bit draw is exact, the result is stored as a float
     float scatterAngle(const X87::Rounder &r, float minimum, float maximum)
     {
         const int draw = Random::random();             // on the global generator
@@ -33,13 +33,13 @@ Countermeasure::Countermeasure(const Vector &position_w, const Vector &direction
       m_speed(speed),
       m_unusedAc(0)
 {
-    setPosition_w(position_w);                         // inline: the parent's when attached, then and positionChanged (vtable +0x50)
+    setPosition_w(position_w);
     lookAt_o(direction_w);
 
     const X87::Rounder r;
-    const float minimum = -maxScatterAngle;            // fchs; fst; fstp: both copies of the minimum are the stored float
+    const float minimum = -maxScatterAngle;            // both copies of the minimum are the stored float
     const float yaw = scatterAngle(r, minimum, maxScatterAngle);
-    yaw_o(yaw);                                        // when not 0, the rotation counter, rotationChanged (vtable +0x54)
+    yaw_o(yaw);                                        // when not 0
     const float pitch = scatterAngle(r, minimum, maxScatterAngle);
     pitch_o(pitch);
 
@@ -69,13 +69,13 @@ float Countermeasure::alter(float elapsedTime)
                       F(r(r(r(vz * m[2][2]) + r(vy * m[2][1])) + r(vx * m[2][0]))));
     move_p(move);
 
-    // fadd; fst [elapsedTime]; fcomp [lifetime]; test ah, 1; jne: the register sum is compared, an unordered sum keeps the countermeasure alive
+    // the sum is stored as a float but the register sum is compared; an unordered sum keeps the countermeasure alive
     const double elapsed = r(D(elapsedTime) + m_elapsedTime);
     m_elapsedTime = F(elapsed);
     if (elapsed >= D(m_lifetime))
     {
         m_elapsedTime = 0.0f;
-        kill();                                        // vtable +0x18
+        kill();
     }
 
     float result = 0.0f;                               // alter again next frame

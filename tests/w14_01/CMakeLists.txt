@@ -1,8 +1,8 @@
-# Crafting session tests (the server messages, the production crafting host and the draft schematic text builders).  Every test name starts with "w14_01_"
+# Tests (the crafting session live: the server messages, the production crafting host and the draft schematic text builders).  Every test name starts with "w14_01_"
 # (ctest -R w14_01_).  Part of the top-level build: add_subdirectory(tests/w14_01) (after tests/w12_04).
 #   w14_01_crafting_session_test   a fake server sends the crafting controller messages (0x102 / 0x103 / 0x10c / 0x113 / 0x1be / 0x1c2) as wire bytes through the controller hook into the real
 #                                  CuiCraftManager (draft select -> assembly -> experimentation -> customization -> prototype -> end), the two forwarded page notifications, the text of the slot /
-#                                  option / attribute descriptions and the resource match rating with in-memory string tables, and the production CraftingHost without UNIMPLEMENTED reports (no install)
+#                                  option / attribute descriptions and the resource match rating with in-memory string tables, and the production CraftingHost without UNIMPLEMENTED reports
 get_filename_component(SWG_W14_01_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_screen_hosts)
     message(STATUS "tests/w14_01: swg_client_screen_hosts not configured -- skipped")

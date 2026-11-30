@@ -1,5 +1,5 @@
 // w26_07_runtime_probe_test.cpp -- the "[perf]" run time probe (RuntimeProbe): the sampling interval, the frame time statistics, the counters, the
-// process statistics against independent Windows queries, the log line.  The expected values are the inputs fed in and the operating system's own answers.
+// process statistics against independent Windows queries, the log line.  The oracles are the inputs fed in and the operating system's own answers.
 #include "Log.h"
 #include "RuntimeProbe.h"
 

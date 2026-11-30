@@ -5,6 +5,7 @@
 
 #include "StateDynamics.h"
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SpringDynamics : public StateDynamics
 {
@@ -31,8 +32,6 @@ private:
     Vector m_position;              // +0x3c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SpringDynamics) == 0x48, "SpringDynamics is 0x48 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SpringDynamics) == 0x48, "SpringDynamics is 0x48 bytes");
 
 #endif

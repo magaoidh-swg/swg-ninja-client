@@ -6,6 +6,7 @@
 #include "Colors.h"
 #include "X87Precision.h"
 
+#include <atomic>
 #include <cmath>
 #include <cstring>
 
@@ -65,13 +66,21 @@ ClientTerrainChunk::ClientTerrainChunk()
     m_passableMap(nullptr),
     m_hasOccluder(false),
     m_occluderVertices(),
-    m_occluderIndices()
+    m_occluderIndices(),
+    m_geometryStamp(0)
 {
+}
+
+// improvement (new code, no counterpart in the original): chunks are built on the terrain worker too, so the counter is atomic; 0 is never drawn
+uint64_t ClientTerrainChunk::newGeometryStamp()
+{
+    static std::atomic<uint64_t> s_next(0);
+    return ++s_next;
 }
 
 ClientTerrainChunk::~ClientTerrainChunk()
 {
-    // every shader set is destroyed, the arrays go back to the free lists under the lock
+    // every shader set is destroyed; the arrays go back to the free lists under the lock
     for (size_t i = 0; i < m_shaderSets.size(); ++i)
         delete m_shaderSets[i];
     m_shaderSets.clear();
@@ -138,7 +147,7 @@ void ClientTerrainChunk::create(const CreateParameters &parameters, const Option
     copyMap(m_passableMap, maps.passableMap);
 
     // 2. the tiles
-    m_extent.setNegative();                      // +0x88 = Vector::maxXYZ, +0x94 = Vector::negativeMaxXYZ (the sphere is rewritten below)
+    m_extent.setNegative();                      // min = Vector::maxXYZ, max = Vector::negativeMaxXYZ (the sphere is rewritten below)
     BoxExtent tileExtent;
 
     const X87::Rounder r;
@@ -216,6 +225,9 @@ void ClientTerrainChunk::create(const CreateParameters &parameters, const Option
         }
     }
 
+    // improvement: this build's geometry stamp (no effect on behaviour: getHeightAt never reads it)
+    m_geometryStamp = newGeometryStamp();
+
     // 3. the chunk extent
     m_extent.setSphere(calculateSphere(m_extent.getMin(), m_extent.getMax()));
     {
@@ -279,7 +291,7 @@ void ClientTerrainChunk::create(const CreateParameters &parameters, const Option
 
 bool ClientTerrainChunk::getHeightAt(const Vector &position, float *height, Vector *normal) const
 {
-    // with or without the normal: a vertical segment 0.1 above / below the chunk's box
+    // with or without the normal: a vertical segment from 0.1 above to 0.1 below the chunk's box
     const Vector &mn = m_extent.getMin();
     const Vector &mx = m_extent.getMax();
     const Vector top(position.x, mx.y + 0.1f, position.z);

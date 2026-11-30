@@ -1,12 +1,13 @@
-// w8_16_craft_unit_test -- behaviour tests of the crafting result windows (SwgCuiCraftExperiment + Attrib, SwgCuiCraftOption,
-// SwgCuiCraftSummary, SwgCuiCraftCustomize, CraftingResultSetup).  Expectations are derived by hand, never from the code under test:
+// w8_16_craft_unit_test -- behaviour tests of the crafting result pages (SwgCuiCraftExperiment + Attrib, SwgCuiCraftOption,
+// SwgCuiCraftSummary, SwgCuiCraftCustomize, CraftingResultSetup).  The expectations are worked out by hand, never taken from the code under test:
 //   * Attrib: the percent range of an attribute (relative max / current / resource max times 100, __ftol), the bar widths (parent width times the relative value,
 //     __ftol), the exp box window (cur / 10 .. ceil(resource max / 10), at most ten) and the exp boxes' enable / toggle states;
 //   * Attrib: the clicks on the exp boxes and the points that move through the experiment window;
 //   * Experiment: the risk is the worst `((exp * 5 - 0x32) * 2) / 2 - mod + 100` plus five for every further changed attribute; the runner delay (100 - risk) * 4;
 //   * Option / Customize / Summary: which CuiCraftManager call each button makes, which window opens next.
-// Everything that talks to another library goes through CraftResultHost (here a recording fake).
+// Everything that talks to another module goes through CraftResultHost (here a recording fake).
 #include "TestHarness.h"
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86; the x64 software control word)
 
 #include "CraftTestSupport.h"
 
@@ -641,7 +642,7 @@ namespace
         CHECK(!opt->isActive());
         CHECK(!g_created.empty() && g_created[0] == "WS_CraftExperiment");
 
-        // the customize message, then update: moves on to the customization window at stage 4
+        // the customize message, then update: the window moves on to the customization window at stage 4
         opt->activate();
         g_created.clear();
         CuiMediatorFactory::clearActivatedThisFrame();
@@ -752,9 +753,9 @@ namespace
         sum->deactivate();
         {
             unsigned int saved = 0;
-            _controlfp_s(&saved, 0, 0);
+            swgTestControlfp(&saved, 0, 0);
             unsigned int ignored = 0;
-            _controlfp_s(&ignored, _PC_24, _MCW_PC);
+            swgTestControlfp(&ignored, _PC_24, _MCW_PC);
             host.attribs.clear();
             host.attribs.push_back(attr("Alpha", 10.0f, 110.0f, 90.0f, 50.0f));
             sum->activate();
@@ -768,7 +769,7 @@ namespace
             else
                 CHECK_EQ(sum->getBars().size(), static_cast<size_t>(1));
             sum->deactivate();
-            _controlfp_s(&ignored, saved & _MCW_PC, _MCW_PC);
+            swgTestControlfp(&ignored, saved & _MCW_PC, _MCW_PC);
         }
         // the attributes' number decides on the table visibility
         CHECK(sum->getBars().empty());
@@ -840,7 +841,7 @@ namespace
         CraftResultHost::clearUnimplementedReports();
         CraftResultHost::Host base;
         TangibleObject *const t = makeTangible("object/tangible/test/shared_craft_default.iff");
-        // a tangible object without customization data: nothing to customize (the lookup answers NULL)
+        // a tangible object without customization data: nothing to customize
         CHECK(!base.hasCustomizationData(*t));
         CHECK(!base.setPaletteVariableValue(*t, "/private/index_color_1", 3));
         // the final state is kept by the host itself until the manager exists
@@ -885,7 +886,7 @@ namespace
                 CHECK_EQ(pickerReports, 1);
             }
         }
-        // with a volume page: the real picker; its constructor empties the volume page, setTarget publishes TargetVariable / TargetRangeMax on the page
+        // with a volume page: the real picker; its constructor empties the volume page, setTarget publishes TargetVariable / TargetRangeMax on the page;
         // getCurrentIndex answers -1 without a target object
         {
             UIPage *const pickerPage = loadPage("<Page Name='top' Size='200,200'><Page Name='cp' Size='100,100'><Data Name='CodeData' volumePage='volume'/>"

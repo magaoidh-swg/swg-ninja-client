@@ -1,4 +1,4 @@
-# swg_client_cui_ship_parsers -- the "/ship" command parser SwgCuiCommandParserShip and its
+# swg_client_cui_ship_parsers -- the "/ship" command parser SwgCuiCommandParserShip (performParsing) and its
 # "WeaponGroup" sub parser SwgCuiCommandParserShipWeaponGroup.
 # Integration (top level): add_subdirectory(src/client/swgUserInterface/chat/ship) after src/client/swgUserInterface/chat, game/ship, game/spaceManagers, game/spaceControl and
 # before src/client/swgUserInterface/space; SwgCuiShipManagementSetup::installHooks adds the parser to the sub parsers of SwgCuiCommandParserDefault.

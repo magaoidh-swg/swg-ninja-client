@@ -1,7 +1,5 @@
-# Inventory screens tests: SwgCuiInventory / SwgCuiInventoryContainer (Icons, Details, details table model) and
-# SwgCuiAttachmentList.  Every test name starts with "inventory":
-#   inventory_unit_test         behaviour with hand-derived expectations (no client install, no assets)
-# InventoryTestSupport.h is shared with other test directories.
+# Inventory screen tests: SwgCuiInventory / SwgCuiInventoryContainer (Icons, Details, details table model) and SwgCuiAttachmentList.
+#   inventory_unit_test         behaviour with hand-derived expectations (no game assets)
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/inventory) and add_subdirectory(tests/inventory).
 get_filename_component(SWG_INVENTORY_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

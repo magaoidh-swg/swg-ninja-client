@@ -8,7 +8,7 @@
 // Element sizes: RealKeyData 0xc, QuaternionKeyData 0xc (float frame, packed u32, float oneOver), VectorKeyData 0x14, RotationChannel 0x10
 //   (3 format bytes + vector), TranslationChannel 0xc, TransformInfo 0x28.
 //
-// Functions:
+// Function map (address -> member):
 //   install (registers CKAT 0x434b4154, create) create constructor
 //   load_0001 RotationChannel::load TranslationChannel::load Message::load (createFromIff)
 //   FullCompressedQuaternion ctor FullCompressedQuaternion::expand getStaticRotation
@@ -29,6 +29,7 @@
 #include <cstddef>
 #include <memory>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CompressedKeyframeAnimationTemplate : public SkeletalAnimationTemplate
 {
@@ -63,7 +64,7 @@ public:
 
     // sizeof 0x28 like the KFAT one; fields: name, bool animatedRotation, int rotationChannel, uint mask, int x/y/z channel (neighbours)
     typedef KeyframeSkeletalAnimationTemplate::TransformInfo TransformInfo;
-    // identical code at (CKAT) and (KFAT)
+    // identical code in CKAT and KFAT
     typedef KeyframeSkeletalAnimationTemplate::Message Message;
 
     // RotationChannel (0x10 bytes): the three per-component CompressedQuaternion formats followed by the key vector
@@ -179,11 +180,11 @@ private:
     LocomotionMode m_locomotionMode;                                      // +0x6c
 };
 
-static_assert(sizeof(CompressedKeyframeAnimationTemplate::RealKeyData) == 0xc, "RealKeyData element size 0xc");
-static_assert(sizeof(CompressedKeyframeAnimationTemplate::QuaternionKeyData) == 0xc, "QuaternionKeyData element size 0xc");
-static_assert(sizeof(CompressedKeyframeAnimationTemplate::VectorKeyData) == 0x14, "VectorKeyData element size 0x14");
-static_assert(sizeof(CompressedKeyframeAnimationTemplate::FullCompressedQuaternion) == 8, "FullCompressedQuaternion is 8 bytes (index*8)");
-static_assert(offsetof(CompressedKeyframeAnimationTemplate::QuaternionKeyData, m_oneOverDistanceToNextKeyframe) == 8, "oneOver at +8");
-static_assert(offsetof(CompressedKeyframeAnimationTemplate::QuaternionKeyData, m_rotation) == 4, "packed rotation at +4");
+SWG_ORIGINAL_LAYOUT(sizeof(CompressedKeyframeAnimationTemplate::RealKeyData) == 0xc, "RealKeyData element size 0xc");
+SWG_ORIGINAL_LAYOUT(sizeof(CompressedKeyframeAnimationTemplate::QuaternionKeyData) == 0xc, "QuaternionKeyData element size 0xc");
+SWG_ORIGINAL_LAYOUT(sizeof(CompressedKeyframeAnimationTemplate::VectorKeyData) == 0x14, "VectorKeyData element size 0x14");
+SWG_ORIGINAL_LAYOUT(sizeof(CompressedKeyframeAnimationTemplate::FullCompressedQuaternion) == 8, "FullCompressedQuaternion is 8 bytes (index*8)");
+SWG_ORIGINAL_LAYOUT(offsetof(CompressedKeyframeAnimationTemplate::QuaternionKeyData, m_oneOverDistanceToNextKeyframe) == 8, "oneOver at +8");
+SWG_ORIGINAL_LAYOUT(offsetof(CompressedKeyframeAnimationTemplate::QuaternionKeyData, m_rotation) == 4, "packed rotation at +4");
 
 #endif

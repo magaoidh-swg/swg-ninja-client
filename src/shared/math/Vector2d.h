@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_VECTOR2D_H
 
 #include "MathCommon.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Vector2d
 {
@@ -46,6 +47,6 @@ public:
     static Vector2d linearInterpolate(const Vector2d &a, const Vector2d &b, float t) { return Vector2d(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t); }
 };
 
-static_assert(sizeof(Vector2d) == 8, "Vector2d is two floats");
+SWG_PORTABLE_LAYOUT(sizeof(Vector2d) == 8, "Vector2d is two floats");
 
 #endif

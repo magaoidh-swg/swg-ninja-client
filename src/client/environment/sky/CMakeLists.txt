@@ -35,3 +35,8 @@ target_compile_features(swg_client_sky PUBLIC cxx_std_17)
 if(MSVC)
     target_compile_options(swg_client_sky PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 endif()
+
+# the x87 blocks of this library as ml64 routines on x64 (cmake/SwgClientX87.cmake; nothing on x86)
+if(TARGET swg_client_sky)
+    swg_use_client_x87(swg_client_sky)
+endif()

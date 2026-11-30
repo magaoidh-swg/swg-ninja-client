@@ -1,4 +1,5 @@
-// object_unit_test.cpp -- behaviour tests of the sharedObject core on inputs built by the test.
+// object_unit_test.cpp -- behaviour tests of the sharedObject core.
+// Expectations derive from the behaviour of the original client.
 #include "TestHarness.h"
 
 #include "AlterResult.h"
@@ -66,7 +67,7 @@ static void testAlterResult()
     uint32_t keep, kill;
     std::memcpy(&keep, &AlterResult::cms_keepNoAlter, 4);
     std::memcpy(&kill, &AlterResult::cms_kill, 4);
-    CHECK_EQ(keep, 0x7f7843b0u);   // float table
+    CHECK_EQ(keep, 0x7f7843b0u);   // the bit patterns of the two constants
     CHECK_EQ(kill, 0x7f7fc99eu);
 
     float acc = AlterResult::cms_keepNoAlter;
@@ -198,7 +199,7 @@ static void testController()
     {
         Object *o = new Object();
         o->setController(new Ctl(o, 4.0f));
-        CHECK(o->alter(0.1f) == 4.0f);   // incorporates the controller's answer
+        CHECK(o->alter(0.1f) == 4.0f);   // alter incorporates the controller's answer
         o->setController(new Ctl(o, 9.0f));
         CHECK_EQ(g_controllerDeleted, 1);   // the previous controller is deleted
         delete o;
@@ -234,7 +235,7 @@ namespace
         out.insert(out.end(), body.begin(), body.end());
         return out;
     }
-    // HPNT: 12 little-endian floats (reads them row by row into the 3x4 matrix) followed by the NUL terminated name
+    // HPNT: 12 little-endian floats (read row by row into the 3x4 matrix) followed by the NUL terminated name
     std::vector<uint8_t> hpnt(const std::string &name, float base)
     {
         std::vector<uint8_t> data;
@@ -263,9 +264,9 @@ static void testAppearanceTemplateLoad()
 
     Iff iff(file);
     AppearanceTemplate *const t = AppearanceTemplate::create("appearance/Test.apt", &iff);
-    // writes "AppearanceTemplate: %s\n" (format) into the crash-report buffer
+    // create writes "AppearanceTemplate: %s\n" into the crash-report buffer
     CHECK_STR(AppearanceTemplate::getLastCreatedDebugText(), "AppearanceTemplate: appearance/Test.apt\n");
-    CHECK_STR(t->getName(), "appearance/test.apt");   // CrcLowerString(name, true): the name is lower-cased
+    CHECK_STR(t->getName(), "appearance/test.apt");   // CrcLowerString(name, true)
     CHECK_EQ(t->getHardpointCount(), 3);
     CHECK(t->getFloorName() != nullptr && std::strcmp(t->getFloorName(), floorName) == 0);   // DATA = uint8 flag + string
     CHECK(t->getExtent() == nullptr && t->getCollisionExtent() == nullptr);
@@ -286,7 +287,7 @@ static void testAppearanceTemplateLoad()
                 sameTransform = sameTransform && hp.getTransform().matrix[row][column] == expected[e].base + static_cast<float>(row * 4 + column);
         CHECK(sameTransform);
     }
-    // sorted by CrcString::operator< (the std::sort at the end), which getHardpointIndex's binary search relies on
+    // sorted by CrcString::operator< (the loader sorts the list at the end), which getHardpointIndex's binary search relies on
     for (int i = 1; i < t->getHardpointCount(); ++i)
         CHECK(!(t->getHardpoint(i).getName() < t->getHardpoint(i - 1).getName()));
     CHECK_EQ(t->getHardpointIndex(TemporaryCrcString("hp_missing", false), true), -1);
@@ -318,7 +319,7 @@ namespace
     {
         ++g_customizationCreated;
         FakeCustomizationData *d = new FakeCustomizationData;
-        d->references = 0;   // returns a data with reference count 0
+        d->references = 0;   // the create function returns a data with reference count 0
         return reinterpret_cast<CustomizationData *>(d);
     }
     void fakeFetch(CustomizationData *d) { ++reinterpret_cast<FakeCustomizationData *>(d)->references; }

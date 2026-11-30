@@ -263,16 +263,16 @@ namespace
 
     bool readFile(const std::string &fileName, std::vector<uint8_t> &out)
     {
-        FILE *const f = std::fopen(fileName.c_str(), "rb");
-        if (!f)
+        FILE *const file = std::fopen(fileName.c_str(), "rb");
+        if (!file)
             return false;
-        std::fseek(f, 0, SEEK_END);
-        const long length = std::ftell(f);
-        std::fseek(f, 0, SEEK_SET);
+        std::fseek(file, 0, SEEK_END);
+        const long length = std::ftell(file);
+        std::fseek(file, 0, SEEK_SET);
         out.resize(length > 0 ? static_cast<size_t>(length) : 0u);
-        const size_t got = out.empty() ? 0 : std::fread(&out[0], 1, out.size(), f);
-        std::fclose(f);
-        out.resize(got);
+        const size_t bytesRead = out.empty() ? 0 : std::fread(&out[0], 1, out.size(), file);
+        std::fclose(file);
+        out.resize(bytesRead);
         return true;
     }
 }
@@ -431,9 +431,9 @@ void CuiSettings::save()
     if (s_resettingForPlayer)
     {
         // StdioFile(filename, "wb") and delete: the file is truncated
-        FILE *const f = std::fopen(s_currentFilename.c_str(), "wb");
-        if (f)
-            std::fclose(f);
+        FILE *const file = std::fopen(s_currentFilename.c_str(), "wb");
+        if (file)
+            std::fclose(file);
         return;
     }
 

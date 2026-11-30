@@ -12,6 +12,7 @@
 #include "CuiActionManager.h"
 #include "CuiSystemMessageManager.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "NetworkIdManager.h"
 #include "Object.h"
 #include "PlayerShipController.h"
@@ -34,7 +35,6 @@ namespace
     const char *const cs_actionHyperspaceMap = "hyperspaceMap";
     const char *const cs_actionSpaceZoneMap = "spaceZoneMap";
     const char *const cs_actionWeaponGroupAssignment = "weaponGroupAssignment";
-    const int k_gameObjectTypeShipControlDevice = 0x80a;                        // data_ship_control_device
 
     SpaceCommandHandlers::Services makeDefaults();
     SpaceCommandHandlers::Services &storage()
@@ -70,7 +70,7 @@ namespace
         return s;
     }
 
-    SpaceCommandHandlers::Services &svc() { return storage(); }
+    SpaceCommandHandlers::Services &currentServices() { return storage(); }
 
     // the command hashes are cached in function statics of the image (the flag byte at says which are done)
     uint32_t hashOf(const char *name) { return Crc::normalizeAndCalculate(name); }
@@ -89,7 +89,7 @@ uint32_t SpaceCommandHandlers::commandHashCloseWings() { static const uint32_t h
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------- the ship windows
 void __cdecl SpaceCommandHandlers::manageShipComponents(const Command &, const NetworkId &, const NetworkId &target, const Unicode::String &)
 {
-    Services &s = svc();
+    Services &s = currentServices();
     NetworkId localTarget(target);                                                                       // copy
     if (localTarget == NetworkId::cms_invalid)                                                           // both halves zero
     {
@@ -97,16 +97,16 @@ void __cdecl SpaceCommandHandlers::manageShipComponents(const Command &, const N
             localTarget = piloted->getNetworkId();
     }
     Object *const object = s.getObjectById(localTarget);
-    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;                      // vtable +0x40
+    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
     if (!clientObject)
         return;
-    if (clientObject->asShipObject())                                                                    // vtable +0x74: the target is a ship
+    if (clientObject->asShipObject())                                                                    // the target is a ship
     {
         s.performAction(cs_actionManageShipComponents, toWide(localTarget.getValueString()));
         return;
     }
     // not a ship: the ship control device (object type 0x80a) holds the ships; every ship in it gets its component window
-    if (clientObject->getGameObjectType() == k_gameObjectTypeShipControlDevice)
+    if (clientObject->getGameObjectType() == GameObjectTypes::GOT_data_ship_control_device)               // the game object type == 0x80a
     {
         const Container *const container = ContainerInterface::getContainer(*clientObject);
         if (!container)
@@ -125,16 +125,16 @@ void __cdecl SpaceCommandHandlers::manageShipComponents(const Command &, const N
 
 void __cdecl SpaceCommandHandlers::componentDetail(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &)
 {
-    ShipObject *const ship = svc().getPlayerPilotedShip();                                               // the original does not check the result's type
+    ShipObject *const ship = currentServices().getPlayerPilotedShip();                                   // the original does not check the result's type
     if (!ship)
         return;
-    svc().performAction(cs_actionShipComponentDetail, toWide(ship->getNetworkId().getValueString()));
+    currentServices().performAction(cs_actionShipComponentDetail, toWide(ship->getNetworkId().getValueString()));
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------- flight commands
 void __cdecl SpaceCommandHandlers::boosterToggle(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &)
 {
-    Services &s = svc();
+    Services &s = currentServices();
     ShipObject *const ship = s.getPlayerPilotedShip();
     if (!ship)
     {
@@ -157,7 +157,7 @@ void __cdecl SpaceCommandHandlers::boosterToggle(const Command &, const NetworkI
 
 void __cdecl SpaceCommandHandlers::throttle(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &params)
 {
-    Services &s = svc();
+    Services &s = currentServices();
     CreatureObject *const player = s.getPlayerCreature();
     if (!player)
         return;
@@ -183,7 +183,7 @@ void __cdecl SpaceCommandHandlers::throttle(const Command &, const NetworkId &, 
 
 void __cdecl SpaceCommandHandlers::matchSpeed(const Command &, const NetworkId &, const NetworkId &target, const Unicode::String &)
 {
-    Services &s = svc();
+    Services &s = currentServices();
     CreatureObject *const player = s.getPlayerCreature();
     if (!player)
         return;
@@ -208,7 +208,7 @@ void __cdecl SpaceCommandHandlers::matchSpeed(const Command &, const NetworkId &
 
 void __cdecl SpaceCommandHandlers::waypointAutopilot(const Command &, const NetworkId &, const NetworkId &target, const Unicode::String &)
 {
-    Services &s = svc();
+    Services &s = currentServices();
     ShipObject *const ship = s.getPlayerPilotedShip();
     if (!ship)
     {
@@ -232,7 +232,7 @@ void __cdecl SpaceCommandHandlers::waypointAutopilot(const Command &, const Netw
 
 void __cdecl SpaceCommandHandlers::openCloseWings(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &)
 {
-    Services &s = svc();
+    Services &s = currentServices();
     CreatureObject *const player = s.getPlayerCreature();
     if (!player)
         return;
@@ -259,17 +259,17 @@ void __cdecl SpaceCommandHandlers::openCloseWings(const Command &, const Network
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------- the windows
 void __cdecl SpaceCommandHandlers::hyperspaceMap(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &)
 {
-    svc().performAction(cs_actionHyperspaceMap, Unicode::String());
+    currentServices().performAction(cs_actionHyperspaceMap, Unicode::String());
 }
 
 void __cdecl SpaceCommandHandlers::zoneMap(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &params)
 {
-    svc().performAction(cs_actionSpaceZoneMap, params);
+    currentServices().performAction(cs_actionSpaceZoneMap, params);
 }
 
 void __cdecl SpaceCommandHandlers::weaponGroupAssignment(const Command &, const NetworkId &, const NetworkId &, const Unicode::String &)
 {
-    svc().performAction(cs_actionWeaponGroupAssignment, Unicode::String());
+    currentServices().performAction(cs_actionWeaponGroupAssignment, Unicode::String());
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------- binding

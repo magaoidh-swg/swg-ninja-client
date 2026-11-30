@@ -1,4 +1,4 @@
-// TrackAnimationController.cpp -- see TrackAnimationController.h.
+// TrackAnimationController.cpp -- see TrackAnimationController.h for the description of the class family.
 #include "TrackAnimationController.h"
 #include "AnimationControllerHooks.h"
 #include "AnimationEnvironment.h"
@@ -69,7 +69,7 @@ TrackAnimationController::TrackMapperStateChangeAction::TrackMapperStateChangeAc
 {
 }
 
-// The 2005 code only re-maps the logical track.
+// only re-maps the logical track
 void TrackAnimationController::TrackMapperStateChangeAction::doAction(TrackAnimationController &controller, Track &) const
 {
     controller.setLogicalTrackIdMapping(m_logicalTrackId, m_mapToTrackId);
@@ -263,7 +263,7 @@ const AnimationTrackId &TrackAnimationController::registerPhysicalTrack(const Cr
     const TrackTemplateMap::iterator found = s_trackTemplateMap->find(&trackName);
     if (found != s_trackTemplateMap->end())
     {
-        delete animationFactory;                  // (**(code **)*factory)(): the factory of a re-registration is destroyed
+        delete animationFactory;                  // the factory of a re-registration is destroyed
         return found->second->getTrackId();
     }
     const int newTrackIdValue = static_cast<int>(s_trackTemplates.size());

@@ -27,7 +27,7 @@ namespace
     const float cs_maximumSpin = 4.0f;
     const float cs_stillSpinSquared = 0.05f;
 
-    // fld -limit; fcomp: below -limit gives -limit; fcomp limit; test ah, 0x41: above limit gives limit (an unordered value is kept)
+    // below -limit gives -limit, above limit gives limit (an unordered value is kept)
     float clampSymmetric(float value, float limit)
     {
         if (value < -limit)
@@ -46,7 +46,7 @@ namespace
                       F(r(r(r(D(m[2][2]) * z) + r(D(m[2][0]) * x)) + r(D(m[2][1]) * y))));
     }
 
-    // a random value in [low, high]: fild draw; fld high; fsub low; fmulp; fmul 2^-31; fadd low
+    // a random value in [low, high]: ((draw * (high - low)) * 2^-31) + low
     float randomBetween(const X87::Rounder &r, float low, float high)
     {
         const int draw = Random::random();
@@ -73,7 +73,7 @@ void ShipDebrisSplit::computeMotion(const Vector &shipVelocity, const Vector &of
     float spinX = pieceSphereCenter.x;
     float spinY = pieceSphereCenter.z;
     float spinZ = pieceSphereCenter.y;
-    if (objectRadius > 0.0f)                                                             // fcomp 0; test ah, 0x41; jne
+    if (objectRadius > 0.0f)
     {
         const double inverse = r(1.0 / D(objectRadius));
         spinX = F(r(D(pieceSphereCenter.x) * inverse));
@@ -153,8 +153,8 @@ bool ShipDebrisSplit::splitShipComponent(const ShipObject &ship, Object &object,
         piece->setup(lifespan, velocity, spin);
         RenderWorld::addObjectNotifications(*piece);
         piece->addNotification(ClientWorld::getIntangibleNotification());
-        piece->addToWorld();                                                             // Object slot 2
-        piece->scheduleForAlter();                                                       // Object slot 15
+        piece->addToWorld();
+        piece->scheduleForAlter();
         if (debris)
             debris->push_back(piece);
     }

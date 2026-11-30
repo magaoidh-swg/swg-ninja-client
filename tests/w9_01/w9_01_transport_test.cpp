@@ -1,5 +1,5 @@
 // w9_01_transport_test.cpp -- the client transport end to end over real UDP on 127.0.0.1: GameNetwork with its LoginConnection and ConnectionServerConnection (and the
-// TaskConnection) against three Services (the sharedNetwork server role) that play the login server, the connection server and the task server, with
+// TaskConnection) against three Services (the reconstructed sharedNetwork server role) that play the login server, the connection server and the task server, with
 // GameMessageRouter connected to MessageDispatch.  This is the path the CUI login and the world entry take (CuiLoginNetwork forwards to GameNetwork).
 //
 // Checked: LoginClientId and ClientIdMsg on the wire; the login phase messages (LoginClientToken, LoginEnumCluster, LoginClusterStatus, EnumerateCharacterId) reach a
@@ -209,7 +209,7 @@ namespace
         GameMessageRouter::install(&makeSink);
         LoginPhaseReader reader;
 
-        // ---- the task connection: the command goes to the task server, reliably, as the packed message
+        // the task connection: the command goes to the task server, reliably, as the packed message
         {
             const GameNetworkMessage command("TaskCommandTest");
             GameNetwork::sendTaskCommand(command);
@@ -218,7 +218,7 @@ namespace
                 CHECK(TaskSrv::all()[0]->received[0] == packed(command));
         }
 
-        // ---- the login server: LoginClientId(user, password, version) when the connection opens
+        // the login server: LoginClientId(user, password, version) when the connection opens
         GameNetwork::setUserName("w9user");
         GameNetwork::setUserPassword("w9pass");
         GameNetwork::connectLoginServer("127.0.0.1", loginService->getBindPort());
@@ -277,7 +277,7 @@ namespace
             CHECK(!parsed.getData().empty() && parsed.getData()[0].clusterName == "W9Cluster");
         }
 
-        // ---- the connection server: ClientIdMsg(bits, the token the login server issued, version) first
+        // the connection server: ClientIdMsg(bits, the token the login server issued, version) first
         GameNetwork::connectConnectionServer("127.0.0.1", gameService->getBindPort(), "W9Cluster");
         CHECK(GameNetwork::isConnectedToConnectionServer());
         CHECK(pump(15000, [&]() { return !GameSrv::all().empty() && !GameSrv::all()[0]->received.empty(); }));
@@ -292,7 +292,7 @@ namespace
         CHECK(pump(2000, [&]() { return reader.connectionOpened == 1; }));
         CHECK_STR(GameNetwork::getCentralServerName().c_str(), "W9Cluster");
 
-        // ---- ClientPermissionsMessage reaches the login-phase reader; CmdStartScene reaches the scene start hook with the values sent
+        // ClientPermissionsMessage reaches the login-phase reader; CmdStartScene reaches the scene start hook with the values sent
         const ClientPermissionsMessage permissions(true, true, false);
         game->send(permissions.pack(), true);
         CHECK(pump(15000, [&]() { return reader.payloads.count(GameNetworkMessage::calculateType("ClientPermissionsMessage")) != 0; }));
@@ -340,7 +340,7 @@ namespace
             CHECK(contains(game->received, packed(GameNetworkMessage("W9Probe"))));
         }
 
-        // ---- the server closes: ConnectionServerConnectionClosed
+        // the server closes: ConnectionServerConnectionClosed
         game->disconnect();
         CHECK(pump(15000, [&]() { return !GameNetwork::isConnectedToConnectionServer(); }));
         GameNetwork::disconnectLoginServer();

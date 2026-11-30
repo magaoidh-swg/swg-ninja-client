@@ -1,9 +1,9 @@
-// GamePlaybackServices.h -- the seam between the playback action templates and the object layer.
+// GamePlaybackServices.h -- the seam between the playback action templates and the object layer (creatures, weapons, turrets, appearances).
 //
 // Several playback action templates do their work in update() by reaching into classes that are not part of the playback package: CreatureObject
 // (posture), InstallationObject/TurretObject, StartTrailsAction, Projectile / weapon object templates, the skeletal appearance's hardpoints...
 // Those classes belong to the object / appearance packages.  Everything the playback code needs from them goes through this table of function
-// pointers; the integration code installs the real implementations.  Until a hook is installed the corresponding call logs
+// pointers; the binding code (CombatActionBindings, FireTurretBinding) installs the real implementations.  Until a hook is installed the corresponding call logs
 // "UNIMPLEMENTED GamePlaybackServices::<name> (original 0x....)" once and takes the documented "nothing happened" return value -- it does NOT
 // pretend the action succeeded.
 #ifndef SWG_CLIENT_GAME_PLAYBACK_GAMEPLAYBACKSERVICES_H
@@ -61,7 +61,7 @@ namespace GamePlaybackServices
         // FireTurretActionTemplate::update body: scans the installation's child objects for a TurretObject, fires it at the
         // defender and returns the fired object for the WatcherAction
         TurretFireResult (*fireTurret)(Object &attacker, Object *defender, bool isHit, Object *&firedObject, bool &needsDefender);
-        // object->asClientObject()->asCreatureObject()->getScaleFactor() (vtable +0x44 / +0x60, float at CreatureObject +0x734);
+        // object->asClientObject()->asCreatureObject()->getScaleFactor();
         // returns false when `object` is not a CreatureObject
         bool (*getCreatureScaleFactor)(Object &object, float &scaleFactor);
         // FireProjectileActionTemplate::update, FireSetupActionTemplate::update, CloneWeaponActionTemplate::update

@@ -22,7 +22,7 @@ SimplePolyPrimitive::SimplePolyPrimitive(const Appearance &owner, const VertexLi
 {
 }
 
-// The vertex buffer is deleted through its virtual destructor, the shader released, the vertex vector freed.
+// the vertex buffer is deleted through its virtual destructor, the shader released, the vertex vector freed
 SimplePolyPrimitive::~SimplePolyPrimitive()
 {
     delete m_vertexBuffer;
@@ -94,7 +94,7 @@ float SimplePolyPrimitive::alter(float time)
         setVertexBuffer(createVertexBuffer());
     if (!m_shader)
         setShader(createShader());
-    return m_shader->alter(time);                                               // Shader slot 4
+    return m_shader->alter(time);
 }
 
 const StaticShader &SimplePolyPrimitive::prepareToView() const { return m_shader->prepareToView(); }

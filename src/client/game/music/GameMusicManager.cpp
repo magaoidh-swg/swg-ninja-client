@@ -17,7 +17,7 @@
 
 namespace
 {
-    const float ms_soundFadeOutTime = 1.0f;                     // the fade out time passed to every Audio::stopSound call
+    const float ms_soundFadeOutTime = 1.0f;                     // 1.0 is passed to every Audio::stopSound call of update
     const float ms_attackerTimeout = 10.0f;
     const float ms_spaceCombatMusicMinDistanceSquared = 1048576.0f;
     const float ms_spaceCombatStateTimerDuration = 5.0f;
@@ -32,8 +32,8 @@ namespace
     const Tag TAG_SEXI = TAG(S, E, X, I);
     const Tag TAG_WATR = TAG(W, A, T, R);
 
-    const int kPostureIncapacitated = 13;                       // 0xd
-    const int kPostureDead = 14;                                // 0xe
+    const int kPostureIncapacitated = 13;
+    const int kPostureDead = 14;
     const int kPostureInvalid = 0xff;
 
     typedef std::vector<PersistentCrcString *> StringList;
@@ -340,7 +340,7 @@ void GameMusicManager::startCombatMusic(const NetworkId &attacker)
 // the translation of the reference object's world transform twice (calculateChunkX, calculateChunkZ of the TerrainObject), then walks
 // z = chunkZ - 2 .. chunkZ + 2 and x = chunkX - 2 .. chunkX + 2 (TerrainObject::getWater(x, z)), adding one to the sample count per chunk.  The count is halved
 // (signed division: 25 / 2 = 12) and the water count is limited to it, so the result is min(water, 12) / 12 and reaches 1.0 with half of the window under water.
-// The result of the original is an x87 value (fild / fdiv, returned in st0): the quotient of two small integers, rounded to the float of the caller.
+// The result of the original is an unrounded x87 value: the quotient of two small integers, rounded to the float of the caller.
 // Deviation: without a reference object the original reads through a null Watcher (access violation); this one answers 0.
 float GameMusicManager::computeWaterVolume()
 {
@@ -354,8 +354,8 @@ float GameMusicManager::computeWaterVolume()
     const int chunkX = world.calculateChunkX(position_w);
     const int chunkZ = world.calculateChunkZ(position_w);                               // the original reads the transform again: same value
 
-    int sampleCount = 0;                                                                // local_1c
-    int waterCount = 0;                                                                 // local_8
+    int sampleCount = 0;
+    int waterCount = 0;
     for (int z = chunkZ - 2; z <= chunkZ + 2; ++z)
     {
         sampleCount += 1 + ((chunkX + 2) - (chunkX - 2));

@@ -18,7 +18,7 @@ namespace
     const float kLinesPerSecond = 60.0f;     // pixels scrolled per second
     const long kUnbounded = 0x4000;
 
-    template <typename T> T *duplicate(const T *sample) { return sample ? static_cast<T *>(sample->DuplicateObject()) : nullptr; }   // vtable +0x6c
+    template <typename T> T *duplicate(const T *sample) { return sample ? static_cast<T *>(sample->DuplicateObject()) : nullptr; }
 }
 
 SwgCuiCredits::SwgCuiCredits(UIPage &page)
@@ -44,25 +44,25 @@ SwgCuiCredits::SwgCuiCredits(UIPage &page)
     getCodeDataObject(TUIPage, m_sampleSpacer, "sampleSpacer", false);
 
     UIText *const texts[] = { m_sampleCompany, m_sampleHeader, m_sampleMain, m_sampleNames, m_sampleText, m_sampleTitle };
-    // the samples are held (vtable +0x10, Attach) so that the composite's Clear below does not destroy them, hidden and moved to the mediator's page
+    // the samples are held (Attach) so that the composite's Clear below does not destroy them, hidden and moved to the mediator's page
     for (UIText *text : texts)
         text->Attach(nullptr);
     m_sampleSpacer->Attach(nullptr);
     for (UIText *text : texts)
-        text->SetVisible(false);                                                  // vtable +0xb4
+        text->SetVisible(false);
     m_sampleSpacer->SetVisible(false);
     for (UIText *text : texts)
         text->SetPreLocalized(true);
-    m_composite->Clear();                                                         // vtable +0xf0
+    m_composite->Clear();
     registerMediatorObject(getPage(), true);
     for (UIText *text : texts)
-        getPage().AddChild(text);                                                 // vtable +0x40
+        getPage().AddChild(text);
     getPage().AddChild(m_sampleSpacer);
 }
 
 SwgCuiCredits::~SwgCuiCredits()
 {
-    m_sampleCompany->Detach(nullptr);                                             // vtable +0x14
+    m_sampleCompany->Detach(nullptr);
     m_sampleHeader->Detach(nullptr);
     m_sampleMain->Detach(nullptr);
     m_sampleNames->Detach(nullptr);
@@ -166,12 +166,12 @@ void SwgCuiCredits::build()
         names = newNames;
         text->SetLocalText(line);
         m_composite->AddChild(text);
-        text->Link();                                                             // vtable +0x68
+        text->Link();
         // a centred single-line title: the width the text needs (with its margins), never wider than the sample, centred in the composite
         if (column != 4 && column != 5 && !(line.size() == 1 && line[0] == u' '))
         {
             const long sampleWidth = text->GetWidth();
-            text->SetWidth(kUnbounded);                                           // vtable +0x7c
+            text->SetWidth(kUnbounded);
             const UISize &extent = text->GetTextSize();
             text->SetWidth(text->GetMargin().right + extent.x + text->GetMargin().left);
             const long fitted = text->GetWidth();
@@ -181,7 +181,7 @@ void SwgCuiCredits::build()
     }
 
     addPageSpacer();
-    m_composite->Pack();                                                          // vtable +0xec
+    m_composite->Pack();
     for (UIText *text : texts)
         text->SetVisible(false);
     m_sampleSpacer->SetVisible(false);
@@ -198,15 +198,15 @@ void SwgCuiCredits::update(float deltaTimeSecs)
         return;
     }
     m_scrollTime = deltaTimeSecs + m_scrollTime;
-    const int pixels = UIFtol(static_cast<double>(kLinesPerSecond) * static_cast<double>(m_scrollTime));   // fld 60.0f; fmul; _ftol
+    const int pixels = UIFtol(static_cast<double>(kLinesPerSecond) * static_cast<double>(m_scrollTime));   // 60.0f * the scroll time, truncated
     if (pixels == 0)
         return;
     m_scrollTime = static_cast<float>(static_cast<double>(m_scrollTime) - static_cast<double>(pixels) / static_cast<double>(kLinesPerSecond));
     UIPoint location = m_composite->GetScrollLocation();
     UISize extent(0, 0);
-    m_composite->GetScrollExtent(extent);                                         // vtable +0x8c
+    m_composite->GetScrollExtent(extent);
     location.y += pixels;
     if (extent.y - m_composite->GetHeight() <= location.y)
         location.y = 0;
-    m_composite->SetScrollLocation(location);                                     // vtable +0x84
+    m_composite->SetScrollLocation(location);
 }

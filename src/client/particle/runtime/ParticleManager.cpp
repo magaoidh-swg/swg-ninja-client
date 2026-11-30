@@ -16,7 +16,7 @@ namespace
     bool s_debugWorldTextEnabled = false;
     bool s_debugFlockingCageEnabled = false;
     bool s_debugShowSwooshQuadsEnabled = false;
-    bool s_skipDrawForTesting = false;         // reconstruction-only flag "ClientParticle/skipDrawForTesting" (simulate and submit, but do not issue the draw call)
+    bool s_skipDrawForTesting = false;         // reconstruction-only flag (no counterpart in the original) "ClientParticle/skipDrawForTesting" (simulate and submit, but do not issue the draw call)
 
     const char *const cms_section = "ClientParticle";
 }

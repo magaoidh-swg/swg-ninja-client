@@ -29,17 +29,17 @@ namespace
     Unicode::String uiOptText(const char *text) { return StringId("ui_opt", text).localize(); }
     StringId uiText(const char *text) { return StringId("ui", text); }
 
-    // the input types a command accepts (InputMap::Command::types, +0x18) for the type of the recorded control
+    // the input types a command accepts (InputMap::Command::types) for the type of the recorded control
     unsigned acceptedTypesFor(int bindType)
     {
         switch (bindType)
         {
             case InputMap::IT_Key:
             case InputMap::IT_MouseButton:
-            case InputMap::IT_JoyButton:    return InputMap::Command::T_BUTTON;       // 1
-            case InputMap::IT_JoyPovHat:    return InputMap::Command::T_POVHAT;       // 2
-            case InputMap::IT_JoyAxis:      return InputMap::Command::T_AXIS;         // 4
-            case InputMap::IT_JoySlider:    return InputMap::Command::T_SLIDER;       // 8
+            case InputMap::IT_JoyButton:    return InputMap::Command::T_BUTTON;
+            case InputMap::IT_JoyPovHat:    return InputMap::Command::T_POVHAT;
+            case InputMap::IT_JoyAxis:      return InputMap::Command::T_AXIS;
+            case InputMap::IT_JoySlider:    return InputMap::Command::T_SLIDER;
             default:                        return 0;
         }
     }
@@ -59,7 +59,7 @@ CuiControlsMenuBindWin::~CuiControlsMenuBindWin() {}
 IoResult CuiControlsMenuBindWin::processEvent(IoEvent *event)
 {
     if (m_killMe)
-        return IOR_PassKillMe;                                                                                  // 5
+        return IOR_PassKillMe;
     if (!m_paused && event->type != IOET_MouseMove && event->type != IOET_WindowOpen && event->type != IOET_WindowClose && event->type != IOET_WindowKill &&
         event->type != IOET_Prepare && event->type != IOET_Update && event->type != IOET_SetSystemMouseCursorPosition)
     {
@@ -141,7 +141,7 @@ CuiControlsMenuBindEntry::CuiControlsMenuBindEntry(UIPage &page)
     getCodeDataObject(TUIButton, m_buttonOk, "OkButton", false);
     getCodeDataObject(TUIButton, m_buttonCancel, "CancelButton", false);
     getCodeDataObject(TUIText, m_textBind, "bindText", false);
-    getCodeDataObject(TUIText, m_textBindResult, "bindResultText", false);       // IsA(0x23); FATAL "Unable to find CodeData object" otherwise
+    getCodeDataObject(TUIText, m_textBindResult, "bindResultText", false);       // the type test; FATAL "Unable to find CodeData object" otherwise
     m_textBind->SetPreLocalized(true);
     m_bindInfo = InputMap::BindInfo();
     registerMediatorObject(*m_buttonCancel, true);
@@ -301,7 +301,7 @@ void CuiControlsMenuBindEntry::OnButtonPressed(UIWidget *context)
         if (tryBind())
             deactivate();
         else if (m_bindWin)
-            m_bindWin->setPaused(true);                                            // +0x12: the capture window ignores events while the box is up
+            m_bindWin->setPaused(true);                                            // the capture window ignores events while the box is up
     }
     else if (context == m_buttonCancel)
         deactivate();
@@ -324,7 +324,7 @@ void CuiControlsMenuBindEntry::receiveMessage(const MessageDispatch::Emitter &, 
         if (m_boxPending)
         {
             m_boxPending = false;
-            const CuiMessageBox::GenericButtonType result = box->getCompletedButtonType();   // box +0x2c
+            const CuiMessageBox::GenericButtonType result = box->getCompletedButtonType();
             if (result == CuiMessageBox::GBT_Yes || result == CuiMessageBox::GBT_Ok)
             {
                 if (tryBind())

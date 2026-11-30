@@ -1,18 +1,18 @@
 // foundation services are the REAL sharedFoundation classes (swg_shared_foundation_core)
-// engine classes owned by other packages (StaticShader, Texture, Material, ...) still abort loudly.
+// engine classes owned by other packages (StaticShader, TreeFile) are reached through DllExportBridge::EngineHooks.
 // DllExportAbi.cpp -- the exe's export table as seen by the graphics plugins ("DllExport.dll" = the exe).
 //
 // The 53 names s205/s206/s207_r.dll import are MSVC-mangled C++ names (Report::printf, Fatal, StaticShader::getMaterial, ...).
 //  * Foundation services (Fatal/Warning, MemoryBlockManager, PerformanceTimer, ExitChain::isFataling,
 //    ConfigSharedFoundation::getVerboseHardwareLogging, CrcString::operator<, PersistentCrcString, TemporaryCrcString) are the
 //    real reconstructed classes of src/shared/foundation (+ src/shared/debug/PerformanceTimer): the compiler already emits the exact
-//    original mangled name for them, so they are exported with /EXPORT:<mangled> linker directives below (no second copy of the
-//    class exists any more -- this clears the tech-debt item "Plugin-local foundation classes").
-//  * Services without a reconstructed class in this repository (Report, CrashReportInformation, ConfigFile static getters,
-//    Graphics::setLastError, MemoryManager) are declared here as the original class/signature so the compiler emits the exact mangled
+//    original mangled name for them, so they are exported with /EXPORT:<mangled> linker directives below (there is no second copy of the
+//    classes).
+//  * The ConfigFile static getters and MemoryManager
+//    are declared here as the original class/signature so the compiler emits the exact mangled
 //    name, and marked __declspec(dllexport) on the member (the linker cannot alias an export to a name containing '@').
-//  * Engine classes behind the services (StaticShader, Material, Object, TreeFile, ...) belong to other packages; until those are
-//    integrated they reach the engine through DllExportBridge::EngineHooks or abort with "UNIMPLEMENTED DllExport <demangled name>".
+//  * Engine classes behind the services (StaticShader, TreeFile) belong to other packages:
+//    they reach the engine through DllExportBridge::EngineHooks and abort with "UNIMPLEMENTED DllExport <demangled name>" when a hook is not set.
 //  * The 7 names client-graphics-shaders reconstructs with the original mangling (Material::Material/~Material, the destructors of
 //    ShaderImplementationGraphicsData, ShaderImplementationPassPixelShaderProgramGraphicsData, ShaderImplementationPassVertexShaderGraphicsData
 //    and StaticShaderGraphicsData, StaticShader::containsPrecalculatedVertexLighting) are handled the same way (DllExportShaderStandIns.cpp).
@@ -27,6 +27,7 @@
 // This file must NOT include project headers other than sharedFoundation (it defines classes that collide with project names
 // such as ConfigFile and Graphics).
 #include "DllExportBridge.h"
+#include "DllExportNames.h"      // the export names per architecture (x86: the original's)
 #include "Fatal.h"
 #include "MemoryBlockManager.h"
 #include "CrcString.h"
@@ -49,24 +50,25 @@
 #define UNIMPLEMENTED(text) DllExportBridge::fatal("UNIMPLEMENTED DllExport " text)
 
 // ---- real foundation classes, exported under their original mangled names --------------------------------------------------------
-#pragma comment(linker, "/EXPORT:?Fatal@@YAXPBDZZ")
-#pragma comment(linker, "/EXPORT:?Warning@@YAXPBDZZ")
-#pragma comment(linker, "/EXPORT:??0MemoryBlockManager@@QAE@PBD_NHHHH@Z")
-#pragma comment(linker, "/EXPORT:??1MemoryBlockManager@@QAE@XZ")
-#pragma comment(linker, "/EXPORT:?allocate@MemoryBlockManager@@QAEPAX_N@Z")
-#pragma comment(linker, "/EXPORT:?free@MemoryBlockManager@@QAEXPAX@Z")
-#pragma comment(linker, "/EXPORT:??0PerformanceTimer@@QAE@XZ")
-#pragma comment(linker, "/EXPORT:??1PerformanceTimer@@QAE@XZ")
-#pragma comment(linker, "/EXPORT:?start@PerformanceTimer@@QAEXXZ")
-#pragma comment(linker, "/EXPORT:?stop@PerformanceTimer@@QAEXXZ")
-#pragma comment(linker, "/EXPORT:?getElapsedTime@PerformanceTimer@@QBEMXZ")
-#pragma comment(linker, "/EXPORT:?isFataling@ExitChain@@SA_NXZ")
-#pragma comment(linker, "/EXPORT:?getVerboseHardwareLogging@ConfigSharedFoundation@@SA_NXZ")
-#pragma comment(linker, "/EXPORT:??MCrcString@@QBE_NABV0@@Z")
-#pragma comment(linker, "/EXPORT:??0PersistentCrcString@@QAE@ABVCrcString@@@Z")
-#pragma comment(linker, "/EXPORT:??1PersistentCrcString@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??0TemporaryCrcString@@QAE@PBD_N@Z")
-#pragma comment(linker, "/EXPORT:??1TemporaryCrcString@@UAE@XZ")
+// (SWG_DLLEXPORT_* is the original x86 name on x86 and the x64 compiler's name for the same member on x64)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_Fatal)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_Warning)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_MemoryBlockManagerConstructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_MemoryBlockManagerDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_MemoryBlockManagerAllocate)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_MemoryBlockManagerFree)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PerformanceTimerConstructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PerformanceTimerDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PerformanceTimerStart)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PerformanceTimerStop)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PerformanceTimerGetElapsedTime)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ExitChainIsFataling)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ConfigSharedFoundationGetVerboseHardwareLogging)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_CrcStringLess)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PersistentCrcStringConstructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_PersistentCrcStringDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TemporaryCrcStringConstructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TemporaryCrcStringDestructor)
 
 namespace
 {
@@ -81,10 +83,10 @@ namespace
 
 int DllExportBridge::abiAnchor() { return 53; }
 
-// ---- services without a reconstructed class here ----------------------------------------------------------------------------------
+// ---- services declared here for their mangled names ----------------------------------------------------------------------------------
 // Report (Report::printf / Report::setFlags) is the reconstructed sharedDebug class (src/shared/diagnostics/Report.cpp, exported
 // by SwgClient/EngineExports.cpp); the test hosts that load a plugin without the engine link the stand-in of DllExportGraphicsCoreStandIns.cpp.
-// CrashReportInformation::addStaticText is the reconstructed sharedDebug class since (src/shared/crashReport/CrashReportInformation.cpp, exported by SwgClient/EngineExports.cpp)
+// CrashReportInformation::addStaticText is the reconstructed sharedDebug class (src/shared/crashReport/CrashReportInformation.cpp, exported by SwgClient/EngineExports.cpp);
 // the test hosts that load a plugin without the engine link the stand-in of DllExportGraphicsCoreStandIns.cpp.
 class ConfigFile
 {
@@ -99,12 +101,12 @@ public:
     SWG_EXPORT static void  free(void *p, bool /*array*/) { ::free(p); }
 };
 
-// ---- not reconstructed: abort loudly ---------------------------------------------------------------------------------------------
+// ---- engine classes: answered through the hook table ---------------------------------------------------------------------------------------------
 // Material: the real class is client-graphics-shaders' (SwgClient exports it; test hosts link DllExportShaderStandIns.cpp).
 class Material;
 
 // The *GraphicsData classes are the engine-side abstract bases of the plugin's data classes.  VertexBufferVectorGraphicsData is a real class of
-// the graphics core (clientGraphics/VertexBufferVector.h): SwgClient exports it (EngineExports.cpp), the test hosts link
+// client-graphics-core (clientGraphics/VertexBufferVector.h): SwgClient exports it (EngineExports.cpp), the test hosts link
 // the stand-in of DllExportGraphicsCoreStandIns.cpp.
 
 class StaticShaderTemplate { public: struct TextureData; struct TextureScroll; };

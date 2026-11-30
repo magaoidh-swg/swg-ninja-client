@@ -1,15 +1,15 @@
 // w17_03_flow_test -- the links of the crafting and resource flow, driven through the real receivers and dispatchers of the
 // client with the bytes the Core3 server writes.  No client install needed.
 //
-//   1. the command table functions of the resource flow (CommandCppFuncs::install registers them, the forwarders are bound):
+//   1. the command table functions of the resource flow (CommandCppFuncs::install registers them; installResourceCommands binds the forwarders):
 //        "split" -> CuiInventoryManager::splitContainer; "survey" / "getSample" -> CuiActionManager::performAction
 //   2. the radial SPLIT (48) of a resource container: Cui::MenuInfoTypes::executeCommandForMenu -> radial_menu.iff "split" (target) -> the command queue ->
-//      ClientCommandQueue::executeClientCommands (the lookups are done by the CuiManagersHost default) -> "ResourceSplitter" + SplitContainer
+//      ClientCommandQueue::executeClientCommands (the lookups done by the CuiManagersHost default) -> "ResourceSplitter" + SplitContainer
 //   3. "sample" (cppHook "getSample") -> the HUD router "getSample" (routed by SwgCuiResourceSetup) -> CuiSurveyManager::doGetSample ->
 //      "requestCoreSample" (the tool, the resource name) as Core3's RequestCoreSampleCommand reads it; "survey" -> the action "survey"
 //   4. Core3's ResourceListForSurveyMessage / SurveyMessage through the client's message classes
 //   5. a whole Core3 crafting session: PLAY 9 deltas, the controller messages 0x102 / 0x103 / 0x10c / 0x1be / 0x113 / 0x1c2 through ObjControllerMessage, the bridge
-//      and ClientController::handleMessage, MSCO 3 / 6 / 7 baselines and deltas (with Core3's miscounted delta 7), the outgoing 0x107 / 0x106 / 0x15a parsed the
+//      to ClientController::handleMessage, MSCO 3 / 6 / 7 baselines and deltas (with Core3's miscounted delta 7), the outgoing 0x107 / 0x106 / 0x15a parsed the
 //      way Core3's callbacks parse them and the commands tokenized the way Core3's commands tokenize them
 //   6. a Core3 resource container (RCNO 3 / 6) and its icon hook
 #include "TestHarness.h"
@@ -244,7 +244,7 @@ namespace
     // =========================================================================================================================================================== 1
     void testCommandFunctionBindings()
     {
-        std::printf("-- the command table functions split / survey / getSample: unbound forwarders before the install, bound by installResourceCommands\n");
+        std::printf("-- the command table functions split / survey / getSample: unbound forwarders, bound by installResourceCommands\n");
         ScreenHostsInternal::removeResourceCommands();
         CHECK(CommandCppFuncs::getHandler(0x00489de0) == nullptr);
         CHECK(CommandCppFuncs::getHandler(0x00489420) == nullptr);
@@ -277,7 +277,7 @@ namespace
     // =========================================================================================================================================================== 2
     void testSplitFromTheRadialMenu(MapProvider &provider, RecordingQueueHost &queue, ManagersHost &managers)
     {
-        std::printf("-- the radial SPLIT of a resource container: radial_menu.iff \"split\" -> the queue -> -> -> ResourceSplitter + SplitContainer(container, item)\n");
+        std::printf("-- the radial SPLIT of a resource container: radial_menu.iff \"split\" -> the queue -> ResourceSplitter + SplitContainer(container, item)\n");
         provider.files["datatables/player/radial_menu.iff"] = radialTable();
         RadialMenuRanges::reset();
         registerCommand("split", "split");
@@ -353,7 +353,7 @@ namespace
     // =========================================================================================================================================================== 3
     void testSurveyAndSampleCommands(RecordingQueueHost &queue)
     {
-        std::printf("-- \"sample\" (cppHook getSample) -> -> HUD \"getSample\" -> CuiSurveyManager::doGetSample -> requestCoreSample; \"survey\" -> -> the action \"survey\"\n");
+        std::printf("-- \"sample\" (cppHook getSample) -> HUD \"getSample\" -> CuiSurveyManager::doGetSample -> requestCoreSample; \"survey\" -> the action \"survey\"\n");
         registerCommand("sample", "getSample");
         registerCommand("survey", "survey");
         registerCommand("requestCoreSample");
@@ -857,7 +857,7 @@ namespace
             d.close();
             receiveDelta(*manf, d);
         }
-        // the signal of slot 0 is the value the byte already had: the callback of runs only for a changed value, nothing is emitted (Core3 quirk; the counter below does it)
+        // the signal of slot 0 is the value the byte already had: the slot's callback runs only for a changed value, nothing is emitted (Core3 quirk; the counter below does it)
         CHECK(!emits.has("manf:" + std::to_string(static_cast<int64_t>(kManf))));
         {
             Core3Delta d(kManf, kMSCO, 7);

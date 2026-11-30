@@ -58,7 +58,7 @@ namespace SwgCuiSpaceAssignPlayerFormationNamespace
 
     void setTextValue(const UIPage *uiPage, const std::string &text)
     {
-        UIText *const uiText = dynamic_cast<UIText *>(uiPage->GetChild("text"));       // vtable +0x4c
+        UIText *const uiText = dynamic_cast<UIText *>(uiPage->GetChild("text"));
         if (uiText)
             setTextValue(uiText, text);
     }
@@ -70,7 +70,7 @@ namespace SwgCuiSpaceAssignPlayerFormationNamespace
 
     UIBaseObject *duplicateObjectAsPlayer(const UIBaseObject *uiBaseObject)
     {
-        UIBaseObject *const player = uiBaseObject->DuplicateObject();                  // vtable +0x6c
+        UIBaseObject *const player = uiBaseObject->DuplicateObject();
         player->SetPropertyBoolean(UILowerString(IsPlayer), true);
         return player;
     }
@@ -190,7 +190,7 @@ namespace SwgCuiSpaceAssignPlayerFormationNamespace
         if (!isShip(uiShipPage))
             Fatal("SwgCuiSpaceAssignPlayerFormationNamespace::clearShipOfPlayerData");
         setTextValue(uiShipPage, std::string());
-        uiShipPage->RemoveProperty(UILowerString(ShipCurrentPlayerIndex));             // vtable +0x24
+        uiShipPage->RemoveProperty(UILowerString(ShipCurrentPlayerIndex));
         uiShipPage->RemoveProperty(UILowerString(PlayerName));
         uiShipPage->RemoveProperty(UILowerString(PlayerNetworkID));
     }
@@ -306,12 +306,12 @@ SwgCuiSpaceAssignPlayerFormation::SwgCuiSpaceAssignPlayerFormation(UIPage &page)
     populateFormationNames();
 
     setState(MS_closeable);                                                        // |= 4
-    setState(MS_closeDeactivates);                                                 // |= 0x4000
+    setState(MS_closeDeactivates);
 }
 
 SwgCuiSpaceAssignPlayerFormation::~SwgCuiSpaceAssignPlayerFormation()
 {
-    delete m_callback;                                                             // vtable +0 (deleting)
+    delete m_callback;
     m_callback = nullptr;
 
     m_done = nullptr;
@@ -374,7 +374,7 @@ void SwgCuiSpaceAssignPlayerFormation::OnButtonPressed(UIWidget *context)
 
 bool SwgCuiSpaceAssignPlayerFormation::OnMessage(UIWidget *context, const UIMessage &message)
 {
-    if (message.Type == UIMessage::DragEnd)                                        // 0x1a
+    if (message.Type == UIMessage::DragEnd)
     {
         for (PageList::const_iterator i = m_playerShips.begin(); i != m_playerShips.end(); ++i)
         {
@@ -476,16 +476,16 @@ void SwgCuiSpaceAssignPlayerFormation::populateFormationNames()
             }
         }
 
-        m_volumeFormations->Clear();                                               // vtable +0xf0: the other buttons leave the page
+        m_volumeFormations->Clear();                                               // the other buttons leave the page
 
         for (std::vector<UIButton *>::const_iterator i = buttons.begin(); i != buttons.end(); ++i)
         {
             UIButton *const button = *i;
-            button->SetVisible(true);                                              // vtable +0xb4
+            button->SetVisible(true);
             registerMediatorObject(*button, true);
-            m_volumeFormations->AddChild(button);                                  // vtable +0x40
+            m_volumeFormations->AddChild(button);
         }
-        m_volumeFormations->Link();                                                // vtable +0x68
+        m_volumeFormations->Link();
     }
 }
 
@@ -500,8 +500,8 @@ void SwgCuiSpaceAssignPlayerFormation::populateGroupMembersAndShips()
         m_playerSample->SetVisible(false);
 
         Object *const playerObject = Game::getPlayer();
-        ClientObject *const playerClientObject = playerObject ? playerObject->asClientObject() : nullptr;       // vtable +0x40
-        CreatureObject *const playerCreature = playerClientObject ? playerClientObject->asCreatureObject() : nullptr;     // vtable +0x5c
+        ClientObject *const playerClientObject = playerObject ? playerObject->asClientObject() : nullptr;
+        CreatureObject *const playerCreature = playerClientObject ? playerClientObject->asCreatureObject() : nullptr;
         if (playerCreature)
         {
             const CachedNetworkId groupId(playerCreature->getGroup());
@@ -525,7 +525,7 @@ void SwgCuiSpaceAssignPlayerFormation::populateGroupMembersAndShips()
             }
         }
 
-        m_volumeMembers->Clear();                                                  // vtable +0xf0
+        m_volumeMembers->Clear();
         for (PageList::const_iterator i = m_playerData.begin(); i != m_playerData.end(); ++i)
         {
             UIPage *const player = *i;
@@ -615,8 +615,8 @@ void SwgCuiSpaceAssignPlayerFormation::updateShipLayoutForCurrentFormation()
 
     const double dx = r(static_cast<double>(maximumOffset.x) - minimumOffset.x);
     const double dy = r(static_cast<double>(maximumOffset.y) - minimumOffset.y);
-    const double diagonal = r.sqrt(r.e(r(r(dy * dy) + r(dx * dx)))).v;             // fsqrt
-    const float negativeSpan = static_cast<float>(-r(diagonal * 0.5));             // fmul; fchs
+    const double diagonal = r.sqrt(r.e(r(r(dy * dy) + r(dx * dx)))).v;
+    const float negativeSpan = static_cast<float>(-r(diagonal * 0.5));
     const float positiveSpan = -negativeSpan;
     const float border = 1.1f;
     const float minimumX = static_cast<float>(r(static_cast<double>(positiveSpan) * border));
@@ -636,10 +636,10 @@ void SwgCuiSpaceAssignPlayerFormation::updateShipLayoutForCurrentFormation()
         // (1 - (x - minimum) / span) * width and (y - minimum) * (height / span), truncated; an empty span is 0
         long x = 0;
         if (spanOfOffsetsY != 0.0f)
-            x = UIFtol(r(r(1.0 - r(r(static_cast<double>(offset.x) - minimumY) / spanOfOffsetsY)) * width));      // fsub [ebp-0x44]; fdiv [ebp-0x18]; fsubr 1.0; fimul width
+            x = UIFtol(r(r(1.0 - r(r(static_cast<double>(offset.x) - minimumY) / spanOfOffsetsY)) * width));
         long y = 0;
         if (spanOfOffsetsX != 0.0f)
-            y = UIFtol(r(r(static_cast<double>(offset.y) - minimumX) * r(static_cast<double>(height) / spanOfOffsetsX)));   // fsub [ebp-0x40]; fild height; fdiv [ebp-0x1c]; fmulp
+            y = UIFtol(r(r(static_cast<double>(offset.y) - minimumX) * r(static_cast<double>(height) / spanOfOffsetsX)));
         ship->SetLocation(x, y, true);
     }
 }

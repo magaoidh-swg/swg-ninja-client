@@ -35,11 +35,11 @@ SwgCuiCraftOption::SwgCuiCraftOption(UIPage &page)
   m_callback(new MessageDispatch::Callback),
   m_sessionEnded(false)
 {
-    getCodeDataObject(TUIButton, m_buttonSchematic, "ButtonSchematic", false);       // type 0xe (FATAL "Unable to find CodeData object" without it)
+    getCodeDataObject(TUIButton, m_buttonSchematic, "ButtonSchematic", false);       // FATAL "Unable to find CodeData object" without it
     getCodeDataObject(TUIButton, m_buttonPrototype, "buttonPrototype", false);
     getCodeDataObject(TUIButton, m_buttonExperiment, "buttonExperiment", false);
 
-    setState(MS_closeable);                                                          // states |= 4
+    setState(MS_closeable);
 
     registerMediatorObject(*m_buttonSchematic, true);
     registerMediatorObject(*m_buttonPrototype, true);
@@ -70,7 +70,7 @@ void SwgCuiCraftOption::performActivate()
 
     const bool canManufacture = CraftResultHost::host().canManufacture();
     m_buttonSchematic->SetEnabled(canManufacture);
-    m_buttonSchematic->SetVisible(canManufacture);                                   // vtable +0xb4
+    m_buttonSchematic->SetVisible(canManufacture);
 
     CuiManager::requestPointer(true);
 

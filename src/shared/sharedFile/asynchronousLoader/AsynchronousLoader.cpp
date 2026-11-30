@@ -1,5 +1,6 @@
 // AsynchronousLoader.cpp -- see AsynchronousLoader.h.
-// The file calls go through AsynchronousLoader::FileSystem (the loader is shared by the bound and the client file library).
+// The file calls go through AsynchronousLoader::FileSystem (the loader is shared by the bound and the client file library); everything
+// else follows the original function by function.
 #include "AsynchronousLoader.h"
 #include "../ConfigSharedFile.h"
 #include "ExitChain.h"
@@ -232,7 +233,10 @@ void AsynchronousLoader::install(const char *fileName)
             delete list;
     }
 
-    s_requestMemoryBlockManager = new MemoryBlockManager("AsynchronousLoader::Request", true, 0x10, 0, 0, 0);
+    s_requestMemoryBlockManager = new MemoryBlockManager("AsynchronousLoader::Request", true, memoryBlockElementSize<Request>(0x10), 0, 0, 0);
+#if !defined(_DEBUG)
+    SWG_ORIGINAL_LAYOUT(sizeof(Request) <= 0x10, "pool element 0x10 holds an AsynchronousLoader request");
+#endif
     s_threadHandle = CreateThread(nullptr, 0, &threadRoutine, nullptr, 0, nullptr);   // runNamedThread("AsynchronousLoader")
     SetThreadPriority(s_threadHandle, getThreadPriorityForConfigValue(ConfigSharedFile::getAsynchronousLoaderPriority()));
     s_installed = true;
@@ -256,6 +260,9 @@ void AsynchronousLoader::shutdown()
     request->data = nullptr;
     request->cachedFiles = nullptr;
     submitRequest(request);
+    // smoothPlay: the drain below runs every remaining callback each pass, as the original does; a time budget left by the last frame of play would
+    // stretch the exit by one 250 ms sleep per budget's worth of callbacks
+    setCallbackTimeBudget(0.0);
 
     bool empty = false;
     while (!empty)
@@ -387,9 +394,31 @@ void AsynchronousLoader::remove(Callback callback, void *data)
     s_mutex.leave();
 }
 
+// New code, no counterpart in the original ([ClientImprovements] smoothPlay): the time budget of processCallbacks (0: none, the original's behaviour)
+namespace
+{
+    double s_callbackTimeBudgetMs = 0.0;
+    int s_budgetStops = 0;
+
+    double millisecondsNow()
+    {
+        LARGE_INTEGER counter, frequency;
+        QueryPerformanceCounter(&counter);
+        QueryPerformanceFrequency(&frequency);
+        return static_cast<double>(counter.QuadPart) * 1000.0 / static_cast<double>(frequency.QuadPart);
+    }
+}
+
+void AsynchronousLoader::setCallbackTimeBudget(double milliseconds) { s_callbackTimeBudgetMs = milliseconds > 0.0 ? milliseconds : 0.0; }
+double AsynchronousLoader::getCallbackTimeBudget() { return s_callbackTimeBudgetMs; }
+int AsynchronousLoader::getNumberOfBudgetStops() { return s_budgetStops; }
+
 void AsynchronousLoader::processCallbacks()
 {
     int callbacksAllowed = ConfigSharedFile::getAsynchronousLoaderCallbacksPerFrame();
+    // smoothPlay: the time budget; never read when the budget is 0 (the original's behaviour)
+    const double budgetMs = s_callbackTimeBudgetMs;
+    const double budgetStart = budgetMs > 0.0 ? millisecondsNow() : 0.0;
     s_mutex.enter();
     while (!s_completedRequests.empty())
     {
@@ -454,6 +483,13 @@ void AsynchronousLoader::processCallbacks()
         if (callbacksAllowed != 0 && --callbacksAllowed == 0)
         {
             s_mutex.enter();
+            break;
+        }
+        if (budgetMs > 0.0 && millisecondsNow() - budgetStart >= budgetMs)
+        {
+            s_mutex.enter();
+            if (!s_completedRequests.empty())
+                ++s_budgetStops;
             break;
         }
         s_mutex.enter();

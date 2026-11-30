@@ -11,6 +11,7 @@
 #include "Vector.h"
 #include "VehicleHoverDynamics.h"
 #include "X87Math.h"
+#include "X87Instructions.h"   // the x87 idioms as ml64 routines on x64
 
 #include <cmath>
 
@@ -19,21 +20,10 @@ using X87Math::f;
 
 namespace
 {
-    // fpatan: st(0) = atan2(st(1), st(0))
+    // the x87 fpatan instruction: atan2(y, x)
     double fpatan(double y, double x)
     {
-#if defined(_M_IX86) && defined(_MSC_VER)
-        double result;
-        __asm {
-            fld qword ptr [y]
-            fld qword ptr [x]
-            fpatan
-            fstp qword ptr [result]
-        }
-        return result;
-#else
-        return std::atan2(y, x);
-#endif
+        return X87::Instr::fpatan(y, x);   // fpatan itself (ml64)
     }
 
     // atan2(-v.y, sqrt(v.z * v.z + v.x * v.x)), unrounded
@@ -59,7 +49,7 @@ bool VehicleHoverProbes::sampleBoxExtent(const BoxExtent &extent, const Transfor
 {
     const float minX = extent.getMin().x, minY = extent.getMin().y, minZ = extent.getMin().z;
     const float maxX = extent.getMax().x, maxZ = extent.getMax().z;
-    if (maxX == minX)                       // fcomp [edx + 0x1c]; test ah, 0x44; jnp -> only an exact tie fails
+    if (maxX == minX)                       // only an exact tie fails
         return false;
     if (maxZ == minZ)
         return false;
@@ -92,7 +82,7 @@ bool VehicleHoverProbes::sampleBoxExtent(const BoxExtent &extent, const Transfor
 
 bool VehicleHoverProbes::findMinimumHoverPlane(Object *vehicle, float &outRoll, float &outPitch, const Vector &lookAhead)
 {
-    const float halfPi = VehicleHoverDynamics::getPiOver2();    // pi * 0.5f
+    const float halfPi = VehicleHoverDynamics::getPiOver2();    // pi * 0.5f, the static
 
     // the parent stands on a solid floor: the plane is the floor's ground normal in the vehicle frame
     if (vehicle->isChildObject())
@@ -147,7 +137,7 @@ bool VehicleHoverProbes::findMinimumHoverPlane(Object *vehicle, float &outRoll, 
         return false;
 
     float normals[30] = { 0 };
-    const float radius = extent->getSphere().getRadius();                              // *(extent + 0x14)
+    const float radius = extent->getSphere().getRadius();
     const Vector position(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);
     const Vector reference(points[0], points[1], points[2]);
     float normalSumX = 0.0f, normalSumY = 0.0f, normalSumZ = 0.0f;
@@ -174,10 +164,10 @@ bool VehicleHoverProbes::findMinimumHoverPlane(Object *vehicle, float &outRoll, 
         normals[3 * i + 2] = normal.z;
         if (i < 5)
         {
-            const double deltaRegister = d(p[1]) - d(height);                       // fsub: st(0) stays unrounded after fst [ebp - 0x38]
+            const double deltaRegister = d(p[1]) - d(height);                       // the x87 value stays unrounded after the float store
             const float delta = f(deltaRegister);
-            sumDelta = f(d(sumDelta) + deltaRegister);                               // fadd st(1) adds the unrounded register
-            const float lowest = (deltaRegister < d(minDelta)) ? delta : minDelta;   // fcomp [ebp - 0x44] compares the register
+            sumDelta = f(d(sumDelta) + deltaRegister);                               // the sum adds the unrounded value
+            const float lowest = (deltaRegister < d(minDelta)) ? delta : minDelta;   // the compare uses the unrounded value
             minDelta = (0.0f < lowest) ? lowest : 0.0f;
             p[1] = height;
             normalSumX = f(d(normalSumX) + d(normal.x));
@@ -261,7 +251,7 @@ bool VehicleHoverProbes::findMinimumHoverHeight(Object *vehicle, float &outTarge
             {
                 float groundHeight = 0.0f;
                 if (footprint->isOnSolidFloor() && footprint->getGroundHeight(groundHeight))
-                    minBase = f(d(y) - d(groundHeight));                                 // fld [esi + 0x50]; fsubr y
+                    minBase = f(d(y) - d(groundHeight));
             }
 
     const Appearance *const appearance = vehicle->getAppearance();
@@ -309,7 +299,7 @@ bool VehicleHoverProbes::findMinimumHoverHeight(Object *vehicle, float &outTarge
     outTargetY = value;
     if (foundLook)
     {
-        const double lookValue = d(y) - d(minLook);                                    // unrounded (fsub, then fcom against the float)
+        const double lookValue = d(y) - d(minLook);                                    // unrounded when it is compared against the float
         if (lookValue > d(value))
             outTargetY = f((d(value) + lookValue) * 0.5);
     }

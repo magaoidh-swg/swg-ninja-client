@@ -1,4 +1,4 @@
-// FileNameUtils.cpp -- see FileNameUtils.h..
+// FileNameUtils.cpp -- see FileNameUtils.h.
 #include "FileNameUtils.h"
 #include <cstdio>
 

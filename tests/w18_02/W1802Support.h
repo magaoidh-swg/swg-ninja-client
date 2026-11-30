@@ -1,5 +1,5 @@
 // W1802Support.h -- TEST-ONLY helpers of the command handler and conversation tests.  The Core3 byte writer / reader and the recording command
-// queue host are the ones of tests/w17_03/W1703Support.h (BaseMessage layouts, little endian); this header adds the command table rows with a cppHook, an in-memory
+// queue host are the ones of tests/w17_03/W1703Support.h (engine3 BaseMessage layouts, little endian); this header adds the command table rows with a cppHook, an in-memory
 // data table / file provider, the localization manager without string tables ("[table]:text") and the run-a-command helper.
 #ifndef SWG_TESTS_W18_02_SUPPORT_H
 #define SWG_TESTS_W18_02_SUPPORT_H

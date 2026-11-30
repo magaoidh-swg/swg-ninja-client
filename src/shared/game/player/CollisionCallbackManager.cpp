@@ -140,7 +140,7 @@ namespace
 {
     // The client is x87 code: inside one statement every temporary stays in an extended precision register (the process runs at 53 bit precision, which `double`
     // reproduces bit for bit) and a value is rounded to float only where the compiler stored it to memory.  The functions below replay the evaluation orders and
-    // the store points of the original.
+    // the store points of the original (and of its helpers).
     inline double D(float v) { return static_cast<double>(v); }
     inline float F(double v) { return static_cast<float>(v); }
 
@@ -180,7 +180,7 @@ bool CollisionCallbackManager::intersectAndReflect(Object *const object, Object 
     if (!queryDirection(capsule, direction_w))
         return false;
 
-    // end = pointB + direction * radius: the x and y products stay in registers, the z product is stored to a float temporary first (fstp [ebp-0x4c])
+    // end = pointB + direction * radius: the x and y products stay in registers, the z product is stored to a float temporary first
     const double radius = D(capsule.radius);
     const double productX = D(direction_w.x) * radius;
     const double productY = D(direction_w.y) * radius;
@@ -230,7 +230,7 @@ bool CollisionCallbackManager::intersectAndReflectWithTerrain(Object *const obje
     if (!queryDirection(capsule, direction_w))
         return false;
 
-    // end = pointB + direction * radius: here the x and y products are stored to float temporaries (fstp [ebp-0x54], fstp [ebp+8]); the z product stays in a register
+    // end = pointB + direction * radius: here the x and y products are stored to float temporaries; the z product stays in a register
     const double radius = D(capsule.radius);
     const double productZ = D(direction_w.z) * radius;
     const float productY = F(D(direction_w.y) * radius);

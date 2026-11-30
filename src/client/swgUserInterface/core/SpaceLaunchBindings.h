@@ -1,5 +1,5 @@
 // SpaceLaunchBindings.h -- the two seams of the "shipChoose" action (SwgCuiHudActionGround::performAction) bound to
-// the game.  Unbound, the ship terminal of a starport opens nothing: the action only logs its UNIMPLEMENTED line to stderr.
+// the reconstructed game.  Unbound, the ship terminal of a starport opens no window.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CORE_SPACELAUNCHBINDINGS_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CORE_SPACELAUNCHBINDINGS_H

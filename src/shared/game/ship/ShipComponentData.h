@@ -2,7 +2,7 @@
 // the common base of the client's ShipComponentDataXxx classes.
 //
 //
-// ShipObject / TangibleObject belong to the object libraries: ShipComponentDataSource (client library) lists the ShipObject
+// ShipObject / TangibleObject live in the client's object libraries: ShipComponentDataSource (client library) lists the ShipObject
 // accessors that readDataFromShip needs, so a ShipObject (or an adapter around one) implements it; TangibleObject is
 // only forward declared because the 2005 client's readDataFromComponent / writeDataToComponent never touch the component.
 #ifndef SWG_SHARED_GAME_SHIP_SHIPCOMPONENTDATA_H

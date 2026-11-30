@@ -41,7 +41,7 @@ namespace
 
     UIText *childText(UIPage *page, const char *name)
     {
-        return page ? dynamic_cast<UIText *>(page->GetChild(name)) : nullptr;       // vtable +0x4c, dynamic_cast to UIText
+        return page ? dynamic_cast<UIText *>(page->GetChild(name)) : nullptr;
     }
 }
 
@@ -77,11 +77,11 @@ SwgCuiStatMigration::SwgCuiStatMigration(UIPage &page)
     getCodeDataObject(TUIButton, m_buttonCancel, "buttonCancel", false);
     m_pointsLeft = 0;
     m_stats.assign(StatCount, std::make_pair(0, 0));
-    updateFromCreature();                                                            // the original copies creature +0x480 here as well, into both halves
+    updateFromCreature();                                                            // the original copies the creature's base attributes here as well, into both halves
     for (size_t i = 0; i < m_stats.size(); ++i)
         m_stats[i].second = m_stats[i].first;
     if (services().getRacialMinMaxes)
-        services().getRacialMinMaxes(m_limits);                                      // the creature's template name, +0xc0
+        services().getRacialMinMaxes(m_limits);                                      // the creature's template name
     m_receiver.connectToMessage("StatMigrationTargetsMessage");
 }
 
@@ -93,7 +93,7 @@ SwgCuiStatMigration::~SwgCuiStatMigration()
 UIWidget *SwgCuiStatMigration::slider(size_t index) const
 {
     UIPage *const page = index < m_statPages.size() ? m_statPages[index] : nullptr;
-    return page ? dynamic_cast<UISliderbar *>(page->GetChild("stat")) : nullptr;    // vtable +0x4c("stat"), dynamic_cast to UISliderbar
+    return page ? dynamic_cast<UISliderbar *>(page->GetChild("stat")) : nullptr;    // "stat"
 }
 
 void SwgCuiStatMigration::setCreature(const CreatureObject *creature)
@@ -119,7 +119,7 @@ void SwgCuiStatMigration::performActivate()
     updatePointsLeft();
     // without a server the window opens at once; otherwise it shows when the targets arrive (receiveMessage)
     if (!(services().isSinglePlayer && services().isSinglePlayer()))
-        getPage().SetVisible(false);                                                 // 0: vtable +0xb4(0)
+        getPage().SetVisible(false);
     m_sliderTargets.clear();
     for (size_t i = 0; i < StatCount; ++i)
         m_sliderTargets.push_back(m_stats[i].first);                                 // the current values
@@ -161,7 +161,7 @@ void SwgCuiStatMigration::OnSliderbarChanged(UIWidget *context)
         UISliderbar *const s = static_cast<UISliderbar *>(slider(i));
         if (!s || s != context)
             continue;
-        long value = s->GetValue();                                                  // +0x164
+        long value = s->GetValue();
         long delta = value - m_sliderTargets[i];
         if (m_pointsLeft < delta && 0 < m_pointsLeft)
         {
@@ -192,7 +192,7 @@ void SwgCuiStatMigration::receiveMessage(const MessageDispatch::Emitter &, const
     const StatMigrationTargetsMessage targets(ri);
     const std::vector<int32_t> values = targets.getTargets();
     setTargets(std::vector<int>(values.begin(), values.end()), targets.getPointsLeft());
-    getPage().SetVisible(true);                                                      // vtable +0xb4(1)
+    getPage().SetVisible(true);
 }
 
 void SwgCuiStatMigration::setTargets(const std::vector<int> &values, int pointsLeft)

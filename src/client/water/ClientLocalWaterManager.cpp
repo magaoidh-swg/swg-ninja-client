@@ -1,4 +1,4 @@
-// ClientLocalWaterManager.cpp -- see ClientLocalWaterManager.h.  Addresses are those.
+// ClientLocalWaterManager.cpp -- see ClientLocalWaterManager.h.
 #include "ClientLocalWaterManager.h"
 
 #include "Appearance.h"
@@ -59,23 +59,27 @@ public:
         m_vertexBuffer = new StaticVertexBuffer(format, static_cast<int>(vertices.size()));
         m_vertexBuffer->lock();
         {
-            const float oo = (m_shaderSize == 0.0f) ? 1.0f : 1.0f / m_shaderSize;
-            VertexBufferReadWriteIterator vi = m_vertexBuffer->begin();
-            const VertexBufferDescriptor &d = *vi.getDescriptor();
-            uint8_t *v = vi.rawData();
-            for (size_t i = 0; i < vertices.size(); ++i, v += d.vertexSize)
+            const float inverseShaderSize = (m_shaderSize == 0.0f) ? 1.0f : 1.0f / m_shaderSize;
+            VertexBufferReadWriteIterator vertexIterator = m_vertexBuffer->begin();
+            const VertexBufferDescriptor &descriptor = *vertexIterator.getDescriptor();
+            uint8_t *vertexOut = vertexIterator.rawData();
+            for (size_t i = 0; i < vertices.size(); ++i, vertexOut += descriptor.vertexSize)
             {
-                float *p = reinterpret_cast<float *>(v + d.offsetPosition);
-                p[0] = vertices[i].x; p[1] = vertices[i].y; p[2] = vertices[i].z;
+                float *positionOut = reinterpret_cast<float *>(vertexOut + descriptor.offsetPosition);
+                positionOut[0] = vertices[i].x;
+                positionOut[1] = vertices[i].y;
+                positionOut[2] = vertices[i].z;
                 if (!m_usesVertexShader)
                 {
-                    float *n = reinterpret_cast<float *>(v + d.offsetNormal);
-                    n[0] = Vector::unitY.x; n[1] = Vector::unitY.y; n[2] = Vector::unitY.z;
-                    float *t = reinterpret_cast<float *>(v + d.offsetTextureCoordinateSet[0]);
-                    // oo * x is stored to a float temporary first, oo * z stays in the register
-                    const float ux = static_cast<float>(r(static_cast<double>(oo) * vertices[i].x));
-                    t[0] = static_cast<float>(r(static_cast<double>(ux) - m_sphere.getCenter().x));
-                    t[1] = static_cast<float>(r(r(static_cast<double>(oo) * vertices[i].z) - m_sphere.getCenter().z));
+                    float *normalOut = reinterpret_cast<float *>(vertexOut + descriptor.offsetNormal);
+                    normalOut[0] = Vector::unitY.x;
+                    normalOut[1] = Vector::unitY.y;
+                    normalOut[2] = Vector::unitY.z;
+                    float *textureOut = reinterpret_cast<float *>(vertexOut + descriptor.offsetTextureCoordinateSet[0]);
+                    // inverseShaderSize * x is stored to a float temporary first, inverseShaderSize * z stays in the register
+                    const float ux = static_cast<float>(r(static_cast<double>(inverseShaderSize) * vertices[i].x));
+                    textureOut[0] = static_cast<float>(r(static_cast<double>(ux) - m_sphere.getCenter().x));
+                    textureOut[1] = static_cast<float>(r(r(static_cast<double>(inverseShaderSize) * vertices[i].z) - m_sphere.getCenter().z));
                 }
             }
         }
@@ -84,12 +88,12 @@ public:
         m_indexBuffer = new StaticIndexBuffer(static_cast<int>(indices.size()));
         m_indexBuffer->lock();
         {
-            Index *ii = m_indexBuffer->begin();
+            Index *indexOut = m_indexBuffer->begin();
             for (size_t i = 0; i < indices.size() / 3; ++i)
             {
-                ii[i * 3 + 0] = static_cast<Index>(indices[i * 3 + 0]);
-                ii[i * 3 + 1] = static_cast<Index>(indices[i * 3 + (clockwiseWinding ? 1 : 2)]);
-                ii[i * 3 + 2] = static_cast<Index>(indices[i * 3 + (clockwiseWinding ? 2 : 1)]);
+                indexOut[i * 3 + 0] = static_cast<Index>(indices[i * 3 + 0]);
+                indexOut[i * 3 + 1] = static_cast<Index>(indices[i * 3 + (clockwiseWinding ? 1 : 2)]);
+                indexOut[i * 3 + 2] = static_cast<Index>(indices[i * 3 + (clockwiseWinding ? 2 : 1)]);
             }
         }
         m_indexBuffer->unlock();
@@ -102,7 +106,7 @@ public:
         delete m_indexBuffer;
     }
 
-    const Sphere &getSphere() const { return m_sphere; }                                        // address of the sphere at +8
+    const Sphere &getSphere() const { return m_sphere; }
 
     virtual float alter(float elapsedTime) { return m_shader->alter(elapsedTime); }
     virtual const StaticShader &prepareToView() const { return m_shader->prepareToView(); }

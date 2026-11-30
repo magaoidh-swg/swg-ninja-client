@@ -15,9 +15,7 @@
 
 namespace
 {
-    typedef ClientTextManager CTM;
-
-    Unicode::String color(CTM::TextType type) { return CTM::getColorCode(type); }
+    Unicode::String color(ClientTextManager::TextType type) { return ClientTextManager::getColorCode(type); }
 
     void append(Unicode::String &line, const Unicode::String &text) { line.append(text); }
 }
@@ -37,25 +35,25 @@ void WhoManager::requestWhoMatch(const MatchMakingCharacterPreferenceId &prefere
 void WhoManager::formatCharacterMatch(const MatchMakingCharacterResult &result, Unicode::String &line)
 {
     // the colour code that switches back to white between the parts of the line (PackedRgb::solidWhite)
-    const Unicode::String white = CTM::getColorCode(PackedRgb::solidWhite);
+    const Unicode::String white = ClientTextManager::getColorCode(PackedRgb::solidWhite);
 
     line.clear();
     const MatchMakingId &id = result.getMatchMakingId();
 
     if (id.isBitSet(MatchMakingId::B_friend))                                                              // bit 6
     {
-        append(line, color(CTM::TT_who_tags));
+        append(line, color(ClientTextManager::TT_who_tags));
         append(line, who_friend().localize());
         line.push_back(static_cast<Unicode::unicode_char_t>(' '));
     }
     if (id.isBitSet(MatchMakingId::B_awayFromKeyBoard))                                                    // bit 7
     {
-        append(line, color(CTM::TT_who_tags));
+        append(line, color(ClientTextManager::TT_who_tags));
         append(line, CuiStringIdsOverlayWho::away_from_keyboard().localize());
         line.push_back(static_cast<Unicode::unicode_char_t>(' '));
     }
 
-    append(line, color(CTM::TT_who_player_name));
+    append(line, color(ClientTextManager::TT_who_player_name));
     if (!result.getName().empty())
         append(line, result.getName());
 
@@ -63,7 +61,7 @@ void WhoManager::formatCharacterMatch(const MatchMakingCharacterResult &result, 
     {
         append(line, white);
         append(line, Unicode::narrowToWide(" <"));
-        append(line, color(CTM::TT_who_guild));
+        append(line, color(ClientTextManager::TT_who_guild));
         append(line, Unicode::narrowToWide(result.getGuildAbbrev()));
         append(line, white);
         append(line, Unicode::narrowToWide(">"));
@@ -74,7 +72,7 @@ void WhoManager::formatCharacterMatch(const MatchMakingCharacterResult &result, 
     {
         append(line, white);
         append(line, Unicode::narrowToWide(" the "));
-        append(line, color(CTM::TT_who_species));
+        append(line, color(ClientTextManager::TT_who_species));
         append(line, speciesName);
     }
 
@@ -84,7 +82,7 @@ void WhoManager::formatCharacterMatch(const MatchMakingCharacterResult &result, 
         if (CuiSkillManager::localizeSkillTitle(result.getTitle(), localizedTitle))
         {
             line.push_back(static_cast<Unicode::unicode_char_t>(' '));
-            append(line, color(CTM::TT_who_title));
+            append(line, color(ClientTextManager::TT_who_title));
             append(line, localizedTitle);
         }
     }
@@ -93,7 +91,7 @@ void WhoManager::formatCharacterMatch(const MatchMakingCharacterResult &result, 
     {
         append(line, white);
         append(line, Unicode::narrowToWide(" in "));
-        append(line, color(CTM::TT_who_region));
+        append(line, color(ClientTextManager::TT_who_region));
         append(line, StringId::decodeString(Unicode::narrowToWide(result.getCity())));
     }
 
@@ -101,26 +99,26 @@ void WhoManager::formatCharacterMatch(const MatchMakingCharacterResult &result, 
     {
         append(line, white);
         append(line, Unicode::narrowToWide(" on "));
-        append(line, color(CTM::TT_who_planet));
+        append(line, color(ClientTextManager::TT_who_planet));
         append(line, StringId("planet_n", result.getPlanet()).localize());
     }
 
     if (id.isBitSet(MatchMakingId::B_lookingForGroup))                                                     // bit 0
     {
         line.push_back(static_cast<Unicode::unicode_char_t>(' '));
-        append(line, color(CTM::TT_who_tags));
+        append(line, color(ClientTextManager::TT_who_tags));
         append(line, CuiStringIdsOverlayWho::looking_for_group().localize());
     }
     if (id.isBitSet(MatchMakingId::B_helper))                                                              // bit 1
     {
         line.push_back(static_cast<Unicode::unicode_char_t>(' '));
-        append(line, color(CTM::TT_who_tags));
+        append(line, color(ClientTextManager::TT_who_tags));
         append(line, CuiStringIdsOverlayWho::helper().localize());
     }
     if (id.isBitSet(MatchMakingId::B_rolePlay))                                                            // bit 2
     {
         line.push_back(static_cast<Unicode::unicode_char_t>(' '));
-        append(line, color(CTM::TT_who_tags));
+        append(line, color(ClientTextManager::TT_who_tags));
         append(line, roleplay().localize());
     }
 }
@@ -130,11 +128,11 @@ void WhoManager::buildResultStrings(const std::vector<MatchMakingCharacterResult
     // the four groups, each sorted (and de-duplicated) by the lower cased name: a friend who is not away, a friend who is away, a player who is not away
     // a player who is away
     typedef std::map<Unicode::String, MatchMakingCharacterResult> Group;
-    Group friendActive;        // local_5c
-    Group friendAway;          // local_68
-    Group otherActive;         // local_50
-    Group otherAway;           // local_44
-    Unicode::String ownLine;   // local_38
+    Group friendActive;
+    Group friendAway;
+    Group otherActive;
+    Group otherAway;
+    Unicode::String ownLine;
 
     Unicode::String ownName;
     const bool hasOwnName = SwgCuiCommunityHost::get().getPlayerName(ownName);

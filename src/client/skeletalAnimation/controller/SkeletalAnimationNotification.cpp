@@ -1,4 +1,4 @@
-// SkeletalAnimationNotification.cpp -- the notification block of SkeletalAnimation (slot +0xc and the state setters).
+// SkeletalAnimationNotification.cpp -- the notification block of SkeletalAnimation (slot +0xc and the state setters), built with the controller layer.
 //
 #include "AnimationNotification.h"
 #include "Fatal.h"

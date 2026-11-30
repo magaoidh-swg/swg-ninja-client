@@ -1,13 +1,13 @@
 // ManagersServices.cpp -- the production bindings of CuiManagersHost::Services.  The executable's CuiManagersHost (ClientGameHosts.cpp)
-// leaves six neighbours of the mail and destroy flows on the logging defaults; these functions answer them from the game:
+// leaves six neighbours of the mail and destroy flows on the logging defaults; these functions answer them from the reconstructed game:
 //   showEmptyMailConfirmation / closeEmptyMailConfirmation  CuiPersistentMessageManager::emptyMail: the yes / no box (CuiMessageBox) whose close callback empties the mail
 //   checkPlayerDatapadForWaypoint: the datapad walk with ClientWaypointObject::matchesWaypointData ("save the attached waypoint" asks it)
 //   getPlayerGroupMemberNames  the "group" recipient (GroupManager::getGroupMembers, ClientObject::getObjectName)
 //   performAction  CuiActionManager::performAction (the friends window's mail button; the server's UI action message)
 //   askConfirmDelete / showConfirmDelete  CuiInventoryManager::destroyObject (CuiPreferences "confirmObjDelete", the yes / no box, answered
 //                                                            through CuiInventoryManager::onConfirmDeleteAnswered): deleting a waypoint, an item or a mission from a window
-// Before this the mail "empty" button did nothing, a saved attachment waypoint was refused as if the player had no datapad, "group" as a recipient sent to nobody and every
-// destroy went out without the confirmation the default preference asks for.
+// Without them the mail "empty" button does nothing, a saved attachment waypoint is refused as if the player had no datapad, "group" as a recipient sends to nobody and every
+// destroy goes out without the confirmation the default preference asks for.
 #include "ScreenHostsInternal.h"
 
 #include "ClientObject.h"
@@ -21,6 +21,7 @@
 #include "CuiMessageBox.h"
 #include "CuiPersistentMessageManager.h"
 #include "CuiPreferences.h"
+#include "CuiTextUtils.h"
 #include "Game.h"
 #include "Os.h"
 #include "StringId.h"
@@ -37,7 +38,7 @@ namespace
     bool s_installed = false;
     CuiMessageBox *s_emptyMailBox = nullptr;
 
-    UIString toUi(const Unicode::String &text) { return UIString(text.begin(), text.end()); }
+    using CuiTextUtils::toUi;
 
     // the box that was asked closed; the answer is yes (4) or ok (1) -> the mail goes
     void emptyMailBoxClosed(const CuiMessageBox &box)
@@ -50,7 +51,7 @@ namespace
 
     void showEmptyMailConfirmation(const Unicode::String &text)
     {
-        s_emptyMailBox = CuiMessageBox::createYesNoBox(toUi(text), &emptyMailBoxClosed, true);        // the yes / no box with the closed callback
+        s_emptyMailBox = CuiMessageBox::createYesNoBox(toUi(text), &emptyMailBoxClosed, true);
     }
 
     void closeEmptyMailConfirmation()
@@ -172,7 +173,7 @@ namespace
                 ++errors;
                 continue;
             }
-            std::fwrite(text.data(), 1, text.size(), file);                                                // vtable +0x18: the result is not looked at
+            std::fwrite(text.data(), 1, text.size(), file);                                                // the result is not looked at
             ++saved;                                                                                       // counted as saved once the file was open
             std::fclose(file);
         }

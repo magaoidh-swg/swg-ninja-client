@@ -39,7 +39,7 @@ namespace
     ProceduralTerrainAppearance::CreateFloraStatistics s_createFloraStatistics;   // diagnostics (no original counterpart)
 
     inline int roundTowardZero(double value) { return static_cast<int>(value); }       // _ftol
-    inline float f(double v) { return static_cast<float>(v); }
+    inline float asFloat(double v) { return static_cast<float>(v); }
 
     // CreateChunkBuffer: 12 Array2d (zero constructor, allocate(n), free)
     template <class T> void allocateMap(Array2d<T> &map, int n)
@@ -62,22 +62,36 @@ namespace
     void clearBuffer(CreateChunkBuffer &b) { std::memset(&b, 0, sizeof(b)); }
     void allocateBuffer(CreateChunkBuffer &b, int n)
     {
-        allocateMap(b.heightMap, n); allocateMap(b.colorMap, n); allocateMap(b.shaderMap, n);
-        allocateMap(b.floraStaticCollidableMap, n); allocateMap(b.floraStaticNonCollidableMap, n);
-        allocateMap(b.floraDynamicNearMap, n); allocateMap(b.floraDynamicFarMap, n);
-        allocateMap(b.environmentMap, n); allocateMap(b.vertexPositionMap, n); allocateMap(b.vertexNormalMap, n);
-        allocateMap(b.excludeMap, n); allocateMap(b.passableMap, n);
+        allocateMap(b.heightMap, n);
+        allocateMap(b.colorMap, n);
+        allocateMap(b.shaderMap, n);
+        allocateMap(b.floraStaticCollidableMap, n);
+        allocateMap(b.floraStaticNonCollidableMap, n);
+        allocateMap(b.floraDynamicNearMap, n);
+        allocateMap(b.floraDynamicFarMap, n);
+        allocateMap(b.environmentMap, n);
+        allocateMap(b.vertexPositionMap, n);
+        allocateMap(b.vertexNormalMap, n);
+        allocateMap(b.excludeMap, n);
+        allocateMap(b.passableMap, n);
     }
     void freeBuffer(CreateChunkBuffer &b)
     {
-        freeMap(b.heightMap); freeMap(b.colorMap); freeMap(b.shaderMap);
-        freeMap(b.floraStaticCollidableMap); freeMap(b.floraStaticNonCollidableMap);
-        freeMap(b.floraDynamicNearMap); freeMap(b.floraDynamicFarMap);
-        freeMap(b.environmentMap); freeMap(b.vertexPositionMap); freeMap(b.vertexNormalMap);
-        freeMap(b.excludeMap); freeMap(b.passableMap);
+        freeMap(b.heightMap);
+        freeMap(b.colorMap);
+        freeMap(b.shaderMap);
+        freeMap(b.floraStaticCollidableMap);
+        freeMap(b.floraStaticNonCollidableMap);
+        freeMap(b.floraDynamicNearMap);
+        freeMap(b.floraDynamicFarMap);
+        freeMap(b.environmentMap);
+        freeMap(b.vertexPositionMap);
+        freeMap(b.vertexNormalMap);
+        freeMap(b.excludeMap);
+        freeMap(b.passableMap);
     }
 
-    // The inclusive point-in-rectangle test of (the code is Rectangle2d::isWithin inlined: it also copes with an inverted rectangle).
+    // The inclusive point-in-rectangle test (the code is Rectangle2d::isWithin inlined: it also copes with an inverted rectangle).
     bool pointInRectangleInclusive(float x, float z, float left, float right, float back, float front)
     {
         const float xLow = left < right ? left : right;
@@ -193,8 +207,8 @@ bool ProceduralTerrainAppearance::Chunk::getDrawExtent() { return s_drawExtent; 
 void ProceduralTerrainAppearance::Chunk::findMapXz(const Vector &position, int &x, int &z) const
 {
     const X87::Rounder rd;
-    const Vector minimum = m_boxExtent.getMin();          // this + 0x88 (extent + 0x1c)
-    const Vector maximum = m_boxExtent.getMax();          // this + 0x94
+    const Vector minimum = m_boxExtent.getMin();
+    const Vector maximum = m_boxExtent.getMax();
     const double mapCells = static_cast<double>(m_proceduralTerrainAppearance->getNumberOfTilesPerChunk() * 2);   // fild
     // ratio = (p - min) / (max - min), clamped; the clamp tests are `fcom 0.0 / test ah, 5 / jp` (not less -> check the upper bound) and `fcom 1.0 / test ah, 0x41 / jne`
     double ratioX = rd(rd(static_cast<double>(position.x) - static_cast<double>(minimum.x)) / rd(static_cast<double>(maximum.x) - static_cast<double>(minimum.x)));
@@ -342,7 +356,7 @@ ProceduralTerrainAppearance::ProceduralTerrainAppearance(const ProceduralTerrain
     clearBuffer(m_generateHeightChunkBuffer);
     // the vptr is stored here in the original: from now on the virtual getters (via the template) are usable
     const int poles = (m_pad + m_template->getNumberOfTilesPerChunk()) * 2;       // (pad + tilesPerChunk) * 2: (3 + tiles) * 2
-    m_sphere.setRadius(2048.0f);                                                   // *(this + 0x6c) = 0x45000000
+    m_sphere.setRadius(2048.0f);                                                   // 2048.0f is the bit pattern 0x45000000 the original stores
     allocateBuffer(m_createChunkBuffer, poles);
     allocateBuffer(m_generateHeightChunkBuffer, m_pad * 2 + 2);
     // FractalGroup::setCacheDimensions(poles, poles): the ChunkGenerator sizes its own fractal caches
@@ -364,7 +378,7 @@ ProceduralTerrainAppearance::~ProceduralTerrainAppearance()
     while (!m_floraMap->empty())
     {
         Object *object = m_floraMap->begin()->second;
-        object->removeFromWorld();                  // vtable +0xc
+        object->removeFromWorld();
         delete object;
         m_floraMap->erase(m_floraMap->begin());
     }
@@ -379,7 +393,7 @@ ProceduralTerrainAppearance::~ProceduralTerrainAppearance()
     delete m_cachedFloraMap;
     m_cachedFloraMap = nullptr;
 
-    // Teardown order: the terrain goes before the objects whose terrain modification layers this appearance added (~GroundScene runs
+    // Teardown order of this client (the original has no counterpart): the terrain goes before the objects whose terrain modification layers this appearance added (~GroundScene runs
     // TerrainWiring::destroyTerrainObject before ClientWorld::remove; the original removed them while the terrain existed).  Their removeFromWorld no longer reaches the
     // terrain, so the layers leave the template's generator here -- the template is shared and may be kept by the timed template cache for the next scene, which would
     // otherwise run deleted layers.  The pointers only are dropped: a layer may already be gone (LayerProperty::setLayer deletes the previous one).
@@ -425,7 +439,7 @@ float ProceduralTerrainAppearance::getChunkHeight(int chunkX, int chunkZ) const
         return 0.0f;
     const X87::Rounder rd;
     const BoxExtent &extent = chunk->getBoxExtent();
-    return f(rd(static_cast<double>(extent.getMax().y) - static_cast<double>(extent.getMin().y)));      // fld [+0x2c]; fsub [+0x20]
+    return asFloat(rd(static_cast<double>(extent.getMax().y) - static_cast<double>(extent.getMin().y)));
 }
 
 // the first renderable chunk at the position
@@ -636,12 +650,13 @@ float ProceduralTerrainAppearance::generateHeight_expensive(const Vector2d &posi
 // flora
 // =====================================================================================================================================
 
-// The flora cell of a position is floorDivide(position.x, 16.0) / floorDivide(position.z, 16.0); the map key of a cell is z * width + x.
+// The flora cells are 16 m squares: cell x / z = floorDivide(position.x / position.z, 16.0), and the cache key is z * width + x.
 // The shared alter: Appearance::alter, then drop the oldest cached flora down to 256 entries (everything when caching is disabled).
+// The original only frees the map nodes there (the cached objects leak); the objects are deleted here.
 float ProceduralTerrainAppearance::alterBase(float time)
 {
     Appearance::alter(time);
-    int toDelete = ConfigSharedTerrain::getDisableFloraCaching() ? static_cast<int>(m_cachedFloraMap->size()) : static_cast<int>(m_cachedFloraMap->size()) - 0x100;
+    int toDelete = ConfigSharedTerrain::getDisableFloraCaching() ? static_cast<int>(m_cachedFloraMap->size()) : static_cast<int>(m_cachedFloraMap->size()) - 256;
     while (toDelete-- > 0)
     {
         delete m_cachedFloraMap->begin()->second;
@@ -659,8 +674,8 @@ void ProceduralTerrainAppearance::destroyFlora(const Chunk *chunk)
     const BoxExtent &extent = chunk->getBoxExtent();
     const Vector minimum = extent.getMin();
     const Vector maximum = extent.getMax();
-    const float centerX = f(rd(rd(rd(static_cast<double>(maximum.x) - minimum.x) * 0.5) + minimum.x));
-    const float centerZ = f(rd(rd(rd(static_cast<double>(maximum.z) - minimum.z) * 0.5) + minimum.z));
+    const float centerX = asFloat(rd(rd(rd(static_cast<double>(maximum.x) - minimum.x) * 0.5) + minimum.x));
+    const float centerZ = asFloat(rd(rd(rd(static_cast<double>(maximum.z) - minimum.z) * 0.5) + minimum.z));
     const int cellX = floorDivide(centerX, 16.0f);
     const int cellZ = floorDivide(centerZ, 16.0f);
     const int key = makeFloraKey(cellX + half, cellZ + half, width);
@@ -673,7 +688,7 @@ void ProceduralTerrainAppearance::destroyFlora(const Chunk *chunk)
         return;
     if (position.z < minimum.z || !(position.z < maximum.z))
         return;
-    object->removeFromWorld();                      // vtable +0xc
+    object->removeFromWorld();
     m_cachedFloraMap->insert(FloraMap::value_type(static_cast<uint32_t>(key), object));
     m_floraMap->erase(it);
 }
@@ -706,10 +721,10 @@ void ProceduralTerrainAppearance::addClearCollidableFloraObject(const Object *ob
     m_clearCollidableFloraMap->insert(ClearCollidableFloraMap::value_type(object, entry));
 
     const X87::Rounder rd;
-    const int x0 = calculateChunkX(f(rd(static_cast<double>(position_w.x) - static_cast<double>(radius))));
-    const int x1 = calculateChunkX(f(rd(static_cast<double>(radius) + static_cast<double>(position_w.x))));
-    const int z0 = calculateChunkZ(f(rd(static_cast<double>(position_w.z) - static_cast<double>(radius))));
-    const int z1 = calculateChunkZ(f(rd(static_cast<double>(radius) + static_cast<double>(position_w.z))));
+    const int x0 = calculateChunkX(asFloat(rd(static_cast<double>(position_w.x) - static_cast<double>(radius))));
+    const int x1 = calculateChunkX(asFloat(rd(static_cast<double>(radius) + static_cast<double>(position_w.x))));
+    const int z0 = calculateChunkZ(asFloat(rd(static_cast<double>(position_w.z) - static_cast<double>(radius))));
+    const int z1 = calculateChunkZ(asFloat(rd(static_cast<double>(radius) + static_cast<double>(position_w.z))));
     for (int z = z0; z <= z1; ++z)
         for (int x = x0; x <= x1; ++x)
         {
@@ -732,10 +747,10 @@ void ProceduralTerrainAppearance::removeClearCollidableFloraObject(const Object 
     m_clearCollidableFloraMap->erase(it);
 
     const X87::Rounder rd;
-    const int x0 = calculateChunkX(f(rd(static_cast<double>(entry.position.x) - static_cast<double>(entry.radius))));
-    const int x1 = calculateChunkX(f(rd(static_cast<double>(entry.radius) + static_cast<double>(entry.position.x))));
-    const int z0 = calculateChunkZ(f(rd(static_cast<double>(entry.position.z) - static_cast<double>(entry.radius))));
-    const int z1 = calculateChunkZ(f(rd(static_cast<double>(entry.radius) + static_cast<double>(entry.position.z))));
+    const int x0 = calculateChunkX(asFloat(rd(static_cast<double>(entry.position.x) - static_cast<double>(entry.radius))));
+    const int x1 = calculateChunkX(asFloat(rd(static_cast<double>(entry.radius) + static_cast<double>(entry.position.x))));
+    const int z0 = calculateChunkZ(asFloat(rd(static_cast<double>(entry.position.z) - static_cast<double>(entry.radius))));
+    const int z1 = calculateChunkZ(asFloat(rd(static_cast<double>(entry.radius) + static_cast<double>(entry.position.z))));
     if (!World::isValid())
         return;
     for (int z = z0; z <= z1; ++z)
@@ -759,8 +774,8 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
     const BoxExtent &extent = chunk->getBoxExtent();
     const Vector minimum = extent.getMin();
     const Vector maximum = extent.getMax();
-    const float centerX = f(rd(rd(rd(static_cast<double>(maximum.x) - minimum.x) * 0.5) + minimum.x));
-    const float centerZ = f(rd(rd(rd(static_cast<double>(maximum.z) - minimum.z) * 0.5) + minimum.z));
+    const float centerX = asFloat(rd(rd(rd(static_cast<double>(maximum.x) - minimum.x) * 0.5) + minimum.x));
+    const float centerZ = asFloat(rd(rd(rd(static_cast<double>(maximum.z) - minimum.z) * 0.5) + minimum.z));
     const int cellX = floorDivide(centerX, 16.0f);
     const int cellZ = floorDivide(centerZ, 16.0f);
     const int key = makeFloraKey(cellX + half, cellZ + half, width);
@@ -773,16 +788,16 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
 
     RandomGenerator random(static_cast<uint32_t>(key));                                          // idnum = -key
     const float randomScale = 4.656613e-10f;
-    const float u1 = f(rd(static_cast<double>(random.random()) * static_cast<double>(randomScale)));   // stored
+    const float u1 = asFloat(rd(static_cast<double>(random.random()) * static_cast<double>(randomScale)));   // stored
     const double u2 = rd(static_cast<double>(random.random()) * static_cast<double>(randomScale));    // stays in the register
-    const float originX = f(rd(static_cast<double>(cellX) * 16.0));
-    const float originZ = f(rd(static_cast<double>(cellZ) * 16.0));
+    const float originX = asFloat(rd(static_cast<double>(cellX) * 16.0));
+    const float originZ = asFloat(rd(static_cast<double>(cellZ) * 16.0));
     const double spread = rd(16.0 - rd(static_cast<double>(border) + static_cast<double>(border)));
-    const float offsetX = f(rd(rd(static_cast<double>(u1) * spread) + static_cast<double>(border)));
-    const float offsetZ = f(rd(rd(spread * u2) + static_cast<double>(border)));
+    const float offsetX = asFloat(rd(rd(static_cast<double>(u1) * spread) + static_cast<double>(border)));
+    const float offsetZ = asFloat(rd(rd(spread * u2) + static_cast<double>(border)));
 
     const float left = minimum.x, right = maximum.x, back = minimum.z, front = maximum.z;
-    Vector position(f(rd(static_cast<double>(offsetX) + static_cast<double>(originX))), 0.0f, f(rd(static_cast<double>(originZ) + static_cast<double>(offsetZ))));
+    Vector position(asFloat(rd(static_cast<double>(offsetX) + static_cast<double>(originX))), 0.0f, asFloat(rd(static_cast<double>(originZ) + static_cast<double>(offsetZ))));
 
     if (shouldClearCollidableFlora(position))
     {
@@ -811,7 +826,7 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
         return;
     }
     const swg::terrain::FloraChild *child = data.familyChildData;
-    if (!child || child == &TerrainFloraGroup::getNoFlora())                                  // *familyChildData != 0: the first word of a real child is its family id (the zero record has none)
+    if (!child || child == &TerrainFloraGroup::getNoFlora())                                  // the original tests the child's first word: a real child's is its family id, the zero record's is 0
     {
         ++s_createFloraStatistics.noFlora;
         return;
@@ -822,7 +837,7 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
     if (cached != m_cachedFloraMap->end())
     {
         Object *object = cached->second;
-        object->addToWorld();                                                                  // vtable +8
+        object->addToWorld();
         m_floraMap->insert(FloraMap::value_type(static_cast<uint32_t>(key), object));
         m_cachedFloraMap->erase(cached);
         ++s_createFloraStatistics.revived;
@@ -830,14 +845,14 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
     }
 
     const double yawProduct = rd(static_cast<double>(random.random()) * static_cast<double>(kTwoPi));
-    const float yaw = f(rd(yawProduct * static_cast<double>(randomScale)));
+    const float yaw = asFloat(rd(yawProduct * static_cast<double>(randomScale)));
     float scale;
-    if (child->scale)                                                                          // byte +0x19
+    if (child->scale)
     {
-        const float minimumScale = child->minScale;                                            // +0x1c
-        const float maximumScale = child->maxScale;                                            // +0x20
+        const float minimumScale = child->minScale;
+        const float maximumScale = child->maxScale;
         const double r = static_cast<double>(random.random());
-        scale = f(rd(rd(rd(r * rd(static_cast<double>(maximumScale) - static_cast<double>(minimumScale))) * static_cast<double>(randomScale)) + static_cast<double>(minimumScale)));
+        scale = asFloat(rd(rd(rd(r * rd(static_cast<double>(maximumScale) - static_cast<double>(minimumScale))) * static_cast<double>(randomScale)) + static_cast<double>(minimumScale)));
     }
     else
         scale = 1.0f;
@@ -845,12 +860,12 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
     Object *object = new Object();
     if (yaw != 0.0f)
         object->yaw_o(yaw);                                                                    // Transform::yaw_l, ++m_rotations, reorthonormalize every 255, rotationChanged(false)
-    // the family child names the appearance file without its directory ("rock_beach_spike.apt"): builds FileName(4 = P_appearance, name, NULL)
-    // and hands its text to createAppearance.  The bare name is not a file of the install: fetched as it is, every collidable rock and tree
-    // would become the default appearance (the box with the question mark) outside the towns.
+    // The family child names the appearance file without its directory ("rock_beach_spike.apt"): builds FileName(4 = P_appearance, name, NULL)
+    // and hands its text to createAppearance.  The bare name is not a file of the install: used as it is, every collidable rock and tree would get the
+    // default appearance (the box with the question mark).
     const FileName appearanceName(FileName::P_appearance, child->appearance.c_str(), nullptr);
     Appearance *appearance = AppearanceTemplateList::createAppearance(appearanceName.getString());
-    appearance->setKeepAlive(true);                                                            // vtable +0x34
+    appearance->setKeepAlive(true);
     object->setAppearance(appearance);
     object->setScale(Vector(scale, scale, scale));
     if (ms_createFloraHookFunction)
@@ -860,11 +875,11 @@ void ProceduralTerrainAppearance::createFlora(const Chunk *chunk)
         s_attachFloraCollision(*object);                                                       // CollisionProperty + flag +0x79 = 1 + addProperty
     else
         ObjectExternals::unimplemented("ProceduralTerrainAppearance::createFlora: the flora object gets no CollisionProperty (sharedCollision is not part of this package)");
-    object->addToWorld();                                                                      // vtable +8
+    object->addToWorld();
     m_floraMap->insert(FloraMap::value_type(static_cast<uint32_t>(key), object));
     ++s_createFloraStatistics.created;
 }
 
-// diagnostics: what createFlora did since the last reset
+// Diagnostics (no original counterpart): what createFlora did since the last reset
 const ProceduralTerrainAppearance::CreateFloraStatistics &ProceduralTerrainAppearance::getCreateFloraStatistics() { return s_createFloraStatistics; }
 void ProceduralTerrainAppearance::resetCreateFloraStatistics() { s_createFloraStatistics = CreateFloraStatistics(); }

@@ -1,7 +1,7 @@
 // w23_04_ship_host_test -- the production bindings of the ship management screens (src/client/cuiGame/hosts/ShipScreenHost.cpp):
 //   * install / remove bind and unbind them (ClientScreenHosts::installAll calls them beside the host list);
-//   * the profile path of ShipWeaponGroupManager: SpaceManagersExternals::hooks.getPlayerPath answers Game::getPlayerPath after the install, "no player" before
-//   * the key [ClientGame] validateShipParkingLocation (ConfigClientGame::install): true by default, false when the configuration says 0
+//   * the profile path of ShipWeaponGroupManager: SpaceManagersExternals::hooks().getPlayerPath answers Game::getPlayerPath after the install, "no player" before;
+//   * the key [ClientGame] validateShipParkingLocation (ConfigClientGame::install): true by default, false when the configuration says 0;
 //   * the controller message 0x41D (SpaceTerminalResponse, PlayerCreatureController): the list of (id, location) pairs reaches the receivers of
 //     SwgCuiShipChoose::ShipParkingDataReceived in the order of the message; the other space messages go on to the handler that was there before.
 #include "TestHarness.h"

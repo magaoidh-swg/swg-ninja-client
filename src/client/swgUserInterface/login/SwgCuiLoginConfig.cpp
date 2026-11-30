@@ -7,7 +7,7 @@
 
 SwgCuiLoginConfig::SwgCuiLoginConfig()
 : loginServerAddress("localhost"),
-  loginServerPort(0xada5),
+  loginServerPort(44453),
   autoConnectToLoginServer(false),
   autoConnectToCentralServer(false),
   autoConnectToGameServer(false),
@@ -33,7 +33,7 @@ void SwgCuiLoginConfig::load(const ConfigFile &c)
 {
     static const char *const section = "ClientGame";
     loginServerAddress = c.getKeyString(section, "loginServerAddress", 0, "localhost");
-    loginServerPort = static_cast<unsigned short>(c.getKeyInt(section, "loginServerPort", 0, 0xada5));
+    loginServerPort = static_cast<unsigned short>(c.getKeyInt(section, "loginServerPort", 0, 44453));
     loginClientId = c.getKeyString(section, "loginClientID", 0, "");
     autoConnectToLoginServer = c.getKeyBool(section, "autoConnectToLoginServer", 0, false);
     autoConnectToCentralServer = c.getKeyBool(section, "autoConnectToCentralServer", 0, false);

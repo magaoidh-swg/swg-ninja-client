@@ -35,8 +35,6 @@
 
 namespace
 {
-    typedef CuiPersistentMessageManager CPMM;
-
     const UILowerString &popupChildIndex()
     {
         static const UILowerString name("PopupChildIndex");
@@ -52,7 +50,7 @@ namespace
         return static_cast<UIPopupMenuStyle *>(style);
     }
 
-    // ChatAvatarId(game, galaxy, name) of the mail's sender
+    // the ChatAvatarId (game, galaxy, name) of the sender of a mail
     ChatAvatarId avatarOf(const PersistentMailData &data)
     {
         ChatAvatarId id;
@@ -94,11 +92,11 @@ SwgCuiPersistentMessageBrowser::SwgCuiPersistentMessageBrowser(UIPage &page)
     getCodeDataObject(TUIVolumePage, m_volumeAttach, "volumeAttach", false);
 
     m_textBody->SetPreLocalized(true);
-    m_tableModel = dynamic_cast<UITableModelDefault *>(m_table->GetTableModel());   // *(table + 0x120)
-    m_tableModel->Attach(nullptr);                                                  // vtable +0x10
+    m_tableModel = dynamic_cast<UITableModelDefault *>(m_table->GetTableModel());
+    m_tableModel->Attach(nullptr);
 
-    setState(MS_closeable);                                                         // states |= 4
-    setState(MS_closeDeactivates);                                                  // states |= 0x4000
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
 
     registerMediatorObject(*m_table, true);
     registerMediatorObject(*m_buttonNew, true);
@@ -123,7 +121,7 @@ SwgCuiPersistentMessageBrowser::~SwgCuiPersistentMessageBrowser()
     m_buttonForward = nullptr;
     m_textBody = nullptr;
     if (m_tableModel)
-        m_tableModel->Detach(nullptr);                                              // vtable +0x14
+        m_tableModel->Detach(nullptr);
     m_tableModel = nullptr;
 }
 
@@ -132,29 +130,29 @@ void SwgCuiPersistentMessageBrowser::performActivate()
 {
     CuiManager::requestPointer(true);
     refreshList();
-    m_callback->connect(*this, &SwgCuiPersistentMessageBrowser::onHeaderReceived, static_cast<CPMM::Messages::HeaderReceived *>(nullptr));
-    m_callback->connect(*this, &SwgCuiPersistentMessageBrowser::onBodyReceived, static_cast<CPMM::Messages::BodyReceived *>(nullptr));
-    m_callback->connect(*this, &SwgCuiPersistentMessageBrowser::onEmailListChanged, static_cast<CPMM::Messages::EmailListChanged *>(nullptr));
-    m_volumeAttach->SetVisible(false);                                              // vtable +0xb4
+    m_callback->connect(*this, &SwgCuiPersistentMessageBrowser::onHeaderReceived, static_cast<CuiPersistentMessageManager::Messages::HeaderReceived *>(nullptr));
+    m_callback->connect(*this, &SwgCuiPersistentMessageBrowser::onBodyReceived, static_cast<CuiPersistentMessageManager::Messages::BodyReceived *>(nullptr));
+    m_callback->connect(*this, &SwgCuiPersistentMessageBrowser::onEmailListChanged, static_cast<CuiPersistentMessageManager::Messages::EmailListChanged *>(nullptr));
+    m_volumeAttach->SetVisible(false);
     m_table->SelectRow(m_savedRow);
     m_table->ScrollToPoint(UIPoint(0, m_savedScroll));
     m_table->ScrollToRow(m_savedRow);
     m_savedRow = 0;
-    OnGenericSelectionChanged(m_table);                                             // callback vtable +0x6c
+    OnGenericSelectionChanged(m_table);
 }
 
 void SwgCuiPersistentMessageBrowser::performDeactivate()
 {
     CuiManager::requestPointer(false);
-    m_callback->disconnect(*this, &SwgCuiPersistentMessageBrowser::onHeaderReceived, static_cast<CPMM::Messages::HeaderReceived *>(nullptr));
-    m_callback->disconnect(*this, &SwgCuiPersistentMessageBrowser::onBodyReceived, static_cast<CPMM::Messages::BodyReceived *>(nullptr));
-    m_callback->disconnect(*this, &SwgCuiPersistentMessageBrowser::onEmailListChanged, static_cast<CPMM::Messages::EmailListChanged *>(nullptr));
+    m_callback->disconnect(*this, &SwgCuiPersistentMessageBrowser::onHeaderReceived, static_cast<CuiPersistentMessageManager::Messages::HeaderReceived *>(nullptr));
+    m_callback->disconnect(*this, &SwgCuiPersistentMessageBrowser::onBodyReceived, static_cast<CuiPersistentMessageManager::Messages::BodyReceived *>(nullptr));
+    m_callback->disconnect(*this, &SwgCuiPersistentMessageBrowser::onEmailListChanged, static_cast<CuiPersistentMessageManager::Messages::EmailListChanged *>(nullptr));
     CuiIconManager::unregisterIconsForPage(*m_volumeAttach);
     SocialHost::get().releaseAttachmentWidgets(*m_volumeAttach);                    // the host frees the waypoint objects its icons showed
     m_attachments->clear();
-    m_volumeAttach->Clear();                                                        // vtable +0xf0
+    m_volumeAttach->Clear();
     m_savedRow = static_cast<int>(m_table->GetLastSelectedRow());
-    m_savedScroll = static_cast<int>(m_table->GetScrollLocation().y);               // table + 0x40
+    m_savedScroll = static_cast<int>(m_table->GetScrollLocation().y);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -180,9 +178,9 @@ void SwgCuiPersistentMessageBrowser::refreshList()
     m_table->SetTableModel(nullptr);                                                // detach while the cells change
     m_tableModel->ClearData();
 
-    CPMM::DataVector dv;
-    CPMM::getDataVector(dv);
-    for (CPMM::DataVector::const_iterator i = dv.begin(); i != dv.end(); ++i)
+    CuiPersistentMessageManager::DataVector dv;
+    CuiPersistentMessageManager::getDataVector(dv);
+    for (CuiPersistentMessageManager::DataVector::const_iterator i = dv.begin(); i != dv.end(); ++i)
         addRow(*i);
 
     m_table->SetTableModel(m_tableModel);
@@ -210,7 +208,7 @@ void SwgCuiPersistentMessageBrowser::addRow(const Data &data)
     CuiUtils::FormatDate(date, static_cast<time_t>(data.timestamp));
     UIData *const dateCell = m_tableModel->AppendCell(3, nullptr, date);            // column 3, the date
     if (dateCell)
-        dateCell->SetPropertyNarrow(UITableModelDefault::DataProperties::SortValue, SocialMailText::dateSortValue(data.timestamp));   // "%020d"
+        dateCell->SetPropertyNarrow(UITableModelDefault::DataProperties::SortValue, SocialMailText::dateSortValue(data.timestamp));   // the timestamp formatted "%020d"
 }
 
 int SwgCuiPersistentMessageBrowser::findRow(const Data &data) const
@@ -237,7 +235,7 @@ void SwgCuiPersistentMessageBrowser::updateRow(const Data &data)
         const int visualRow = m_tableModel->GetVisualDataRowIndex(row);
         Unicode::String status;
         status.push_back(static_cast<Unicode::unicode_char_t>(static_cast<char>(data.status)));
-        m_tableModel->SetValueAtText(visualRow, 0, status);                         // vtable +0x8c
+        m_tableModel->SetValueAtText(visualRow, 0, status);
     }
     else
         addRow(data);
@@ -248,7 +246,7 @@ const SwgCuiPersistentMessageBrowser::Data *SwgCuiPersistentMessageBrowser::getR
     const UIData *const cell = m_tableModel->GetCellDataVisual(visualRow, 0, UITableTypes::CT_none);
     if (!cell)
         return nullptr;
-    return CPMM::getData(static_cast<uint32_t>(std::atoi(cell->GetName().c_str())));
+    return CuiPersistentMessageManager::getData(static_cast<uint32_t>(std::atoi(cell->GetName().c_str())));
 }
 
 const SwgCuiPersistentMessageBrowser::Data *SwgCuiPersistentMessageBrowser::getCurrentMessage() const
@@ -259,7 +257,7 @@ const SwgCuiPersistentMessageBrowser::Data *SwgCuiPersistentMessageBrowser::getC
 void SwgCuiPersistentMessageBrowser::getSelectedMessages(std::vector<const Data *> &out) const
 {
     out.clear();
-    const UITable::LongVector &rows = m_table->GetSelectedRows();                   // *(table + 0x14c)
+    const UITable::LongVector &rows = m_table->GetSelectedRows();
     for (UITable::LongVector::const_iterator i = rows.begin(); i != rows.end(); ++i)
         out.push_back(getRowMessage(static_cast<int>(*i)));
 }
@@ -275,7 +273,7 @@ void SwgCuiPersistentMessageBrowser::updateBody()
     if (current->headerOnly)
     {
         m_textBody->SetLocalText(CuiStringIdsPersistentMessage::loading_msg().localize());
-        CPMM::requestMessageBody(current->mailId);
+        CuiPersistentMessageManager::requestMessageBody(current->mailId);
     }
     else
         m_textBody->SetLocalText(current->body);
@@ -287,10 +285,10 @@ void SwgCuiPersistentMessageBrowser::updateAttachments()
     CuiIconManager::unregisterIconsForPage(*m_volumeAttach);                        // the icons of the page
     SocialHost::get().releaseAttachmentWidgets(*m_volumeAttach);
     m_attachments->clear();
-    m_volumeAttach->Clear();                                                        // vtable +0xf0
+    m_volumeAttach->Clear();
     if (current && !current->headerOnly)
     {
-        const CPMM::Attachments *const attachments = CPMM::getAttachments(current->mailId);
+        const CuiPersistentMessageManager::Attachments *const attachments = CuiPersistentMessageManager::getAttachments(current->mailId);
         if (attachments)
             m_attachments->assign(*attachments);
     }
@@ -304,12 +302,12 @@ void SwgCuiPersistentMessageBrowser::updateAttachments()
     {
         UIWidget *widget = SocialHost::get().createAttachmentWidget(*m_attachments->get(i), true);
         if (!widget)
-            widget = new UIPage;                                                    // a 0x128 byte object
+            widget = new UIPage;
         widget->SetContextToParent(true);
-        // the original passes (list size - 1) for EVERY widget (the call has `dec eax` before the push): the "Name" property of all attachment widgets
+        // the original passes (list size - 1) for EVERY widget: the "Name" property of all attachment widgets
         // is the index of the LAST attachment.  Kept as it is.
         widget->SetPropertyInteger(UIBaseObject::PropertyName::Name, m_attachments->size() - 1);
-        m_volumeAttach->AddChild(widget);                                           // vtable +0x40
+        m_volumeAttach->AddChild(widget);
     }
 }
 
@@ -324,7 +322,7 @@ void SwgCuiPersistentMessageBrowser::deleteSelected()
     for (std::vector<const Data *>::const_iterator i = selected.begin(); i != selected.end(); ++i)
     {
         if (*i)
-            CPMM::deleteMessage((*i)->mailId);
+            CuiPersistentMessageManager::deleteMessage((*i)->mailId);
     }
     refreshList();
     m_table->SelectRow(row);
@@ -355,7 +353,7 @@ void SwgCuiPersistentMessageBrowser::reply(const StringId &prefix, const ChatAva
 
     Unicode::String oob;
     m_attachments->appendToOutOfBand(oob);
-    CPMM::startComposingNewMessage(recipients, subject, body, oob);
+    CuiPersistentMessageManager::startComposingNewMessage(recipients, subject, body, oob);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -367,11 +365,11 @@ UIPopupMenu *SwgCuiPersistentMessageBrowser::createContextMenu(int attachmentInd
         return nullptr;
     }
     UIPage &page = getPage();
-    UIPopupMenu *const menu = new UIPopupMenu(&page);                               // a 0x178 byte object
+    UIPopupMenu *const menu = new UIPopupMenu(&page);
     menu->SetStyle(findPopupStyle(page));
     menu->AddItem(PopupSave, CuiStringIdsPersistentMessage::popup_save().localize());
     menu->AddItem(PopupSaveAll, CuiStringIdsPersistentMessage::popup_save_all().localize());
-    menu->SetVisible(true);                                                         // vtable +0xb4
+    menu->SetVisible(true);
     menu->AddCallback(this);
     menu->SetPropertyInteger(popupChildIndex(), attachmentIndex);
     return menu;
@@ -391,7 +389,7 @@ void SwgCuiPersistentMessageBrowser::saveAttachment(int index)
         // only a waypoint attachment (type 1) is saved, and only when the datapad has no waypoint that matches it
         if (attachment && attachment->getType() == AttachmentData::T_waypoint && attachment->getWaypointData())
         {
-            if (CPMM::checkDatapadSaveOk(*attachment->getWaypointData()))
+            if (CuiPersistentMessageManager::checkDatapadSaveOk(*attachment->getWaypointData()))
                 SocialHost::get().createWaypointInDatapad(*attachment->getWaypointData());
         }
     }
@@ -408,13 +406,13 @@ void SwgCuiPersistentMessageBrowser::OnButtonPressed(UIWidget *context)
 {
     if (context == m_buttonNew)
     {
-        CPMM::startComposingNewMessage(std::string(), Unicode::String(), Unicode::String(), Unicode::String());
+        CuiPersistentMessageManager::startComposingNewMessage(std::string(), Unicode::String(), Unicode::String(), Unicode::String());   // a new message starts with every field empty
         return;
     }
     if (context == m_buttonOk)
     {
         if (UIButton *const close = dynamic_cast<UIButton *>(getButtonClose()))
-            close->Press();                                                         // *(this + 0x30) -> UIButton::Press
+            close->Press();                                                         // UIButton::Press
         return;
     }
     if (context == m_buttonDelete)
@@ -468,7 +466,7 @@ bool SwgCuiPersistentMessageBrowser::OnMessage(UIWidget *context, const UIMessag
         }
         if (msg.Type == UIMessage::ContextRequest)                                  // 0x16
         {
-            // the index is read from the widget under the mouse (context->GetWidgetFromPoint(MouseCoords, true), vtable +0xa0), not from the context itself;
+            // the index is read from the widget under the mouse (context->GetWidgetFromPoint(MouseCoords, true)), not from the context itself;
             // no widget there: -1 (a "save all" menu)
             int propertyIndex = -1;
             if (UIWidget *const hit = context->GetWidgetFromPoint(msg.MouseCoords, true))
@@ -497,7 +495,7 @@ void SwgCuiPersistentMessageBrowser::OnPopupMenuSelection(UIWidget *context)
     UIPopupMenu *const menu = dynamic_cast<UIPopupMenu *>(context);
     if (!menu)
         return;
-    const std::string &name = menu->GetSelectedName();                              // +0x13c
+    const std::string &name = menu->GetSelectedName();
     if (name == PopupSaveAll)
     {
         saveAttachment(-1);

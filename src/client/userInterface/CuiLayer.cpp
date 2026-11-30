@@ -22,8 +22,8 @@
 
 namespace
 {
-    float s_useStampA = 0.0f;
-    int s_useStampB = 0;
+    float s_useStampTime = 0.0f;
+    int s_useStampFrame = 0;
     bool s_canvasLogging = false;                               // debug flag ClientUserInterface/canvases
 
     const Tag TAG_MAIN = 0x4d41494e;                            // 'MAIN', the texture tag the UI shaders sample
@@ -68,8 +68,37 @@ void CuiLayer::remove()
 
 // ------------------------------------------------------------------------------------------------------------------------ TextureCanvas
 
+namespace
+{
+    // improvement (smoothPlay): the held read-ahead of the marked canvases' texture files (TextureCanvas::SetReadAheadFunctions); null: off, the original path
+    CuiLayer::TextureCanvas::ReadAheadFunction s_readAheadFunction = nullptr;
+    CuiLayer::TextureCanvas::DropReadAheadFunction s_dropReadAheadFunction = nullptr;
+}
+
+void CuiLayer::TextureCanvas::SetReadAheadFunctions(ReadAheadFunction readAhead, DropReadAheadFunction drop)
+{
+    s_readAheadFunction = readAhead;
+    s_dropReadAheadFunction = drop;
+}
+
+bool CuiLayer::TextureCanvas::IsReadAheadOn() { return s_readAheadFunction != nullptr; }
+
+void CuiLayer::TextureCanvas::SetReadAhead(bool enabled)
+{
+    if (mReadAhead == enabled || mTextureName.empty())
+        return;
+    mReadAhead = enabled;
+    if (enabled)
+    {
+        if (!mLoaded && s_readAheadFunction)
+            s_readAheadFunction(mTextureName.c_str());
+    }
+    else if (s_dropReadAheadFunction)
+        s_dropReadAheadFunction(mTextureName.c_str());
+}
+
 CuiLayer::TextureCanvas::TextureCanvas(const std::string &shaderName, const std::string &textureName)
-    : UICanvas(UISize(0, 0)), mShaderName(shaderName), mTextureName(textureName), mShader(nullptr), mLoaded(false), mStampA(0.0f), mStampB(0)
+    : UICanvas(UISize(0, 0)), mShaderName(shaderName), mTextureName(textureName), mShader(nullptr), mLoaded(false), mStampTime(0.0f), mStampFrame(0), mReadAhead(false)
 {
     // a non-empty name gets the standard directory and extension: "x" -> "shader/x.sht" and "texture/x.dds"
     if (!mShaderName.empty())
@@ -80,6 +109,9 @@ CuiLayer::TextureCanvas::TextureCanvas(const std::string &shaderName, const std:
 
 CuiLayer::TextureCanvas::~TextureCanvas()
 {
+    // improvement (smoothPlay): the held read-ahead of a marked canvas goes with it
+    if (mReadAhead && s_dropReadAheadFunction && !mTextureName.empty())
+        s_dropReadAheadFunction(mTextureName.c_str());
     if (mShader)
     {
         CuiLayerRenderer::releaseShader(mShader);
@@ -159,7 +191,7 @@ void CuiLayer::TextureCanvas::Load()
     UISize size(0, 0);
     mShader = loadShader(size);
     if (mShader)
-        SetSize(size);                                          // slot 32
+        SetSize(size);
     mLoaded = true;
     if (s_canvasLogging)
         std::fprintf(stderr, "-- Cui initialized shader [%s][%s]\n", mShaderName.c_str(), mTextureName.c_str());
@@ -176,14 +208,17 @@ void CuiLayer::TextureCanvas::Unload()
     mLoaded = false;
     if (s_canvasLogging)
         std::fprintf(stderr, "-- Cui unloaded shader [%s][%s]\n", mShaderName.c_str(), mTextureName.c_str());
+    // improvement (smoothPlay; no function set = the original path): a marked canvas's file is read ahead again for its next first draw
+    if (mReadAhead && s_readAheadFunction && !mTextureName.empty())
+        s_readAheadFunction(mTextureName.c_str());
 }
 
 Shader *CuiLayer::TextureCanvas::GetShader()
 {
     if (!mLoaded)
         Load();
-    mStampA = s_useStampA;
-    mStampB = s_useStampB;
+    mStampTime = s_useStampTime;
+    mStampFrame = s_useStampFrame;
     return mShader;
 }
 
@@ -212,14 +247,17 @@ void CuiLayer::TextureCanvas::Reload(const UINarrowString &newTextureName)
 {
     if (newTextureName == mTextureName)
         return;
+    // improvement (smoothPlay): a marked canvas forgets the held bytes of its old file (the new one is loaded right away)
+    if (mReadAhead && s_dropReadAheadFunction && !mTextureName.empty())
+        s_dropReadAheadFunction(mTextureName.c_str());
     mTextureName = newTextureName;
     Load();
 }
 
 void CuiLayer::TextureCanvas::SetUseStamp(float time, int frame)
 {
-    s_useStampA = time;
-    s_useStampB = frame;
+    s_useStampTime = time;
+    s_useStampFrame = frame;
 }
 
 void CuiLayer::TextureCanvas::SetLogging(bool enabled)
@@ -285,8 +323,8 @@ void CuiLayer::EngineCanvas::RenderQuad(const UICanvas *src, const UIFloatPoint 
 }
 
 // slot 39: the lines with a colour per vertex (two per line).  The caller (UIEllipse's line mode) has transformed the points itself, so there is no
-// translation and no clipping here; `uvs` is read as numLines UILines (a null pointer gives zero texture coordinates) and the byte colours become the four
-// floats (byte / 255, alpha first).  One batch call.  Without colours the original fills white for only
+// translation and no clipping here; `uvs` is read as numLines UILines (a null pointer gives zero texture coordinates) and the byte colours become four
+// floats (byte / 255, alpha first).  One batch call.  Without colours the original fills in white for only
 // numLines of the 2 * numLines vertices; here every vertex gets it.
 void CuiLayer::EngineCanvas::RenderLines(const UICanvas *src, int numLines, const UILine *lines, const UIFloatPoint *uvs, const UIColor *colors)
 {
@@ -294,7 +332,7 @@ void CuiLayer::EngineCanvas::RenderLines(const UICanvas *src, int numLines, cons
     Shader *shader = texture ? texture->GetShader() : nullptr;
     if (!shader)
     {
-        shader = untexturedShader();                            // no texture: the pending batch is flushed before the untextured shader is used
+        shader = untexturedShader();                            // no texture: the untextured shader, and the pending batch is flushed
         CuiLayerRenderer::flush();
     }
     if (!shader || numLines <= 0)
@@ -390,7 +428,7 @@ void CuiLayer::EngineCanvas::RenderLines(const UICanvas *src, int numLines, cons
     Shader *shader = texture ? texture->GetShader() : nullptr;
     if (!shader)
     {
-        shader = untexturedShader();                            // no texture: the pending batch is flushed before the untextured shader is used
+        shader = untexturedShader();                            // no texture: the untextured shader, and the pending batch is flushed
         CuiLayerRenderer::flush();
     }
     if (!shader)
@@ -452,7 +490,7 @@ void CuiLayer::EngineCanvas::RenderTriangles(const UICanvas *src, int triangleCo
         shader = untexturedShader();
     if (!shader || triangleCount <= 0)
         return;
-    const UIColor &c = GetCurrentState().Color;                 // the canvas colour
+    const UIColor &c = GetCurrentState().Color;                 // on the canvas colour
     const float scale = 1.0f / 255.0f;
     const float argb[4] = { c.a * scale, c.r * scale, c.g * scale, c.b * scale };
     CuiLayerRenderer::addTriangles(shader, triangleCount, tris, uvs, argb);
@@ -491,7 +529,7 @@ bool CuiLayer::StringFactory::GetLocalizedString(const UIString &key, UIString &
             return true;
         if (token[0] == '@')
         {
-            // "@table:key" -> StringId(table, key); "@key" uses the default table "ui" (the string at seeds the global)
+            // "@table:key" -> StringId(table, key); "@key" uses the default table "ui"
             const size_t colon = token.find(':');
             StringId id;
             if (colon == std::string::npos)
@@ -520,7 +558,7 @@ bool CuiLayer::StringFactory::GetLocalizedString(const UIString &key, UIString &
     }
 }
 
-// ---- CursorInterface (live2) ----------------------------------------------------------------------------------------------------------------------
+// ---- CursorInterface ------------------------------------------------------------------------------------------------------------------------------
 
 namespace
 {
@@ -529,7 +567,7 @@ namespace
 
     bool alwaysSetMouseCursor() { return s_alwaysSetMouseCursor && s_alwaysSetMouseCursor(); }
 
-    // c6 05 94 49 8a 01 01 c3: Os's second activation hook
+    // Os's second activation hook
     void onWindowActivated() { s_cursorRefresh = true; }
 
     // the MAIN texture of the canvas the cursor's image comes from (the style's own fragment when it is ready, else the frame of the time)
@@ -550,7 +588,7 @@ namespace
         if (!canvas)
             return nullptr;
         // (the source rectangle the original computes here is not used by its caller)
-        Shader *const shader = canvas->GetShader();                            // loads when not loaded, then sets the use stamps
+        Shader *const shader = canvas->GetShader();                            // when not loaded, then the use stamps
         const StaticShader *const staticShader = shader ? shader->getStaticShader() : nullptr;
         const Texture *texture = nullptr;
         if (staticShader && staticShader->getTexture(TAG_MAIN, texture))
@@ -605,7 +643,7 @@ void CuiLayer::CursorInterface::render(UITime time, UICursor *cursor, UICanvas &
     {
         if (m_cursor)
         {
-            canvas.Flush();                                                    // vtable +0xac
+            canvas.Flush();
             m_cursor->Render(canvas, UIPoint(mouse.x - m_cursor->GetHotSpot().x, mouse.y - m_cursor->GetHotSpot().y));
         }
     }

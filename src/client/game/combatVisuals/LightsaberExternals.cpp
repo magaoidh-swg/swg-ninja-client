@@ -26,7 +26,7 @@ namespace
 
     void defaultSetBladeLength(Appearance &, float)
     {
-        LightsaberExternals::unimplemented("BeamAppearance::setLength: BeamAppearance is not reconstructed; the blade length is not applied (original)");
+        LightsaberExternals::unimplemented("BeamAppearance::setLength: BeamAppearance is not reconstructed; the blade length is not applied");
     }
 
     SoundId defaultAttachSound(const char *, Object &, const char *)
@@ -37,7 +37,7 @@ namespace
 
     void defaultStopSound(const SoundId &soundId, float fadeOutTime)
     {
-        Audio::stopSound(soundId, fadeOutTime);   // it only needs the SoundId, no Object -> AudioObject adapter
+        Audio::stopSound(soundId, fadeOutTime);   // clientAudio; it only needs the SoundId, no Object -> AudioObject adapter
     }
 
     bool defaultPlayEvent(const CrcLowerString &eventType, Object *target, const Object *binding, const CrcLowerString &hardpoint)

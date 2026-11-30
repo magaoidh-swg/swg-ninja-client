@@ -5,6 +5,7 @@
 #include "LightsaberExternals.h"
 #include "UnicodeUtils.h"
 #include "X87Precision.h"
+#include "ClientX87.h"
 
 namespace
 {
@@ -45,7 +46,7 @@ bool FadingTextAppearance::isEnabled() { return s_enabled; }
 void FadingTextAppearance::setRenderHook(RenderHook hook) { s_renderHook = hook; }
 FadingTextAppearance::RenderHook FadingTextAppearance::getRenderHook() { return s_renderHook; }
 
-FadingTextAppearance::FadingTextAppearance(const Unicode::String &text, const VectorArgb &color, float alpha, float lifetime, uint32_t scaleBits, bool flag)
+FadingTextAppearance::FadingTextAppearance(const Unicode::String &text, const VectorArgb &color, float alpha, float lifetime, uint32_t scaleBits, bool heavyWeight)
 : TextAppearance(),
   m_text(text),
   m_alpha(alpha),
@@ -55,7 +56,7 @@ FadingTextAppearance::FadingTextAppearance(const Unicode::String &text, const Ve
   m_sphere(),
   m_dpvsObject(nullptr),
   m_fading(true),
-  m_flag(flag),
+  m_flag(heavyWeight),
   m_distanceScaled(true)
 {
     // lifetime == 0 (not fading): rate 0; otherwise alpha / lifetime, rounded the way the x87 divide rounds (a NaN lifetime divides)
@@ -63,18 +64,8 @@ FadingTextAppearance::FadingTextAppearance(const Unicode::String &text, const Ve
         m_fadeRate = 0.0f;
     else
     {
-        // fld alpha; fdiv lifetime; fstp rate: the quotient lives in an x87 register until it is stored
-#if defined(_MSC_VER) && defined(_M_IX86)
-        float rate;
-        __asm {
-            fld alpha
-            fdiv lifetime
-            fstp rate
-        }
-        m_fadeRate = rate;
-#else
-        m_fadeRate = alpha / lifetime;
-#endif
+        // the divide runs on the x87 stack and the quotient is rounded to float only when it is stored
+        m_fadeRate = ClientX87::fadeRate(alpha, lifetime);   // the same instructions as an ml64 routine
     }
     DPVS::Model *const model = ClientObjectDpvs::getEmptyModel();
     m_dpvsObject = ClientObjectDpvs::createObject(this, model);
@@ -87,7 +78,7 @@ FadingTextAppearance::~FadingTextAppearance()
     m_dpvsObject = nullptr;
 }
 
-// the zero sphere at +0x70
+// the zero sphere
 const Sphere *FadingTextAppearance::getSphere() const { return &m_sphere; }
 
 // the alpha runs down at m_fadeRate per second while fading; the text asks to be altered every frame
@@ -95,21 +86,8 @@ float FadingTextAppearance::alter(float time)
 {
     if (m_fading)
     {
-        // fld time; fmul rate; fsubr alpha; fstp alpha: the product stays in an x87 register (no float overflow)
-#if defined(_MSC_VER) && defined(_M_IX86)
-        const float rate = m_fadeRate;
-        const float alpha = m_alpha;
-        float result;
-        __asm {
-            fld time
-            fmul rate
-            fsubr alpha
-            fstp result
-        }
-        m_alpha = result;
-#else
-        m_alpha = m_alpha - time * m_fadeRate;
-#endif
+        // alpha - time * rate on the x87 stack; the product is not rounded to float before the subtraction (no float overflow)
+        m_alpha = ClientX87::fadeAlpha(time, m_fadeRate, m_alpha);
     }
     return 0.0f;
 }

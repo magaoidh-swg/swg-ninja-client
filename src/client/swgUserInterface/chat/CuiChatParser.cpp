@@ -5,6 +5,7 @@
 #include "CuiChatHost.h"
 #include "CuiChatText.h"
 #include "CuiSpatialChatManager.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "GameLanguageManager.h"
 #include "LocalizationManager.h"
@@ -33,7 +34,7 @@ namespace
 
     Unicode::unicode_char_t charAt(const Unicode::String &s, size_t pos) { return pos < s.size() ? s[pos] : 0; }
 
-    Unicode::String narrow(const char *s) { return Unicode::narrowToWide(s); }
+    using CuiTextUtils::wide;
 }
 
 bool CuiChatParser::isInstalled() { return s_installed; }
@@ -143,7 +144,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
         {
             std::string languageName;
             GameLanguageManager::getLanguageName(static_cast<int>(language), languageName);
-            result += narrow(("You do not speak " + languageName + ".").c_str());
+            result += wide(("You do not speak " + languageName + ".").c_str());
             return false;
         }
 
@@ -151,7 +152,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
         curPos = cmd.find_first_not_of(Unicode::whitespace, endPos);
         if (!Unicode::getFirstToken(cmd, curPos, endPos, token, kTokenSeparators))
         {
-            result += narrow("No text after the language command.");
+            result += wide("No text after the language command.");
             return false;
         }
     }
@@ -193,7 +194,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
             return true;
         }
 
-        result += narrow("all command text got stripped at the beginning.");
+        result += wide("all command text got stripped at the beginning.");
         return false;
     }
 
@@ -203,7 +204,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
         // parse the first token
         if (!Unicode::getFirstToken(cmd, curPos, endPos, token, kTokenSeparators))
         {
-            result += narrow("No tokens in the command.");
+            result += wide("No tokens in the command.");
             return false;
         }
 
@@ -214,7 +215,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
             mood = MoodManagerClient::getMoodByAbbrevNoCase(token);
             if (mood == 0)
             {
-                result += narrow("No such command, mood, chat type: ") + token;
+                result += wide("No such command, mood, chat type: ") + token;
                 return false;
             }
 
@@ -224,14 +225,14 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
                 // a mood: look for a chat type following
                 if (!Unicode::getFirstToken(cmd, curPos + 1, endPos, token, kTokenSeparators))
                 {
-                    result += narrow("No chat type specified after the '/' character.");
+                    result += wide("No chat type specified after the '/' character.");
                     return false;
                 }
 
                 chatType = CuiSpatialChatManager::findChatTypeByLocalizedAbbrev(token);
                 if (chatType == 0)
                 {
-                    result += narrow("No such chat type: ") + token;
+                    result += wide("No such chat type: ") + token;
                     return false;
                 }
                 curPos = cmd.find_first_not_of(Unicode::whitespace, endPos);
@@ -251,7 +252,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
     {
         if (!Unicode::getFirstToken(cmd, curPos + 1, endPos, token, kTokenSeparators))
         {
-            result += narrow("No target in the command.");
+            result += wide("No target in the command.");
             return false;
         }
 
@@ -264,7 +265,7 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
 
         if (!target)
         {
-            result += narrow("no such target.");
+            result += wide("no such target.");
             return false;
         }
 
@@ -287,6 +288,6 @@ bool CuiChatParser::parse(const Unicode::String &rawCmd, Unicode::String &result
         return true;
     }
 
-    result += narrow("No message text specified.");
+    result += wide("No message text specified.");
     return false;
 }

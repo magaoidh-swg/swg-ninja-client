@@ -41,7 +41,7 @@ namespace LightsaberCollisionManagerNamespace
     };
 }
 
-// The wielder clash cooldowns: the STLport hash_map<NetworkId, float> at (bucket vector.., element count).  The order in
+// The wielder clash cooldowns: the STLport hash_map<NetworkId, float> (bucket vector.., element count).  The order in
 // which update decays the timers and the entry it erases depend on the bucket order, so the container is reproduced: 28 primes, initial bucket count
 // = the first prime >= 100, a node is inserted at the head of the chain of bucket (low 32 bits of the id) % buckets, and the table grows to the next prime >= count + 1
 // before an insertion when it has fewer buckets than that, re-linking the old chains from the first to the last node.

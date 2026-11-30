@@ -1,4 +1,4 @@
-// BasePriorityBlendAnimation.cpp -- see BasePriorityBlendAnimation.h.
+// BasePriorityBlendAnimation.cpp -- the layout and the vtable are in BasePriorityBlendAnimation.h.
 #include "BasePriorityBlendAnimation.h"
 
 #include <climits>
@@ -129,7 +129,7 @@ BasePriorityBlendAnimation::~BasePriorityBlendAnimation()
     delete states;
 }
 
-// the derived class alters its components (vtable +0x58), then the blend states advance by the time actually consumed
+// the derived class alters its components (doAlterSingleCycle), then the blend states advance by the time actually consumed
 bool BasePriorityBlendAnimation::alterSingleCycle(float elapsed, SkeletalAnimation *&replacement, float &leftover)
 {
     const bool keep = doAlterSingleCycle(elapsed, replacement, leftover);
@@ -177,7 +177,7 @@ int BasePriorityBlendAnimation::getTransformCount() const
     return m_transformCount;
 }
 
-// a playing state samples one component through doEvaluateTransformComponents (vtable +0x5c); a blending state samples both
+// a playing state samples one component through doEvaluateTransformComponents; a blending state samples both
 // (default rotation, zero translation as the starting values) and mixes them by the state's fraction
 void BasePriorityBlendAnimation::evaluateTransformComponents(int transformIndex, Quaternion &outRotation, Vector &outTranslation)
 {
@@ -251,7 +251,7 @@ void BasePriorityBlendAnimation::getScaledLocomotion(Quaternion &outRotation, Ve
     mixPoses(rotationA, offsetA, rotationB, offsetB, state.m_blendFraction, outRotation, outTranslation);
 }
 
-// The getters below ask the primary animation (vtable +0x50 const / +0x54 non-const) and fall back when there is none.
+// The getters below ask the primary animation (getPrimaryAnimation, const or non-const) and fall back when there is none.
 
 float BasePriorityBlendAnimation::getCycleScaledLocomotionDistance() const
 {
@@ -311,7 +311,7 @@ SkeletalAnimation *BasePriorityBlendAnimation::resolveSkeletalAnimation()
     return getPrimaryAnimation();
 }
 
-// The locomotion priority of both components is read first; B is chosen only when its priority is strictly higher.
+// the const overload: both components first, then B only when its locomotion priority is strictly higher
 const SkeletalAnimation *BasePriorityBlendAnimation::getPrimaryAnimation() const
 {
     const SkeletalAnimation *const componentA = getAnimation(0);

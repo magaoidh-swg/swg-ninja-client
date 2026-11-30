@@ -15,8 +15,8 @@ public:
     public:
         virtual ~ConversationUi() {}
         virtual bool isActive() const = 0;                                          // +0x14
-        // places the conversation text over the conversation partner as the camera sees it (the camera is the ground scene's
-        // scene ->); true on every path except an inactive conversation, a partner that is gone (the conversation ends) or one for which
+        // places the conversation text over the conversation partner as the camera sees it (the camera is the ground scene's);
+        // true on every path except an inactive conversation, a partner that is gone (the conversation ends) or one for which
         // the partner's vtable +0x74 answers non-zero
         virtual bool updatePosition() = 0;
     };

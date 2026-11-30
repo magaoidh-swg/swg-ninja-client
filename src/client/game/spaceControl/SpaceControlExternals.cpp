@@ -11,7 +11,7 @@ namespace
 {
     using SpaceControlExternals::unimplemented;
 
-    // unbound: the controllers and cameras see no input (logged once; the GroundScene message queue is not reconstructed on this branch)
+    // unbound: the controllers and cameras see no input (logged once).  SetupClientGame binds Game::getGameMessageQueue (the GroundScene message queue)
     MessageQueue *d_getGameMessageQueue() { unimplemented("Game message queue (GroundScene): no ship / camera input is read"); return 0; }
     // style lookup: dynamic_cast<GroundScene *>(Game::getScene) (with the descriptors)
     GroundScene *groundScene() { return dynamic_cast<GroundScene *>(Game::getScene()); }
@@ -98,11 +98,11 @@ namespace SpaceControlExternals
     {
         const int mode = s_preferences.pilotMouseMode;
         if (mode == PMM_automatic)
-            return (s_preferences.joystickCount > 0 ? 1 : 0) + PMM_virtualJoystick;
+            return (s_preferences.joystickCount > 0 ? 1 : 0) + PMM_virtualJoystick;   // the joystick count: returns
         return mode;
     }
 
-    // read by the controller as `fVar17`, clamped to [0, 0.5] at the call site
+    // the controller clamps the value to [0, 0.5] at the call site
     float getJoystickDeadZone()
     {
         const float v = s_preferences.joystickDeadZone;

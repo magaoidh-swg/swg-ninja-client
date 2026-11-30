@@ -43,14 +43,14 @@ namespace
         return static_cast<CustomizationDataProperty *>(property)->getCustomizationData();
     }
 
-    // vtable +0x44 / +0x70 chain used by the original: object -> ClientObject -> TangibleObject
+    // the chain the original uses: object -> ClientObject -> TangibleObject
     TangibleObject *asTangible(Object *object)
     {
         ClientObject *const client = object ? object->asClientObject() : 0;
         return client ? client->asTangibleObject() : 0;
     }
 
-    // Transform::rotateTranslate_l2p as the x87 code evaluates it: every fmul / fadd is rounded by the precision control, the row is stored to a float.
+    // Transform::rotateTranslate_l2p as the x87 code evaluates it: every product and sum is rounded by the precision control, the row is stored to a float.
     // the out of line copy
     //   x = ((m02*z + m01*y) + x*m00) + m03,  y = ((m12*z + m10*x) + m11*y) + m13,  z = ((m22*z + m20*x) + m21*y) + m23
     Vector rotateTranslateL2P_53dda0(const Transform &t, const Vector &v)
@@ -357,7 +357,7 @@ void ShipObjectAttachments::updateComponentAttachment(int chassisSlot)
             else
                 objects.push_back(m_ship);
 
-            Vector previousHardpointLocation_w(0.0f, 0.0f, 0.0f);
+            Vector previousHardpointLocation_w(0.0f, 0.0f, 0.0f);   // Vector::zero
             bool previousHardpointLocationValid = false;
 
             for (std::vector<Object *>::const_iterator oi = objects.begin(); oi != objects.end(); ++oi)
@@ -381,13 +381,13 @@ void ShipObjectAttachments::updateComponentAttachment(int chassisSlot)
                     }
                 }
 
-                Object *const created = objectTemplate->createObject();   // vtable slot 6
+                Object *const created = objectTemplate->createObject();
                 if (!created)
                     continue;
                 ClientObject *const child = created->asClientObject();
                 if (!child || !child->asTangibleObject())
                 {
-                    // the original asks the created object itself for its TangibleObject (vtable +0x70) and deletes it when it has none
+                    // the original asks the created object itself for its TangibleObject and deletes it when it has none
                     Warning("ShipObject attachment [%s] is non-tangible", objectTemplate->getName());
                     delete created;
                     continue;
@@ -465,7 +465,7 @@ void ShipObjectAttachments::removeComponentAttachments(int chassisSlot)
         for (WatcherVector::iterator wi = it->second.begin(); wi != it->second.end(); ++wi)
         {
             Object *const object = wi->getPointer();
-            if (object && object->getParent())   // (state bit 4 of Object +0xc and the attached-to pointer at +0x34)
+            if (object && object->getParent())
             {
                 TangibleObject *const tangible = asTangible(object);
                 CustomizationData *const customizationData = tangible ? fetchCustomizationData(*tangible) : 0;
@@ -581,7 +581,7 @@ void ShipObjectAttachments::recalculateAverageProjectileData() const
 
     if (1 < positionCount)
     {
-        // fild count; fdivr 1.0 -- the reciprocal stays in the register for the three products
+        // 1.0 / count -- the reciprocal stays in the register for the three products
         const double scale = r(1.0 / static_cast<double>(positionCount));
         m_averageProjectileMuzzlePosition_p.x = static_cast<float>(r(scale * static_cast<double>(m_averageProjectileMuzzlePosition_p.x)));
         m_averageProjectileMuzzlePosition_p.y = static_cast<float>(r(scale * static_cast<double>(m_averageProjectileMuzzlePosition_p.y)));

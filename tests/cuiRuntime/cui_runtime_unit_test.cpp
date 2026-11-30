@@ -1,4 +1,4 @@
-// cui_runtime_unit_test -- MouseCursor (acceleration). Expectations derived by hand:
+// cui_runtime_unit_test -- MouseCursor (acceleration). Hand-derived expectations:
 // acceleration speed 2 with thresholds 6 / 10: |v| > 10 -> x4, |v| > 6 -> x2, else unchanged; positions clamp to 0 .. size-1.
 #include "TestHarness.h"
 #include "IoEvent.h"
@@ -37,7 +37,7 @@ int main()
     CHECK_EQ(MouseCursor::accelerate(11), 11);
     MouseCursor::setAcceleration(9, 6, 10);            // the speed clamps to 2
     CHECK_EQ(MouseCursor::accelerate(11), 44);
-    MouseCursor::setAcceleration(0x101, 6, 10);        // only the low byte counts (1)
+    MouseCursor::setAcceleration(0x101, 6, 10);        // the original masks with `and eax, 0FFh`: only the low byte counts (1)
     CHECK_EQ(MouseCursor::accelerate(11), 22);
     MouseCursor::setAcceleration(-1, 6, 10);           // low byte 0xff, clamped to 2 (a negative acceleration is never 0)
     CHECK_EQ(MouseCursor::accelerate(11), 44);

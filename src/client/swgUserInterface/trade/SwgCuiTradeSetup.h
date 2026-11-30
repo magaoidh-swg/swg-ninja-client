@@ -1,4 +1,4 @@
-// SwgCuiTradeSetup.h -- the CuiMediatorFactory registrations of the screens of this package.
+// SwgCuiTradeSetup.h -- the CuiMediatorFactory registrations of the trade screens.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TRADE_SWGCUITRADESETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TRADE_SWGCUITRADESETUP_H
 

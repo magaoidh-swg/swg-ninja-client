@@ -13,6 +13,7 @@
 #include "Game.h"
 #include "GameObjectTypes.h"
 #include "GroupObject.h"
+#include "MathCommon.h"
 #include "ShapeUtils.h"
 #include "SwgCuiGroundRadarColors.h"
 #include "SwgCuiGroundRadarWaypointPane.h"
@@ -33,20 +34,19 @@
 namespace
 {
     // ---- the constants of the translation unit ---------------------------------------------------------------------------------------------------------------------------
-    const float kPi = 3.14159274f;
-    const float kTwoPi = 6.28318548f;                                 // PI_TIMES_2 (fadd st0, st0 of the float pi)
-    const float kPiOverTwo = 1.57079637f;                             // PI_OVER_2 (the float pi times 0.5)
-    const float kFivePercent = 0.05f;
-    const float kNinetyPercent = 0.9f;
+    // the float pi is 0x40490fdb (SharedMath::PI); pi / 2 is SharedMath::PI_OVER_2 (the float pi times 0.5)
+    const float kTwoPi = 6.28318548f;                                 // PI_TIMES_2 (the float pi doubled)
+    const float kInsideMarginFactor = 0.05f;                          // the share of the squared pane width kept free at the rim
+    const float kOutsideRangeFraction = 0.9f;                         // where an out-of-range blip sits, as a share of the range
 
     // the tags of the object templates (SharedBuildingObjectTemplate, SharedCreatureObjectTemplate, SharedWaypointObjectTemplate)
     const unsigned int kTagBuilding = 0x53424f54u;                    // 'SBOT'
     const unsigned int kTagCreature = 0x53434f54u;                    // 'SCOT'
     const unsigned int kTagWaypoint = 0x53574159u;                    // 'SWAY'
 
-    const unsigned int kGotMiscFurniture = 0x200b;
-    const unsigned int kGotBuildingBase = 0x200;                      // GameObjectTypes::isTypeOf(got, 0x200)
-    const unsigned int kGotCreatureDroidProbe = 0x403;
+    const unsigned int kGotMiscFurniture = GameObjectTypes::GOT_misc_furniture;
+    const unsigned int kGotBuildingBase = GameObjectTypes::GOT_building;                         // GameObjectTypes::isTypeOf(got, 0x200)
+    const unsigned int kGotCreatureDroidProbe = GameObjectTypes::GOT_creature_droid_probe;
 
     // ---- the process-wide state of the translation unit --------------------------------------------------------------------------------------------------------------
     typedef std::multimap<float, Watcher<ClientObject> > DistanceObjectMap;
@@ -85,11 +85,11 @@ namespace
                         UIImage &blip, const UIColor &color, bool isWaypoint, bool isBracket, bool /*isTargetGroup*/, bool isRing)
     {
         const X87::Rounder r;
-        const UIColor oldColor = canvas.GetColor();                    // [esi+0x74] .. 4 bytes
+        const UIColor oldColor = canvas.GetColor();
         canvas.SetColor(color);                                        // the three colour bytes
         canvas.ModifyColor(blip.GetBackgroundTint());                  // (canvas channel * tint channel * 1/255) truncated
 
-        // blipWidth: ratio * 3 (fmul 3.0f), then * 4 (waypoints, clamped 16 .. 24) or doubled (others, clamped 8 .. 12)
+        // blipWidth: ratio * 3, then * 4 (waypoints, clamped 16 .. 24) or doubled (others, clamped 8 .. 12)
         const double ratio3 = r(groundRadar.getPixelsToWorldRatio() * 3.0);
         long blipWidth;
         if (isWaypoint)
@@ -199,20 +199,20 @@ SwgCuiGroundRadar::BlipPane::~BlipPane()
 bool SwgCuiGroundRadar::BlipPane::convertToWidgetSpace(const Vector &radarCenter, float &x, float &y, bool abortOutOfRange) const
 {
     const X87::Rounder r;
-    const float ratio = static_cast<float>(m_groundRadar.getPixelsToWorldRatio());                 // fstp dword [ebp-4]
-    float tx = static_cast<float>(r(static_cast<double>(x) - static_cast<double>(radarCenter.x)));   // [ebp-0x10]
-    float ty = 0.0f;                                                                                // [ebp-0xc]
-    float tz = static_cast<float>(r(static_cast<double>(y) - static_cast<double>(radarCenter.z)));   // [ebp-8]
-    const float ratioSquared = static_cast<float>(r(static_cast<double>(ratio) * static_cast<double>(ratio)));      // [ebp+0xc]
+    const float ratio = static_cast<float>(m_groundRadar.getPixelsToWorldRatio());                 // stored as a float
+    float tx = static_cast<float>(r(static_cast<double>(x) - static_cast<double>(radarCenter.x)));
+    float ty = 0.0f;
+    float tz = static_cast<float>(r(static_cast<double>(y) - static_cast<double>(radarCenter.z)));
+    const float ratioSquared = static_cast<float>(r(static_cast<double>(ratio) * static_cast<double>(ratio)));
 
     const double range = m_groundRadar.getRadarRange();
-    // screen distance squared: (tz*tz + tx*tx) * ratio^2 (kept in a register)
+    // screen distance squared: (tz*tz + tx*tx) * ratio^2, kept at x87 precision
     const double screenDistanceSquared = r(r(r(static_cast<double>(tz) * tz) + r(static_cast<double>(tx) * tx)) * static_cast<double>(ratioSquared));
     // the maximum: ratio^2 * range * range - width^2 * 0.05
     const double width = GetSize().x;
-    const double maximum = r(r(r(static_cast<double>(ratioSquared) * range) * range) - r(r(width * width) * static_cast<double>(kFivePercent)));
+    const double maximum = r(r(r(static_cast<double>(ratioSquared) * range) * range) - r(r(width * width) * static_cast<double>(kInsideMarginFactor)));
 
-    // fcomp + `test ah, 1` + jne: the object is inside when screenDistanceSquared < maximum (an unordered compare counts as inside)
+    // the object is inside when screenDistanceSquared < maximum (an unordered compare counts as inside)
     const bool outside = screenDistanceSquared >= maximum;
     if (outside)
     {
@@ -228,7 +228,7 @@ bool SwgCuiGroundRadar::BlipPane::convertToWidgetSpace(const Vector &radarCenter
         ty = v.y;
         tz = v.z;
         // sqrt(range * range) * 0.9
-        const double scale = r(r(std::sqrt(r(range * range))) * static_cast<double>(kNinetyPercent));
+        const double scale = r(r(std::sqrt(r(range * range))) * static_cast<double>(kOutsideRangeFraction));
         tx = static_cast<float>(r(static_cast<double>(tx) * scale));
         tz = static_cast<float>(r(scale * static_cast<double>(tz)));
     }
@@ -244,7 +244,7 @@ void SwgCuiGroundRadar::BlipPane::renderBlip(ClientObject const &object, UICanva
                                              bool allowWaypointArrow, bool isWaypoint, bool isBracket, bool isTargetGroup, bool isRing) const
 {
     Vector pos(worldPos);
-    const Vector &center = m_groundRadar.getRadarWorldCenter();                                    // radar +0x1a4
+    const Vector &center = m_groundRadar.getRadarWorldCenter();
     if (convertToWidgetSpace(center, pos.x, pos.z, true))
     {
         renderToCanvas(true, 1.0f, object, *this, m_groundRadar, canvas, pos, blip, color, isWaypoint, isBracket, isTargetGroup, isRing);
@@ -258,9 +258,9 @@ void SwgCuiGroundRadar::BlipPane::renderBlip(ClientObject const &object, UICanva
     const double range = m_groundRadar.getRadarRange();
     const double sumYZ = r(r(static_cast<double>(pos.y) * pos.y) + r(static_cast<double>(pos.z) * pos.z));
     const float distance = static_cast<float>(r(r(sumYZ + r(static_cast<double>(pos.x) * pos.x)) - r(range * range)));
-    // fpatan(z, x); (pi/2 - theta) - radar angle; * 1/(2 pi)
+    // atan2(z, x); (pi/2 - theta) - radar angle; * 1/(2 pi)
     const double theta = std::atan2(static_cast<double>(pos.z), static_cast<double>(pos.x));
-    const double quarter = r(static_cast<double>(kPiOverTwo) - theta);
+    const double quarter = r(static_cast<double>(SharedMath::PI_OVER_2) - theta);
     const double relative = r(quarter - static_cast<double>(m_groundRadar.getAngle()));
     const float angle = static_cast<float>(r(relative * static_cast<double>(oneOverTwoPi())));
 
@@ -286,7 +286,7 @@ void SwgCuiGroundRadar::BlipPane::renderWorldObject(UICanvas &canvas, const Clie
     if (objectType == kTagBuilding)
         return;
 
-    const TangibleObject *const tangible = object.asTangibleObject();                              // vtable +0x6c
+    const TangibleObject *const tangible = object.asTangibleObject();
     const ClientWaypointObject *waypoint = nullptr;
     if (!tangible)
     {
@@ -300,7 +300,7 @@ void SwgCuiGroundRadar::BlipPane::renderWorldObject(UICanvas &canvas, const Clie
     const float radarRange = m_groundRadar.getRadarRange();
     UIColor color;
     UIImage *blip = nullptr;
-    CuiGameColorManager::Type type = CuiGameColorManager::T_default;                                // iVar3
+    CuiGameColorManager::Type type = CuiGameColorManager::T_default;
     CuiGameColorManager::Type nonTargetType = CuiGameColorManager::T_default;
     const TangibleObject *rider = nullptr;                                                          // a creature
 
@@ -318,33 +318,33 @@ void SwgCuiGroundRadar::BlipPane::renderWorldObject(UICanvas &canvas, const Clie
         {
             if (tangible->hasCondition(TangibleObject::C_invulnerable))                           // (condition >> 8) & 1
                 return;
-            if (!tangible->isTargettable())                                                       // vtable +0x84
+            if (!tangible->isTargettable())
                 return;
         }
 
         if (nonTargetType == CuiGameColorManager::T_corpse || nonTargetType == CuiGameColorManager::T_yourCorpse)
-            blip = &m_blipImageCorpse;                                                            // +0x10c
+            blip = &m_blipImageCorpse;
         color = CuiGameColorManager::getColorForType(nonTargetType);
         float rangeMod = static_cast<float>(CuiGameColorManager::getRangeModForType(nonTargetType));
         const float rangeModOfType = CuiGameColorManager::getRangeModForType(type);
         if (!(rangeMod > rangeModOfType))
-            rangeMod = rangeModOfType;                       // max(rangeMod(nonTarget), rangeMod(type))
+            rangeMod = rangeModOfType;                       // the larger of the two range modifiers, with the comparison written as the original makes it
         if (gameObjectType == kGotCreatureDroidProbe)
             rangeMod = 1000.0f;                                                                   // 0x447a0000
 
-        if (const CreatureObject *const creature = tangible->asCreatureObject())                  // vtable +0x5c
+        if (const CreatureObject *const creature = tangible->asCreatureObject())
         {
             rider = creature->getRider();
             if (rider)
             {
                 const CuiGameColorManager::Type riderType = SwgCuiGroundRadarColors::findTypeForObject(*rider, false);
                 const float riderRangeMod = CuiGameColorManager::getRangeModForType(riderType);
-                // fcomp + `test ah, 5` + jnp: the current value stays only when riderRangeMod < rangeMod; an unordered compare takes the rider's
+                // the current value stays only when riderRangeMod < rangeMod; an unordered compare takes the rider's
                 if (!(riderRangeMod < rangeMod))
                     rangeMod = riderRangeMod;
             }
         }
-        // (rangeMod * radarRange * 1.5f) squared: fmul / fmul / fld st0 / fmul st1 / fstp -- the product is squared in the register, not stored first
+        // (rangeMod * radarRange * 1.5f) squared: the product is squared at x87 precision, not stored as a float first
         const double scaled = r(r(static_cast<double>(rangeMod) * static_cast<double>(radarRange)) * 1.5);
         maxRangeSquared = static_cast<float>(r(scaled * scaled));
     }
@@ -357,14 +357,14 @@ void SwgCuiGroundRadar::BlipPane::renderWorldObject(UICanvas &canvas, const Clie
     if (!blip)
     {
         if (objectType != kTagCreature)
-            blip = &m_blipImageStructure;                                                         // +0x114
+            blip = &m_blipImageStructure;
         else
         {
             const CreatureObject *const creature = object.asCreatureObject();
             if (lookAtTargetGroupId.isValid() && creature && creature->getGroup() == lookAtTargetGroupId)
-                blip = &m_blipImageGroup;                                                         // +0x118
+                blip = &m_blipImageGroup;
             if (!blip)
-                blip = &m_blipImage;                                                              // +0x108
+                blip = &m_blipImage;
         }
     }
 
@@ -397,7 +397,7 @@ void SwgCuiGroundRadar::BlipPane::renderWorldObject(UICanvas &canvas, const Clie
         {
             UIColor conColor;
             SwgCuiGroundRadarHost::getConColor(*creature, conColor);
-            renderBlip(object, canvas, objectPosition, sphereRadius, m_blipImageRing, conColor, false, false, false, false, true);        // +0x11c
+            renderBlip(object, canvas, objectPosition, sphereRadius, m_blipImageRing, conColor, false, false, false, false, true);
         }
     }
 
@@ -439,19 +439,19 @@ void SwgCuiGroundRadar::BlipPane::Render(UICanvas &canvas) const
 
     m_waypointPane.clearWaypoints();
 
-    // fcos / fsin of the radar angle, stored as floats at +0x128 / +0x12c
+    // the cosine and sine of the radar angle, stored as floats
     m_cosAngle = static_cast<float>(std::cos(static_cast<double>(m_groundRadar.getAngle())));
     m_sinAngle = static_cast<float>(std::sin(static_cast<double>(m_groundRadar.getAngle())));
 
     Graphics::setStaticShader(ShaderTemplateList::get2dVertexColorStaticShader(), 0);
     Graphics::setObjectToWorldTransformAndScale(Transform::identity, Vector::xyz111);
-    canvas.SetOpacity(0.8f);                                                                       // +0x78 = 0x3f4ccccd, alpha 0xcc
+    canvas.SetOpacity(0.8f);                                                                       // 0x3f4ccccd, an alpha of 0xcc
 
     const Vector radarCenter = m_groundRadar.getRadarWorldCenter();
     const X87::Rounder r;
 
     // the periodic search for the objects near the radar center
-    // fadd / fst [timer] / fcomp [interval] / `test ah, 1` + jne: the register sum is compared; less or unordered skips the search
+    // the timer is stored as a float but the x87 sum is compared; less or unordered (NaN) skips the search
     const double timerSum = r(static_cast<double>(Clock::frameTime()) + static_cast<double>(s_searchTimer));
     s_searchTimer = static_cast<float>(timerSum);
     if (!(timerSum < static_cast<double>(s_searchInterval)) && timerSum == timerSum)
@@ -466,7 +466,7 @@ void SwgCuiGroundRadar::BlipPane::Render(UICanvas &canvas) const
         for (std::vector<Object *>::const_iterator it = s_foundObjects.begin(); it != s_foundObjects.end(); ++it)
         {
             ClientObject *const clientObject = dynamic_cast<ClientObject *>(*it);
-            if (!clientObject || !clientObject->isActive() || !clientObject->getAppearance())      // the appearance is +0x28
+            if (!clientObject || !clientObject->isActive() || !clientObject->getAppearance())
                 continue;
             if (static_cast<unsigned int>(clientObject->getObjectType()) == kTagWaypoint)          // waypoints are drawn from the waypoint list
                 continue;
@@ -508,7 +508,7 @@ void SwgCuiGroundRadar::BlipPane::Render(UICanvas &canvas) const
             continue;
         const UIColor color = lookupBlipColor(SwgCuiGroundRadarHost::getWaypointColor(*waypoint));
         if (waypoint->getNetworkId().isValid())
-            renderBlip(*waypoint, canvas, waypoint->getLocation(), 3.0f, m_blipImageWaypoint, color, true, true, false, false, false);        // +0x110
+            renderBlip(*waypoint, canvas, waypoint->getLocation(), 3.0f, m_blipImageWaypoint, color, true, true, false, false, false);
     }
 
     // the objects, farthest first

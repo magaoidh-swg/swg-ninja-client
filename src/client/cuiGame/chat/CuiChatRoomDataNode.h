@@ -66,7 +66,7 @@ public:
     void purge();
 
     // the avatar `name` ("[[game.]cluster.]name") in one of the lists; `avatar` receives the list's entry
-    bool findAvatarInRoom(const std::string &name, CuiChatAvatarId &avatar, AvatarListType list) const;
+    bool findAvatarInRoom(const std::string &avatarName, CuiChatAvatarId &avatar, AvatarListType list) const;
 
 private:
     CuiChatRoomDataNode(const CuiChatRoomDataNode &);

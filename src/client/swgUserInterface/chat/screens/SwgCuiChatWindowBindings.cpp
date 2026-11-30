@@ -31,11 +31,11 @@
 
 namespace
 {
-    typedef CuiChatRoomManager::Messages CRM;
-    typedef CuiInstantMessageManager::Messages CIMM;
-    typedef CuiPersistentMessageManager::Messages CPMM;
-    typedef MatchMakingManager::Messages MMM;
-    typedef CommunityManager::Messages CM;
+    typedef CuiChatRoomManager::Messages RoomMessages;
+    typedef CuiInstantMessageManager::Messages InstantMessages;
+    typedef CuiPersistentMessageManager::Messages PersistentMessages;
+    typedef MatchMakingManager::Messages MatchMakingMessages;
+    typedef CommunityManager::Messages CommunityMessages;
 
     bool s_installed = false;
     SwgCuiChatWindowMediator::Hooks s_previous;
@@ -44,60 +44,60 @@ namespace
     std::function<bool(const UIWidget &, int &)> s_previousReadChatTabDrag;
     std::function<void(const UIPoint &, int)> s_previousDropChatTab;
 
-    // the receivers of one window (the +0xc8 list of the original): each member forwards the payload to the window's receiver
+    // the receivers of one window (the window's callback list, +0xc8 in the original): each member forwards the payload to the window's receiver
     class WindowReceivers
     {
     public:
         explicit WindowReceivers(SwgCuiChatWindowMediator &window) : m_window(window)
         {
-            // the order
-            m_callback.connect(*this, &WindowReceivers::onCreateFailed, static_cast<CRM::CreateFailed *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onCreated, static_cast<CRM::Created *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onDestroyed, static_cast<CRM::Destroyed *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onDestroyFailed, static_cast<CRM::DestroyFailed *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onJoinFailed, static_cast<CRM::JoinFailed *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onMessageReceived, static_cast<CRM::MessageReceived *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onOtherEntered, static_cast<CRM::OtherEntered *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onOtherLeft, static_cast<CRM::OtherLeft *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onSelfEntered, static_cast<CRM::SelfEntered *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onSelfLeft, static_cast<CRM::SelfLeft *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onStatusMessage, static_cast<CRM::StatusMessage *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onModeratorAdded, static_cast<CRM::ModeratorAdded *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onModeratorRemoved, static_cast<CRM::ModeratorRemoved *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onInstantMessageFailed, static_cast<CIMM::MessageFailed *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onInstantMessageReceived, static_cast<CIMM::MessageReceived *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onPlanetRoomIdChanged, static_cast<CRM::PlanetRoomIdChanged *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onGroupRoomIdChanged, static_cast<CRM::GroupRoomIdChanged *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onGuildRoomIdChanged, static_cast<CRM::GuildRoomIdChanged *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onNamedRoomIdChanged, static_cast<CRM::NamedRoomIdChanged *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onHeaderReceived, static_cast<CPMM::HeaderReceived *>(nullptr));
+            // the order of the original constructor
+            m_callback.connect(*this, &WindowReceivers::onCreateFailed, static_cast<RoomMessages::CreateFailed *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onCreated, static_cast<RoomMessages::Created *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onDestroyed, static_cast<RoomMessages::Destroyed *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onDestroyFailed, static_cast<RoomMessages::DestroyFailed *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onJoinFailed, static_cast<RoomMessages::JoinFailed *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onMessageReceived, static_cast<RoomMessages::MessageReceived *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onOtherEntered, static_cast<RoomMessages::OtherEntered *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onOtherLeft, static_cast<RoomMessages::OtherLeft *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onSelfEntered, static_cast<RoomMessages::SelfEntered *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onSelfLeft, static_cast<RoomMessages::SelfLeft *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onStatusMessage, static_cast<RoomMessages::StatusMessage *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onModeratorAdded, static_cast<RoomMessages::ModeratorAdded *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onModeratorRemoved, static_cast<RoomMessages::ModeratorRemoved *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onInstantMessageFailed, static_cast<InstantMessages::MessageFailed *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onInstantMessageReceived, static_cast<InstantMessages::MessageReceived *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onPlanetRoomIdChanged, static_cast<RoomMessages::PlanetRoomIdChanged *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onGroupRoomIdChanged, static_cast<RoomMessages::GroupRoomIdChanged *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onGuildRoomIdChanged, static_cast<RoomMessages::GuildRoomIdChanged *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onNamedRoomIdChanged, static_cast<RoomMessages::NamedRoomIdChanged *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onHeaderReceived, static_cast<PersistentMessages::HeaderReceived *>(nullptr));
             m_callback.connect(*this, &WindowReceivers::onTabChangeCompleted,
                 static_cast<SwgCuiChatWindowTabEditor::Messages::ChangeCompleted *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onMatchFoundResultString, static_cast<MMM::MatchFoundResultString *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onQuickMatchFoundResultString, static_cast<MMM::QuickMatchFoundResultString *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onMatchFoundResultString, static_cast<MatchMakingMessages::MatchFoundResultString *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onQuickMatchFoundResultString, static_cast<MatchMakingMessages::QuickMatchFoundResultString *>(nullptr));
             m_callback.connect(*this, &WindowReceivers::onCharacterMatchRetrieved,
                 static_cast<SwgCuiCommunityMessages::CharacterMatchRetrieved *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onShowFriendList, static_cast<CM::ShowFriendListMessage *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onShowIgnoreList, static_cast<CM::ShowIgnoreListMessage *>(nullptr));
-            m_callback.connect(*this, &WindowReceivers::onFriendOnlineStatusChanged, static_cast<CM::FriendOnlineStatusChanged *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onShowFriendList, static_cast<CommunityMessages::ShowFriendListMessage *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onShowIgnoreList, static_cast<CommunityMessages::ShowIgnoreListMessage *>(nullptr));
+            m_callback.connect(*this, &WindowReceivers::onFriendOnlineStatusChanged, static_cast<CommunityMessages::FriendOnlineStatusChanged *>(nullptr));
         }
 
         void onCreateFailed(const Unicode::String &text) { m_window.getCore().onChatRoomCreateFailed(text); }
         void onCreated(const CuiChatRoomDataNode &node) { SwgCuiChatWindowRoomCallbacks::onCreated(m_window, node); }
-        void onDestroyed(const CRM::RoomAvatarPair &payload)
+        void onDestroyed(const RoomMessages::RoomAvatarPair &payload)
         {
             if (payload.first && payload.second)
                 SwgCuiChatWindowRoomCallbacks::onDestroyed(m_window, *payload.first, payload.second->chatId);
         }
-        void onDestroyFailed(const CRM::RoomStringPair &payload) { m_window.getCore().onChatRoomDestroyFailed(payload.second); }   // payload + 4
+        void onDestroyFailed(const RoomMessages::RoomStringPair &payload) { m_window.getCore().onChatRoomDestroyFailed(payload.second); }   // payload + 4
         void onJoinFailed(const Unicode::String &text) { m_window.getCore().onChatRoomJoinFailed(text); }
         void onMessageReceived(const CuiChatRoomMessage &message) { SwgCuiChatWindowRoomCallbacks::onMessageReceived(m_window, message); }
-        void onOtherEntered(const CRM::RoomAvatarPair &payload)
+        void onOtherEntered(const RoomMessages::RoomAvatarPair &payload)
         {
             if (payload.first && payload.second)
                 SwgCuiChatWindowRoomCallbacks::onOtherEntered(m_window, *payload.first, payload.second->chatId);
         }
-        void onOtherLeft(const CRM::RoomAvatarPair &payload)
+        void onOtherLeft(const RoomMessages::RoomAvatarPair &payload)
         {
             if (payload.first && payload.second)
                 SwgCuiChatWindowRoomCallbacks::onOtherLeft(m_window, *payload.first, payload.second->chatId);
@@ -105,12 +105,12 @@ namespace
         void onSelfEntered(const CuiChatRoomDataNode &node) { SwgCuiChatWindowRoomCallbacks::onSelfEntered(m_window, node); }
         void onSelfLeft(const CuiChatRoomDataNode &node) { SwgCuiChatWindowRoomCallbacks::onSelfLeft(m_window, node); }
         void onStatusMessage(const CuiChatRoomManagerStatusMessage &message) { m_window.getCore().onChatRoomStatusMessage(message.text); }   // + 8
-        void onModeratorAdded(const CRM::RoomAvatarPair &payload)
+        void onModeratorAdded(const RoomMessages::RoomAvatarPair &payload)
         {
             if (payload.first && payload.second)
                 SwgCuiChatWindowRoomCallbacks::onModeratorAdded(m_window, *payload.first, payload.second->chatId);
         }
-        void onModeratorRemoved(const CRM::RoomAvatarPair &payload)
+        void onModeratorRemoved(const RoomMessages::RoomAvatarPair &payload)
         {
             if (payload.first && payload.second)
                 SwgCuiChatWindowRoomCallbacks::onModeratorRemoved(m_window, *payload.first, payload.second->chatId);
@@ -121,7 +121,7 @@ namespace
         void onGroupRoomIdChanged(const uint32_t &) { SwgCuiChatWindowRoomCallbacks::onGroupRoomIdChanged(m_window); }
         void onGuildRoomIdChanged(const uint32_t &) { SwgCuiChatWindowRoomCallbacks::onGuildRoomIdChanged(m_window); }
         void onNamedRoomIdChanged(const uint32_t &roomId) { SwgCuiChatWindowRoomCallbacks::onNamedRoomIdChanged(m_window, roomId); }
-        void onHeaderReceived(const CuiPersistentMessageManager::Data &data) { m_window.getCore().onPersistentMessageHeaderReceived(static_cast<char>(data.status)); }   // + 0x50
+        void onHeaderReceived(const CuiPersistentMessageManager::Data &data) { m_window.getCore().onPersistentMessageHeaderReceived(static_cast<char>(data.status)); }
         void onTabChangeCompleted(const SwgCuiChatWindow::Tab &tab) { m_window.onTabEditorChangeCompleted(tab); }
         void onMatchFoundResultString(const Unicode::String &text) { m_window.getCore().onMatchFoundResultString(text); }
         void onQuickMatchFoundResultString(const Unicode::String &text) { m_window.getCore().onQuickMatchFoundResultString(text); }
@@ -152,7 +152,7 @@ namespace
     // the editor part
     void openTabEditor(SwgCuiChatWindowMediator &window, const SwgCuiChatWindow::Tab &tab)
     {
-        CuiWorkspaceHost *const workspace = window.getContainingWorkspace();           // +0x2c
+        CuiWorkspaceHost *const workspace = window.getContainingWorkspace();
         if (!workspace)
             return;
         SwgCuiChatWindowTabEditor *editor = dynamic_cast<SwgCuiChatWindowTabEditor *>(workspace->findMediatorByType(typeid(SwgCuiChatWindowTabEditor)));
@@ -169,14 +169,14 @@ namespace
         editor->setTab(tab);
     }
 
-    // the fields of the widget's CuiDragInfo
+    // reads the CuiDragInfo of a dragged widget
     void readDragInfo(const UIWidget &dragged, int &type, std::string &cmdStr, float &value, bool &valueValid)
     {
         const CuiDragInfo info(dragged);
-        type = static_cast<int>(info.type);                                            // +0x38
-        cmdStr = info.str;                                                             // +0xc ("CmdStr")
-        value = info.commandValue;                                                     // +0x3c
-        valueValid = info.commandValueValid;                                           // +0x40
+        type = static_cast<int>(info.type);
+        cmdStr = info.str;                                                             // "CmdStr"
+        value = info.commandValue;
+        valueValid = info.commandValueValid;
     }
 }
 
@@ -193,7 +193,7 @@ void SwgCuiChatWindowBindings::install()
         const CuiChatRoomDataNode *const node = CuiChatRoomManager::findRoomNode(name);
         if (!node)
             return false;
-        roomId = node->data.roomId;                                                    // node + 0xc
+        roomId = node->data.roomId;
         return true;
     };
     hooks.getPlanetRoomId = []() { return CuiChatRoomManager::getPlanetRoomId(); };
@@ -214,12 +214,12 @@ void SwgCuiChatWindowBindings::install()
         const CuiDragInfo info(dragObject);
         if (info.type != CuiDragInfoTypes::CDIT_command && info.type != CuiDragInfoTypes::CDIT_macro)    // 2 / 4
             return false;
-        if (!info.commandValueValid)                                                   // +0x40
+        if (!info.commandValueValid)
             return false;
         static const std::string prefix("/ui action chatTab ");
         if (info.str.compare(0, prefix.size(), prefix) != 0)
             return false;
-        tabId = static_cast<int>(info.commandValue);                                   // __ftol
+        tabId = static_cast<int>(info.commandValue);                                   // truncated
         return true;
     };
     hud.dropChatTabIntoWorld = [](const UIPoint &dropPoint, int tabId) { SwgCuiChatWindowMediator::dropTabIntoWorld(dropPoint, tabId); };

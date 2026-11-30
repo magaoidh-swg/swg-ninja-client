@@ -50,7 +50,7 @@ public:
     static CuiPaletteVariable *findVariable(const NetworkId &object, const std::string &name, unsigned flags);
     static CuiPaletteVariable *findVariable(const Object &object, const std::string &name, unsigned flags);
 
-    // additive: the pieces SwgCuiAvatarCustomizationBase needs of the picker -- the objects the picker follows (the vector at +0xbc) (stores the
+    // the pieces SwgCuiAvatarCustomizationBase needs of the picker -- the objects the picker follows (the vector at +0xbc) (stores the
     // highest palette index into +0xa0, the range maximum) and the read-and-clear of the "user changed" flag at +0xce
     const std::vector<NetworkId> &getRelated() const { return m_related; }
     void setMaximumPaletteIndex(int maxIndex) { m_rangeMax = maxIndex; }

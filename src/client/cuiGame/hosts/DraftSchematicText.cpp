@@ -11,6 +11,7 @@
 #include "ExamineText.h"
 #include "Fatal.h"
 #include "GameObjectTypeNames.h"
+#include "GameObjectTypes.h"
 #include "ManufactureSchematicObject.h"
 #include "ObjectAttributeManager.h"
 #include "ObjectTemplateList.h"
@@ -141,7 +142,7 @@ float DraftSchematicText::calculateResourceMatch(const DraftSchematicInfo &info,
                 const int value = findAttributeValue(resourceAttribs, mapped);
                 if (value == -1)
                     continue;
-                // fild of the int product / percent (exact), fmul by the FLOAT constants at (1e-05f) and (0.01f), fadd of the float
+                // fild of the int product / percent (exact), fmul by the FLOAT constants (1e-05f) and (0.01f), fadd of the float
                 // accumulator, fstp to float (the products and sums are exact in double, only the store rounds)
                 const int percent = lit->second.second;
                 const int product = percent * value;
@@ -245,9 +246,9 @@ bool DraftSchematicText::formatDraftAttribWeights(const DraftSchematicInfo &info
                         // product, fmul by the float constant, fstp qword (not value * percent / 100: 5 x 70% prints 3, not 4)
                         const double contribution = static_cast<double>(percent * value) * static_cast<double>(0.01f);
                         std::snprintf(text, sizeof(text), "%d x %d%% = %4.0f", value, percent, contribution);
-                        if (value <= 0x14c)
+                        if (value <= 332)
                             draftAttribs.append(redColor());
-                        else if (value < 0x29a)
+                        else if (value < 666)
                             draftAttribs.append(yellowColor());
                         else
                             draftAttribs.append(greenColor());
@@ -325,7 +326,7 @@ bool DraftSchematicText::formatDescription(const DraftSchematicInfo &info, WStri
         return false;
     ExamineText::formatObjectHeaderAndDesc(*object, header, desc);
     header.push_back(static_cast<Unicode::unicode_char_t>(10));
-    header.append(GameObjectTypeNames::getLocalizedName(0x800));         // GOT_data
+    header.append(GameObjectTypeNames::getLocalizedName(GameObjectTypes::GOT_data));
     formatAttribs(info, attribs, minimalAttribs, considerResource);
     return true;
 }

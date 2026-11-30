@@ -122,7 +122,7 @@ namespace ShipTest
             equipLists(**i);
     }
 
-    // "/space.shipchoose": the CodeData names are the widget names the constructor looks up (the assets test proves the real page uses the same ones)
+    // "/space.shipchoose": the CodeData names are the widget names the constructor looks up
     inline const char *shipChooseDocument()
     {
         return "<Page Name='root' Size='800,600'><Page Name='space' Size='800,600'><Page Name='shipchoose' Size='400,300'>"

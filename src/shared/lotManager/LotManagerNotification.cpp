@@ -39,7 +39,7 @@ bool LotManagerNotification::positionAndRotationChanged(Object &object, bool, co
 void LotManagerNotification::addToWorld(Object &object, const StructureFootprint &structureFootprint) const
 {
     const Transform &o2w = object.getTransform_o2w();
-    const Vector k = o2w.getLocalFrameK_p();   // matrix[0][2] (+8) and matrix[2][2] (+0x28)
+    const Vector k = o2w.getLocalFrameK_p();   // the x and z parts of the frame's k axis (matrix[0][2] and matrix[2][2])
 
     RotationType rotationType = RT_0;
     if (k.x > 0.95)   // double constants 0.95 / -0.95

@@ -10,6 +10,7 @@
 #include "Watcher.h"
 
 #include <cstddef>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CrcString;
 class Object;
@@ -66,9 +67,7 @@ public:
     float m_windSpeedScale;                                     // +0x60
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(EnvironmentBlockData) == 0x64, "EnvironmentBlockData is 25 dwords");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(EnvironmentBlockData) == 0x64, "EnvironmentBlockData is 25 dwords");
 
 // ---------------------------------------------------------------------------------------------------------------------
 class EnvironmentBlock
@@ -180,24 +179,24 @@ private:
 };
 
 #if defined(_M_IX86)
-static_assert(sizeof(EnvironmentBlock) == 0x4168, "EnvironmentBlock is 0x4168 bytes (operator new)");
+SWG_ORIGINAL_LAYOUT(sizeof(EnvironmentBlock) == 0x4168, "EnvironmentBlock is 0x4168 bytes (operator new)");
 inline void EnvironmentBlock::verifyLayout()
 {
-    static_assert(offsetof(EnvironmentBlock, m_ambientColorRamp) == 0x2c, "ambient ramp");
-    static_assert(offsetof(EnvironmentBlock, m_celestialAlphaRamp) == 0x32c, "celestial alpha ramp");
-    static_assert(offsetof(EnvironmentBlock, m_mainDiffuseColorRamp) == 0x72c, "main diffuse ramp");
-    static_assert(offsetof(EnvironmentBlock, m_mainDiffuseColorScale) == 0xa2c, "main diffuse scale");
-    static_assert(offsetof(EnvironmentBlock, m_clearColorRamp) == 0x232c, "clear colour ramp");
-    static_assert(offsetof(EnvironmentBlock, m_sunMoonAlphaRamp) == 0x262c, "sun/moon alpha ramp");
-    static_assert(offsetof(EnvironmentBlock, m_shadowsEnabled) == 0x2a2c, "shadows enabled");
-    static_assert(offsetof(EnvironmentBlock, m_fogColorRamp) == 0x2a2e, "fog colour ramp");
-    static_assert(offsetof(EnvironmentBlock, m_starAlphaRamp) == 0x2d30, "star alpha ramp");
-    static_assert(offsetof(EnvironmentBlock, m_minimumFogDensity) == 0x3130, "minimum fog density");
-    static_assert(offsetof(EnvironmentBlock, m_shadowRamp) == 0x3138, "shadow ramp");
-    static_assert(offsetof(EnvironmentBlock, m_cameraAttachedObject) == 0x4138, "camera attached object watcher");
-    static_assert(offsetof(EnvironmentBlock, m_dayEnvironmentTexture) == 0x4140, "day environment texture");
-    static_assert(offsetof(EnvironmentBlock, m_day1AmbientSoundTemplateName) == 0x4148, "ambient sound names");
-    static_assert(offsetof(EnvironmentBlock, m_windSpeedScale) == 0x4164, "wind speed scale");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_ambientColorRamp) == 0x2c, "ambient ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_celestialAlphaRamp) == 0x32c, "celestial alpha ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_mainDiffuseColorRamp) == 0x72c, "main diffuse ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_mainDiffuseColorScale) == 0xa2c, "main diffuse scale");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_clearColorRamp) == 0x232c, "clear colour ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_sunMoonAlphaRamp) == 0x262c, "sun/moon alpha ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_shadowsEnabled) == 0x2a2c, "shadows enabled");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_fogColorRamp) == 0x2a2e, "fog colour ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_starAlphaRamp) == 0x2d30, "star alpha ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_minimumFogDensity) == 0x3130, "minimum fog density");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_shadowRamp) == 0x3138, "shadow ramp");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_cameraAttachedObject) == 0x4138, "camera attached object watcher");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_dayEnvironmentTexture) == 0x4140, "day environment texture");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_day1AmbientSoundTemplateName) == 0x4148, "ambient sound names");
+    SWG_ORIGINAL_LAYOUT(offsetof(EnvironmentBlock, m_windSpeedScale) == 0x4164, "wind speed scale");
 }
 #else
 inline void EnvironmentBlock::verifyLayout() {}

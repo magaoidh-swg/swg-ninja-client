@@ -1,8 +1,8 @@
-# World overlay tests.  Every test name starts with "w12_04_" (ctest -R w12_04_).  Part of the top-level build:
+# Tests of the world overlays.  Every test name starts with "w12_04_" (ctest -R w12_04_).  Part of the top-level build:
 # add_subdirectory(tests/w12_04) (after tests/w12_02).
 #   w12_04_text_overlay_test     CuiTextManager (queue, fonts, render order / size / opacity / GOD MODE / status string), the colour types of CuiGameColorManager::findTypeForObject, the
-#                                fly text object (TimerObject + FadingTextAppearance + rising dynamics) and the controller message 0x1bd (no install)
-#   w12_04_overlay_seams_test  the target bracket seams of SwgCuiAllTargets over fake templates (no install): bound, the posture tables of the hit chance estimate, the camera
+#                                fly text object (TimerObject + FadingTextAppearance + rising dynamics) and the controller message 0x1bd
+#   w12_04_overlay_seams_test    the target bracket seams of SwgCuiAllTargets over fake templates: bound, the posture tables of the hit chance estimate, the camera
 #                                seams over a camera with a known frustum, the candidate record, the object sphere, no UNIMPLEMENTED report
 get_filename_component(SWG_W12_04_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_screen_hosts)

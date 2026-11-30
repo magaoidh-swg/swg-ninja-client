@@ -16,6 +16,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -28,11 +29,10 @@ namespace
     const Tag TAG_FLOR = TAG_STR("FLOR");
     const Tag TAG_DATA = TAG_STR("DATA");
 
-    char s_lastCreated[0x208];
+    char s_lastCreated[520];
 
-    // The exit chain entry.  The original first removes the 'APPR' template binding (not done here) and then calls
-    // CrashReportInformation::removeDynamicText.
-    void removeNothing() { CrashReportInformation::removeDynamicText(s_lastCreated); }
+    // Exit-chain handler. The original also removes the 'APPR' template binding here; this one only removes the crash report text.
+    void removeLastCreatedText() { CrashReportInformation::removeDynamicText(s_lastCreated); }
 }
 
 struct AppearanceTemplate::PreloadManager
@@ -60,8 +60,8 @@ void AppearanceTemplate::install()
 {
     AppearanceTemplateList::assignBinding(TAG_APPR, &AppearanceTemplate::create);
     s_lastCreated[0] = '\0';
-    ObjectExternals::hooks().crashReportAddStaticText(s_lastCreated);
-    ExitChain::add(&removeNothing, "AppearanceTemplateList::remove", 0, false);
+    ObjectExternals::hooks().crashReportAddDynamicText(s_lastCreated);
+    ExitChain::add(&removeLastCreatedText, "AppearanceTemplateList::remove", 0, false);
 }
 
 AppearanceTemplate *AppearanceTemplate::create(const char *newName, Iff *iff)
@@ -85,14 +85,14 @@ AppearanceTemplate::AppearanceTemplate(const char *newName)
   m_floorName(nullptr),
   m_preloadManager(nullptr)
 {
-    static_assert(offsetof(AppearanceTemplate, m_referenceCount) == 0x04 && offsetof(AppearanceTemplate, m_crcName) == 0x08 &&
+    SWG_ORIGINAL_LAYOUT(offsetof(AppearanceTemplate, m_referenceCount) == 0x04 && offsetof(AppearanceTemplate, m_crcName) == 0x08 &&
                       offsetof(AppearanceTemplate, m_extent) == 0x0c && offsetof(AppearanceTemplate, m_collisionExtent) == 0x10 &&
                       offsetof(AppearanceTemplate, m_hardpoints) == 0x14 && offsetof(AppearanceTemplate, m_floorName) == 0x18 &&
                       offsetof(AppearanceTemplate, m_preloadManager) == 0x1c,
-                  "AppearanceTemplate layout recovered");
+                        "AppearanceTemplate layout recovered");
     // the format ends in a newline
-    _snprintf(s_lastCreated, 0x207, "AppearanceTemplate: %s\n", newName ? newName : "<NULL>");
-    s_lastCreated[0x207] = '\0';
+    _snprintf(s_lastCreated, 519, "AppearanceTemplate: %s\n", newName ? newName : "<NULL>");
+    s_lastCreated[519] = '\0';
 }
 
 AppearanceTemplate::~AppearanceTemplate()
@@ -112,7 +112,7 @@ AppearanceTemplate::~AppearanceTemplate()
         m_hardpoints = nullptr;
     }
 
-    delete[] m_floorName;
+    delete[] m_floorName;                                        // operator delete
 
     if (m_preloadManager)
     {
@@ -309,7 +309,7 @@ void AppearanceTemplate::loadCollisionExtents(Iff &iff)
 {
     m_collisionExtent = ObjectExternals::hooks().extentCreateFromIff(iff);
     if (m_collisionExtent)
-        ObjectExternals::hooks().extentValidate(m_collisionExtent);   // vtable +0x40
+        ObjectExternals::hooks().extentValidate(m_collisionExtent);
 }
 
 void AppearanceTemplate::loadHardpoints(Iff &iff)

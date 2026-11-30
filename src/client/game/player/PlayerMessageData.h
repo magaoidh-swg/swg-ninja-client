@@ -45,7 +45,7 @@ class MessageQueueCommandQueueRemove : public MessageQueue::Data
 public:
     explicit MessageQueueCommandQueueRemove(uint32_t sequenceId) : m_sequenceId(sequenceId), m_timer(0.0f), m_flags(0), m_state(0) {}
     // the server's answer (wire unpack): the command with that sequence id left the queue; PlayerCreatureController::handleMessage case 0x117 reads
-    // the four values through the getters: sequence id / timer (float) / flags (= status) / state (= status detail)
+    // the four values through the getters: sequence id, timer (float), flags (= status) and state (= status detail)
     MessageQueueCommandQueueRemove(uint32_t sequenceId, float timer, uint32_t flags, uint32_t state) : m_sequenceId(sequenceId), m_timer(timer), m_flags(flags), m_state(state) {}
     virtual ~MessageQueueCommandQueueRemove() {}
     uint32_t getSequenceId() const { return m_sequenceId; }

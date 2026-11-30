@@ -9,6 +9,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BoxExtent;
 class Camera;
@@ -16,6 +17,7 @@ class IndexedTriangleList;
 class ObjectNotification;
 class ObjectTemplate;
 class Rectangle2d;
+namespace FastAlters { struct TerrainHeightReuse; }   // src/shared/fastAlters/FastAlters.h
 
 class TerrainObject : public Object
 {
@@ -30,6 +32,24 @@ public:
     static void terrainChanged(const Rectangle2d &extent2d);
     static void debugDump();                                // the DebugFlags "SharedTerrain/debugReport" routine -> appearance debugDump (slot 92)
     static float getMaximumValidHeightInMeters();
+
+    // Improvement (new code, no counterpart in the original): a function the destructor calls first, while the object is still whole --
+    // before it leaves the world and before ~Object deletes its properties and then its appearance.  [ClientImprovements] safeTeardown installs one (the client
+    // terrain stops its chunk worker there: ClientProceduralTerrainAppearance::configureSafeTeardown).  Null by default and with the key off: the original's destructor.
+    typedef void (*DestroyingFunction)(TerrainObject &terrainObject);
+    static void setDestroyingFunction(DestroyingFunction destroyingFunction);
+    static DestroyingFunction getDestroyingFunction();
+
+    // Improvement ([ClientImprovements] fastObjectWork; new code, no counterpart in the original): getHeight with the normal for
+    // a caller that keeps a record of the chunk's last answer (a creature's ground, CreatureController::getGroundInfo).  The same steps as getHeight -- the single entry
+    // cache first, the world position into the object's frame, the normal rotated back, the cache written -- with the appearance's query (slot 45) handed to the
+    // reuser the client terrain registers (ClientProceduralTerrainAppearance: it answers what ProceduralTerrainAppearance::getHeight answers and asks the chunk only
+    // when the chunk geometry or the position differ from the record's).  No reuser: getHeight itself.  The answers, the cache and the order of the cache's writes are
+    // getHeight's; only the chunk's triangle search is left out.
+    typedef bool (*HeightReuser)(const TerrainAppearance &appearance, const Vector &position_o, float &height, Vector &normal, FastAlters::TerrainHeightReuse &reuse);
+    static void setHeightReuser(HeightReuser reuser);
+    static HeightReuser getHeightReuser();
+    bool getHeightReusing(const Vector &position_w, float &height, Vector &normal, FastAlters::TerrainHeightReuse &reuse) const;
 
 public:
     TerrainObject();
@@ -138,8 +158,6 @@ private:
     mutable float m_cachedPositionWaterHeight; // +0xcc
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TerrainObject) == 0xd0, "TerrainObject is 0xd0 bytes (Object + the three query caches)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TerrainObject) == 0xd0, "TerrainObject is 0xd0 bytes (Object + the three query caches)");
 
 #endif

@@ -79,15 +79,15 @@ void InputMap::Command::write_0006(IffWriter &iff) const
 // commands grouped by category (std::map order == sorted category names), one CATE form per category
 void InputMap::Command::write_0006_all(IffWriter &iff, const CommandVector &cv, bool userDefinedOnly)
 {
-    std::map<std::string, CommandVector> cats;
+    std::map<std::string, CommandVector> commandsByCategory;
     for (CommandVector::const_iterator it = cv.begin(); it != cv.end(); ++it)
     {
         const Command *cmd = *it;
         if (userDefinedOnly && !cmd->userDefined)
             continue;
-        cats[cmd->category].push_back(cmd);
+        commandsByCategory[cmd->category].push_back(cmd);
     }
-    for (std::map<std::string, CommandVector>::const_iterator it = cats.begin(); it != cats.end(); ++it)
+    for (std::map<std::string, CommandVector>::const_iterator it = commandsByCategory.begin(); it != commandsByCategory.end(); ++it)
     {
         iff.insertForm(TAG_CATE);
         iff.insertChunk(TAG_NAME);
@@ -101,7 +101,7 @@ void InputMap::Command::write_0006_all(IffWriter &iff, const CommandVector &cv, 
 
 // reads every CATE form. The vector is re-sorted by name (STLport introsort) after each category and adjacent
 // same-name entries are dropped (first of the run survives) with a warning.
-void InputMap::Command::load_0006_all(Iff &iff, CommandVector &cv, StringVector &sv)
+void InputMap::Command::load_0006_all(Iff &iff, CommandVector &cv, StringVector &categories)
 {
     while (iff.enterForm(TAG_CATE))
     {
@@ -109,8 +109,8 @@ void InputMap::Command::load_0006_all(Iff &iff, CommandVector &cv, StringVector 
         iff.enterChunk(TAG_NAME);
         category = iff.read_string();
         if (!category.empty())
-            if (std::find(sv.begin(), sv.end(), category) == sv.end())
-                sv.push_back(category);
+            if (std::find(categories.begin(), categories.end(), category) == categories.end())
+                categories.push_back(category);
         iff.exitChunk();
 
         const uint32_t numCmds = static_cast<uint32_t>(iff.getNumberOfBlocksLeft());
@@ -155,7 +155,7 @@ void InputMap::Command::load_0006_all(Iff &iff, CommandVector &cv, StringVector 
 }
 
 // opens the file, "CMDS" form, version 0006 -> load_0006_all. Any other version: Warning-less fall-through, false.
-bool InputMap::Command::load_0006_from_file(const std::string &filename, CommandVector &cv, StringVector &sv)
+bool InputMap::Command::load_0006_from_file(const std::string &filename, CommandVector &cv, StringVector &categories)
 {
     std::vector<uint8_t> bytes;
     if (!InputMap::readFile(filename.c_str(), bytes))
@@ -172,7 +172,7 @@ bool InputMap::Command::load_0006_from_file(const std::string &filename, Command
             if (iff.getCurrentName() == TAG_0006)
             {
                 iff.enterForm(TAG_0006);
-                load_0006_all(iff, cv, sv);
+                load_0006_all(iff, cv, categories);
                 iff.exitForm();
                 ok = true;
             }

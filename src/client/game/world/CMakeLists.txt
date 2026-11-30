@@ -15,7 +15,8 @@ add_library(swg_client_game_world STATIC
     ClientWorldCollide.cpp
     ClientWorld.cpp)
 target_include_directories(swg_client_game_world PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(swg_client_game_world PUBLIC swg_shared_object swg_shared_math swg_shared_collision swg_client_game_object)
+target_link_libraries(swg_client_game_world PUBLIC swg_shared_object swg_shared_math swg_shared_collision swg_client_game_object
+                      swg_shared_fast_collision)   # the fastCollision measurement of ClientWorld::collide (SWG_W35_02_STATS)
 target_compile_features(swg_client_game_world PUBLIC cxx_std_17)
 if(MSVC)
     target_compile_options(swg_client_game_world PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)

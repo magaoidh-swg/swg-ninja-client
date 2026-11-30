@@ -1,8 +1,8 @@
-// CuiManagersHost.h -- what the network facing CUI managers of this library need from the rest of the client.
+// CuiManagersHost.h -- what the network facing CUI managers need from the rest of the client.
 //
 // The managers (CuiSkillManager, CuiPersistentMessageManager, CuiConversationManager, CuiInventoryManager, CuiCraftManager, CuiPoiManager) talk to Game, the command
-// queue, GameNetwork, the settings store and the message boxes of the user interface.  Those neighbours are reconstructed by other packages or not at all yet, so the
-// managers reach them through this single interface (as the earlier packages do with their Host classes).  Every method has a default that logs UNIMPLEMENTED once
+// queue, GameNetwork, the settings store and the message boxes of the user interface.  Those neighbours live in other libraries, so the
+// managers reach them through this single interface (as the other libraries do with their Host classes).  Every method has a default that logs UNIMPLEMENTED once
 // and returns a neutral value; the executable (or a test) installs a host with CuiManagersHost::setHost.  The original function behind every method is named.
 //
 #ifndef SWG_CLIENT_CUIGAME_MANAGERS_CUIMANAGERSHOST_H
@@ -88,11 +88,11 @@ public:
     virtual bool alterOpenContainer(const NetworkId &id);                   // NetworkIdManager::getObjectById and the virtual slot 15 call; false when the object is gone
     virtual const Object *getContainedBy(const Object *obj);                // ContainerInterface::getContainedByObject
     virtual const Object *getPlayerCreatureObject();                        // Game::getPlayerCreature
-    virtual Object *getPlayerCreatureMutable();                             // the same, non const (the item transfers); the default casts getPlayerCreatureObject
+    virtual Object *getPlayerCreatureMutable();                             // the same, non const (for the item transfers); the default casts getPlayerCreatureObject()
     virtual bool getTerrainHeight(const Vector &position, float &height);   // TerrainObject::getConstInstance + getHeight; false without a terrain
     virtual const Object *getCreatureInventory(const Object *creature);     // CreatureObject::getInventory
     virtual const Object *getCreatureDatapad(const Object *creature);       // CreatureObject::getDatapad
-    virtual const Object *getCreatureAppearanceInventory(const Object *creature);
+    virtual const Object *getCreatureBank(const Object *creature);          // CreatureObject::getBank: the object in the creature's "bank" slot
     virtual bool askConfirmDelete();                                         // the "confirm object destroy" option
     virtual void showConfirmDelete(const Unicode::String &text);            // CuiMessageBox yes / no box whose answer calls CuiInventoryManager::destroyObject(id, true)
     virtual void destroyObjectLocally(const NetworkId &id);                 // the object's virtual slot 6 (offline mode)
@@ -101,7 +101,7 @@ public:
     virtual bool getSplittableContainer(const NetworkId &id, NetworkId &containerId);
     virtual void activatePage(const std::string &pageName);                 // CuiManager page activation
 
-    // the production bindings of seven neighbours of the mail, group and destroy flows -
+    // ---- the production bindings of the neighbours of the mail, group and destroy flows -------------------------------------------------------------------------
     // The executable's host (ClientGameHosts.cpp) does not override these, so the defaults above answer them.  The screen hosts (ScreenHostsInternal::installManagersServices) set
     // these functions and the defaults call them when set; a default without one still logs UNIMPLEMENTED once.
     struct Services

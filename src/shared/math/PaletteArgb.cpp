@@ -30,8 +30,8 @@ bool PaletteArgb::fileExists(const char *name)
     return s_fileSource.exists && s_fileSource.exists(name);
 }
 
-// creates the MemoryBlockManager("PaletteArgb", true, 0x18, 0, 0, 0) (not reconstructed: plain new/delete
-// is used), marks the class installed and registers the "PaletteArgb" exit-chain entry.
+// The original creates the MemoryBlockManager("PaletteArgb", true, 0x18, 0, 0, 0) (plain new/delete
+// is used here), marks the class installed and registers the "PaletteArgb" exit-chain entry.
 void PaletteArgb::install()
 {
     ms_installed = true;

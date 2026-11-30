@@ -135,7 +135,7 @@ bool CuiModifierManager::isInstalled()
     return s_installed;
 }
 
-// not removed once it is 5 seconds overdue: fcomp [-5.0]; test ah, 0x41; jp keeps it unless it is below or equal to -5 (an unordered NaN is kept).
+// not removed once it is 5 seconds overdue: the compare keeps it unless it is below or equal to -5 (an unordered NaN is kept).
 void CuiModifierManager::update(float deltaTime)
 {
     if (!s_installed || !s_currentModifiers)

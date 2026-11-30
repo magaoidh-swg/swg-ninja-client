@@ -1,4 +1,4 @@
-// SharedShipObjectTemplate.cpp -- generated from the object template specification; see SharedShipObjectTemplate.h.
+// SharedShipObjectTemplate.cpp -- generated code (see SharedShipObjectTemplate.h).
 #include "SharedShipObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

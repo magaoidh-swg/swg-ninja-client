@@ -12,6 +12,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
 typedef uint16_t Index;     // same type as in Graphics.h
 
@@ -33,6 +35,13 @@ private:
     HardwareIndexBuffer &operator=(const HardwareIndexBuffer &);
 
     Type m_type;                                             // +4
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(HardwareIndexBuffer, m_type) == EngineObjectLayout::HardwareIndexBuffer::type, "HardwareIndexBuffer: the type the plugin reads");
+    }
 };
 
 class StaticIndexBufferGraphicsData
@@ -67,7 +76,18 @@ private:
     StaticIndexBufferGraphicsData  *m_graphicsData;          // +0xc
     mutable Index                  *m_indexData;             // +0x10
     mutable bool                    m_readOnly;              // +0x14
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(StaticIndexBuffer, m_numberOfIndices) == EngineObjectLayout::StaticIndexBuffer::numberOfIndices &&
+                            offsetof(StaticIndexBuffer, m_graphicsData) == EngineObjectLayout::StaticIndexBuffer::graphicsData &&
+                            offsetof(StaticIndexBuffer, m_indexData) == EngineObjectLayout::StaticIndexBuffer::indexData &&
+                            offsetof(StaticIndexBuffer, m_readOnly) == EngineObjectLayout::StaticIndexBuffer::readOnly, "StaticIndexBuffer: the fields the plugin reads and writes");
+    }
 };
+SWG_PORTABLE_LAYOUT(sizeof(StaticIndexBuffer) == EngineObjectLayout::StaticIndexBuffer::size, "the plugin allocates the quad index buffer's StaticIndexBuffer itself");
 
 class DynamicIndexBufferGraphicsData
 {
@@ -96,6 +116,13 @@ private:
     DynamicIndexBufferGraphicsData *m_graphicsData;          // +8
     mutable int                     m_numberOfIndices;       // +0xc
     mutable Index                  *m_indexData;             // +0x10
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(DynamicIndexBuffer, m_graphicsData) == EngineObjectLayout::DynamicIndexBuffer::graphicsData, "DynamicIndexBuffer: the graphics data the plugin reads");
+    }
 };
 
 class SystemIndexBuffer
@@ -122,10 +149,8 @@ private:
     Index *m_data;
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(HardwareIndexBuffer) == 8, "HardwareIndexBuffer is 8 bytes");
-static_assert(sizeof(StaticIndexBuffer) == 0x18, "StaticIndexBuffer is 0x18 bytes");
-static_assert(sizeof(DynamicIndexBuffer) == 0x14, "DynamicIndexBuffer is 0x14 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(HardwareIndexBuffer) == 8, "HardwareIndexBuffer is 8 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(StaticIndexBuffer) == 0x18, "StaticIndexBuffer is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(DynamicIndexBuffer) == 0x14, "DynamicIndexBuffer is 0x14 bytes");
 
 #endif

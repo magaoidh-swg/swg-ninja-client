@@ -12,9 +12,10 @@
 #include "Tag.h"
 
 #include <cstring>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-#if defined(_M_IX86) && !defined(_DEBUG)
-static_assert(sizeof(LightsaberAppearanceTemplate) == 0x6c, "LightsaberAppearanceTemplate is 0x6c bytes (MemoryBlockManager element size)");
+#if !defined(_DEBUG)
+SWG_ORIGINAL_LAYOUT(sizeof(LightsaberAppearanceTemplate) == 0x6c, "LightsaberAppearanceTemplate is 0x6c bytes (MemoryBlockManager element size)");
 #endif
 
 namespace
@@ -38,7 +39,7 @@ namespace
     bool s_installed = false;
 
     // 4 raw bytes of a chunk read as a float (the original copies them with integer moves).  The bytes go straight into the
-    // destination; a float return value passes through ST0 on x86, which turns a signalling NaN into a quiet one where the call is not inlined (Debug builds)
+    // destination; a float return value passes through the x87 stack on x86, which turns a signalling NaN into a quiet one where the call is not inlined (Debug builds)
     void readFloat(Iff &iff, float &out)
     {
         const uint32_t bits = iff.read_uint32();
@@ -59,7 +60,7 @@ LightsaberAppearanceTemplate::BladeTemplate::BladeTemplate(int index, const char
 
 void LightsaberAppearanceTemplate::install()
 {
-    // the original creates a MemoryBlockManager that the templates are allocated from; plain operator new is used here (the placement does not change any behaviour)
+    // creates the MemoryBlockManager the templates are allocated from; plain operator new here (the placement does not change any behaviour)
     AppearanceTemplateList::assignBinding(TAG_LSAT, &LightsaberAppearanceTemplate::create);
     s_installed = true;
     ExitChain::add(&LightsaberAppearanceTemplate::remove, "LightsaberAppearanceTemplate", 0, false);
@@ -289,6 +290,6 @@ Appearance *LightsaberAppearanceTemplate::createBladeAppearance(int bladeIndex) 
     if (!m_cache)
         shader = ShaderTemplateList::fetchModifiableShader(blade.getShaderName());
     else
-        shader = m_cache->shaderTemplates[static_cast<size_t>(blade.getIndex())]->fetchModifiableShader();   // ShaderTemplate vtable slot 9
+        shader = m_cache->shaderTemplates[static_cast<size_t>(blade.getIndex())]->fetchModifiableShader();
     return LightsaberExternals::hooks().createBladeAppearance(blade.getWidth(), shader);
 }

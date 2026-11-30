@@ -1,4 +1,4 @@
-# Input tests (sharedInputMap + sharedIoWin).
+# Input tests: sharedIoWin and sharedInputMap.
 # Standalone:  cmake -S tests/input -B build/input -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1), then  cmake --build build/input && ctest --test-dir build/input
 # As part of the top-level build: add_subdirectory(src/shared/ioWin), add_subdirectory(src/shared/inputMap)
@@ -6,8 +6,6 @@
 #
 # iowin_test           IoWin / IoWinManager behaviour
 # inputmap_unit_test   InputMap behaviour on synthetic IFF data (shift states, repeats, rebinding, custom commands, write round trip)
-#
-# TestSupport.h is shared with other test directories.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_input_tests CXX)

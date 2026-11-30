@@ -26,11 +26,11 @@ namespace
 {
     bool  s_forceLowDetailLevels;
     bool  s_forceHighDetailLevels;
-    float s_detailLevelBias = 1.0f;   // initialised to 1.0 in the image
+    float s_detailLevelBias = 1.0f;   // initialised to 1.0 in the original
     bool  s_fadeInEnabled = true;
     bool  s_crossFadeEnabled = true;
     bool  s_unused0, s_unused1, s_unused2;   // written but never read in the original
-    // Two more switches are constants in the original: the "stretch" switch (initialised to 1, never written) and one that stays 0.
+    // The "stretch" switch (initialised to 1, never written) and one more flag (never written, 0) are constants in the original.
 
     const uint32_t TAG_0000 = 0x30303030;
 
@@ -164,7 +164,7 @@ DPVS::Model *DetailAppearance::createTestModel(const DetailAppearanceTemplate *a
     DPVS::Model *model = appearanceTemplate->getTestModel();
     if (!model)
     {
-        const Extent *extent = getLevel(0)->getExtent();                                                // Appearance slot 5
+        const Extent *extent = getLevel(0)->getExtent();
         if (!extent)
         {
             // no extent anywhere: a box of +-1 in every direction
@@ -188,18 +188,18 @@ Appearance *DetailAppearance::getLevel(int index) const
         Appearance *const level = getDetailAppearanceTemplate()->createDetailAppearance(index);
         m_levels[index] = level;
         Object *const owner = const_cast<Object *>(getOwner());
-        level->setOwner(owner);                                                                         // slot 10
+        level->setOwner(owner);
         if (owner && owner->isInWorld())
-            level->addToWorld();                                                                        // slot 20
-        DPVS::Object *const levelDpvsObject = AppearanceDpvsAccess::get(level);                         // slot 44
+            level->addToWorld();
+        DPVS::Object *const levelDpvsObject = AppearanceDpvsAccess::get(level);
         if (levelDpvsObject)
         {
             ClientObjectDpvs::setVisibilityParent(levelDpvsObject, m_dpvsObject);
             ClientObjectDpvs::setProperty(levelDpvsObject, 0, false);
         }
-        level->setCustomizationData(m_customizationData);                                               // slot 11
+        level->setCustomizationData(m_customizationData);
         if (owner && AlterScheduler::findObject(owner))
-            owner->scheduleForAlter();                                                                  // Object slot 15
+            owner->scheduleForAlter();
     }
     return m_levels[index];
 }
@@ -222,7 +222,7 @@ int DetailAppearance::chooseNextLevel() const
         return getLevel(count - 1)->isLoaded() ? count - 1 : -1;
 
     // distance between the camera and the appearance (its bounding sphere center, or the transform's origin when the template uses a pivot point).
-    // The original's x87 evaluation order is kept: every product / sum is rounded to the
+    // x87 evaluation order of the original: every product / sum is rounded to the
     // precision control (X87Precision.h), the world position and dx are stored as floats, dy / dz and the sum of squares stay in registers.
     const X87::Rounder rd;
     const Transform &transform = getTransform_w();
@@ -246,7 +246,7 @@ int DetailAppearance::chooseNextLevel() const
     Vector cameraPosition = Vector::zero;
     if (ShaderPrimitiveSorter::hasCurrentCamera())          // the original dereferences unconditionally
         cameraPosition = ShaderPrimitiveSorter::getCurrentCamera().getTransform_o2w().getPosition_p();
-    const float dx = cameraPosition.x - x;                                               // stored ([ebp-0x10])
+    const float dx = cameraPosition.x - x;                                               // stored as a float
     const double dy = rd(static_cast<double>(cameraPosition.y) - y);
     const double dz = rd(static_cast<double>(cameraPosition.z) - z);
     const float distance = static_cast<float>(rd(std::sqrt(rd(rd(rd(dz * dz) + rd(dy * dy)) + rd(static_cast<double>(dx) * dx)))));
@@ -265,7 +265,7 @@ int DetailAppearance::chooseNextLevel() const
             const float nearDistance = appearanceTemplate->getNearDistance(level);
             // the stretch, is always set: the sum and its product with the bias stay in registers
             const double farDistance = rd(static_cast<double>(stretch) + appearanceTemplate->getFarDistance(level));
-            // fcompp / test ah,0x41: "not greater" -- an unordered compare (NaN) takes this branch, as in the original
+            // "not greater": an unordered compare (NaN) takes this branch, as in the original
             if (!(static_cast<double>(distance) > rd(static_cast<double>(bias) * farDistance)))
             {
                 if (!(rd(static_cast<double>(bias) * nearDistance) > distance) || direction == -1)
@@ -428,7 +428,7 @@ void DetailAppearance::preRender() const
             m_fade = 0.0f;
             Object *const owner = const_cast<Object *>(getOwner());
             if (owner)
-                owner->scheduleForAlter();                                                              // Object slot 15
+                owner->scheduleForAlter();
         }
     }
     if (m_currentLevel > -1)
@@ -455,17 +455,17 @@ void DetailAppearance::objectListCameraRender() const
         if (m_texture && !m_textureSet[index])
         {
             m_textureSet[index] = true;
-            level->setTexture(m_textureTag, *m_texture);                                                // slot 25
+            level->setTexture(m_textureTag, *m_texture);
         }
         if (m_shadowBlobAllowed && !m_shadowBlobSet[index])
         {
             m_shadowBlobSet[index] = true;
-            level->setShadowBlobAllowed();                                                              // slot 26
+            level->setShadowBlobAllowed();
         }
         Appearance *const chosen = getLevel(index);
         chosen->setTransform_w(getTransform_w());
-        chosen->setAlpha(false, 0.0f, false, 0.0f);                                                     // slot 9
-        chosen->objectListCameraRender();                                                               // slot 24
+        chosen->setAlpha(false, 0.0f, false, 0.0f);
+        chosen->objectListCameraRender();
     }
 }
 
@@ -503,7 +503,7 @@ bool DetailAppearance::collide(const Vector &start_o, const Vector &end_o, const
             return false;
         index = m_currentLevel;
     }
-    return getLevel(index)->collide(start_o, end_o, collideParametersPointer, collisionInfoPointer);   // slot 3
+    return getLevel(index)->collide(start_o, end_o, collideParametersPointer, collisionInfoPointer);
 }
 
 AxialBox DetailAppearance::getTangibleExtent() const
@@ -512,7 +512,7 @@ AxialBox DetailAppearance::getTangibleExtent() const
     {
         Appearance *const level = getLevel(m_currentLevel);
         if (level)
-            return level->getTangibleExtent();                                                          // slot 7
+            return level->getTangibleExtent();
     }
     return AxialBox();
 }

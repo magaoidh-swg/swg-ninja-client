@@ -120,7 +120,6 @@ StaticShaderTemplate::operator delete(void *block)
     ms_memoryBlockManager->free(block);
 }
 
-// `allocate; if (p) ctor(p, name, iff)`
 ShaderTemplate *
 StaticShaderTemplate::create(const CrcString &name, Iff &iff)
 {
@@ -201,7 +200,7 @@ StaticShaderTemplate::getShaderImplementationSortKey() const
     return m_effect->getShaderImplementationSortKey();
 }
 
-// These three queries return false when the effect has no active implementation.
+// false when the effect has no active implementation
 bool
 StaticShaderTemplate::isOpaqueSolid() const
 {
@@ -252,7 +251,7 @@ StaticShaderTemplate::getTextureCoordinateSetUsageMask() const
     return static_cast<uint8_t>(mask);
 }
 
-// helper (no original counterpart)
+// true when the template has texture data for the tag
 bool
 StaticShaderTemplate::hasTextureData(Tag tag) const
 {

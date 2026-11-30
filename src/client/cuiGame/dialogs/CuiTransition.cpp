@@ -132,7 +132,7 @@ void CuiTransition::begin()
     if (m_noDoors != 0)
         return;
 
-    m_doorLeft->SetVisible(true);                                   // vtable +0xb4
+    m_doorLeft->SetVisible(true);
     m_doorRight->SetVisible(true);
     UIWidget *const parent = getPage().GetParentWidget();
     if (!parent)
@@ -218,7 +218,7 @@ void CuiTransition::update(float deltaTimeSecs)
         return;
     m_time = static_cast<float>(sum - static_cast<double>(step) / static_cast<double>(m_horizontalSpeed));
 
-    bool allSettled = true;                                          // [ebp-0xd]
+    bool allSettled = true;
     for (size_t i = 0; i < m_doors.size(); ++i)
     {
         Door &door = m_doors[i];

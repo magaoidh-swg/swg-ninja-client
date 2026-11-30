@@ -7,7 +7,7 @@ SharedObjectTemplate const *SharedObjectTemplate::asSharedObjectTemplate() const
 // DataResource::preloadAssets; if (m_clientAssets == 0) m_clientAssets = new ClientAssets(this)
 // (fetches the appearance template for appearanceFilename and the portal property template for
 // portalLayoutFilename). UNIMPLEMENTED beyond creating the empty holder: the AppearanceTemplateList and
-// PortalPropertyTemplateList belong to other packages.
+// PortalPropertyTemplateList belong to other libraries.
 void SharedObjectTemplate::preloadAssets() const
 {
     DataResource::preloadAssets();
@@ -37,7 +37,7 @@ namespace
 void SharedObjectTemplate::setClientDataLoader(ClientDataLoader loader) { s_clientDataLoader = loader; }
 SharedObjectTemplate::ClientDataLoader SharedObjectTemplate::getClientDataLoader() { return s_clientDataLoader; }
 
-// +0x350 (ClientObject reads it)
+// 0x350 (ClientObject reads it)
 const SharedObjectTemplateClientData *SharedObjectTemplate::getClientData() const { return static_cast<const SharedObjectTemplateClientData *>(m_clientData); }
 
 #include "ArrangementDescriptorList.h"
@@ -45,7 +45,7 @@ const SharedObjectTemplateClientData *SharedObjectTemplate::getClientData() cons
 
 // resolves slotDescriptorFilename -> m_slotDescriptor, arrangementDescriptorFilename ->
 // m_arrangementDescriptor and, through the hook, clientDataFile -> m_clientData.
-// SlotDescriptorList / ArrangementDescriptorList are in src/shared/container.  The client data: when the hook is set and the
+// The descriptors come from SlotDescriptorList / ArrangementDescriptorList (src/shared/container).  The client data: when the hook is set and the
 // parameter (this template's or, if it did not load it, the nearest base template's) is not empty, the hook's result is kept
 // at +0x350 (the template never releases it, as the original).  The base walk here notes no missing parameter.
 void SharedObjectTemplate::postLoad()

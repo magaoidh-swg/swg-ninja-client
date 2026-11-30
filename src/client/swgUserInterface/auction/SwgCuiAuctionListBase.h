@@ -39,7 +39,7 @@ public:
     typedef std::pair<int, Unicode::String> ResultInfo;
     typedef std::map<int, SwgCuiAuctionPaneLink *> PaneMap;
 
-    static const int c_menuTypeTerminalAuctionUse = 0x2d;      // Cui::MenuInfoTypes::TERMINAL_AUCTION_USE (the argument)
+    static const int c_menuTypeTerminalAuctionUse = 45;        // Cui::MenuInfoTypes::TERMINAL_AUCTION_USE (the argument)
 
     SwgCuiAuctionListBase(const char *name, UIPage &page);
 

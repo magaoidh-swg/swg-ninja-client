@@ -65,9 +65,9 @@ void BuildingObject::removeFromWorld()
                 Object *const object = cellObject->getAttachedObject(j);
                 if (object && object->isInWorld() && !object->isChildObject())
                 {
-                    ClientObject *const clientObject = object->asClientObject();  // vtable +0x44
+                    ClientObject *const clientObject = object->asClientObject();
                     if (clientObject && !clientObject->isClientCached())
-                        if (CreatureObject *const creature = clientObject->asCreatureObject())   // vtable +0x60
+                        if (CreatureObject *const creature = clientObject->asCreatureObject())
                             creatures.push_back(creature);
                 }
             }
@@ -79,9 +79,9 @@ void BuildingObject::removeFromWorld()
             creatures.pop_back();
 
             const Transform world = creature->getTransform_o2w();            // 12 floats copied
-            creature->setParentCell(CellProperty::getWorldCellProperty());   // vtable +0x34
+            creature->setParentCell(CellProperty::getWorldCellProperty());
             CellProperty::setPortalTransitionsEnabled(false);
-            creature->setTransform_o2p(world);                               // the copy into +0x50 and vtable +0x58 with the old position
+            creature->setTransform_o2p(world);                               // then positionAndRotationChanged with the old position
             CellProperty::setPortalTransitionsEnabled(true);
             CollisionWorld::objectWarped(creature);                          // a collision property that is in the world is told that it was warped
             if (RemoteCreatureController *const controller = dynamic_cast<RemoteCreatureController *>(creature->getController()))
@@ -91,7 +91,7 @@ void BuildingObject::removeFromWorld()
     TangibleObject::removeFromWorld();
 }
 
-// Returns the InteriorLayoutReaderWriter the client building template keeps at +0x448.
+// the InteriorLayoutReaderWriter the client building template keeps at +0x448
 const void *BuildingObject::getInteriorLayout() const
 {
     return CreatureBuildingExternals::hooks().buildingGetInteriorLayout(*this);

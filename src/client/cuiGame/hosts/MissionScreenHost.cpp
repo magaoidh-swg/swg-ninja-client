@@ -1,8 +1,8 @@
 // MissionScreenHost.cpp -- the production CuiMissionHost: the mission terminal screens (SwgCuiMissionBrowser, SwgCuiMissionDetails, CuiMissionManager) over Game, the region
 // table, the message boxes, the 3D details viewer widget and the object template list.  The members the library default already answers (the player controller message
 // path, the player position, the datapad membership of a mission) are inherited unless listed here.
-// the mission waypoint search (the container walk with the invisible colour test of SwgCuiMissionDetails::setDetails) and ClientWaypointObject::setWaypointActive
-// are bound too; before, the "Waypoint" button of the details window did nothing.
+// The mission waypoint search (the container walk with the invisible colour test of SwgCuiMissionDetails::setDetails) and ClientWaypointObject::setWaypointActive
+// are bound too (the "Waypoint" button of the details window).
 #include "CuiMissionHost.h"
 
 #include "ClientMissionObject.h"
@@ -71,7 +71,7 @@ namespace
             return ClientRegionManager::getRegionAtPoint(sceneId, coordinates);
         }
 
-        BoxHandle createWaitBox(const Unicode::String &text) override                                                // a message box with setRunner(true, true)
+        BoxHandle createWaitBox(const Unicode::String &text) override                                                // createMessageBox(text, 0, 1, 0) + setRunner(true, true)
         {
             CuiMessageBox *const box = CuiMessageBox::createMessageBox(text, nullptr, true, false);
             if (box)
@@ -107,7 +107,7 @@ namespace
                 return *viewer;
             return CuiMissionHost::getViewer(widget);
         }
-        Object *createTargetObject(uint32_t appearanceCrc) override                                                  // ends with endBaselines (slot 0x7c)
+        Object *createTargetObject(uint32_t appearanceCrc) override                                                  // the template's object, then endBaselines (slot 0x7c)
         {
             const ObjectTemplate *const objectTemplate = ObjectTemplateList::fetch(appearanceCrc);
             if (!objectTemplate)

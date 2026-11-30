@@ -72,6 +72,8 @@ namespace HardwareInfo
     void reset();    // back to the state before detect() (tests)
 
     // detection -----------------------------------------------------------------------------------------------------------------------
+    int detectPhysicalMemoryMb();           // x86: GlobalMemoryStatus (4 GB cap, as the original); x64: GlobalMemoryStatusEx (no cap)
+    int detectDedicatedVideoMemoryMb();     // x64: DXGI DedicatedVideoMemory of adapter 0 in MB (0 when unavailable); x86: always 0
     void detect();
     bool getProcessorCounts(uint8_t &logicalPerPackage, uint8_t &numberOfProcessors, int &status);   // status = its return value
     std::wstring getMilesVersion();                                      // LoadStringW(MSS32.DLL, 1)

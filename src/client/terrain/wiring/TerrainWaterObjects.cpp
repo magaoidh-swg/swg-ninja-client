@@ -38,7 +38,7 @@ namespace
             const Boundary &boundary = layer.boundaries[i];
             if (!boundary.hdr.active)
                 continue;
-            if (boundary.kind == Boundary::Polygon && boundary.localWaterTable)             // type 2, byte +0x38
+            if (boundary.kind == Boundary::Polygon && boundary.localWaterTable)
             {
                 std::vector<Vector2d> points;
                 for (size_t p = 0; p < boundary.points.size(); ++p)
@@ -47,10 +47,10 @@ namespace
                 context.local.addWater(boundary.hdr.name.c_str(), shader.getString(), boundary.waterShaderSize, points, boundary.waterHeight, Vector2d(0.0f, 0.0f), 0.0f);
                 ++context.result.polygons;
             }
-            if (boundary.kind == Boundary::Rectangle && boundary.localWaterTable)           // type 1, byte +0x58
+            if (boundary.kind == Boundary::Rectangle && boundary.localWaterTable)
             {
-                const swg::terrain::Rect2 &rect = boundary.rect;                           // +0x1c .. +0x28
-                if (boundary.localGlobalWaterTable)                                         // byte +0x59: a global water manager clipped to the rectangle
+                const swg::terrain::Rect2 &rect = boundary.rect;
+                if (boundary.localGlobalWaterTable)                                         // a global water manager clipped to the rectangle
                 {
                     const FileName shader(FileName::P_shader, boundary.waterShader.c_str(), nullptr);
                     const Rectangle2d clip(rect.x0, rect.z0, rect.x1, rect.z1);
@@ -77,7 +77,7 @@ namespace
         for (size_t i = 0; i < layer.affectors.size(); ++i)
         {
             const Affector &affector = layer.affectors[i];
-            if (!affector.hdr.active || affector.kind != Affector::River || !affector.hasLocalWaterTable)    // type 0xf, byte +0x25f8
+            if (!affector.hdr.active || affector.kind != Affector::River || !affector.hasLocalWaterTable)
                 continue;
             ++context.result.rivers;
             std::vector<TerrainRiverWater::Segment> segments;
@@ -86,7 +86,7 @@ namespace
             {
                 const TerrainRiverWater::Segment &segment = segments[s];
                 std::vector<Vector> vertices(segment.corner, segment.corner + 4);
-                if (affector.waterShader.empty())                                           // the shader name pointer (+0x2608)
+                if (affector.waterShader.empty())                                           // the original tests the shader name pointer
                     continue;
                 float x = segment.flowX;
                 float z = segment.flowZ;

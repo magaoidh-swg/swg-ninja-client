@@ -35,7 +35,7 @@ namespace
     // ---------------------------------------------------------------------------------------------- messages
     void testMessages()
     {
-        // LoginClientId: count 4, three strings, 6 + 2+4 + 2+9 + 2+14 = 39 bytes (the size seen in the capture)
+        // LoginClientId: count 4, three strings, 6 + 2+4 + 2+9 + 2+14 = 39 bytes (the size the original client sends)
         {
             LoginClientId m("abcd", "123456789", "20050408-18:00");
             Archive::ByteStream b = m.pack();
@@ -52,7 +52,7 @@ namespace
             const uint8_t raw[68] = {1, 2, 3, 4, 5};
             LoginClientToken m(Archive::ByteStream(raw, sizeof(raw)), 0xA1B2C3D4u, "abcd");
             Archive::ByteStream b = m.pack();
-            CHECK(b.getSize() == 6 + 4 + 68 + 4 + 2 + 4); // 88, as in the capture
+            CHECK(b.getSize() == 6 + 4 + 68 + 4 + 2 + 4); // 88, as a server sends it
             Archive::ReadIterator ri = b.begin();
             LoginClientToken back(ri);
             CHECK(back.getToken().getSize() == 68 && std::memcmp(back.getToken().getBuffer(), raw, 5) == 0);
@@ -120,7 +120,7 @@ namespace
         {
             const uint8_t tok[68] = {9};
             ClientIdMsg m(0, Archive::ByteStream(tok, sizeof(tok)), kNetworkVersionId);
-            CHECK(m.pack().getSize() == 98); // as in the capture
+            CHECK(m.pack().getSize() == 98); // as the original client sends it
             SelectCharacter s(0x1122334455667788LL);
             CHECK(s.pack().getSize() == 14);
             ErrorMessage e("name", "text", true);

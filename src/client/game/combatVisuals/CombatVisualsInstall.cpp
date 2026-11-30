@@ -25,7 +25,7 @@
 
 namespace
 {
-    // the hooks LightsaberExternals had before the binding (their defaults log UNIMPLEMENTED); used while BeamAppearance is not installed
+    // the hooks LightsaberExternals had before the binding (their defaults log UNIMPLEMENTED); used when BeamAppearance is not installed
     LightsaberExternals::Hooks s_previousLightsaberHooks = {};
     bool s_lightsabersInstalled = false;
 
@@ -42,7 +42,7 @@ namespace
     {
         if (!BeamAppearance::isInstalled())
         {
-            // the special appearances of are not installed by this client yet (SetupClientObjectSpecial::installBeams, part of SetupClientObject)
+            // BeamAppearance::install is a step of SetupClientObject (SetupClientObjectSpecial::installBeams); a host that skipped it gets no blade
             LightsaberExternals::unimplemented("BladeTemplate::createAppearance: BeamAppearance::install has not run in this client "
                                                "(SetupClientObjectSpecial is not wired into SetupClientObject); the lightsaber has no blade appearance");
             return s_previousLightsaberHooks.createBladeAppearance(width, shader);
@@ -114,9 +114,9 @@ void CombatVisualsInstall::queueSpecialMoveEffect(Object &target, int effectId)
 void CombatVisualsInstall::setupSpecialMoveEffect(const void *contextPointer)
 {
     SpecialMoveContext *const context = static_cast<SpecialMoveContext *>(const_cast<void *>(contextPointer));
-    Object *const target = context->watcher.getPointer();                             // [esi + 4]
-    const int effectId = context->effectId;                                           // [esi + 8]
-    // deviation: when the target is gone (je) the original leaks the context; the watcher is registered nowhere then, so freeing it has no
+    Object *const target = context->watcher.getPointer();
+    const int effectId = context->effectId;
+    // deviation: when the target is gone (the branch) the original leaks the context; the watcher is registered nowhere then, so freeing it has no
     // other effect
     delete context;                                                                   // ~Watcher (WatchedByList::remove), operator delete
     if (!target)
@@ -126,8 +126,8 @@ void CombatVisualsInstall::setupSpecialMoveEffect(const void *contextPointer)
     float value = 0.0f;
     if (!CombatSpecialMoveVisualData::lookup(effectId, name, value) || !name)
         return;
-    // fld value; fcomp 0.0; fnstsw; test ah, 0x41; jnp skip -- C0 (less) and C3 (equal) are both set for a NaN, so a NaN lifetime
-    // continues like a positive one; only value < 0 and value == 0 stop here
+    // the x87 compare of value with 0.0 stops here when exactly one of "less" and "equal" is reported.  A NaN reports both, so a NaN
+    // lifetime continues like a positive one; only value < 0 and value == 0 stop here
     const bool less = value < 0.0f;
     const bool equal = value == 0.0f;
     const bool unordered = value != value;
@@ -139,7 +139,7 @@ void CombatVisualsInstall::setupSpecialMoveEffect(const void *contextPointer)
         return;
     if (!TimerObject::isInstalled())
     {
-        // TimerObject::install belongs to SetupClientObject (SetupClientObjectSpecial::installBeforeDetail), not wired in this client yet
+        // TimerObject::install is a step of SetupClientObject (SetupClientObjectSpecial::installBeforeDetail); a host that skipped it drops the effect
         CombatPlaybackExternals::unimplemented("setupSpecialMoveEffect: TimerObject::install has not run in this client; the special move appearance is dropped");
         delete appearance;
         return;

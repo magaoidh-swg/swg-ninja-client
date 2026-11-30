@@ -1,4 +1,4 @@
-// SharedObjectTemplateInstall.cpp -- GENERATED.
+// SharedObjectTemplateInstall.cpp -- generated code (see SharedObjectTemplateInstall.h).
 #include "SharedObjectTemplate.h"
 #include "SharedTangibleObjectTemplate.h"
 #include "SharedCreatureObjectTemplate.h"

@@ -25,7 +25,7 @@ class UIWidget;
 class SwgCuiHud : public CuiMediator, public UIEventCallback
 {
 public:
-    static const int kNumSelectionBoxes = 0x39;
+    static const int kNumSelectionBoxes = 57;
     static const int kHoverBox = 0;                 // +0xac
     static const int kTargetBox = 1;                // +0xb0: the look-at target
     static const int kDefenderBox = 2;              // +0xb4: the first defender
@@ -34,7 +34,7 @@ public:
     static const int kFirstShipGroupBox = 36;       // +0x13c: the group members' ships (space mode)
     static const int kNumShipGroupBoxes = 20;
 
-    // The window manager (SwgCuiHudWindowManager[Ground], vtable slot 1 is its per-frame update) and the action handler (SwgCuiHudAction[Ground]) the
+    // The window manager (SwgCuiHudWindowManager[Ground]: vtable slot 1 is its per-frame update) and the action handler (SwgCuiHudAction[Ground]) the
     // derived HUD creates and hands over (the setters); the HUD owns them and deletes them.
     class WindowManager
     {
@@ -82,8 +82,8 @@ public:
 
     // the "select target" key.  `pressed` is true on the press and false on the release.
     void selectTargetKey(bool pressed);
-    void selectTargetTabbed(bool pressed);                                       // used when the tab-targeting preference is on
-    void selectTargetRadial(bool pressed);                                       // used otherwise: the radial menu opens on the target
+    void selectTargetTabbed(bool pressed);                                       // the tab-targeting preference is on
+    void selectTargetRadial(bool pressed);                                       // the radial menu opens on the target
 
     // the screen position of the object's centre (false: not on screen)
     bool getObjectScreenPosition(const NetworkId &id, UIPoint &position) const;

@@ -48,7 +48,7 @@ ChangeScaleActionTemplate::~ChangeScaleActionTemplate() {}
 
 PlaybackAction *ChangeScaleActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_changeScale, *this, "ChangeScaleAction", 0x6fb7f0);   // original: new ChangeScaleAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_changeScale, *this, "ChangeScaleAction", 0x6fb7f0);   // original: new ChangeScaleAction; here the factory creates the runtime class
 }
 
 void ChangeScaleActionTemplate::load_0000(Iff &iff)

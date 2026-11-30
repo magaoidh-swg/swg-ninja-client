@@ -1,4 +1,4 @@
-// Core3Wire.h -- the byte layouts the Core3 server writes and reads for missions, groups, mail and waypoints, written here INDEPENDENTLY
+// Core3Wire.h -- the byte layouts the Core3 server writes and reads for the missions, groups, mail and waypoints, written here INDEPENDENTLY
 // of the client's own message classes: each writer follows the insertXxx calls of the Core3 source named next to it, each reader follows the parseXxx calls of the Core3
 // callback.  The tests feed these bytes to the client classes and parse the client's bytes with these readers, so a layout error of the client cannot hide behind itself.
 //

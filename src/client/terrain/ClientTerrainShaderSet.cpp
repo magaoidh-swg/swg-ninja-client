@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <new>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 typedef ClientProceduralTerrainAppearance::ShaderSet ShaderSet;
 
@@ -42,19 +43,19 @@ namespace
     }
 }
 
-#if defined(_M_IX86) && !defined(_DEBUG)
-static_assert(sizeof(ShaderSet::Primitive) == 0x148, "ShaderSet::Primitive is 0x148 bytes (MemoryBlockManager element size)");
-static_assert(sizeof(ShaderSet::PlaneArray) == 0x80, "PlaneArray is 8 planes");
-static_assert(offsetof(ShaderSet::Primitive, vertex) == 0x0c && offsetof(ShaderSet::Primitive, normal) == 0x78 && offsetof(ShaderSet::Primitive, colour) == 0xe4, "tile layout");
-static_assert(offsetof(ShaderSet::Primitive, numberOfPasses) == 0x108 && offsetof(ShaderSet::Primitive, orientation) == 0x110 && offsetof(ShaderSet::Primitive, indexList) == 0x120, "tile layout");
-static_assert(offsetof(ShaderSet::Primitive, sphere) == 0x128 && offsetof(ShaderSet::Primitive, rect) == 0x138, "tile layout");
+#if !defined(_DEBUG)
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderSet::Primitive) == 0x148, "ShaderSet::Primitive is 0x148 bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(ShaderSet::PlaneArray) == 0x80, "PlaneArray is 8 planes");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderSet::Primitive, vertex) == 0x0c && offsetof(ShaderSet::Primitive, normal) == 0x78 && offsetof(ShaderSet::Primitive, colour) == 0xe4, "tile layout");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderSet::Primitive, numberOfPasses) == 0x108 && offsetof(ShaderSet::Primitive, orientation) == 0x110 && offsetof(ShaderSet::Primitive, indexList) == 0x120, "tile layout");
+SWG_ORIGINAL_LAYOUT(offsetof(ShaderSet::Primitive, sphere) == 0x128 && offsetof(ShaderSet::Primitive, rect) == 0x138, "tile layout");
 #endif
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
 
 ShaderSet::PlaneArray::PlaneArray()
 {
-    // the original runs a constructor loop inside addPrimitive: eight times { unitZ, 0 }; Plane() is exactly that
+    // the constructor loop inside addPrimitive: eight times { unitZ, 0 }; Plane() is exactly that
 }
 
 ShaderSet::Primitive::Primitive()
@@ -89,19 +90,23 @@ ShaderSet::Primitive::~Primitive()
 
 void ShaderSet::install()
 {
-    // The three memory block managers (PlaneArray, ShaderSet, Primitive).  The nine IndexList objects are the static tables (the original copies them into
+    // The three pools: PlaneArray, ShaderSet and Primitive (the original installs the PlaneArray pool from another
+    // place in the same chain).  The nine IndexList objects are the static tables (the original copies them into
     // heap objects; the content is identical).
     if (!s_planeArrayManager)
-        s_planeArrayManager = new MemoryBlockManager("ClientProceduralTerrainAppearance::ShaderSet::Primitive::PlaneArray memoryBlockManager", true, 0x80, 0, 0, 0);
+        s_planeArrayManager = new MemoryBlockManager("ClientProceduralTerrainAppearance::ShaderSet::Primitive::PlaneArray memoryBlockManager", true, memoryBlockElementSize<ShaderSet::PlaneArray>(0x80), 0, 0, 0);
     if (!s_shaderSetManager)
-        s_shaderSetManager = new MemoryBlockManager("ClientProceduralTerrainAppearance::ShaderSet memoryBlockManager", true, 0x10, 0, 0, 0);
+        s_shaderSetManager = new MemoryBlockManager("ClientProceduralTerrainAppearance::ShaderSet memoryBlockManager", true, memoryBlockElementSize<ShaderSet>(0x10), 0, 0, 0);
+#if !defined(_DEBUG)
+    SWG_ORIGINAL_LAYOUT(sizeof(ShaderSet) <= 0x10, "pool element 0x10 holds a ShaderSet");
+#endif
     if (!s_primitiveManager)
-        s_primitiveManager = new MemoryBlockManager("ClientProceduralTerrainAppearance::ShaderSet::Primitive memoryBlockManager", true, 0x148, 0, 0, 0);
+        s_primitiveManager = new MemoryBlockManager("ClientProceduralTerrainAppearance::ShaderSet::Primitive memoryBlockManager", true, memoryBlockElementSize<ShaderSet::Primitive>(0x148), 0, 0, 0);
 }
 
 void ShaderSet::remove()
 {
-    // delete the three managers (the original also frees its index lists here)
+    // the original frees its index lists here; then the three managers are deleted
     delete s_planeArrayManager;
     s_planeArrayManager = nullptr;
     delete s_shaderSetManager;
@@ -196,8 +201,8 @@ void ShaderSet::setNeighbourDetail(unsigned neighbourMask, int tilesPerChunk)
     for (size_t index = 0; index < m_primitives.size(); ++index)
     {
         Primitive *tile = m_primitives[index];
-        const int tileZ = tile->z;      // *(tile + 8)
-        const int tileX = tile->x;      // *(tile + 4)
+        const int tileZ = tile->z;
+        const int tileX = tile->x;
         int list;
 
         // The control flow of the original, label for label = 0

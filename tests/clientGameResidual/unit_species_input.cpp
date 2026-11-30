@@ -1,6 +1,4 @@
 // unit_species_input.cpp -- Species and InputActivityManager known-answer tests.
-//
-// The known answers are the values of the original.
 #include "ResidualTest.h"
 
 #include "ClientLoginMessages.h"

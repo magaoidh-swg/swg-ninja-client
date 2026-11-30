@@ -1,6 +1,7 @@
-// SharedShipObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedShipObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SSHP   operator new size 0x470
 //   base class: SharedTangibleObjectTemplate   highest known template version: 0004
 //   parameters (name : kind : original offset):
@@ -8,8 +9,8 @@
 //     hasWings                                 Bool           +0x424
 //     playerControlled                         Bool           +0x438
 //     interiorLayoutFileName                   String         +0x44c
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 #ifndef SWG_SHARED_GAME_SHAREDSHIPOBJECTTEMPLATE_H
 #define SWG_SHARED_GAME_SHAREDSHIPOBJECTTEMPLATE_H
 

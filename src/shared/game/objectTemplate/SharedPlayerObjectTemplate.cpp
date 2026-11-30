@@ -1,4 +1,4 @@
-// SharedPlayerObjectTemplate.cpp -- generated from the object template specification; see SharedPlayerObjectTemplate.h.
+// SharedPlayerObjectTemplate.cpp -- generated code (see SharedPlayerObjectTemplate.h).
 #include "SharedPlayerObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

@@ -1,7 +1,6 @@
 // SwgCuiSpaceRadarPlanar.h -- the planar space radar ("radarPlanar"): every object in the radar range is a head image (a dot) at its place on a plane that is rotated 30 degrees
 // in yaw and pitch against the player's ship, with a tail image (a vertical line) down to the plane.  The images are drawn depth sorted through a UIGBuffer.
 //
-//
 // Original layout (0xe4): CuiMediator 0x84 | +0x84 UIEventCallback | +0x88 Transform m_transformView (identity, then yaw 30 degrees, pitch 30 degrees) | +0xb8 float viewOffset.x (1) |
 // +0xbc viewOffset.y (1) | +0xc0 viewOffset.z (0) | +0xc4 viewScale.x (page width / 2) | +0xc8 viewScale.y (page height / 2) | +0xcc viewScale.z (1) | +0xd0 set<Blip *> blip cache |
 // +0xd4 map<NetworkId, Blip *> blip map | +0xd8 UIWidget *head image ("blipHead") | +0xdc UIWidget *tail image ("blipTail") | +0xe0 UIGBuffer *gbuffer.

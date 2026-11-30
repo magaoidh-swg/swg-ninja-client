@@ -11,6 +11,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ForceFieldAppearance : public SimpleAppearance, public Tweakable
 {
@@ -63,8 +64,6 @@ private:
     ForceFieldAppearance &operator=(const ForceFieldAppearance &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ForceFieldAppearance) == 0xd8, "ForceFieldAppearance is 0xd8 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ForceFieldAppearance) == 0xd8, "ForceFieldAppearance is 0xd8 bytes (operator new)");
 
 #endif

@@ -6,6 +6,7 @@
 #include "RandomGenerator.h"
 #include <cstddef>
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace swg { namespace terrain {
 
@@ -21,7 +22,7 @@ template <class T> struct Array2d
 // PackedRgb: 3 bytes (r, g, b).
 struct PackedRgb { uint8_t r, g, b; };
 // ShaderGroup::Info (3 bytes): priority@+0, familyId@+1, childChoice@+2 (getter = byte / 255.0f,
-// setter = (uint8)(int)value); the default ctor zeroes all three.
+// setter = (uint8)(int)value); the default constructor zeroes all three.
 struct ShaderInfo { uint8_t priority, familyId, childChoice; };
 struct FloraInfo { uint8_t a, b; };           // FloraGroup::Info / RadialGroup::Info: 2 bytes per tile (writes a 16 bit default)
 struct EnvironmentInfo { uint8_t a; };         // 1 byte per tile
@@ -61,21 +62,21 @@ struct GeneratorChunkData
 };
 #pragma pack(pop)
 
-static_assert(sizeof(Array2d<float>) == 12, "Array2d is {width, height, data}");
-static_assert(sizeof(PackedRgb) == 3 && sizeof(ShaderInfo) == 3, "3 byte color / shader entries");
-static_assert(offsetof(GeneratorChunkData, heightMap) == 0x18, "reads param_1[6]");
-static_assert(offsetof(GeneratorChunkData, colorMap) == 0x1c, "reads +0x1c");
-static_assert(offsetof(GeneratorChunkData, shaderMap) == 0x20, "reads +0x20");
-static_assert(offsetof(GeneratorChunkData, vertexNormalMap) == 0x3c, "reads +0x3c");
-static_assert(offsetof(GeneratorChunkData, excludeMap) == 0x40, "writes +0x40");
-static_assert(offsetof(GeneratorChunkData, passableMap) == 0x44, "writes +0x44");
-static_assert(offsetof(GeneratorChunkData, shaderGroup) == 0x48, "reads +0x48");
-static_assert(offsetof(GeneratorChunkData, fractalGroup) == 0x58, "reads +0x58");
-static_assert(offsetof(GeneratorChunkData, legacyRandomGenerator) == 0x60, "stores the seed at +0x60/+0x64");
-static_assert(offsetof(GeneratorChunkData, normalsDirty) == 0x570, "reads param_2[0x15c]");
-static_assert(offsetof(GeneratorChunkData, shadersDirty) == 0x571, "reads +0x571");
-static_assert(offsetof(GeneratorChunkData, extentMinX) == 0x574, "writes param_1[0x15d..0x160]");
-static_assert(sizeof(GeneratorChunkData) == 0x584, "GeneratorChunkData size");
+SWG_ORIGINAL_LAYOUT(sizeof(Array2d<float>) == 12, "Array2d is {width, height, data}");
+SWG_PORTABLE_LAYOUT(sizeof(PackedRgb) == 3 && sizeof(ShaderInfo) == 3, "3 byte color / shader entries");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, heightMap) == 0x18, "reads param_1[6]");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, colorMap) == 0x1c, "reads +0x1c");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, shaderMap) == 0x20, "reads +0x20");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, vertexNormalMap) == 0x3c, "reads +0x3c");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, excludeMap) == 0x40, "writes +0x40");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, passableMap) == 0x44, "writes +0x44");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, shaderGroup) == 0x48, "reads +0x48");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, fractalGroup) == 0x58, "reads +0x58");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, legacyRandomGenerator) == 0x60, "stores the seed at +0x60/+0x64");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, normalsDirty) == 0x570, "reads param_2[0x15c]");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, shadersDirty) == 0x571, "reads +0x571");
+SWG_ORIGINAL_LAYOUT(offsetof(GeneratorChunkData, extentMinX) == 0x574, "writes param_1[0x15d..0x160]");
+SWG_ORIGINAL_LAYOUT(sizeof(GeneratorChunkData) == 0x584, "GeneratorChunkData size");
 
 // CreateChunkBuffer: the 12 maps in member order (ProceduralTerrainAppearance + 0x100 .. 0x190).
 struct CreateChunkBuffer
@@ -88,7 +89,7 @@ struct CreateChunkBuffer
     Array2d<Vec3f> vertexPositionMap, vertexNormalMap;
     Array2d<uint8_t> excludeMap, passableMap;
 };
-static_assert(sizeof(CreateChunkBuffer) == 12 * 12, "CreateChunkBuffer is 12 Array2d (appearance +0x100 .. +0x190)");
+SWG_ORIGINAL_LAYOUT(sizeof(CreateChunkBuffer) == 12 * 12, "CreateChunkBuffer is 12 Array2d (appearance +0x100 .. +0x190)");
 
 }} // namespace swg::terrain
 

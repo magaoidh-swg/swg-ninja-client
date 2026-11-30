@@ -1,9 +1,10 @@
-// w13_03_placement_unit_test -- the asset free behaviour of the live structure placement, with expectations that do NOT come from the implementation itself:
-//   * the wire form of EnterStructurePlacementModeMessage: the bytes the Core3 server writes (insertShort(3), insertInt(0xE8A54DC1), insertLong(deedid),
-//     insertAscii(path)), hand written here, decode to the deed id and the template path, and the client's message packs to the same bytes;
+// w13_03_placement_unit_test -- the asset free behaviour of the live structure placement, with expectations that do NOT come from the
+// implementation itself:
+//   * the wire form of EnterStructurePlacementModeMessage: the bytes the Core3 server writes (insertShort(3), insertInt(0xE8A54DC1),
+//     insertLong(deedid), insertAscii(path)), hand written here, decode to the deed id and the template path, and the message packs to the same bytes;
 //   * the "placeStructure" command text the server's PlaceStructureCommand tokenizes (deed id, x, z, angle) for every rotation;
-//   * the GroundScene camera index of the placement camera is the one the host services use and the ground scene's input routing sends camera 6 to the map at +0x54
-//   * the structure footprint seam of the object factory reaches the structure package's function
+//   * the GroundScene camera index of the placement camera is the one the host services use and the ground scene's input routing sends camera 6 to the map at +0x54;
+//   * the structure footprint seam of the object factory reaches the structure library's function;
 //   * StructureSeams (the terrain / render world / ribbon seams of the outline objects) replace the UNIMPLEMENTED defaults, and without a terrain the outline code answers "no terrain" without
 //     logging a missing seam.
 #include "TestHarness.h"

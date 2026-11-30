@@ -1,4 +1,4 @@
-// NetworkSupport.h -- the small services sharedNetwork needs from neighbouring libraries that are not reconstructed yet.
+// NetworkSupport.h -- the small services sharedNetwork needs from neighbouring libraries, kept behind one header.
 //
 #ifndef SWG_NETWORK_CONNECTION_NETWORKSUPPORT_H
 #define SWG_NETWORK_CONNECTION_NETWORKSUPPORT_H
@@ -36,11 +36,12 @@ namespace SharedNetworkSupport
     void setLogSink(LogSink sink);                      // nullptr restores the default
     void logf(const std::string &channel, const char *format, ...);
 
-    // UNIMPLEMENTED(what): logs once per distinct text on the channel "UNIMPLEMENTED" (work the reconstruction has not done yet; every use is
+    // UNIMPLEMENTED(what): logs once per distinct text on the channel "UNIMPLEMENTED" (work the reconstruction has not done).  Nothing in this
+    // library calls it at present.
     void unimplementedOnce(const char *what);
 
-    // sharedLog's LogManager::update (called first thing in NetworkHandler::dispatch): the log manager is not reconstructed, so
-    // this is a hook that does nothing unless a test / the future sharedLog installs one.
+    // sharedLog's LogManager::update (called first thing in NetworkHandler::dispatch): this library does not call the log manager directly, so
+    // this is a hook that does nothing unless a test or the host installs one.
     typedef void (*LogManagerUpdateHook)();
     void setLogManagerUpdateHook(LogManagerUpdateHook hook);
     void logManagerUpdate();

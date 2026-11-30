@@ -1,6 +1,6 @@
-// swgcuiauctionlist_unit_test -- behaviour of the bazaar lists (SwgCuiAuctionListPane, SwgCuiAuctionListView, the type tree builder) with expectations derived by hand from the
-// behaviour of the original client.  The commodities client is the REAL AuctionManagerClient (its transceivers drive the lists), the table / buttons / texts are the REAL
-// UI widgets loaded from page text, the requests the lists send are compared byte for byte with the AuctionQueryHeadersMessage the manager builds.
+// swgcuiauctionlist_unit_test -- behaviour of the bazaar lists (SwgCuiAuctionListPane, SwgCuiAuctionListView, the type tree builder) with expectations derived by hand.
+// The commodities client is the REAL AuctionManagerClient (its transceivers drive the lists), the table / buttons / texts are the REAL UI widgets loaded from page text,
+// and the requests the lists send are compared byte for byte with the AuctionQueryHeadersMessage the manager builds.
 #include "TestHarness.h"
 #include "Fatal.h"
 #include "AuctionTestSupport.h"
@@ -916,13 +916,13 @@ namespace
         CHECK(AMC::getAuctionToBidOn() == NetworkId(43));
         pane.setPrice(NetworkId(41));
         CHECK(AMC::getAuctionToSetPriceOn() == NetworkId(41));
-        // a new sale clears the item to sell from stock; sets it
+        // sellFromStock sets the item to sell from stock; a new sale clears it
         pane.sellFromStock(NetworkId(42));
         CHECK(AMC::getItemToSellFromStock() == NetworkId(42));
         pane.startSale();
         CHECK(AMC::getItemToSellFromStock() == NetworkId::cms_invalid);
 
-        // only withdrawable items are withdrawn: only retrievable ones are retrieved
+        // only withdrawable items are withdrawn, only retrievable ones are retrieved
         pane.withdraw(NetworkId(42));
         CHECK(!CuiAuctionManager::isWaitingForWithdraw(NetworkId(42)));
         pane.withdraw(NetworkId(41));

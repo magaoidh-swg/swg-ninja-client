@@ -76,7 +76,7 @@ void DeadReckoningModel::computeVelocity(float t, Vector &velocity_w) const
 
 // cubic Bezier-style basis per component.  With a = ((p3 - 3 p2) + 3 p1) - p0, b = (3 p2 - 6 p1) + 3 p0, c = 3 p1 - 3 p0
 //   result = p0 + (((a t t t) + (b t t)) + (c t)).
-// x and y round the product 3 p0 to a float (it is spilled to the stack, [ebp+0x10]); z keeps it in a register.
+// x and y round the product 3 p0 to a float (the original spills it to the stack); z keeps it unrounded (in an x87 register in the original).
 Vector DeadReckoningModel::computePosition(const Vector *vList, float t) const
 {
     const double ct = d(clamp01(t));

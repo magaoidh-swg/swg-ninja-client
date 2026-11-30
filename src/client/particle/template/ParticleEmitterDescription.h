@@ -1,7 +1,13 @@
 // ParticleEmitterDescription.h -- everything one emitter needs: its timing, the emitter shape and the motion curves, the particle generation
 // curves and the description of the particle it spawns.
 //
-// The versions 0000 .. 0014 are all loaded by loadVersion().
+//
+// Function addresses
+//   static init of the default emitter name ctor copy ctor operator dtor setSoundPath
+//   initializeDefault the sixteen setDefault* curve functions getSoundPath setEmitterLifeTime
+//   getEmitterLifeTimeMin / Max setEmitterLodDistance getEmitterLodDistanceMin / Max
+//   isEmitterUsingGlobalLod isEmitterUsingNoLod isInfiniteLooping load write
+//     = load_0000 .. load_0014, all served by loadVersion() here
 // On disk: FORM EMTR { FORM 0000..0014 { [PTIM from 0002]  16 WVFM forms  chunk 0000 {...}  the particle description FORM (PTQD / PTMH / old PTCL) } }.
 #ifndef SWG_CLIENT_PARTICLE_TEMPLATE_PARTICLEEMITTERDESCRIPTION_H
 #define SWG_CLIENT_PARTICLE_TEMPLATE_PARTICLEEMITTERDESCRIPTION_H
@@ -55,7 +61,7 @@ public:
     void initializeDefault();
     bool isInfiniteLooping() const;
 
-    // The default curves, in member order: the emitter curves, then the particle curves.
+    // The default curves, in member order (emitter, then particle).
     static void setDefaultEmitterTranslationX(WaveForm &), setDefaultEmitterTranslationY(WaveForm &), setDefaultEmitterTranslationZ(WaveForm &);
     static void setDefaultEmitterRotationX(WaveForm &), setDefaultEmitterRotationY(WaveForm &), setDefaultEmitterRotationZ(WaveForm &);
     static void setDefaultEmitterDistance(WaveForm &), setDefaultEmitterShapeSize(WaveForm &), setDefaultEmitterSpread(WaveForm &);
@@ -69,8 +75,10 @@ public:
     void setEmitterLodDistance(float lo, float hi);
     void setEmitterLodDistanceNone() { m_emitterLodDistanceMin = m_emitterLodDistanceMax = -2.0f; }
     void setEmitterLodDistanceGlobal() { m_emitterLodDistanceMin = m_emitterLodDistanceMax = -1.0f; }
-    float getEmitterLodDistanceMin() const; float getEmitterLodDistanceMax() const;
-    bool isEmitterUsingGlobalLod() const; bool isEmitterUsingNoLod() const;
+    float getEmitterLodDistanceMin() const;
+    float getEmitterLodDistanceMax() const;
+    bool isEmitterUsingGlobalLod() const;
+    bool isEmitterUsingNoLod() const;
     void setSoundPath(const std::string &path);
     const std::string &getSoundPath() const { return m_soundPath; }
 

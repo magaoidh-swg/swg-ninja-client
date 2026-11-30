@@ -123,7 +123,7 @@ namespace
     }
     void defaultSunTrackingObjectSetState(Object &, bool)
     {
-        // the dynamic_cast<SunTrackingObject *>(child) of can never succeed while the class is not reconstructed: nothing to do (and nothing is reported)
+        // the caller's dynamic_cast<SunTrackingObject *>(child) cannot succeed while no SunTrackingObject is created (the default above): nothing to do (and nothing is reported)
     }
     Object *defaultCreateTurretObject(float)
     {

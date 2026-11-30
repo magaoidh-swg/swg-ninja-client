@@ -4,7 +4,7 @@
 //
 //
 // The preload manager (0x18 bytes, +0 / +0xc two vectors): fetches every shader template of the shader group's families (ShaderTemplateList::fetch), every appearance
-// template of the flora group's families (AppearanceTemplateList::fetch, then its preloadAssets, vtable +0xc) and every shader template of the radial group's families
+// template of the flora group's families (AppearanceTemplateList::fetch, then its preloadAssets) and every shader template of the radial group's families
 // it releases them when it is deleted.  (The STLport helpers are the vector / map instantiations of these containers.)
 // Deviations: a terrain file that does not load leaves the template at the constructor's defaults (as the shared template does) instead of Fatal; the reference tree has no
 // "preload" for files whose families are empty.

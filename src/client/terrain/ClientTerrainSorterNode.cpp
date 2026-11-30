@@ -25,7 +25,7 @@ void ClientTerrainSorterNode::fillBuffers(const std::vector<const Primitive *> &
     for (size_t t = 0; t < tiles.size(); ++t)
     {
         const Primitive *tile = tiles[t];
-        const float scale = tile->textureScale;                  // +0x10c
+        const float scale = tile->textureScale;
         for (int k = 0; k < 9; ++k)
         {
             if (descriptor.offsetPosition >= 0)

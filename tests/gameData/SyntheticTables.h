@@ -1,5 +1,5 @@
 #pragma once
-// SyntheticTables.h -- hand-built DataTable files for the paths the real client assets never take (shared by several test directories).
+// SyntheticTables.h -- hand-built DataTable files for the paths the real client assets never take (shared by the game data tests).
 // Layout of the files follows tests/datatable/TestSupport.h (FORM DTII / 0001 / COLS, TYPE, ROWS).
 #include "TestSupport.h"
 

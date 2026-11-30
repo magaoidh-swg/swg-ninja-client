@@ -6,6 +6,7 @@
 #include <list>
 #include <vector>
 #include <cstdint>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 namespace ParticleIff { class Writer; }
@@ -26,7 +27,7 @@ private:
     float m_percent, m_red, m_green, m_blue;
 };
 
-static_assert(sizeof(ColorRampControlPoint) == 16, "list node payload is four floats (node = next, prev, point = 0x18 bytes)");
+SWG_ORIGINAL_LAYOUT(sizeof(ColorRampControlPoint) == 16, "list node payload is four floats (node = next, prev, point = 0x18 bytes)");
 
 class ColorRamp
 {

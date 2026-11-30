@@ -1,5 +1,4 @@
 // ClientNebula.h -- the client side of one sharedGame Nebula: the preloaded assets (lightning appearance, sounds, client effects) and the generated quads.
-//
 #ifndef SWG_CLIENT_GAME_SPACEVISUALS_CLIENTNEBULA_H
 #define SWG_CLIENT_GAME_SPACEVISUALS_CLIENTNEBULA_H
 
@@ -7,6 +6,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AppearanceTemplate;
 class ClientEffectTemplate;
@@ -37,7 +37,7 @@ public:
     const ClientEffectTemplate *getServerHitLightningClientEffectTemplate() const { return m_serverHitLightningClientEffectTemplate; }
     const ClientEffectTemplate *getEnvironmentalDamageClientEffectTemplate() const { return m_environmentalDamageClientEffectTemplate; }
 
-    // DebugFlags ClientGame/NebulaManagerClient printClientNebulaPopulate (registered by the first constructor)
+    // the debug flag ClientGame/NebulaManagerClient printClientNebulaPopulate (registered by the first constructor)
     static void setPrintClientNebulaPopulate(bool value);
 
 private:
@@ -57,8 +57,6 @@ private:
     const ClientEffectTemplate *m_environmentalDamageClientEffectTemplate;   // +0x1c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ClientNebula) == 0x20, "ClientNebula is 0x20 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ClientNebula) == 0x20, "ClientNebula is 0x20 bytes (operator new)");
 
 #endif

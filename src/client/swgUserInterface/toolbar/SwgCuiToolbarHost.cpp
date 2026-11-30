@@ -26,7 +26,7 @@ void SwgCuiToolbarHost::reset()
 
 void SwgCuiToolbarHost::reportUnimplemented(const char *what)
 {
-    // into the client log, as SwgCuiCoreHost::reportUnimplemented does
+    // into the client log, as SwgCuiCoreHost::reportUnimplemented does (stderr reaches no log in the live client)
     if (s_unimplemented.insert(what).second)
         Log::write("UNIMPLEMENTED: %s", what);
 }

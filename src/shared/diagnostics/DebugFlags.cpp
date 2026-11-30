@@ -11,8 +11,8 @@ namespace
 {
     typedef std::vector<DebugFlags::Flag> FlagVector;
 
-    FlagVector ms_flagsSortedByName;             // 0193bfa8 / 0193bfac
-    FlagVector ms_flagsSortedByReportPriority;   // 0193bf98 / 0193bf9c
+    FlagVector ms_flagsSortedByName;
+    FlagVector ms_flagsSortedByReportPriority;
     const ConfigFile *ms_config = nullptr;       // stands for ConfigFile::isInstalled
 
     // section strcmp, then name strcmp (unsigned bytes)

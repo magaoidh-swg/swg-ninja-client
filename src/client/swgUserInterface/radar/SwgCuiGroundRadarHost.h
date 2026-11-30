@@ -1,4 +1,4 @@
-// SwgCuiGroundRadarHost.h -- the seams between the ground radar mediator (SwgCuiGroundRadar, BlipPane, WaypointPane) and the classes of other packages it calls.
+// SwgCuiGroundRadarHost.h -- the seams between the ground radar mediator (SwgCuiGroundRadar, BlipPane, WaypointPane) and the classes of other libraries it calls.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_RADAR_SWGCUIGROUNDRADARHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_RADAR_SWGCUIGROUNDRADARHOST_H
 
@@ -31,7 +31,7 @@ namespace SwgCuiGroundRadarHost
         virtual bool performAction(const std::string &id, const UIString &params) const = 0;
     };
 
-    // UIWidget::TooltipCallback (the object at SwgCuiGroundRadar +0x88; slot 0 = getTooltip).  the widget has the callback slot now (+0xfc), so this is that type.
+    // UIWidget::TooltipCallback (the object at SwgCuiGroundRadar +0x88; slot 0 = getTooltip).  The widget has the callback slot (+0xfc), so this is that type.
     typedef UIWidget::TooltipCallback TooltipProvider;
 
     struct Services
@@ -49,15 +49,15 @@ namespace SwgCuiGroundRadarHost
         std::function<void(const std::string &owner, const char *name, bool value)> settingsSaveBoolean;
         std::function<bool(const std::string &owner, const char *name, bool &value)> settingsLoadBoolean;        // no default: CuiMediatorHost's hook cannot say whether the setting exists
         // ---- CuiActionManager ------------------------------------------------------------------------------------------------------------------------
-        std::function<void(const char *name, ActionHandler *action, bool)> addAction;
+        std::function<void(const char *name, ActionHandler *action, bool ownedByManager)> addAction;
         std::function<void(ActionHandler *action)> removeAction;
         std::function<bool(const char *name, const UIString &params)> performAction;
         // ---- sound / UI ------------------------------------------------------------------------------------------------------------------------------
         std::function<void(const char *soundName)> playSound;               // CuiSoundManager::play (default CuiSoundManager)
-        std::function<void(UIPage &page, TooltipProvider *provider)> setTooltipCallback;                          // the store at page +0xfc
+        std::function<void(UIPage &page, TooltipProvider *provider)> setTooltipCallback;                          // the page's tooltip callback
         std::function<void(UIWidget &widget, UIBaseObject &effector)> executeEffector;                            // UIWidget::ExecuteEffector
         // ---- world -----------------------------------------------------------------------------------------------------------------------------------
-        std::function<void(std::vector<const ClientWaypointObject *> &out)> getActiveWaypoints;                    // the vector at (ClientWaypointObject::getActiveWaypoints)
+        std::function<void(std::vector<const ClientWaypointObject *> &out)> getActiveWaypoints;                    // the vector of ClientWaypointObject::getActiveWaypoints
         std::function<VectorArgb(const ClientWaypointObject &waypoint)> getWaypointColor;                          // ClientWaypointObject::getColorArgb
         std::function<void(StringId &out)> getLastCurrentRegion;                                                   // ClientRegionManager::getLastCurrentRegion
         // ObjectAttributeManager::formatDescription: the tooltip header / description / attributes of an object; false when nothing is known
@@ -79,7 +79,7 @@ namespace SwgCuiGroundRadarHost
     bool settingsLoadInteger(const std::string &owner, const char *name, int &value);
     void settingsSaveBoolean(const std::string &owner, const char *name, bool value);
     bool settingsLoadBoolean(const std::string &owner, const char *name, bool &value);
-    void addAction(const char *name, ActionHandler *action, bool);
+    void addAction(const char *name, ActionHandler *action, bool ownedByManager);
     void removeAction(ActionHandler *action);
     bool performAction(const char *name, const UIString &params);
     void playSound(const char *soundName);

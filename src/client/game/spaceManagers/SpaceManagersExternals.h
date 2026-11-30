@@ -1,4 +1,5 @@
-// SpaceManagersExternals.h -- the seams between the space combat managers (this package) and the neighbouring packages that are NOT part of it.
+// SpaceManagersExternals.h -- the seams between the space combat managers (this library) and the neighbouring libraries that are NOT part of it.
+//
 #ifndef SWG_CLIENT_GAME_SPACEMANAGERS_SPACEMANAGERSEXTERNALS_H
 #define SWG_CLIENT_GAME_SPACEMANAGERS_SPACEMANAGERSEXTERNALS_H
 
@@ -84,20 +85,20 @@ namespace SpaceManagersExternals
         const void *(*fetchPortalPropertyTemplate)(const CrcString &name);
         void (*releasePortalPropertyTemplate)(const void *portalPropertyTemplate);
 
-        // ---- missiles / countermeasures (clientGame Missile and Countermeasure: not part of this package) ---------------------------------------
-        Missile *(*createMissile)(const MissileCreateParams &params);                        // operator new 0x120; the caller then adds the notifications and addToWorld
-        void (*missileAddNotificationsAndAddToWorld)(Missile &missile);                      // RenderWorld::addObjectNotifications, IntangibleNotification, vtable +8
+        // missiles / countermeasures (clientGame Missile and Countermeasure: spaceManagers/spaceCombat)
+        Missile *(*createMissile)(const MissileCreateParams &params);                        // sizeof 0x120; the caller then adds the notifications and addToWorld
+        void (*missileAddNotificationsAndAddToWorld)(Missile &missile);                      // RenderWorld::addObjectNotifications, IntangibleNotification, addToWorld
         void (*missileHitTarget)(Missile &missile);
         void (*missileMissTarget)(Missile &missile);
         void (*missileCountermeasured)(Missile &missile, Countermeasure *countermeasure);    // the missile has a target: the last countermeasure launched, or NULL
         Object *(*missileGetTargetObject)(const Missile &missile);
         // the missile has no target object (MissileManager).  Default: missileCountermeasured(missile, NULL)
         void (*missileCountermeasuredWithoutTarget)(Missile &missile);
-        // Countermeasure(position_w, direction_w, appearance, speed, maxScatterAngle) (operator new 0xb0); the object registers itself with
+        // Countermeasure(position_w, direction_w, appearance, speed, maxScatterAngle) (sizeof 0xb0); the object registers itself with
         // MissileManager::addCountermeasure and removes itself in its destructor (MissileManager::removeCountermeasure)
         Countermeasure *(*createCountermeasure)(const Vector &position_w, const Vector &direction_w, const AppearanceTemplate *appearance, float speed, float maxScatterAngle);
-        void (*countermeasureAddToWorld)(Countermeasure &countermeasure);                    // vtable +8
-        void (*deleteCountermeasure)(Countermeasure *countermeasure);                        // the deleting destructor, vtable slot 0 with 1 (the oldest one when more than 50 exist)
+        void (*countermeasureAddToWorld)(Countermeasure &countermeasure);                    // addToWorld
+        void (*deleteCountermeasure)(Countermeasure *countermeasure);                        // delete (the oldest one when more than 50 exist)
 
         // ---- projectiles --------------------------------------------------------------------------------------------------------------------------
         void (*createShipProjectile)(const ShipProjectileSpec &spec);

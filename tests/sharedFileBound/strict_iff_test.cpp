@@ -1,9 +1,9 @@
-// strict_iff_test.cpp -- behaviour tests of the strict IFF reader (src/shared/sharedFile/strict/StrictIff.h) on the Iff of
-// src/shared/sharedFile/Iff.{h,cpp}.
+// strict_iff_test.cpp -- behaviour tests of the strict IFF reader (src/shared/sharedFile/strict/StrictIff.h) on the bound Iff
+// (src/shared/sharedFile/Iff.{h,cpp}).
 //
-// The reader is the one strict layer shared by CollisionIff, SkelIff and ApprIff.  That Iff is LENIENT like the retail one: enterForm /
+// The reader is the one strict layer shared by CollisionIff, SkelIff and ApprIff.  The bound Iff is LENIENT like the retail one: enterForm /
 // enterChunk return false silently on any mismatch, exitForm / exitChunk skip unread data and the read_* helpers do not check the chunk bounds.
-// Each test builds a real IFF with its writer and checks that the strict layer turns every
+// Each test builds a real IFF with the bound writer and checks that the strict layer turns every
 // one of those lenient paths into a reported violation: a wrong tag, a truncated chunk, unconsumed children / bytes, a bad version tag.
 #include "Fatal.h"
 #include "Iff.h"

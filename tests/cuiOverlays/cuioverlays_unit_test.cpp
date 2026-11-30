@@ -1,5 +1,5 @@
-// cuioverlays_unit_test.cpp -- behaviour of the world overlays (object text, chat bubbles, socials) with known answers, on synthetic
-// objects through a recording CuiOverlayHost.
+// cuioverlays_unit_test.cpp -- behaviour of the world overlays with known answers worked out by hand,
+// on synthetic objects through a recording CuiOverlayHost.
 #include "CuiAnimationManager.h"
 #include "CuiChatBubbleManager.h"
 #include "CuiDamageManager.h"

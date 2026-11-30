@@ -1,7 +1,6 @@
 // SwgCuiGroupLootLottery.h -- the group loot lottery window: the objects the group may win in a container (shown by an inventory container viewer that cannot drag
 // or double click them), the None / Selection / All buttons and a 30 second countdown bar; closing it sends the chosen objects to the server.
 //
-//
 // Original layout (sizeof 0xb0): UIEventCallback (4 bytes) | CuiMediator at +4 (0x84) | +0x88 buttonNone | +0x8c buttonSelection | +0x90 buttonAll | +0x94 (unused, 0) |
 //   +0x98 timerHolster (UIPage, the full scale of the countdown) | +0x9c timer (UIPage, as wide as the remaining fraction (1 - seconds / 30) of the holster's width) | +0xa0 the container viewer | +0xa4 the container
 //   provider (SwgCuiContainerProviderDefault, 0x2c bytes) | +0xa8 the ContainerFilter | +0xac float seconds since the window was built.
@@ -52,7 +51,7 @@ public:
     // `container` is the loot container (the viewer lists its contents)
     SwgCuiGroupLootLottery(UIPage &page, ClientObject *container);
 
-    // UIEventCallback -
+    // UIEventCallback
     virtual void OnButtonPressed(UIWidget *context);                      // slot 11: None (0), Selection (1), All (2) -> sendSelection
 
     virtual void update(float deltaTimeSecs);                             // slot 4 (CuiMediator vtable at +4)
@@ -84,7 +83,7 @@ public:
     UIPage *getTimer() const { return m_timer; }
     SwgCuiContainerProviderDefault *getProvider() const { return m_provider; }
 
-    static const float TimeoutSeconds;                                    // 30.0f (compared in update, and the divisor of the countdown bar)
+    static const float TimeoutSeconds;                                    // 30.0f: compared in update, and the divisor of the countdown bar
 
 protected:
     virtual ~SwgCuiGroupLootLottery();

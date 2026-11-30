@@ -1,4 +1,4 @@
-# CommandLine tests.  Standalone
+# CommandLine tests.  Standalone:
 #   cmake -S tests/commandLine -B build/commandLine -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #   cmake --build build/commandLine && ctest --test-dir build/commandLine
 # As part of the top-level build: add_subdirectory(src/shared/commandLine), add_subdirectory(tests/commandLine).

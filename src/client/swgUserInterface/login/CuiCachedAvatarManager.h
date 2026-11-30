@@ -5,7 +5,7 @@
 // Globals: character map (std::map<pair<cluster, networkId>, Entry>, node = 0x48 bytes: key at +0x10, name (Unicode) +0x20, cluster name +0x2c, planet
 // 0x38, selected flag +0x44), dirty flag, "profiles/", ".ca", line buffer (1024 bytes).
 //
-// What is NOT implemented here: reading the equipment of a cached avatar needs the object system (ObjectTemplateList::fetch + container transfer): it goes through
+// Reading the equipment of a cached avatar needs the object system (ObjectTemplateList::fetch + container transfer): it goes through
 // SwgCuiLoginHost::Services::equipWornItem / getWornItems, which log UNIMPLEMENTED when the application does not install them.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CUICACHEDAVATARMANAGER_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CUICACHEDAVATARMANAGER_H
@@ -47,7 +47,7 @@ namespace CuiCachedAvatarManager
     void install();
     void remove();
     bool isInstalled();
-    // onPlayerSetup (connected by install to CreatureObject PlayerSetup): dirty.  onAddedToContainer (connected to ClientObject AddedToContainer, whose payload's first object is the container):
+    // onPlayerSetup (connected to CreatureObject PlayerSetup): dirty.  onAddedToContainer (connected to ClientObject AddedToContainer, whose payload's first object is the container):
     // dirty when `containerIsLocalPlayer` (the container is the local player: its equipment / inventory changed).
     void onPlayerSetup();
     void onAddedToContainer(bool containerIsLocalPlayer);

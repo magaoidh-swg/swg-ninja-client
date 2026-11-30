@@ -1,6 +1,6 @@
 // w12_03_ui_effectors_test -- the UI effector classes (UIEffector, UIOpacityEffector, UILocationEffector, UIScrollLocationEffector, UISizeEffector,
 // UIColorEffector, UIRotationEffector), their loaders, and UIManager's effector list (execute / cancel / step), with hand-derived expectations.
-// It also covers the binding to the widgets (the OnShowEffector ... properties).
+// This test pins the documented semantics and the binding to the widgets (OnShowEffector ... properties).
 //
 // Hand derivation notes (constants of the original: 1/60 = 0.016666668f, colour step = (unsigned char)(speed * 4.25f), heartbeat = one
 // UI clock notification = one UIManager::Update() that reaches a tick):
@@ -613,7 +613,7 @@ namespace
         rig.update();                                             // ... the next one finds it there, stores it again and stops
         CHECK_EQ(page->GetOpacity(), 0.0f);
         CHECK_EQ(m.GetEffectorCount(), static_cast<size_t>(0));
-        // the update also holds the widget under the pointer for the tooltip delay (UIManager +0x44)
+        // live2 fixes 3: the update also holds the widget under the pointer for the tooltip delay (UIManager +0x44)
         CHECK_EQ(page->GetRefCount(), static_cast<unsigned short>(pageRefs + (m.GetTooltipWidget() == page ? 1 : 0)));
         CHECK_EQ(fade->GetRefCount(), fadeRefs);
 

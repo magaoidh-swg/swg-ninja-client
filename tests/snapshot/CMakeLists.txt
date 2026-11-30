@@ -1,4 +1,4 @@
-# World snapshot tests (src/client/game/snapshot).
+# world snapshot and interior layout tests (src/client/game/snapshot).
 #   snapshot_unit_test      hand derived expectations on synthetic snapshots / buildout tables, driven through the recording engine (no assets)
 # As part of the top-level build: add_subdirectory(tests/snapshot) (after src/client/game/snapshot).
 cmake_minimum_required(VERSION 3.16)

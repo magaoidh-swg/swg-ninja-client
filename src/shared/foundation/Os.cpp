@@ -6,6 +6,7 @@
 #include "ExitChain.h"
 #include "Fatal.h"
 #include "FloatingPointUnit.h"
+#include "FrameStartImprovements.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -21,7 +22,7 @@ namespace
 {
     bool        s_installed = false;
     DWORD       s_mainThreadId = 0;
-    char        s_programPath[0x200] = "";
+    char        s_programPath[512] = "";
     const char *s_shortName = s_programPath;
     int         s_processorCount = 0;
     char        s_keyboardLayout[KL_NAMELENGTH] = "";
@@ -78,11 +79,11 @@ void Os::install()
     s_infoLines.push_back(format("Os1: %d.%d.%d\n", static_cast<int>(version.major), static_cast<int>(version.minor),
                                  static_cast<int>(version.build)));
 
-    const char *name = "Unknown";   // table from (Win9x/2000/XP only; anything newer reports Unknown, as the original would)
+    const char *name = "Unknown";   // table (Win9x/2000/XP only; anything newer reports Unknown, as the original would)
     if (version.major == 4)
     {
         if (version.minor == 10) name = "Windows 98";
-        else if (version.minor == 0x5a) name = "Windows Me";
+        else if (version.minor == 90) name = "Windows Me";
     }
     else if (version.major == 5)
     {
@@ -182,13 +183,22 @@ bool Os_isMessagePumpEnabled();    // OsWindow.cpp
 // FloatingPointUnit::update (re-applies the control word), ++updateCount, clear the frozen flag, then (pump flag set)
 // drain the thread's message queue through TranslateMessage / DispatchMessage -- returning false at once when WM_QUIT is read -- and finally
 // Clock::update(). Returns true.
+// New code (no counterpart in the original): FrameStartImprovements::frameBegin / afterPump -- the x87 control word shadow is read again after
+// FloatingPointUnit::update and after the pump (fastFpuControl), the statistics of SWG_W34_04_STATS; nothing happens when neither is on.  The pump itself:
+// Os_pumpMessages (fastMessagePump: OsWindow.cpp pumpMessagesFast).
 bool Os::update()
 {
     FloatingPointUnit::update();
+    FrameStartImprovements::frameBegin();
     ++s_updateCount;
     s_frozen = false;
-    if (Os_isMessagePumpEnabled() && !Os_pumpMessages())
-        return false;
+    if (Os_isMessagePumpEnabled())
+    {
+        const bool more = Os_pumpMessages();
+        FrameStartImprovements::afterPump();
+        if (!more)
+            return false;
+    }
     Clock::update();
     return true;
 }

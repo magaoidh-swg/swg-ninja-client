@@ -4,6 +4,7 @@
 #include "ConfigFile.h"
 #include "ExitChain.h"
 #include "LocalMachineOptionManager.h"
+#include "MathCommon.h"
 #include "ShaderTemplateList.h"
 #include "StaticShader.h"
 #include "Tag.h"
@@ -15,6 +16,8 @@
 #include "clientGraphics/VertexBufferFormat.h"
 
 #include <cmath>
+#include "ClientX87.h"   // the weight computation as an ml64 routine
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -35,8 +38,7 @@ namespace
 
     const uint32_t kVertexFormat = 0x1103;       // position | transformed | 1 texture coordinate set of 2 floats
 
-    // The constants (float pi) (float e).
-    const float kPi = 3.14159274101257f;
+    // The constants (float pi: SharedMath::PI) (float e).
     const float kE = 2.71828174591064f;
 }
 
@@ -99,7 +101,7 @@ void Bloom::remove() { disable(); }
 
 void Bloom::createResources()
 {
-    const int quarterWidth = Graphics::getFrameBufferMaxWidth() / 4;    // (v + (v >> 31 & 3)) >> 2
+    const int quarterWidth = Graphics::getFrameBufferMaxWidth() / 4;
     const int quarterHeight = Graphics::getFrameBufferMaxHeight() / 4;
     const TextureFormat format = TF_ARGB_8888;
     s_mainTexture = TextureList::fetch(true, false, Graphics::getFrameBufferMaxWidth(), Graphics::getFrameBufferMaxHeight(), 1, &format, 1);
@@ -154,113 +156,12 @@ void Bloom::setBlurConstants(float dx, float dy)
     }
     c[16 * 4 + 0] = dx;
     c[16 * 4 + 1] = dy;
-#if defined(_MSC_VER) && defined(_M_IX86)
-    const float sigma = s_standardDeviation;
-    const float multiplier = s_weightMultiplier;
-    const float one = 1.0f;
-    const float half = 0.5f;
-    const float pi = kPi;
-    const float e = kE;
-    float inverseTwoVariance;
-    float norm;
-    float x;
-    int index;
-    float *const table = c;
-    __asm {
-        fld   sigma
-        fld   st(0)
-        fmul  st(0), st(1)
-        fadd  st(0), st(0)
-        fdivr one                       ; 1 / (2 sigma^2)
-        fstp  inverseTwoVariance
-        fld   pi
-        fadd  st(0), st(0)
-        fsqrt
-        fmul  st(0), st(1)
-        fdivr one                       ; 1 / (sigma sqrt(2 pi))
-        fstp  norm
-        fstp  st(0)
-        xor   esi, esi
-    weightLoop:
-        mov   index, esi
-        fild  index
-        fstp  x
-        fld   e
-        fld   x
-        fmul  x
-        fmul  inverseTwoVariance
-        fchs
-        fxch  st(1)                     ; CRT pow(e, -(x * x / (2 sigma^2)))
-        fyl2x
-        fld   st(0)
-        frndint
-        fsubr st(1), st(0)
-        fxch  st(1)
-        fchs
-        f2xm1
-        fld1
-        faddp st(1), st(0)
-        fscale
-        fstp  st(1)
-        fmul  norm
-        cmp   esi, 0
-        jne   notCentre
-        fmul  half
-    notCentre:
-        mov   eax, esi
-        shl   eax, 4
-        add   eax, table
-        inc   esi
-        fst   dword ptr [eax]
-        fst   dword ptr [eax + 4]
-        fst   dword ptr [eax + 8]
-        fstp  dword ptr [eax + 12]
-        cmp   esi, 16
-        jl    weightLoop
-        fldz
-        mov   eax, table
-        mov   ecx, 16
-    sumLoop:
-        fld   dword ptr [eax]
-        add   eax, 16
-        dec   ecx
-        fadd  st(0), st(0)
-        faddp st(1), st(0)
-        jne   sumLoop
-        fdivr one                       ; 1 / sum
-        mov   eax, table
-        mov   ecx, 16
-    scaleLoop:
-        fld   st(0)
-        add   eax, 16
-        dec   ecx
-        fmul  dword ptr [eax - 16]
-        fmul  multiplier
-        fst   dword ptr [eax - 16]
-        fst   dword ptr [eax - 12]
-        fst   dword ptr [eax - 8]
-        fstp  dword ptr [eax - 4]
-        jne   scaleLoop
-        fstp  st(0)
-    }
-#else
     {
-        const double sigma = static_cast<double>(s_standardDeviation);
-        const double norm = 1.0 / (std::sqrt(2.0 * static_cast<double>(kPi)) * sigma);
-        double sum = 0.0;
-        for (int k = 0; k < 16; ++k)
-        {
-            double w = std::pow(static_cast<double>(kE), -(static_cast<double>(k) * k) / (2.0 * sigma * sigma)) * norm;
-            if (k == 0)
-                w *= 0.5;
-            c[k * 4] = static_cast<float>(w);
-            sum += 2.0 * c[k * 4];
-        }
-        for (int k = 0; k < 16; ++k)
-            c[k * 4] = c[k * 4 + 1] = c[k * 4 + 2] = c[k * 4 + 3] = static_cast<float>(1.0 / sum * c[k * 4] * static_cast<double>(s_weightMultiplier));
+        // the same x87 sequence (CRT pow core included) under the thread's software word; the table is the first 16 constants of c
+        ClientX87::BloomArgs args = {s_standardDeviation, s_weightMultiplier, kE, SharedMath::PI, c};
+        ClientX87::bloomBlurWeights(args);
     }
-#endif
-    static_assert(sizeof(c) == 17 * 16, "17 constants of four floats");
+    SWG_PORTABLE_LAYOUT(sizeof(c) == 17 * 16, "17 constants of four floats");
     Graphics::setPixelShaderUserConstants(reinterpret_cast<const VectorRgba *>(c), 17);   // VectorRgba: four floats (opaque in this build)
 }
 
@@ -280,7 +181,7 @@ void Bloom::preSceneRender()
 
 namespace
 {
-    // the screen aligned quad of (a triangle fan, pixel centres at -0.5): transformed position z = 1, ooz = 1, texture coordinates (0,0) (1,0) (1,1) (0,1)
+    // the screen aligned quad (a triangle fan, pixel centres at -0.5): transformed position z = 1, ooz = 1, texture coordinates (0,0) (1,0) (1,1) (0,1)
     void fillQuad(DynamicVertexBuffer &vertexBuffer, int width, int height)
     {
         vertexBuffer.lock(4);

@@ -16,7 +16,7 @@ namespace
         return s_settings;
     }
 
-    // 2 * pi (as a float), computed by the static initialiser
+    // 2 * pi (as a float), computed by the static initialiser of the original
     const float kTwoPi = 3.14159265358979323846f + 3.14159265358979323846f;
 }
 
@@ -55,7 +55,7 @@ void ClientBattlefieldMarkerOutlineObject::create(const int numberOfPoints, cons
     std::vector<Vector> points;
     Transform transform;   // identity
 
-    const float step = 1.0f / static_cast<float>(numberOfPoints);   // fdivr (1.0)
+    const float step = 1.0f / static_cast<float>(numberOfPoints);   // the constant 1.0
     for (int i = 0; i < numberOfPoints; ++i)
     {
         transform.yaw_l(step * kTwoPi);

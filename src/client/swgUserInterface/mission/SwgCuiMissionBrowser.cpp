@@ -1,4 +1,4 @@
-// SwgCuiMissionBrowser.cpp -- see SwgCuiMissionBrowser.h for the layout.
+// SwgCuiMissionBrowser.cpp -- see SwgCuiMissionBrowser.h for the original layout.
 #include "SwgCuiMissionBrowser.h"
 
 #include "ClientMissionObject.h"
@@ -31,8 +31,6 @@ const char *const SwgCuiMissionBrowser::PagePath = "/Mission.Browser";
 
 namespace
 {
-    typedef SwgCuiMissionBrowser::TableModel TM;
-
     // the tab names (the data source children of the tabbed pane): compared case blind in OnTabbedPaneChanged (strings)
     const char *const cs_tabDestroy = "Destroy";
     const char *const cs_tabDeliver = "Deliver";
@@ -177,7 +175,7 @@ SwgCuiMissionBrowser::SwgCuiMissionBrowser(UIPage &page)
   m_details(nullptr),
   m_terminal()
 {
-    m_tableModel->Attach(nullptr);                                                      // vtable +0x10
+    m_tableModel->Attach(nullptr);
 
     getCodeDataObject(TUITable, m_table, "table", false);
     getCodeDataObject(TUIButton, m_buttonExit, "buttonExit", false);
@@ -188,7 +186,7 @@ SwgCuiMissionBrowser::SwgCuiMissionBrowser(UIPage &page)
     getCodeDataObject(TUITabbedPane, m_tabbedPane, "tabs", false);
 
     m_tableModel->SetName(std::string("BrowserTable"));
-    getPage().AddChild(m_tableModel);                                                   // page vtable +0x40
+    getPage().AddChild(m_tableModel);
     m_table->SetTableModel(m_tableModel);
     m_tableModel->updateTableColumnSizes(*m_table);
     m_tableModel->fireColumnsChanged();
@@ -213,7 +211,7 @@ SwgCuiMissionBrowser::~SwgCuiMissionBrowser()
     m_buttonDelete = nullptr;
     m_buttonDetails = nullptr;
     m_tabbedPane = nullptr;
-    m_tableModel->Detach(nullptr);                                                      // vtable +0x14
+    m_tableModel->Detach(nullptr);
     m_tableModel = nullptr;
     m_currentTab = -1;
 }
@@ -246,7 +244,7 @@ void SwgCuiMissionBrowser::performActivate()
 
     if (m_details)
         m_details->deactivate();
-    if (!getPage().IsEnabled())                                                         // page +0x7c bit 2
+    if (!getPage().IsEnabled())
         getPage().SetEnabled(true);
 }
 
@@ -275,7 +273,7 @@ void SwgCuiMissionBrowser::performDeactivate()
 
 bool SwgCuiMissionBrowser::OnMessage(UIWidget *context, const UIMessage &msg)
 {
-    if (context == m_table && msg.Type == UIMessage::LeftMouseDoubleClick)              // *param_2 == 0xb
+    if (context == m_table && msg.Type == UIMessage::LeftMouseDoubleClick)
     {
         viewMission();
         return false;
@@ -305,12 +303,12 @@ void SwgCuiMissionBrowser::OnTabbedPaneChanged(UIWidget *context)
         std::string name;
         if (m_tabbedPane->GetTabName(activeTab, name))
         {
-            struct Entry { const char *name; TM::Type type; };
+            struct Entry { const char *name; SwgCuiMissionBrowser::TableModel::Type type; };
             static const Entry entries[] =
             {
-                { cs_tabDestroy, TM::T_Destroy }, { cs_tabDeliver, TM::T_Deliver }, { cs_tabBounty, TM::T_Bounty }, { cs_tabHunting, TM::T_Hunting },
-                { cs_tabAssassin, TM::T_Assassin }, { cs_tabRecon, TM::T_Recon }, { cs_tabDancer, TM::T_Dancer }, { cs_tabMusician, TM::T_Musician },
-                { cs_tabCrafting, TM::T_Crafting }, { cs_tabSurvey, TM::T_Survey },
+                { cs_tabDestroy, SwgCuiMissionBrowser::TableModel::T_Destroy }, { cs_tabDeliver, SwgCuiMissionBrowser::TableModel::T_Deliver }, { cs_tabBounty, SwgCuiMissionBrowser::TableModel::T_Bounty }, { cs_tabHunting, SwgCuiMissionBrowser::TableModel::T_Hunting },
+                { cs_tabAssassin, SwgCuiMissionBrowser::TableModel::T_Assassin }, { cs_tabRecon, SwgCuiMissionBrowser::TableModel::T_Recon }, { cs_tabDancer, SwgCuiMissionBrowser::TableModel::T_Dancer }, { cs_tabMusician, SwgCuiMissionBrowser::TableModel::T_Musician },
+                { cs_tabCrafting, SwgCuiMissionBrowser::TableModel::T_Crafting }, { cs_tabSurvey, SwgCuiMissionBrowser::TableModel::T_Survey },
             };
             bool found = false;
             for (size_t i = 0; i < sizeof(entries) / sizeof(entries[0]) && !found; ++i)
@@ -318,14 +316,14 @@ void SwgCuiMissionBrowser::OnTabbedPaneChanged(UIWidget *context)
                 if (SWG_STRICMP(name.c_str(), entries[i].name) == 0)
                 {
                     m_tableModel->setType(entries[i].type);
-                    m_buttonAccept->SetVisible(true);                                   // vtable +0xb4
+                    m_buttonAccept->SetVisible(true);
                     found = true;
                 }
             }
             if (!found)
                 Warning("bad tab name %s", name.c_str());
         }
-        m_currentTab = m_tabbedPane->GetActiveTab();                                    // +0x134
+        m_currentTab = m_tabbedPane->GetActiveTab();
     }
     if (!getPage().IsEnabled())
         getPage().SetEnabled(true);
@@ -341,7 +339,7 @@ void SwgCuiMissionBrowser::refreshList()
 
     // save and restore the selected tab: clearing the tabs makes the pane report a change that would overwrite it
     const long tempCurrentTab = m_currentTab;
-    m_tabbedPane->GetDataSource()->Clear();                                             // vtable +0x74
+    m_tabbedPane->GetDataSource()->Clear();
     m_currentTab = tempCurrentTab;
 
     CuiMissionManager::requestList(false);
@@ -437,16 +435,16 @@ void SwgCuiMissionBrowser::onClientMissionObjectReadyForDisplay(const ClientMiss
     if (tabOf(mission.getType(), tab))
     {
         UIDataSource *const ds = m_tabbedPane->GetDataSource();
-        if (!ds->GetChild(tab.name))                                                    // vtable +0x4c
+        if (!ds->GetChild(tab.name))
         {
             UIData *const data = new UIData;
             data->SetName(std::string(tab.name));
-            data->SetProperty(textProperty(), tab.text().localize());                   // vtable +0x2c
+            data->SetProperty(textProperty(), tab.text().localize());
             ds->AddChildByPosition(data, tab.position);
         }
         addToManager(tab.list, mission);
         m_tableModel->setData(static_cast<TableModel::Type>(tab.list), CuiMissionManager::getCurrentMissions(tab.list));
-        if (isActive())                                                                 // states & 0x800
+        if (isActive())
             refreshTable();
     }
 
@@ -457,7 +455,7 @@ void SwgCuiMissionBrowser::onClientMissionObjectReadyForDisplay(const ClientMiss
     {
         m_tabbedPane->SetActiveTab(-1L);
         m_tabbedPane->SetActiveTab(m_currentTab);
-        OnTabbedPaneChanged(m_tabbedPane);                                              // UIEventCallback slot 22
+        OnTabbedPaneChanged(m_tabbedPane);
     }
     if (!getPage().IsEnabled())
         getPage().SetEnabled(true);

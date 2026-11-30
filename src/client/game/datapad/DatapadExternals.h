@@ -32,18 +32,18 @@ namespace DatapadExternals
         ClientObject *(*getPlayerDatapad)();
         // The quest queries of the player object (Game::getPlayerObject and its members).  Defaults read the real PlayerObject of getPlayerObject.
         //   questPlayerAvailable   Game::getPlayerObject() != NULL
-        //   questPlayedTime = ftol(float at +0x56c) + int at +0x560 (the seconds the quest timers count against): +0x560 is the value of
-        //                          PlayerObject::m_playedTime (+0x554), +0x56c its m_timer.  Default: PlayerObject::getPlayedSeconds (playedTimeOf below is the same sum)
-        //   questIsActive  active quest bit array (+0x638) test of the quest's table row
-        //   questIsCompleted  completed quest bit array (+0x604) test
-        //   questHasActiveTask  quest map entry (+0x66c) for the quest crc: flags == 0 and the task's bit in the active mask
+        //   questPlayedTime  the truncated PlayerObject::m_timer plus the value of PlayerObject::m_playedTime (the seconds the quest timers
+        //                          count against).  Default: PlayerObject::getPlayedSeconds (playedTimeOf below is the same truncated sum)
+        //   questIsActive  active quest bit array test of the quest's table row
+        //   questIsCompleted  completed quest bit array test
+        //   questHasActiveTask  quest map entry for the quest crc: flags == 0 and the task's bit in the active mask
         bool (*questPlayerAvailable)();
         int (*questPlayedTime)();
         bool (*questIsActive)(uint32_t row);
         bool (*questIsCompleted)(uint32_t row);
         bool (*questHasActiveTask)(uint32_t questCrc, int taskId);
-        // the PlayerObject quest queries the quest journal lists need (Game::getPlayerObject and its quest map at +0x678).  Defaults read the real PlayerObject.
-        //   questIsInProgress  the quest map has an entry for the quest crc whose flags byte (entry +8) is 0 (neither completed nor failed)
+        // The PlayerObject quest queries the quest journal lists need (Game::getPlayerObject and its quest map).  Defaults read the real PlayerObject.
+        //   questIsInProgress  the quest map has an entry for the quest crc whose flags byte is 0 (neither completed nor failed)
         //   questTaskIsComplete  the entry exists and (flags != 0 or the task's bit in the completed mask is set)
         //   getPlayerQuests      all quests of the map, or only the entries with flags == 0: QuestManager::getQuest(crc) of every key, a quest
         //                        the QuestManager does not know is skipped; in map (crc) order
@@ -60,16 +60,16 @@ namespace DatapadExternals
         void (*sendGameMessage)(const GameNetworkMessage &message, bool reliable);
         // CuiSystemMessageManager::sendFakeSystemMessage(Unicode::String const &).  Default: UNIMPLEMENTED.
         void (*sendFakeSystemMessage)(const Unicode::String &message);
-        // ProsePackageManagerClient::appendTranslation(ProsePackage{stringId = message, target.stringId = target}, result).  Default: that call (it needs the
+        // ProsePackageManagerClient::appendTranslation(ProsePackage{stringId = message, target.stringId = target}, result).  Default: that (it needs the
         // prose manager's Host).
         bool (*translateProse)(const StringId &message, const StringId &target, Unicode::String &result);
         // ConfigClientGame::getShowClientRegionChanges.  Default: false.
         bool (*getShowClientRegionChanges)();
         // Graphics::drawCylinder + TerrainObject::getHeight, the debug drawing of ClientRegionManager::drawRegions.  Default: UNIMPLEMENTED.
         void (*drawRegionCylinder)(const Vector &center, float radius);
-        // ClientWaypointObject::getActiveWaypoints (the vector of ConstWatchers the planet map calls its "poi" waypoints).  Default
-        // UNIMPLEMENTED, no waypoints.
-        void (*getActiveWaypoints)(std::vector<const ClientWaypointObject *> &out);
+        // ClientWaypointObject::getPoiWaypoints (the vector of ConstWatchers the planet map calls its "poi" waypoints; the active list
+        // is the other vector).  Default: UNIMPLEMENTED, no waypoints.
+        void (*getPoiWaypoints)(std::vector<const ClientWaypointObject *> &out);
         // GameScheduler::addCallback(PlanetMapManagerClientNamespace::singlePlayerCallToPopulate, 0) of requestEntries in single player mode.
         // Default: UNIMPLEMENTED.
         void (*scheduleSinglePlayerMapPopulation)();
@@ -82,7 +82,7 @@ namespace DatapadExternals
 
     Hooks &hooks();
     void resetHooks();
-    // PlayerObject, quest played time: the float timer at +0x56c, truncated to an integer (the low 32 bits), plus the int at +0x560
+    // PlayerObject, quest played time: the float timer truncated toward zero (low 32 bits of the 64 bit result) plus the played time
     int playedTimeOf(int playedTime, float timer);
     // log "UNIMPLEMENTED: <what>" once per distinct text (never silently succeeds)
     void unimplemented(const char *what);

@@ -10,6 +10,7 @@
 
 #include "CellProperty.h"
 #include "ConfigFile.h"
+#include "HighFrameRate.h"
 #include "Iff.h"
 #include "LocalMachineOptionManager.h"
 #include "MessageQueue.h"
@@ -42,6 +43,24 @@ namespace
     const float kOne = 1.0f;
     const int   kMountedState = 0x1b;         // state index tested through CreatureObject::hasState
 
+    // New code, no counterpart in the original: alter smooths three values with constant factors per frame -- the posture offset 0.25
+    // (updateTargetOffset), the distance s_zoomSpeed (0.1 by default) and the auto turn's spin yaw (speed * 0.1, at most pi/8 a frame).  The original applies them
+    // at its 30 frames a second; above that HighFrameRate::perFrameFactor gives the factor of the same decay per second for the frame's time.  A factor without a
+    // decay of the same rate (2 or more, or negative) is applied once per frame of the original's pacing instead (s_smoothingPacing).  [ClientImprovements] off:
+    // the factors as they are, every frame.
+    float s_offsetBlend = 0.25f;               // the factor updateTargetOffset applies (kQuarter with the improvement off)
+    OriginalPacing s_smoothingPacing;
+    bool s_smoothingOriginalFrame = true;      // a frame of the original's pacing ended with this alter
+
+    float smoothingFactor(float factor, float frameTime)
+    {
+        if (!HighFrameRate::isActive())
+            return factor;
+        if (factor >= 0.0f && factor < 2.0f)
+            return HighFrameRate::perFrameFactor(factor, frameTime);
+        return s_smoothingOriginalFrame ? factor : 0.0f;
+    }
+
     // "a < b" after fcomp: C0 set, C2 clear (jnp on `test ah,5`)
     inline bool lessOrdered(double a, double b) { return a < b; }
     // jne on `test ah,0x41`: a <= b or unordered
@@ -53,13 +72,13 @@ namespace
             return;
         s_constantsInitialised = true;
         X87::Rounder r;
-        const float halfPi = F(r(D(kPi) * D(kHalf)));            // fld pi; fmul 0.5; fstp
-        const float quarterPi = F(r(D(kPi) * D(kQuarter)));      // fld pi; fmul 0.25; fstp
+        const float halfPi = F(r(D(SharedMath::PI) * D(kHalf)));   // fld pi; fmul 0.5; fstp
+        const float quarterPi = F(r(D(SharedMath::PI) * D(kQuarter)));   // fld pi; fmul 0.25; fstp
         s_spinYawSpeed = F(r(D(quarterPi) * D(kHalf)));          // fld; fmul 0.5; fstp
-        s_maximumPitch = F(r(D(halfPi) - r(D(kPi) * 0.015625)));   // fld pi; fmul 1/64; fsubr; fstp
+        s_maximumPitch = F(r(D(halfPi) - r(D(SharedMath::PI) * 0.015625)));   // fld pi; fmul 1/64; fsubr; fstp
     }
 
-    // written once with the integer 0 by and read by FreeChaseCamera::alter only
+    // written once with the integer 0 and read by FreeChaseCamera::alter only
     const float kUnusedYOffset = 0.0f;
 
     // does the template name contain "jetpack"; see CameraExternals
@@ -85,9 +104,17 @@ int FreeChaseCamera::getCurrentSetting() { return s_currentSetting; }
 void FreeChaseCamera::setCurrentSetting(int setting) { s_currentSetting = setting; }
 float FreeChaseCamera::getPitch() { return s_pitch; }
 void FreeChaseCamera::setPitch(float pitch) { s_pitch = pitch; }
-float FreeChaseCamera::getSpinYawSpeed() { ensureConstants(); return s_spinYawSpeed; }
+float FreeChaseCamera::getSpinYawSpeed()
+{
+    ensureConstants();
+    return s_spinYawSpeed;
+}
 void FreeChaseCamera::setSpinYawSpeed(float speed) { s_spinYawSpeed = speed; }
-float FreeChaseCamera::getMaximumPitch() { ensureConstants(); return s_maximumPitch; }
+float FreeChaseCamera::getMaximumPitch()
+{
+    ensureConstants();
+    return s_maximumPitch;
+}
 void FreeChaseCamera::setZoomSpeed(float speed) { s_zoomSpeed = speed; }
 void FreeChaseCamera::setSingleRayCollision(bool singleRay) { s_singleRayCollision = singleRay; }
 
@@ -135,9 +162,9 @@ FreeChaseCamera::FreeChaseCamera()
         //   6d607c: call ConfigFile::getKeyFloat("ClientGame", "spinYawDegreesPerSecond", default)
         //   6d6081: fld pi; fmul st(1); fmul 1/180; fstp
         X87::Rounder r;
-        const float defaultDegrees = F(r(r(D(180.0f) / D(kPi)) * D(s_spinYawSpeed)));
+        const float defaultDegrees = F(r(r(D(180.0f) / D(SharedMath::PI)) * D(s_spinYawSpeed)));
         const float degrees = ConfigClientGame::getSpinYawDegreesPerSecond(defaultDegrees);
-        s_spinYawSpeed = F(r(r(D(kPi) * D(degrees)) * D(kDegreesToRadians)));
+        s_spinYawSpeed = F(r(r(D(SharedMath::PI) * D(degrees)) * D(kDegreesToRadians)));
         s_zoomSpeed = ConfigClientGame::getFreeChaseCameraZoomSpeed();
         if (LocalMachineOptionManager::isInstalled())
         {
@@ -173,13 +200,13 @@ FreeChaseCamera::FreeChaseCamera()
         iff.enterChunk(0x44454648u);              // 'DEFH'
         m_defaultOffset = Vector(0.0f, iff.read_float(), 0.0f);
         iff.exitChunk();
-        iff.enterChunk(0x5053484du);              // 'PSHM': posture, state, height (0 <= posture < 15, 0 <= state < 0x22)
+        iff.enterChunk(0x5053484du);              // 'PSHM': posture, state, height (0 <= posture < 15, 0 <= state < 34)
         while (iff.getChunkLengthLeft() != 0)
         {
             const int posture = iff.read_int32();
             const int state = iff.read_int32();
             const float height = iff.read_float();
-            if (posture >= 0 && posture < 0xf && state >= 0 && state < 0x22)
+            if (posture >= 0 && posture < 15 && state >= 0 && state < 34)
                 m_stateOffsets->insert(std::make_pair((posture << 16) | state, Vector(0.0f, height, 0.0f)));   // an existing key stays
         }
         iff.exitChunk();
@@ -188,7 +215,7 @@ FreeChaseCamera::FreeChaseCamera()
         {
             const int posture = iff.read_int32();
             const float height = iff.read_float();
-            if (posture >= 0 && posture < 0xf)
+            if (posture >= 0 && posture < 15)
                 (*m_postureOffsets)[posture] = Vector(0.0f, height, 0.0f);
         }
         iff.exitChunk();
@@ -199,7 +226,7 @@ FreeChaseCamera::FreeChaseCamera()
         s_currentSetting = m_zoomLevelCount / 2;
 }
 
-// The queue pointer is cleared, the target watcher is detached, the zoom levels and both maps are released
+// The queue pointer is cleared, the target watcher is detached, the zoom levels and both maps are released.
 FreeChaseCamera::~FreeChaseCamera()
 {
     m_inputQueue = nullptr;
@@ -229,9 +256,9 @@ void FreeChaseCamera::setTarget(Object *target)
 {
     if (m_target.getPointer() != target)
         m_target = target;
-    Object *const t = m_target.getPointer();
-    m_targetRadius = (t && t->getAppearance()) ? t->getAppearanceSphereRadius() : 0.0f;
-    m_yaw = t ? x87Atan2(t->getTransform_o2w().matrix[0][2], t->getTransform_o2w().matrix[2][2]) : 0.0f;   // fld [+8]; fld [+0x28]; fpatan
+    Object *const newTarget = m_target.getPointer();
+    m_targetRadius = (newTarget && newTarget->getAppearance()) ? newTarget->getAppearanceSphereRadius() : 0.0f;
+    m_yaw = newTarget ? x87Atan2(newTarget->getTransform_o2w().matrix[0][2], newTarget->getTransform_o2w().matrix[2][2]) : 0.0f;   // atan2 of the target's frame K x and z
     m_postureKey = 0xff;
     m_stateKeyLow = 0;
     m_stateKeyHigh = 0;
@@ -279,7 +306,7 @@ void FreeChaseCamera::updateTargetOffset()
         if (mount)
         {
             const uint32_t type = env.objectGetGameObjectType(mount);
-            mountIsVehicle = (type == 0x10000u) || ((type & 0xffffff00u) == 0x10000u);
+            mountIsVehicle = (type == 0x10000u) || ((type & 0xffffff00u) == 0x10000u);   // GameObjectTypes::isTypeOf(type, GOT_vehicle) written out
         }
         else
             mountIsVehicle = false;
@@ -317,8 +344,8 @@ void FreeChaseCamera::updateTargetOffset()
         }
         if (!found)
         {
-            OffsetMap::const_iterator p = m_postureOffsets->find(static_cast<int>(static_cast<signed char>(posture)));   // lower bound + key check
-            const Vector value = (p == m_postureOffsets->end()) ? m_defaultOffset : p->second;
+            OffsetMap::const_iterator postureEntry = m_postureOffsets->find(static_cast<int>(static_cast<signed char>(posture)));   // lower bound + key check
+            const Vector value = (postureEntry == m_postureOffsets->end()) ? m_defaultOffset : postureEntry->second;
             m_targetOffset.x = F(r(D(scale) * D(value.x)));
             m_targetOffset.y = F(r(D(scale) * D(value.y)));
             m_targetOffset.z = F(r(D(scale) * D(value.z)));
@@ -334,9 +361,10 @@ void FreeChaseCamera::updateTargetOffset()
         }
     }
 
-    m_currentOffset.x = F(r(r(r(D(m_targetOffset.x) - D(m_currentOffset.x)) * D(kQuarter)) + D(m_currentOffset.x)));
-    m_currentOffset.y = F(r(r(r(D(m_targetOffset.y) - D(m_currentOffset.y)) * D(kQuarter)) + D(m_currentOffset.y)));
-    m_currentOffset.z = F(r(r(r(D(m_targetOffset.z) - D(m_currentOffset.z)) * D(kQuarter)) + D(m_currentOffset.z)));
+    // new code: s_offsetBlend is kQuarter with the improvement off, else the same decay per second for the frame's time above 30 frames a second
+    m_currentOffset.x = F(r(r(r(D(m_targetOffset.x) - D(m_currentOffset.x)) * D(s_offsetBlend)) + D(m_currentOffset.x)));
+    m_currentOffset.y = F(r(r(r(D(m_targetOffset.y) - D(m_currentOffset.y)) * D(s_offsetBlend)) + D(m_currentOffset.y)));
+    m_currentOffset.z = F(r(r(r(D(m_targetOffset.z) - D(m_currentOffset.z)) * D(s_offsetBlend)) + D(m_currentOffset.z)));
 }
 
 // The first person state: `hidden` hides the target (and the jetpack of a mount) from this camera, or with showAttachmentsInFirstPerson
@@ -391,13 +419,13 @@ void FreeChaseCamera::setHidden(bool hidden)
 float FreeChaseCamera::alter(float elapsedTime)
 {
     if (!isActive() || !m_target.getPointer())
-        return 0.0f;                                                       // fld = 0.0
+        return 0.0f;
 
     const CameraExternals::Hooks &env = CameraExternals::hooks();
     X87::Rounder r;
     const float dt = elapsedTime;
 
-    // 6d69ac: outside free look the spin yaw is folded into the yaw
+    // outside free look the spin yaw is folded into the yaw
     if (s_cameraMode != 1)
     {
         const float sum = F(r(D(m_yaw) + D(m_spinYaw)));
@@ -405,27 +433,30 @@ float FreeChaseCamera::alter(float elapsedTime)
         m_yaw = sum;
     }
 
-    updateTargetOffset();                                                  // 6d69da
+    // new code: the per-frame smoothing factors of this frame (see smoothingFactor); with the improvement off they stay 0.25 / the zoom speed / the spin decay
+    s_smoothingOriginalFrame = !HighFrameRate::isActive() || s_smoothingPacing.step(dt) > 0.0f;
+    s_offsetBlend = smoothingFactor(kQuarter, dt);
+    updateTargetOffset();
 
     Object *const target = m_target.getPointer();
-    Object *const creature = env.getCreature(target);                      // esi / [ebp-0x20]
-    Object *const ship = env.castToShip(target);                           // [ebp-0x68]
-    void *const controller = creature ? env.castToPlayerCreatureController(creature) : nullptr;   // [ebp-0x50]
-    const bool mouseLook = env.gameIsMouseLookActive();                    // [ebp-0x49]
-    float speed = 0.0f;                                                    // [ebp-0x2c]
+    Object *const creature = env.getCreature(target);
+    Object *const ship = env.castToShip(target);
+    void *const controller = creature ? env.castToPlayerCreatureController(creature) : nullptr;
+    const bool mouseLook = env.preferencesIsTurnStrafe();
+    float speed = 0.0f;
     double turnRate = 0.0;
     if (controller)
     {
-        speed = env.playerControllerGetSpeed(controller);                  // controller vtable +0x30
+        speed = env.playerControllerGetSpeed(controller);
         turnRate = D(env.creatureGetTurnRate(creature, speed, false));
     }
-    const float maxYawStep = F(r(r(r(D(kPi) * turnRate) * D(dt)) * D(kDegreesToRadians)));   // [ebp-0x58]
+    const float maxYawStep = F(r(r(r(D(SharedMath::PI) * turnRate) * D(dt)) * D(kDegreesToRadians)));
 
     // ---- input messages ----
-    float yawInput = 0.0f;                                                 // [ebp-0x14]
-    bool freeLookYaw = false;                                              // [ebp-0xd]
-    float yawDelta = 0.0f;                                                 // [ebp-0x24]
-    float pitchDelta = 0.0f;                                               // [ebp-0x30]
+    float yawInput = 0.0f;
+    bool freeLookYaw = false;
+    float yawDelta = 0.0f;
+    float pitchDelta = 0.0f;
     const int count = m_inputQueue->getNumberOfMessages();
     for (int i = 0; i < count; ++i)
     {
@@ -450,6 +481,13 @@ float FreeChaseCamera::alter(float elapsedTime)
         case MSG_zoomStep:
         case MSG_zoomStepAlt:
         {
+            // new code: the zoom key's repeat (MSG_zoomStep, one a frame while the key is held) steps the zoom once per frame of the original's
+            // pacing (s_smoothingOriginalFrame); the mouse wheel (MSG_zoomStepAlt) steps per notch.  With the improvement off every message steps
+            if (message == MSG_zoomStep && !s_smoothingOriginalFrame)
+            {
+                resetSpinning = false;
+                break;
+            }
             int next;
             if (value <= 0.0f || std::isnan(value))
             {
@@ -494,14 +532,14 @@ float FreeChaseCamera::alter(float elapsedTime)
             m_spinning = false;
     }
 
-    const int cursorMode = env.gameGetCursorMode();
+    const int cursorMode = env.gameGetCursorMode();                        // read before the auto turn test, as in the original
     if (m_spinning)
         yawDelta = F(r(r(D(s_spinYawSpeed) * D(dt)) + D(yawDelta)));
     bool yawToSpin = freeLookYaw;
-    if (env.gameIsGroundSceneWithAutoTurn())
+    if (env.preferencesGetUseModelessInterface())
     {
         if (cursorMode == 1)
-            yawToSpin = true;                                              // 6d6cb6: the delta goes to the spin yaw in any case
+            yawToSpin = true;                                              // the delta goes to the spin yaw in any case
         else if (cursorMode == 3)
         {
             const float sum = F(r(D(m_yaw) + D(m_spinYaw)));
@@ -510,12 +548,22 @@ float FreeChaseCamera::alter(float elapsedTime)
         }
         else
         {
-            const float turn = env.playerControllerGetSpeed(controller);   // the original calls controller vtable +0x30 without a null check
+            const float turn = env.playerControllerGetSpeed(controller);   // the original makes this call without a null check
             if (0.0f < turn)
             {
-                const float limit = F(r(D(kPi) * D(kEighth)));
-                const float x = F(r(r(D(turn) * D(m_spinYaw)) * D(kPointOne)));
-                const double chosen = (D(limit) < D(x)) ? D(limit) : D(x);       // fcomp [x]: limit < x -> the limit, else x
+                float limit = F(r(D(SharedMath::PI) * D(kEighth)));
+                float x = F(r(r(D(turn) * D(m_spinYaw)) * D(kPointOne)));
+                if (HighFrameRate::isActive())
+                {
+                    // new code: the decay speed * 0.1 per frame of the original and its cap pi/8 per frame, for this frame's time
+                    const float factor = F(r(D(turn) * D(kPointOne)));
+                    x = F(r(D(m_spinYaw) * D(smoothingFactor(factor, dt))));
+                    if (factor >= 0.0f && factor < 2.0f)
+                        limit = F(r(r(D(limit) * D(dt)) * D(HighFrameRate::kOriginalFrameRate)));
+                    else if (!s_smoothingOriginalFrame)
+                        limit = 0.0f;   // the original's step (and its cap) once per frame of the original's pacing
+                }
+                const double chosen = (D(limit) < D(x)) ? D(limit) : D(x);       // limit < x -> the limit, else x
                 m_spinYaw = F(r(D(m_spinYaw) - chosen));
             }
         }
@@ -525,11 +573,11 @@ float FreeChaseCamera::alter(float elapsedTime)
     else
         m_yaw = F(r(D(yawDelta) + D(m_yaw)));
 
-    // 6d6cd6: the spin yaw stays within [-pi, pi]
-    if (kPi < m_spinYaw)
-        m_spinYaw = F(r(D(m_spinYaw) - r(D(kPi) + D(kPi))));
-    else if (m_spinYaw < -kPi)
-        m_spinYaw = F(r(r(D(kPi) + D(kPi)) + D(m_spinYaw)));
+    // the spin yaw stays within [-pi, pi]
+    if (SharedMath::PI < m_spinYaw)
+        m_spinYaw = F(r(D(m_spinYaw) - r(D(SharedMath::PI) + D(SharedMath::PI))));
+    else if (m_spinYaw < -SharedMath::PI)
+        m_spinYaw = F(r(r(D(SharedMath::PI) + D(SharedMath::PI)) + D(m_spinYaw)));
 
     s_pitch = F(r(D(s_pitch) + D(pitchDelta)));
 
@@ -569,10 +617,10 @@ float FreeChaseCamera::alter(float elapsedTime)
 
     if (controller)
     {
-        bool flag = (s_cameraMode == 1);
+        bool moveRelativeToCamera = (s_cameraMode == 1);
         if (cursorMode == 1)
-            flag = false;
-        env.playerControllerSetCameraYaw(controller, m_yaw, flag);
+            moveRelativeToCamera = false;
+        env.playerControllerSetCameraYaw(controller, m_yaw, moveRelativeToCamera);
     }
     m_yawVelocity = yawInput;
     m_targetDistance = m_zoomLevels[s_currentSetting];                     // no null check in the original
@@ -610,7 +658,8 @@ float FreeChaseCamera::alter(float elapsedTime)
     if (((creature && env.creatureHasState(creature, kMountedState)) || ship) && m_zoomLevelCount > 1)
         m_targetDistance = F(r(r(r(r(D(s_currentSetting) / D(m_zoomLevelCount - 1)) * D(m_zoomScale)) + D(kOne)) * D(m_targetDistance)));
 
-    m_distance = F(r(r(r(D(m_targetDistance) - D(m_distance)) * D(s_zoomSpeed)) + D(m_distance)));
+    // new code: smoothingFactor(s_zoomSpeed, dt) is s_zoomSpeed itself with the improvement off
+    m_distance = F(r(r(r(D(m_targetDistance) - D(m_distance)) * D(smoothingFactor(s_zoomSpeed, dt))) + D(m_distance)));
 
     // the camera lives in the cell of its target
     {
@@ -628,7 +677,7 @@ float FreeChaseCamera::alter(float elapsedTime)
         if (mount)
         {
             const uint32_t type = env.objectGetGameObjectType(mount);
-            const bool vehicle = (type == 0x10000u) || ((type & 0xffffff00u) == 0x10000u);
+            const bool vehicle = (type == 0x10000u) || ((type & 0xffffff00u) == 0x10000u);   // isTypeOf(type, GOT_vehicle) again
             if (!vehicle)
                 base = mount;
         }
@@ -654,7 +703,7 @@ float FreeChaseCamera::alter(float elapsedTime)
     }
     resetRotate_o2p();                                                     // identity rotation, translation kept, rotations := 0, rotationChanged(false)
 
-    if (!env.gameFlagNoRollCorrection())
+    if (!env.gameIsSpace())
     {
         const float roll = -x87Atan2(getTransform_o2w().matrix[0][2], getTransform_o2w().matrix[2][2]);
         if (roll != 0.0f || std::isnan(roll))
@@ -674,23 +723,23 @@ float FreeChaseCamera::alter(float elapsedTime)
 
     // first person threshold: the camera hides the target and stays at the focus point when it is closer than ratio * creature scale
     const float scale = creature ? env.creatureGetScale(creature) : 1.0f;
-    const float threshold = F(r(D(scale) * D(m_firstPersonRatio)));        // [ebp-0x54]
+    const float threshold = F(r(D(scale) * D(m_firstPersonRatio)));
     if (lessOrdered(D(m_distance), D(threshold)))
-        setHidden(true);                                                   // 6d729f
+        setHidden(true);
     else
     {
-        setHidden(false);                                                  // 6d72ab
+        setHidden(false);
         if (s_singleRayCollision)
             collideSingleRay();
         else
             collideOffsetRays(ship);
-        if (lessOrdered(D(m_distance), D(threshold)))                      // 6d78cc
+        if (lessOrdered(D(m_distance), D(threshold)))
             setHidden(true);
         else
-            moveBack();                                                    // 6d78ee
+            moveBack();
     }
 
-    if (m_callback)                                                        // 6d7965
+    if (m_callback)
     {
         if (m_callbackFlag != m_hidden)
         {
@@ -712,18 +761,18 @@ namespace
     }
 }
 
-// one ray from the camera position (o2w) backwards along the camera z axis by the wanted distance (m280); a hit pulls the
+// one ray from the camera position (o2w) backwards along the camera z axis by the wanted distance (m_targetDistance); a hit pulls the
 // current distance in to the contact point minus a quarter of the ray ratio.
 void FreeChaseCamera::collideSingleRay()
 {
     const CameraExternals::Hooks &env = CameraExternals::hooks();
     X87::Rounder r;
-    const float distance = m_targetDistance;                               // [ebp-0x20]
+    const float distance = m_targetDistance;
     const Vector v(F(r(D(Vector::negativeUnitZ.x) * D(distance))), F(r(D(Vector::negativeUnitZ.y) * D(distance))), F(r(D(Vector::negativeUnitZ.z) * D(distance))));
     const Transform &o2w = getTransform_o2w();
-    const Vector start(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);                            // [ebp-0x48 .. -0x40]
+    const Vector start(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);
     const Vector w = rotateL2P_4361f0(getTransform_o2w(), v);
-    const Vector end(F(r(D(start.x) + D(w.x))), F(r(D(start.y) + D(w.y))), F(r(D(start.z) + D(w.z))));   // [ebp-0x3c .. -0x34]
+    const Vector end(F(r(D(start.x) + D(w.x))), F(r(D(start.y) + D(w.y))), F(r(D(start.z) + D(w.z))));
     Vector hit(0.0f, 0.0f, 0.0f);
     if (!env.collideSegment(getParentCell(), start, end, hit))
         return;
@@ -732,7 +781,7 @@ void FreeChaseCamera::collideSingleRay()
     const double lengthToHit = std::sqrt(sumOfSquares(r(D(start.x) - D(hit.x)), r(D(start.y) - D(hit.y)), r(D(start.z) - D(hit.z)), r));
     const double lengthToEndR = r(lengthToEnd);
     const double lengthToHitR = r(lengthToHit);
-    const float inverse = F(r(1.0 / lengthToEndR));                        // fld 1.0; fdiv st(2); fstp [ebp-0x18]
+    const float inverse = F(r(1.0 / lengthToEndR));                        // stored as a float
     double t = r(r(lengthToHitR * D(inverse)) - r(D(inverse) * D(kQuarter)));
     if (lessOrdered(t, 0.0))
         t = 0.0;
@@ -741,9 +790,9 @@ void FreeChaseCamera::collideSingleRay()
     const double qz = r(r(r(D(end.z) - D(start.z)) * t) + D(start.z));
     const double qy = r(r(r(D(end.y) - D(start.y)) * t) + D(start.y));
     const double qx = r(r(r(D(end.x) - D(start.x)) * t) + D(start.x));
-    const float dx = F(r(qx - D(start.x)));                                // fstp [ebp-0x20]
-    const float dy = F(r(qy - D(start.y)));                                // fstp [ebp-0x18]
-    const double dz = r(qz - D(start.z));                                  // stays on the stack
+    const float dx = F(r(qx - D(start.x)));                                // stored as a float
+    const float dy = F(r(qy - D(start.y)));                                // stored as a float
+    const double dz = r(qz - D(start.z));                                  // stays in the x87 register (not rounded to float)
     m_distance = F(r(std::sqrt(r(r(r(dz * dz) + r(D(dy) * D(dy))) + r(D(dx) * D(dx))))));
 }
 
@@ -753,7 +802,7 @@ void FreeChaseCamera::collideOffsetRays(Object *ship)
 {
     const CameraExternals::Hooks &env = CameraExternals::hooks();
     X87::Rounder r;
-    const float distance = m_targetDistance;                               // [ebp-0x20]
+    const float distance = m_targetDistance;
     // the four offsets: unitX, negativeUnitX, unitY, negativeUnitY times 0.25
     Vector offsets[4];
     const Vector *units[4] = { &Vector::unitX, &Vector::negativeUnitX, &Vector::unitY, &Vector::negativeUnitY };
@@ -761,24 +810,24 @@ void FreeChaseCamera::collideOffsetRays(Object *ship)
         offsets[i] = Vector(F(r(D(units[i]->x) * D(kQuarter))), F(r(D(units[i]->y) * D(kQuarter))), F(r(D(units[i]->z) * D(kQuarter))));
     const Vector v(F(r(D(Vector::negativeUnitZ.x) * D(distance))), F(r(D(Vector::negativeUnitZ.y) * D(distance))), F(r(D(Vector::negativeUnitZ.z) * D(distance))));
     const Transform &o2w = getTransform_o2w();
-    const Vector s(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);                // [ebp-0x30 / -0x28 / -0x24]
+    const Vector cameraPosition(o2w.matrix[0][3], o2w.matrix[1][3], o2w.matrix[2][3]);
     const Vector w = rotateL2P_4361f0(getTransform_o2w(), v);
-    const Vector e(F(r(D(s.x) + D(w.x))), F(r(D(s.y) + D(w.y))), F(r(D(s.z) + D(w.z))));   // E.x [ebp-0x14], E.y [ebp-0x58], E.z [ebp-0x50]
+    const Vector rayEnd(F(r(D(cameraPosition.x) + D(w.x))), F(r(D(cameraPosition.y) + D(w.y))), F(r(D(cameraPosition.z) + D(w.z))));
 
     bool anyHit = false;
-    float best = 1.0f;                                                     // [ebp-0x2c]
+    float best = 1.0f;
     for (int i = 0; i < 4; ++i)
     {
         const Vector rotated = rotateL2P_4361f0(getTransform_o2w(), offsets[i]);
-        const Vector start(F(r(D(rotated.x) + D(s.x))), F(r(D(rotated.y) + D(s.y))), F(r(D(rotated.z) + D(s.z))));      // [ebp-0x3c ..]
+        const Vector start(F(r(D(rotated.x) + D(cameraPosition.x))), F(r(D(rotated.y) + D(cameraPosition.y))), F(r(D(rotated.z) + D(cameraPosition.z))));
         const Vector rotatedInline = rotateL2P_inline(getTransform_o2w(), offsets[i]);
-        const Vector end(F(r(D(rotatedInline.x) + D(e.x))), F(r(D(rotatedInline.y) + D(e.y))), F(r(D(rotatedInline.z) + D(e.z))));   // [ebp-0x48 ..]
+        const Vector end(F(r(D(rotatedInline.x) + D(rayEnd.x))), F(r(D(rotatedInline.y) + D(rayEnd.y))), F(r(D(rotatedInline.z) + D(rayEnd.z))));
         Vector hit(0.0f, 0.0f, 0.0f);
         if (!env.collideSegment(getParentCell(), start, end, hit))
             continue;
         const double toHit = std::sqrt(sumOfSquares(r(D(start.x) - D(hit.x)), r(D(start.y) - D(hit.y)), r(D(start.z) - D(hit.z)), r));
         const double toEnd = std::sqrt(sumOfSquares(r(D(start.x) - D(end.x)), r(D(start.y) - D(end.y)), r(D(start.z) - D(end.z)), r));
-        // fsqrt (to end) / fsqrt (to hit) / fdivrp: the ratio is the hit length over the ray length
+        // the ratio is the hit length over the ray length
         double ratio = r(r(toHit) / r(toEnd));
         if (lessOrdered(ratio, 0.0))
             ratio = 0.0;
@@ -792,12 +841,12 @@ void FreeChaseCamera::collideOffsetRays(Object *ship)
     }
     if (ship || !anyHit)
         return;
-    const double qz = r(r(r(D(e.z) - D(s.z)) * D(best)) + D(s.z));
-    const double qy = r(r(r(D(e.y) - D(s.y)) * D(best)) + D(s.y));
-    const double qx = r(r(r(D(e.x) - D(s.x)) * D(best)) + D(s.x));
-    const float dx = F(r(qx - D(s.x)));
-    const double dy = r(qy - D(s.y));
-    const double dz = r(qz - D(s.z));
+    const double qz = r(r(r(D(rayEnd.z) - D(cameraPosition.z)) * D(best)) + D(cameraPosition.z));
+    const double qy = r(r(r(D(rayEnd.y) - D(cameraPosition.y)) * D(best)) + D(cameraPosition.y));
+    const double qx = r(r(r(D(rayEnd.x) - D(cameraPosition.x)) * D(best)) + D(cameraPosition.x));
+    const float dx = F(r(qx - D(cameraPosition.x)));
+    const double dy = r(qy - D(cameraPosition.y));
+    const double dz = r(qz - D(cameraPosition.z));
     m_distance = F(r(std::sqrt(r(r(r(dz * dz) + r(dy * dy)) + r(D(dx) * D(dx))))));
 }
 

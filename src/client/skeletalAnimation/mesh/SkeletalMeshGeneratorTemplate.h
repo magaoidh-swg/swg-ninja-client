@@ -21,9 +21,10 @@ class ShaderTemplate;
 class SkeletalMeshGenerator;
 class SkeletalMeshGeneratorTemplate;
 
-// Services of other packages the template calls at load time (see MeshGeneratorInterfaces.h).  The shader template cache is the clientGraphics
+// Services of other libraries the template calls at load time (see MeshGeneratorInterfaces.h).  The shader template cache is the clientGraphics
 // ShaderTemplateList (fetch(char const *)); the texture renderer cache (TextureRendererList / release) belongs to the
-// clientTextureRenderer package, which is not part of this repository: unbound, texture renderer templates resolve to null (UNIMPLEMENTED, logged once).
+// clientTextureRenderer library (src/client/textureRenderer), which sits above this one and is bound by SoftwareBlendSkeletalShaderPrimitive::bindTextureRenderers:
+// unbound, texture renderer templates resolve to null (UNIMPLEMENTED, logged once).
 struct MeshAssetServices
 {
     // shader template cache (default: ShaderTemplateList::fetch); returns a fetched template or null

@@ -15,8 +15,6 @@ static_assert(TUITabSet == 0x21 && TUITabSetStyle == 0x39 && TUITemplate == 9 &&
 const UILowerString UITabSet::PropertyName::Style("Style");
 const UILowerString UITabSet::PropertyName::Template("Template");
 
-typedef UITabSet::PropertyName PN;
-
 UITabSet::UITabSet() : UIWidget(), mStyle(nullptr), mTemplate(nullptr), mActivePage(nullptr) {}
 
 UITabSet::~UITabSet()
@@ -33,14 +31,14 @@ void UITabSet::GetLinkPropertyNames(UIPropertyNameVector &out) const { UIWidget:
 
 void UITabSet::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::Style);
-    out.push_back(PN::Template);
+    out.push_back(UITabSet::PropertyName::Style);
+    out.push_back(UITabSet::PropertyName::Template);
     UIWidget::GetPropertyNames(out, forCopy);
 }
 
 bool UITabSet::SetProperty(const UILowerString &name, const UIString &value)
 {
-    if (name == PN::Style)
+    if (name == UITabSet::PropertyName::Style)
     {
         UITabSetStyle *const style = static_cast<UITabSetStyle *>(GetObjectFromPath(value, TUITabSetStyle));
         if (style || value.empty())
@@ -49,7 +47,7 @@ bool UITabSet::SetProperty(const UILowerString &name, const UIString &value)
             return UIWidget::SetProperty(name, value);
         }
     }
-    else if (name == PN::Template)
+    else if (name == UITabSet::PropertyName::Template)
     {
         UIBaseObject *const tmpl = GetObjectFromPath(value, TUITemplate);
         if (tmpl || value.empty())
@@ -60,7 +58,7 @@ bool UITabSet::SetProperty(const UILowerString &name, const UIString &value)
 
 bool UITabSet::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::Style)
+    if (name == UITabSet::PropertyName::Style)
     {
         if (mStyle)
         {
@@ -68,7 +66,7 @@ bool UITabSet::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::Template)
+    else if (name == UITabSet::PropertyName::Template)
     {
         if (mTemplate)
         {

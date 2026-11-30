@@ -1,4 +1,5 @@
 // CuiChatBubbleManager.h -- the speech bubbles drawn over the heads of the speakers of spatial chat, emotes and socials.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUICHATBUBBLEMANAGER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUICHATBUBBLEMANAGER_H
 

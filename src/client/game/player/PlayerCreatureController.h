@@ -8,6 +8,7 @@
 #define SWG_CLIENT_GAME_PLAYER_PLAYERCREATURECONTROLLER_H
 
 #include "CreatureController.h"
+#include "HighFrameRate.h"
 #include "NetworkId.h"
 #include "Transform.h"
 #include "Unicode.h"
@@ -52,18 +53,18 @@ public:
     static void setRunWhenMoving(bool run);
     static bool getRunWhenMoving();
 
-    // the debug flags of the section "ClientGame/PlayerCreatureController" (DebugFlags::registerFlag is not part of this build's libraries: plain statics)
+    // the debug flags of the section "ClientGame/PlayerCreatureController" (not registered with DebugFlags here: plain statics)
     static bool debugFlagReport() ;                             // "debugReport"
     static void setDebugFlags(bool report, bool printClosestObject, bool logTransformUpdates, bool renderServerTransform, bool logServerMovementData);
     static bool debugFlagLogTransformUpdates();
 
-    // The static state of the movement code for tests and for the teleport / warp code of the game
+    // The static state of the movement code, for tests and for the teleport / warp code of the game
     static bool getForceSend();
     static void setForceSend(bool force);
     static bool getResendPending();                             // the resend burst: transforms are sent every frame for a while
     static void setResendPending(bool pending);
     static float getSmoothedTurn();
-    static void resetStaticState();                             // test support: the initial values of the statics (and the zero BSS)
+    static void resetStaticState();                             // test support: the initial values of the statics
     // test support (no counterpart in the original): the float statics smoothed turn / idle resend timer / resend burst
     // timer / periodic timer
     static void setStaticTimers(float smoothedTurn, float idleResendTimer, float burstResendTimer, float periodicTimer);
@@ -155,6 +156,14 @@ private:
     Unicode::String m_targetName;                  // +0x144
     float m_inputActiveTime;                       // +0x150
     float m_unscaledSpeed;                         // +0x154
+    // New code, no counterpart in the original: the DataTransform timers count the frames of the original's 30 frames a second pacing
+    // (HighFrameRate.h), so the server sees the transforms at the original's rhythm whatever the frame rate; [ClientImprovements] off: the frame time.
+    // The frames are counted as the scheduler's milliseconds count them (OriginalSchedulerFrames: 33 ms each, the original's alter time of a 1/30 s frame)
+    OriginalSchedulerFrames m_transformFrames;
+    // New code (improved path only): realAlter's timer step ended a frame of the original's pacing in this frame; conclude sends a DataTransform only
+    // then (and clears it), so at most one leaves per frame of the original's pacing, as at 30 frames a second (such frames end on real frames, so two sends can
+    // be up to one real frame closer than 1/30 s).  Not read when the pacing is off
+    bool m_transformSendFrame;
 };
 
 #endif

@@ -32,8 +32,8 @@ void AuctionQueryHeadersResponseMessage::init()
     addVariable(m_hasMorePages);
 }
 
-// The narrow and the wide form: a linear search of the palette (length compare, then element-wise equality);
-// append when absent. The index is a 16-bit value (the original masks its loop counter with 0xFFFF).
+// The index of a string in its palette (narrow or wide): linear search of the palette (length compare, then element-wise
+// equality), append when absent.  The index is a 16-bit value (the original masks its loop counter with 0xFFFF).
 template <typename S>
 static uint16_t paletteIndex(std::vector<S> &palette, const S &str)
 {
@@ -54,7 +54,7 @@ void AuctionQueryHeadersResponseMessage::palettizeAuctionData()
         const NetAuctionItemDataHeader &h = m_auctionData[k];
         NetAuctionPalettizedHeader &p = out[k];
         p.itemId = h.itemId;
-        p.itemNameKey = static_cast<uint8_t>(paletteIndex(wide, h.itemName));
+        p.itemNameKey = static_cast<uint8_t>(paletteIndex(wide, h.itemName)); // the original keeps the low byte of the index
         p.highBid = h.highBid;
         p.timer = h.timer;
         p.byte14 = h.byte20;

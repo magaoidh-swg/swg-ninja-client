@@ -2,8 +2,8 @@
 // seen in the captures (CREO, TANO, WEAO, PLAY, ONTI(ITNO), OATS(STAO), RCNO, MISO, GILD).
 //
 //
-// FIELD STATUS (all packages below parse captured server data with 0 bytes left over):
-//   "binary"   = member list/encoding read in the exe's object constructors (not done for most packages)
+// FIELD STATUS (all packages below parse the captured server data with 0 bytes left over -- tests/network network_game_replay):
+//   "binary"   = member list/encoding read in the exe's object constructors (not done for most packages: see docs)
 //   "capture"  = layout proven byte-exact by the capture only (every instance of the package consumed exactly)
 // Operand counts in the package header are what the SERVER declares; Core3 declares more operands than it sends for some
 // packages (e.g. WEAO3 declares 17 and sends the 11 TANO operands; CREO6 declares 22 and sends 18). The real client tolerates
@@ -77,9 +77,23 @@ struct StringIdRef // StringId on the wire: std::string table, u32 spacer (alway
     uint32_t spacer = 0;
     std::string key;
 };
-struct SkillModEntry { uint8_t flag = 0; std::string name; int32_t base = 0; int32_t modifier = 0; }; // CREO4 skill mods (capture)
-struct EquipmentEntry { std::string customization; uint32_t slotArrangement = 0; int64_t objectId = 0; uint32_t templateCrc = 0; }; // CREO6 (capture)
-// Not named WaypointData: that name would clash (ODR) with sharedGame's class WaypointData
+// CREO4 skill mods (capture)
+struct SkillModEntry
+{
+    uint8_t flag = 0;
+    std::string name;
+    int32_t base = 0;
+    int32_t modifier = 0;
+};
+// CREO6 (capture)
+struct EquipmentEntry
+{
+    std::string customization;
+    uint32_t slotArrangement = 0;
+    int64_t objectId = 0;
+    uint32_t templateCrc = 0;
+};
+// Not the global WaypointData: that name would clash (ODR) with sharedGame's class WaypointData
 // src/shared/game/packaging/WaypointData.h. Not merged with it: this is the capture-decoding view that keeps the
 // waypoint object id the original Archive::get discards.
 struct BaselineWaypointData // PLAY8 waypoint value (capture + Core3 WaypointObject::insertToMessage)
@@ -93,8 +107,16 @@ struct BaselineWaypointData // PLAY8 waypoint value (capture + Core3 WaypointObj
     uint8_t color = 0;
     uint8_t active = 0;
 };
-struct XpEntry { std::string type; int32_t value = 0; };
-struct WaypointEntry { int64_t key = 0; BaselineWaypointData waypoint; };
+struct XpEntry
+{
+    std::string type;
+    int32_t value = 0;
+};
+struct WaypointEntry
+{
+    int64_t key = 0;
+    BaselineWaypointData waypoint;
+};
 
 // Tangible shared package 3 (TANO, WEAO, RCNO, CREO base): 11 operands.                                 capture + Core3
 struct TangibleShared3
@@ -241,7 +263,12 @@ struct Mission3 // MISO3 (17 operands)
     StringIdRef objectName;
     std::u16string customName;
     int32_t volume = 0, unused = 0, difficulty = 0;
-    struct Location { float x = 0, z = 0, y = 0; int64_t objectId = 0; uint32_t planetCrc = 0; };
+    struct Location
+    {
+        float x = 0, z = 0, y = 0;
+        int64_t objectId = 0;
+        uint32_t planetCrc = 0;
+    };
     Location end;
     std::u16string creatorName;
     int32_t reward = 0;
@@ -280,7 +307,7 @@ struct ResourceContainer6
     std::u16string resourceName;
 };
 
-struct FactoryCrate6 // FCYT6 (capture 20261017-113022, Core3 layout): u16 3, 8 x u32, u8 -- all zero
+struct FactoryCrate6 // FCYT6 (the first Theed capture, Core3 layout): u16 3, 8 x u32, u8 -- all zero
 {
     uint16_t header = 0;
     uint32_t values[8] = {0, 0, 0, 0, 0, 0, 0, 0};
@@ -307,7 +334,11 @@ struct ManufactureSchematic3 // MSCO3 (Core3 layout, 9 operands)
     int32_t unknown2 = 0;
     float unknown3 = 0;
 };
-struct ManufactureSchematic6 { uint32_t unknown0 = 0, unknown1 = 0, schematicCrc = 0; uint16_t active = 0; };
+struct ManufactureSchematic6
+{
+    uint32_t unknown0 = 0, unknown1 = 0, schematicCrc = 0;
+    uint16_t active = 0;
+};
 struct EmptyPackage {}; // MSCO8 / MSCO9: operand count 0
 
 typedef std::variant<std::monostate, FactoryCrate6, Installation3, ManufactureSchematic3, ManufactureSchematic6, EmptyPackage, TangibleShared3, TangibleShared6, Creature1, Creature3, Creature4, Creature6, Intangible3,

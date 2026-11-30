@@ -75,7 +75,7 @@ SwgCuiCraftExperiment::Attrib::Attrib(UIPage &page, SwgCuiCraftExperiment &media
             if (child->IsA(TUIPage))
             {
                 m_percentPages[index] = static_cast<UIPage *>(child);
-                m_percentButtons[index] = static_cast<UIButton *>(child->GetChild(cs_innerButtonName));     // vtable +0x4c
+                m_percentButtons[index] = static_cast<UIButton *>(child->GetChild(cs_innerButtonName));
                 registerMediatorObject(*m_percentPages[index], true);
                 ++index;
             }
@@ -172,7 +172,7 @@ void SwgCuiCraftExperiment::Attrib::setAttrib(int index, const StringId &name, f
         CraftResultHost::host().formatDraftAttribWeights(*dsi, tooltip, name.localize());
     getPage().SetLocalTooltip(tooltip);
 
-    // convert to the percent range (x87 at the precision of the process: every fsub / fmul is rounded, the float stores keep 24 bits)
+    // convert to the percent range (x87 at the precision of the process: every subtraction / multiplication is rounded, the float stores keep 24 bits)
     const X87::Rounder r;
     const double relativeMaxExt = r(static_cast<double>(maxValue) - static_cast<double>(minValue));
     const float relativeMax = static_cast<float>(relativeMaxExt);

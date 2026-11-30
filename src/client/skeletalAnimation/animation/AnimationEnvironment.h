@@ -1,6 +1,7 @@
 // AnimationEnvironment.h -- AnimationEnvironment (named variable store that drives the animation selectors) and AnimationEnvironmentNames.
 //
-// The original's own map instantiations over PersistentCrcString keys are replaced by std::map.
+// Every getter is "find, else insert a default and return the stored value" over an ordered map keyed by CrcString::operator< (CRC first, then string):
+// references stay valid for the life of the environment, which the animations rely on (they cache the address of "apr_scale", "yaw_dir"...).
 //
 // AnimationEnvironmentNames:
 //   "loco_vel"  "tgt_dir"  "apr_scale"  "yaw_dir"

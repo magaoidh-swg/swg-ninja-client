@@ -45,7 +45,7 @@
 namespace
 {
     CreatureMountExternals::Hooks &mountHooks() { return CreatureMountExternals::hooks(); }
-    ClientObjectExternals::Hooks &coHooks() { return ClientObjectExternals::hooks(); }
+    ClientObjectExternals::Hooks &clientObjectHooks() { return ClientObjectExternals::hooks(); }
 
     // the CrcString constants of the static initialisers (function-local statics: the original builds them before main)
     const CrcString &playerHardpointName() { static const ConstCharCrcString s("player"); return s; }
@@ -61,7 +61,7 @@ namespace
     SkeletalAppearance2 *skeletalOf(Object &object)
     {
         Appearance *const appearance = object.getAppearance();
-        return appearance ? static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()) : 0;   // vtable +0x78
+        return appearance ? static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()) : 0;
     }
 
     // the object that contains `object` (NULL when it is in the world)
@@ -91,14 +91,13 @@ namespace
         return 0;
     }
 
-    // the "rider_pose" variable of the animation environment: a pose from the saddle tables is copied with its crc (CrcString vtable +0xc
-    // set(string, crc), likewise) ...
+    // the "rider_pose" variable of the animation environment: a pose from the saddle tables is copied with its crc (CrcString::set(string, crc)) ...
     void setRiderPose(Object &creature, const CrcString &pose)
     {
         if (SkeletalAppearance2 *const skeletal = skeletalOf(creature))
             skeletal->getAnimationEnvironment().getString(AnimationEnvironmentNames::riderPose()).set(pose.getString(), pose.getCrc());
     }
-    // and cleared with the empty string, no normalisation (vtable +0x10, set)
+    // ... and cleared with the empty string, no normalisation
     void clearRiderPose(Object &creature)
     {
         if (SkeletalAppearance2 *const skeletal = skeletalOf(creature))
@@ -108,7 +107,7 @@ namespace
     // on the current scene when this creature is the local player
     void cameraIfPlayer(CreatureObject &creature, int camera)
     {
-        if (coHooks().getPlayer() == &creature)
+        if (clientObjectHooks().getPlayer() == &creature)
             mountHooks().setGroundSceneCamera(camera);
     }
 
@@ -135,7 +134,7 @@ namespace
                 footprint->stopFloatingAndUpdateHeights();
     }
 
-    // the cross product of with the formula of the assembly (all float operations)
+    // the cross product with the unit y axis, in the original's formula (all float operations)
     Vector crossUnitY(const Vector &k)
     {
         const Vector y = Vector::unitY;
@@ -210,8 +209,8 @@ bool CreatureObject::computeShowMesh() const
     {
         if (seat == 1 || seat == 3)
         {
-            if (ClientObject *const container = containedByClientObject(*this))                                   // vtable +0x40
-                if (!container->asShipObject())                                                                   // vtable +0x74
+            if (ClientObject *const container = containedByClientObject(*this))
+                if (!container->asShipObject())
                     return true;
         }
         return false;
@@ -315,7 +314,7 @@ void CreatureObject::updateTransformModifiers()
         skeletal->addTransformModifierTakeOwnership(rootName(), new ZeroTranslationTransformModifier());
         if (CreatureObject *const mount = getMountedCreature())
         {
-            if (!GameObjectTypes::isTypeOf(mount->getGameObjectType(), 0x10000))                                  // creature mounts align the rider's spine to the terrain
+            if (!GameObjectTypes::isTypeOf(mount->getGameObjectType(), GameObjectTypes::GOT_vehicle))                                  // creature mounts align the rider's spine to the terrain
             {
                 if (TransformModifier *const modifier = mountHooks().createRiderSpineTransformModifier(Vector::unitY))
                     skeletal->addTransformModifierTakeOwnership(spine1Name(), modifier);
@@ -357,7 +356,7 @@ void CreatureObject::mountStateCleared()
 // the creature became mountable
 void CreatureObject::becomeMountable()
 {
-    if (!GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))                                                  // vehicles are not dressed
+    if (!GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))                                                  // vehicles are not dressed
         mountHooks().addDressingToMount(*this);
     mountHooks().addRiderSaddleToMount(*this);
 }
@@ -368,7 +367,7 @@ void CreatureObject::scaleRiderSaddle()
     if ((getCondition() & 0x1000) == 0)
         return;
     Object *const saddle = mountHooks().getSaddleObject(*this);
-    const float scale = m_scaleFactor.get();                                                                      // +0x734
+    const float scale = m_scaleFactor.get();
     if (saddle && 0.0f < scale)
     {
         const float inverse = 1.0f / scale;
@@ -380,12 +379,12 @@ void CreatureObject::scaleRiderSaddle()
 void CreatureObject::riderMounted()
 {
     if (getAttachedTo())
-        detachFromObjectKeepCell();                                                                               // vtable +0x38
+        detachFromObjectKeepCell();
     CreatureObject *const mount = getMountedCreature();
     if (!mount)
         return;
 
-    const bool isPlayer = coHooks().getPlayer() == this;
+    const bool isPlayer = clientObjectHooks().getPlayer() == this;
     if (isPlayer)
     {
         // the mount jumps to the position of the player (the position of the mount is replaced and positionChanged runs)
@@ -403,7 +402,7 @@ void CreatureObject::riderMounted()
     attachToObject_p(hardpoint, true);
 
     leaveCollisionWorld(*this);
-    resetRotateTranslate_o2p();                                                                                   // ends with a call of vtable +0x58
+    resetRotateTranslate_o2p();
     if (const CrcString *const pose = mountHooks().getRiderPoseNameForMount(*mount, 1, 1))
         setRiderPose(*this, *pose);
     mountHooks().sitOnSaddle(*this);
@@ -416,9 +415,9 @@ void CreatureObject::riderMounted()
 void CreatureObject::riderDismounted(const NetworkId &oldContainer)
 {
     Object *const hardpoint = getAttachedTo();
-    detachFromObjectKeepCell();                                                                                   // vtable +0x38
+    detachFromObjectKeepCell();
     if (hardpoint && mountHooks().isHardpointObject(*hardpoint))
-        delete hardpoint;                                                                                         // the temporary "player" hardpoint object (vtable +0 with delete flag 1)
+        delete hardpoint;                                                                                         // the temporary "player" hardpoint object
 
     CreatureObject *mount = 0;
     if (Object *const oldObject = NetworkIdManager::getObjectById(oldContainer))
@@ -427,13 +426,13 @@ void CreatureObject::riderDismounted(const NetworkId &oldContainer)
     if (mount)
     {
         CellProperty::setPortalTransitionsEnabled(false);
-        setTransform_o2p(mount->getTransform_o2c());                                                              // the 12 dword copy + vtable +0x58
+        setTransform_o2p(mount->getTransform_o2c());
         CellProperty::setPortalTransitionsEnabled(true);
     }
 
     // upright again: the heading of the world transform is kept
     const Vector k = getTransform_o2w().getLocalFrameK_p();                                                       // +8 / +0x18 / +0x28
-    setTransformIJK_o2p(crossUnitY(k), Vector::unitY, k);                                                         // ends with a call of vtable +0x54(0)
+    setTransformIJK_o2p(crossUnitY(k), Vector::unitY, k);
 
     if (CreatureController *const controller = dynamic_cast<CreatureController *>(getController()))
         controller->setAnimationPosture(m_visualPosture.get(), true, false);
@@ -441,7 +440,7 @@ void CreatureObject::riderDismounted(const NetworkId &oldContainer)
     rejoinCollisionWorld(*this);
     clearRiderPose(*this);
 
-    if (coHooks().getPlayer() == this)
+    if (clientObjectHooks().getPlayer() == this)
     {
         if (mount)
             if (CollisionProperty *const mountCollision = mount->getCollisionProperty())
@@ -478,7 +477,7 @@ void CreatureObject::handleContainmentUpdate(const NetworkId &newContainer)
     {
         Object *const container = containedByObject(*this);
         if (container && newContainer != container->getNetworkId() && getAttachedTo())
-            detachFromObjectKeepCell();                                                                           // vtable +0x38
+            detachFromObjectKeepCell();
     }
 }
 
@@ -500,7 +499,7 @@ void CreatureObject::enterShipSeatAppearance(Object &seatContainer)
         Warning("CreatureObject pilot appearance is not skeletal");
         return;
     }
-    const ObjectTemplate *const seatTemplate = seatContainer.getObjectTemplate();                                  // +0x10
+    const ObjectTemplate *const seatTemplate = seatContainer.getObjectTemplate();
     Appearance *const seatAppearance = seatContainer.getAppearance();
     if (!seatAppearance)
     {
@@ -508,15 +507,15 @@ void CreatureObject::enterShipSeatAppearance(Object &seatContainer)
         return;
     }
     Transform hardpoint = Transform::identity;
-    if (!seatAppearance->findHardpoint(playerHardpointName(), hardpoint))                                          // vtable +0x38
+    if (!seatAppearance->findHardpoint(playerHardpointName(), hardpoint))
         Warning("CreatureObject seat appearance does not have the player hardpoint [%s]", playerHardpointName().getString());
-    setTransform_o2p(hardpoint);                                                                                  // the 12 dword copy + vtable +0x58
+    setTransform_o2p(hardpoint);
 
     const SharedObjectTemplate *const sharedSeatTemplate = dynamic_cast<const SharedObjectTemplate *>(seatTemplate);
     const std::string appearanceName = sharedSeatTemplate ? sharedSeatTemplate->getAppearanceFilename() : std::string();
     const TemporaryCrcString crc(appearanceName.c_str(), true);
     if (const CrcString *const pose = mountHooks().getRiderPoseForSaddleAppearance(crc, 1))
-        skeletal->getAnimationEnvironment().getString(AnimationEnvironmentNames::riderPose()).set(pose->getString(), pose->getCrc());   // vtable +0xc
+        skeletal->getAnimationEnvironment().getString(AnimationEnvironmentNames::riderPose()).set(pose->getString(), pose->getCrc());
     else
         Warning("CreatureObject riderPose not found for ship seat [%s]", crc.getString());
 }
@@ -598,13 +597,13 @@ void CreatureObject::leaveShipSeatCommon(Object &oldContainerObject, bool keepId
     if (getAttachedTo())
         detachFromObjectKeepCell();
     if (Object *const oldParent = oldContainerObject.getAttachedTo())                                             // piVar1[0xd]
-        setParentCell(oldParent->getCellProperty());                                                              // vtable +0x34
+        setParentCell(oldParent->getCellProperty());
     CellProperty::setPortalTransitionsEnabled(false);
     Transform transform = oldContainerObject.getTransform_o2c();
     if (keepIdentityRotation)
     {
         ClientObject *const oldClientObject = oldContainerObject.asClientObject();
-        if (!oldClientObject || !oldClientObject->asShipObject())                                                 // vtable +0x78
+        if (!oldClientObject || !oldClientObject->asShipObject())
         {
             const Vector behind = transform.rotate_l2p(Vector(0.0f, 0.0f, -1.0f));
             transform.matrix[0][3] = transform.matrix[0][3] + behind.x;
@@ -612,11 +611,11 @@ void CreatureObject::leaveShipSeatCommon(Object &oldContainerObject, bool keepId
             transform.matrix[2][3] = transform.matrix[2][3] + behind.z;
         }
     }
-    setTransform_o2p(transform);                                                                                  // the 12 dword copy + vtable +0x58
+    setTransform_o2p(transform);
     CellProperty::setPortalTransitionsEnabled(true);
     if (keepIdentityRotation)
     {
-        resetRotate_o2p();                                                                                        // identity rotation, translation kept; +0x40 = 0; vtable +0x54(0)
+        resetRotate_o2p();                                                                                        // identity rotation, translation kept
         mountHooks().standFromSaddle(*this);
     }
     rejoinCollisionWorld(*this);

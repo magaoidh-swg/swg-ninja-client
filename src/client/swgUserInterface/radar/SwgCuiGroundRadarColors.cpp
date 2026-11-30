@@ -5,6 +5,7 @@
 #include "Colors.h"
 #include "CreatureObject.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "GroupObject.h"
 #include "Object.h"
 #include "TangibleObject.h"
@@ -16,16 +17,12 @@
 namespace
 {
     const uint32_t kCreatureObjectType = 0x53434f54;               // 'SCOT', the tag test
-    const int kGameObjectTypeCorpse = 1;                           // SharedObjectTemplate::GOT_corpse
-    const int kGameObjectTypeMiningAsteroidStatic = 0x20000005;
-    const int kGameObjectTypeMiningAsteroidDynamic = 0x20000006;
-    const uint32_t kPvpFlagWillBeDeclared = 0x40;                  // test al, 0x40
+    const uint32_t kPvpFlagWillBeDeclared = 0x40;                  // tested
     const uint32_t kPvpFlagWasDeclared = 0x80;                     // the sign test
     const uint32_t kPvpFlagCanAttackYou = 0x02;                    // the `& 2` tests
 }
 
-// The one implementation of the type walk (GameColorBinding::findTypeForObject uses it too; the two bodies
-// were the same walk for a TangibleObject).  The original takes a TangibleObject (it calls the pvp flag virtual +0xa0 unconditionally); this owner also
+// The one reconstruction of the type walk (GameColorBinding::findTypeForObject forwards here).  The original takes a TangibleObject (it calls the pvp flag virtual unconditionally); this owner also
 // accepts any Object for the name overlay host, which counts a non-tangible object as flagless and factionless.
 CuiGameColorManager::Type SwgCuiGroundRadarColors::findTypeForObject(const Object &object, bool ignoreTarget)
 {
@@ -34,18 +31,18 @@ CuiGameColorManager::Type SwgCuiGroundRadarColors::findTypeForObject(const Objec
     if (!player || player == &object)
         return Colors::T_default;
 
-    const NetworkId &id = object.getNetworkId();                                       // object + 0x20
+    const NetworkId &id = object.getNetworkId();
     if (!ignoreTarget && id != NetworkId::cms_invalid)
     {
-        if (player->getLookAtTarget().getNetworkId() == id)                            // player + 0x598
+        if (player->getLookAtTarget().getNetworkId() == id)
             return Colors::T_target;
-        const std::vector<NetworkId> &defenders = player->getDefenders();             // player + 0x2fc: the first defender, the invalid id when there is none
+        const std::vector<NetworkId> &defenders = player->getDefenders();             // the first defender, the invalid id when there is none
         const NetworkId first = defenders.empty() ? NetworkId::cms_invalid : defenders.front();
         if (first == id)
             return Colors::T_combatTarget;
     }
 
-    // the pvp flags are TangibleObject's virtual (slot 40); every other object counts as flagless
+    // the pvp flags are TangibleObject's virtual; every other object counts as flagless
     const ClientObject *const client = object.asClientObject();
     const TangibleObject *const tangible = client ? client->asTangibleObject() : nullptr;
     const uint32_t flags = tangible ? tangible->getPvpFlags() : 0u;
@@ -64,7 +61,7 @@ CuiGameColorManager::Type SwgCuiGroundRadarColors::findTypeForObject(const Objec
     }
 
     const int gameObjectType = client ? client->getGameObjectType() : 0;
-    if (gameObjectType == kGameObjectTypeCorpse)
+    if (gameObjectType == GameObjectTypes::GOT_corpse)
         return Colors::T_corpse;
 
     // a member of the player's group: group (2), leader (3)
@@ -85,9 +82,9 @@ CuiGameColorManager::Type SwgCuiGroundRadarColors::findTypeForObject(const Objec
         if (creature && creature->isDead())
             return Colors::T_corpse;
     }
-    if (gameObjectType == kGameObjectTypeMiningAsteroidStatic)
+    if (gameObjectType == GameObjectTypes::GOT_ship_mining_asteroid_static)      // 0x20000005
         return Colors::T_miningAsteroidStatic;
-    if (gameObjectType == kGameObjectTypeMiningAsteroidDynamic)
+    if (gameObjectType == GameObjectTypes::GOT_ship_mining_asteroid_dynamic)     // 0x20000006
         return Colors::T_miningAsteroidDynamic;
 
     if (tangible)
@@ -98,7 +95,7 @@ CuiGameColorManager::Type SwgCuiGroundRadarColors::findTypeForObject(const Objec
         {
             if (!tangible->isPlayerOrAttackerFlagged())
             {
-                if ((flags & kPvpFlagCanAttackYou) != 0 && ((tangible->getCondition() >> 6 & 1) != 0 || tangible->getPvpFaction() != 0))   // +0x38c, slot 41
+                if ((flags & kPvpFlagCanAttackYou) != 0 && ((tangible->getCondition() >> 6 & 1) != 0 || tangible->getPvpFaction() != 0))
                     return Colors::T_canAttackYou;
                 return Colors::T_attackable;
             }

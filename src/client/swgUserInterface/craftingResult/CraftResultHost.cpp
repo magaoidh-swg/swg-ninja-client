@@ -58,7 +58,7 @@ namespace
 
     void report(const char *what);
 
-    // The default Host's colour picker: the real CuiColorPicker (cuiGame/dialogs; the original's `new 0xdc`) behind the
+    // The default Host's colour picker: the real CuiColorPicker (cuiGame/dialogs) behind the
     // CraftResultHost::ColorPicker face SwgCuiCraftCustomize drives.  The picker itself is a CuiMediator (garbage collected at reference count 0); this face
     // follows the same fetch / release count and deletes itself with the last reference.
     class RealColorPicker : public CraftResultHost::ColorPicker
@@ -72,7 +72,7 @@ namespace
             if (--m_references <= 0)
                 delete this;
         }
-        virtual bool isActive() const { return m_picker->isActive(); }                       // state 0x800
+        virtual bool isActive() const { return m_picker->isActive(); }
         virtual void activate() { m_picker->activate(); }
         virtual void deactivate() { m_picker->deactivate(); }
         // copies the actual watched objects, including local previews with no NetworkId.
@@ -91,7 +91,7 @@ namespace
         }
         virtual void updateCellSizes() { m_picker->layoutGrid(); }
         virtual int getValue() const { return m_picker->getCurrentIndex(); }
-        virtual const std::string &getTargetVariable() const { return m_picker->getVariableName(); }   // +0xac
+        virtual const std::string &getTargetVariable() const { return m_picker->getVariableName(); }
         CuiColorPicker &picker() const { return *m_picker; }
 
     private:
@@ -340,7 +340,7 @@ ClientObject *CraftResultHost::Host::createObjectFromTemplateName(const std::str
 ClientObject *CraftResultHost::Host::createObjectFromTemplateOf(ClientObject &object)
 {
     const ObjectTemplate *const objectTemplate = object.getObjectTemplate();
-    return objectTemplate ? dynamic_cast<ClientObject *>(objectTemplate->createObject()) : nullptr;       // template vtable +0x18
+    return objectTemplate ? dynamic_cast<ClientObject *>(objectTemplate->createObject()) : nullptr;
 }
 
 bool CraftResultHost::Host::hasCustomizationData(ClientObject &object)
@@ -385,7 +385,7 @@ void CraftResultHost::Host::createYesNoBox(const UIString &text, std::function<v
 
 void CraftResultHost::Host::createInfoBox(const UIString &text)
 {
-    CuiMessageBox::createInfoBox(text);         // UNIMPLEMENTED in CuiMessageBox itself: logs and returns null
+    CuiMessageBox::createInfoBox(text);
 }
 
 UIBaseObject *CraftResultHost::Host::createColorEffector(const UIColor &color, float duration)
@@ -411,26 +411,32 @@ void CraftResultHost::Host::restartEffector(UIBaseObject *effector, UIWidget &ta
 
 void CraftResultHost::Host::runnerToggleAll(UIWidget &widget, bool on)
 {
-    if (UIRunner *runner = dynamic_cast<UIRunner *>(&widget)) runner->ToggleAll(on);
-    else report("CraftResultHost::runnerToggleAll: expected UIRunner");
+    if (UIRunner *runner = dynamic_cast<UIRunner *>(&widget))
+        runner->ToggleAll(on);
+    else
+        report("CraftResultHost::runnerToggleAll: expected UIRunner");
 }
 
 void CraftResultHost::Host::runnerSetRunDelayAdvance(UIWidget &widget, int ms)
 {
-    if (UIRunner *runner = dynamic_cast<UIRunner *>(&widget)) runner->SetRunDelayAdvance(ms);
-    else report("CraftResultHost::runnerSetRunDelayAdvance: expected UIRunner");
+    if (UIRunner *runner = dynamic_cast<UIRunner *>(&widget))
+        runner->SetRunDelayAdvance(ms);
+    else
+        report("CraftResultHost::runnerSetRunDelayAdvance: expected UIRunner");
 }
 
 void CraftResultHost::Host::runnerSetPaused(UIWidget &widget, bool paused)
 {
-    if (UIRunner *runner = dynamic_cast<UIRunner *>(&widget)) runner->SetPaused(paused);
-    else report("CraftResultHost::runnerSetPaused: expected UIRunner");
+    if (UIRunner *runner = dynamic_cast<UIRunner *>(&widget))
+        runner->SetPaused(paused);
+    else
+        report("CraftResultHost::runnerSetPaused: expected UIRunner");
 }
 
 CraftResultHost::ColorPicker *CraftResultHost::Host::createColorPicker(UIPage &page)
 {
-    // CuiColorPicker's constructor takes its "volumePage" CodeData object as a UIVolumePage (type 0x27) and ends in Fatal otherwise.  The UI library has no
-    // UIVolumePage class, so on the pages of the installed assets that object is the loader's placeholder: the picker is made only where the volume page is one.
+    // CuiColorPicker's constructor takes its "volumePage" CodeData object as a UIVolumePage and ends in Fatal otherwise
+    // so the picker is made only where the volume page is one.
     const UIBaseObject *const codeData = page.GetObjectFromPath("CodeData", TUIData);
     UINarrowString path;
     // CuiMediator::getCodeDataObject falls back to a direct child when
@@ -444,5 +450,5 @@ CraftResultHost::ColorPicker *CraftResultHost::Host::createColorPicker(UIPage &p
                "no colour picker");
         return nullptr;
     }
-    return new RealColorPicker(page);                                              // `new 0xdc` + CuiColorPicker::CuiColorPicker
+    return new RealColorPicker(page);                                              // CuiColorPicker::CuiColorPicker
 }

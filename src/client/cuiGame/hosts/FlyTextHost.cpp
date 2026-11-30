@@ -35,7 +35,7 @@ namespace
 
 Object *FlyTextHost::addFlyText(ClientObject &object, const Unicode::String &text, float fadeTime, const VectorArgb &color, float scale, bool flag, bool fading, bool distanceScaled)
 {
-    if (object.asShipObject())                                         // vtable +0x78: a ship gets no fly text
+    if (object.asShipObject())                                         // a ship gets no fly text
         return nullptr;
     const Vector head = CuiObjectTextManager::getCurrentObjectHeadPoint_o(&object);
 
@@ -52,14 +52,14 @@ Object *FlyTextHost::addFlyText(ClientObject &object, const Unicode::String &tex
     appearance->setDistanceScaled(distanceScaled);
     timer->setAppearance(appearance);
     timer->attachToObject_p(&object, true);                            // a child object of the creature
-    timer->setPosition_p(head);                                        // the translation, then the position change notification (vtable +0x50)
+    timer->setPosition_p(head);                                        // the translation, then the position change notification
     if (fading)
     {
         SimpleDynamics *const dynamics = new SimpleDynamics(timer);
         dynamics->setCurrentVelocity_p(Vector(0.0f, 0.25f, 0.0f));     // the text rises
         timer->setDynamics(dynamics);
     }
-    object.scheduleForAlter();                                         // vtable +0x3c
+    object.scheduleForAlter();
     return timer;
 }
 

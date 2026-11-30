@@ -3,7 +3,7 @@
 //
 // Original layout: CuiMediator 0x84 | +0x84 UIEventCallback | +0x88 OkButton | +0x8c CancelButton | +0x90 DescriptionText | +0x94 PlaceholderImage | +0x98 SelectionListbox |
 //   +0x9c textbox (the chosen terrain file) | +0xa0 buttonCreate.
-// The listbox (UIListbox, type 0x18) is not reconstructed yet: the selected item's "SelectedItem.screenshot" / "SelectedItem.Description" / "SelectedItem.filename"
+// The listbox is a UIListbox (type 0x18): the selected item's "SelectedItem.screenshot" / "SelectedItem.Description" / "SelectedItem.filename"
 // are properties the listbox answers through UIBaseObject::GetProperty (a stand-in widget does the same in the tests); the selection index goes through the host.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUISCENESELECTION_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUISCENESELECTION_H

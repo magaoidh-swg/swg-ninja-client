@@ -35,7 +35,7 @@ namespace CuiLoadingManager
     bool getFirstLoadingScreenHasBeenShown();
     void setFirstLoadingScreenHasBeenShown(bool b);
 
-    // the five load-stage flags the ground scene publishes every frame while it loads (GroundScene::processEvent) and the loading
+    // The five load-stage flags the ground scene publishes every frame while it loads (GroundScene::processEvent) and the loading
     // page's check boxes show (SwgCuiLoadingGround).  They are statics of this translation unit in the original: server objects (setter, getter
     // file caching, world loaded, terrain generated
     // player ready.  CuiLoadingStages (swgUserInterface/login) names the same flags.

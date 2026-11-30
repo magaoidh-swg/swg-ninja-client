@@ -18,29 +18,29 @@
 
 namespace ClientImageDesignerManagerNamespace
 {
-    // the receiver of the scale message (its vtable has one slot: the deleting destructor)
+    // the receiver of the scale message
     class MyCallback : public MessageDispatch::Callback
     {
     public:
         MyCallback() : MessageDispatch::Callback()
         {
-            // OwnedTransceiver<pair<NetworkId, float> const &, MyCallback, ScaleFactorChanged>: owner at +0x3c, function at +0x40
+            // OwnedTransceiver<pair<NetworkId, float> const &, MyCallback, ScaleFactorChanged> bound to onScaleFactorChanged
             connect(*this, &MyCallback::onScaleFactorChanged, static_cast<CustomizationMorphParameter::Messages::ScaleFactorChanged *>(nullptr));
         }
 
         void onScaleFactorChanged(CustomizationMorphParameter::Messages::ScaleFactorChanged::Payload const &payload)
         {
             Object *const o = NetworkIdManager::getObjectById(payload.first);
-            ClientObject *const co = o ? o->asClientObject() : nullptr;               // vtable +0x44
-            CreatureObject *const creature = co ? co->asCreatureObject() : nullptr;   // vtable +0x60
+            ClientObject *const co = o ? o->asClientObject() : nullptr;
+            CreatureObject *const creature = co ? co->asCreatureObject() : nullptr;
             if (creature)
             {
-                // the object template of the creature (+0x10), dynamic_cast<SharedObjectTemplate const *>
-                ObjectTemplate const *const tmp = creature->getObjectTemplate();
-                SharedObjectTemplate const *const tmpl = dynamic_cast<SharedObjectTemplate const *>(tmp);
-                if (tmpl)
+                // the object template of the creature, cast to SharedObjectTemplate
+                ObjectTemplate const *const objectTemplate = creature->getObjectTemplate();
+                SharedObjectTemplate const *const sharedObjectTemplate = dynamic_cast<SharedObjectTemplate const *>(objectTemplate);
+                if (sharedObjectTemplate)
                 {
-                    float const denormalized = CustomizationMorphParameter::denormalizeScale(tmpl, payload.second);
+                    float const denormalized = CustomizationMorphParameter::denormalizeScale(sharedObjectTemplate, payload.second);
                     creature->setScaleFactor(denormalized);
                 }
             }
@@ -117,18 +117,18 @@ void ClientImageDesignerManager::setIndexCustomization(CreatureObject &creature,
         CustomizationData *const customizationData = fetchCustomizationDataForCustomization(creature, customization);
         if (customizationData)
         {
-            CustomizationVariable *const cv = CustomizationManager::findVariable(*customizationData, customization.variables);
-            PaletteColorCustomizationVariable *const paletteVariable = dynamic_cast<PaletteColorCustomizationVariable *>(cv);
+            CustomizationVariable *const variable = CustomizationManager::findVariable(*customizationData, customization.variables);
+            PaletteColorCustomizationVariable *const paletteVariable = dynamic_cast<PaletteColorCustomizationVariable *>(variable);
             if (paletteVariable)
             {
                 int rangeMin = 0;
                 int rangeMax = 0;
-                paletteVariable->getRange(rangeMin, rangeMax);                              // slot 9
+                paletteVariable->getRange(rangeMin, rangeMax);
                 // value < min -> min; min <= value <= max -> value; value > max -> max (the original tests min <= value first, then value <= max)
                 int finalValue = rangeMin;
                 if (rangeMin <= value)
                     finalValue = (value <= rangeMax) ? value : rangeMax;
-                paletteVariable->setValue(finalValue);                                      // slot 8
+                paletteVariable->setValue(finalValue);
             }
             customizationData->release();
         }
@@ -148,8 +148,8 @@ float ClientImageDesignerManager::getMorphCustomization(CreatureObject &creature
         CustomizationData *const customizationData = fetchCustomizationDataForCustomization(creature, customization);
         if (customizationData)
         {
-            CustomizationVariable *const cv = CustomizationManager::findVariable(*customizationData, customization.variables);
-            RangedIntCustomizationVariable *const rangedIntVariable = dynamic_cast<RangedIntCustomizationVariable *>(cv);
+            CustomizationVariable *const variable = CustomizationManager::findVariable(*customizationData, customization.variables);
+            RangedIntCustomizationVariable *const rangedIntVariable = dynamic_cast<RangedIntCustomizationVariable *>(variable);
             if (rangedIntVariable)
                 return rangedIntVariable->getNormalizedFloatValue();                        // the reference is not released (as in the original)
             customizationData->release();
@@ -172,10 +172,10 @@ int ClientImageDesignerManager::getIndexCustomization(CreatureObject &creature, 
         CustomizationData *const customizationData = fetchCustomizationDataForCustomization(creature, customization);
         if (customizationData)
         {
-            CustomizationVariable *const cv = CustomizationManager::findVariable(*customizationData, customization.variables);
-            PaletteColorCustomizationVariable *const paletteVariable = dynamic_cast<PaletteColorCustomizationVariable *>(cv);
+            CustomizationVariable *const variable = CustomizationManager::findVariable(*customizationData, customization.variables);
+            PaletteColorCustomizationVariable *const paletteVariable = dynamic_cast<PaletteColorCustomizationVariable *>(variable);
             if (paletteVariable)
-                return paletteVariable->getValue();                                         // slot 7; the reference is not released (as in the original)
+                return paletteVariable->getValue();                                         // the reference is not released (as in the original)
             customizationData->release();
         }
     }
@@ -230,10 +230,10 @@ void ClientImageDesignerManager::resetNextClientNetworkIdForTests()
 CustomizationData *ClientImageDesignerManager::fetchCustomizationDataForCustomization(CreatureObject &creature, CustomizationManager::Customization const &customization)
 {
     Object *objectToQuery = &creature;
-    if (customization.isVarHairColor)                                                       // +0x53
+    if (customization.isVarHairColor)
     {
         ClientObject *const hair = creature.getObjectInSlot("hair");
-        TangibleObject *const tangibleHair = hair ? hair->asTangibleObject() : nullptr;     // vtable +0x70
+        TangibleObject *const tangibleHair = hair ? hair->asTangibleObject() : nullptr;
         if (!tangibleHair)
             return nullptr;
         objectToQuery = tangibleHair;

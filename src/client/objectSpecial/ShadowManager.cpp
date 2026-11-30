@@ -38,7 +38,7 @@ namespace
         ShadowVolume::setEnabled(s_meshShadows || s_skeletalShadows == 2);
     }
 
-    // clamp to [0, 1] as the machine code does: a negative value becomes 0, a value above 1 becomes 1, anything else (NaN included) is kept
+    // clamp to [0, 1] as the original does: a negative value becomes 0, a value above 1 becomes 1, anything else (NaN included) is kept
     float clampUnit(float v)
     {
         if (v < 0.0f)
@@ -77,7 +77,7 @@ namespace
         const double cz = rd(d(m[2][3]) - position_w.z);
         const double squared = rd(rd(rd(cz * cz) + rd(cy * cy)) + rd(d(cx) * cx));
         const double limit = rd(d(maximumDistance) * maximumDistance);
-        return !(limit < squared);                                                   // fcompp; test ah,5; jnp -> false only when limit < squared
+        return !(limit < squared);                                                   // false only when limit < squared (an unordered value gives true)
     }
 }
 

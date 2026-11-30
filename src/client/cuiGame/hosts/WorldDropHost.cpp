@@ -41,7 +41,7 @@ bool WorldDropHost::isChatTabDrag(const CuiDragInfo &info)
 {
     if (info.type != CuiDragInfoTypes::CDIT_command && info.type != CuiDragInfoTypes::CDIT_macro)
         return false;
-    if (!info.commandValueValid)                                                  // +0x40
+    if (!info.commandValueValid)
         return false;
     const std::string &prefix = getChatTabPrefix();
     return info.str.compare(0, prefix.size(), prefix) == 0;
@@ -68,7 +68,7 @@ void WorldDropHost::dropOnWorld(const UIWidget &dragObject, const NetworkId &hov
     }
     else if (haveWindowManager && isChatTabDrag(info))
     {
-        // the chat window holding the tab of that id moves it into a new window at the point
+        // the chat window holding the tab of that id (the truncated commandValue) moves it into a new window at the point
         std::fprintf(stderr, "chat tab %d dropped onto the world at %ld,%ld\n", static_cast<int>(info.commandValue), static_cast<long>(dropPoint.x),
                      static_cast<long>(dropPoint.y));
         SwgCuiHudServices::unimplemented("WorldDropHost::dropOnWorld: a chat tab dropped onto the world opens a new chat window (SwgCuiChatWindow"

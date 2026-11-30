@@ -18,13 +18,13 @@
 
 namespace
 {
-    SpaceHud::Host &h() { return SpaceHud::host(); }
+    SpaceHud::Host &hudHost() { return SpaceHud::host(); }
 
     bool s_showReticle = true;
     bool s_drawStateDrivenWidgets = false;
 
-    // The HUD owns the window manager through SwgCuiHud::WindowManager (+0x1a4): the handle owns SwgCuiHudWindowManagerSpace and forwards the calls the HUD makes
-    // (activate, deactivate, update(float) and the per-frame vtable slot 2, OnMessage startChat).
+    // The HUD owns the window manager through SwgCuiHud::WindowManager: the handle owns SwgCuiHudWindowManagerSpace and forwards the calls the HUD makes
+    // (activate, deactivate, update(float), the per-frame update and OnMessage startChat).
     class SpaceWindowManagerHandle : public SwgCuiHud::WindowManager
     {
     public:
@@ -60,7 +60,7 @@ bool &SwgCuiHudSpace::getDrawStateDrivenWidgets() { return s_drawStateDrivenWidg
 
 int SwgCuiHudSpace::getStationHudKeyStation(int station)
 {
-    return station > 3 && station < 12 ? 4 : station;                          // (3 < station) && (station < 0xc) -> 4
+    return station > 3 && station < 12 ? 4 : station;
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -68,13 +68,13 @@ SwgCuiHudSpace::SwgCuiHudSpace(UIPage &page)
 : SwgCuiHud(page),
   m_damagePage(nullptr),
   m_glowPage(nullptr),
-  m_callback(new MessageDispatch::Callback),                                    // operator new(0x10)
+  m_callback(new MessageDispatch::Callback),
   m_stationElements(),
   m_buttonEject(nullptr),
   m_buttonExitStation(nullptr),
   m_trainerButton(nullptr),
   m_exitStationParent(nullptr),
-  m_missileLockDuration(3.0f),                                                  // +0x204 = 0x40400000
+  m_missileLockDuration(3.0f),
   m_missileLockTime(0.0f),
   m_missileLockOnYou(nullptr),
   m_missileLockOnYouDeformer(nullptr),
@@ -82,12 +82,12 @@ SwgCuiHudSpace::SwgCuiHudSpace(UIPage &page)
   m_spaceActionHandler(nullptr),
   m_shipDamageConnected(false)
 {
-    setPointerEnabled(false);                                                   // +0x88 = 0: the space HUD does not pick objects under the pointer
+    setPointerEnabled(false);                                                   // the space HUD does not pick objects under the pointer
     DebugFlags::registerFlag(s_drawStateDrivenWidgets, "ClientUserInterface", "drawHudSpaceStateDrivenWidgets");
 
-    m_spaceWindowManager = new SwgCuiHudWindowManagerSpace(*this, *getWorkspace());          // operator new(0x78)
+    m_spaceWindowManager = new SwgCuiHudWindowManagerSpace(*this, *getWorkspace());
     setWindowManager(new SpaceWindowManagerHandle(m_spaceWindowManager));
-    SpaceActionHandle *const actions = new SpaceActionHandle(*this, m_spaceWindowManager);  // operator new(0x20)
+    SpaceActionHandle *const actions = new SpaceActionHandle(*this, m_spaceWindowManager);
     m_spaceActionHandler = actions->getSpace();
     setActionHandler(actions);
 
@@ -98,15 +98,15 @@ SwgCuiHudSpace::SwgCuiHudSpace(UIPage &page)
     setInteractive(!(services.getHudDisabled && services.getHudDisabled()));
 
     // "DamagePage": hidden; a copy of it is inserted in front of it as the nebula glow page (pack size "1,1", white background and tint, opaque, hidden)
-    getCodeDataObject(TUIPage, m_damagePage, "DamagePage", false);              // this, codeData, 0x19, +0x1e0, "DamagePage", 0
+    getCodeDataObject(TUIPage, m_damagePage, "DamagePage", false);
     if (m_damagePage)
     {
-        m_damagePage->SetVisible(false);                                        // vtable +0xb4(0)
-        m_glowPage = dynamic_cast<UIPage *>(m_damagePage->DuplicateObject());   // vtable +0x6c
+        m_damagePage->SetVisible(false);
+        m_glowPage = dynamic_cast<UIPage *>(m_damagePage->DuplicateObject());
         if (m_glowPage)
         {
             if (UIPage *const parent = dynamic_cast<UIPage *>(m_damagePage->GetParent()))
-                parent->InsertChildBefore(m_glowPage, m_damagePage);            // the parent's vtable +0xe4
+                parent->InsertChildBefore(m_glowPage, m_damagePage);
             m_glowPage->SetPropertyNarrow(UIWidget::PropertyName::PackSize, "1,1");
             m_glowPage->SetBackgroundTint(UIColor::white);
             m_glowPage->SetBackgroundColor(UIColor::white);
@@ -117,7 +117,7 @@ SwgCuiHudSpace::SwgCuiHudSpace(UIPage &page)
 
     // datatables/space/ship_station_hud_elements.iff: the rows with an element name (multimap insert)
     std::vector<SpaceHud::StationHudElement> rows;
-    if (h().loadStationHudElements(rows))                                       // read through DataTableManager
+    if (hudHost().loadStationHudElements(rows))                                 // read through DataTableManager
         for (size_t i = 0; i < rows.size(); ++i)
             if (!rows[i].element.empty())
                 m_stationElements.insert(std::make_pair(StationKey(rows[i].chassis, rows[i].station), StationElement(rows[i].element, rows[i].enabled)));
@@ -137,8 +137,8 @@ SwgCuiHudSpace::SwgCuiHudSpace(UIPage &page)
         m_exitStationParent = dynamic_cast<UIPage *>(m_buttonExitStation->GetParent(TUIPage));
         if (m_exitStationParent)
         {
-            m_exitStationParent->SetVisible(true);                              // vtable +0xb4(1)
-            m_exitStationParent->Link();                                        // vtable +0x68
+            m_exitStationParent->SetVisible(true);
+            m_exitStationParent->Link();
         }
     }
 
@@ -163,7 +163,7 @@ SwgCuiHudSpace::~SwgCuiHudSpace()
     if (m_shipDamageConnected)
         m_callback->disconnect(*this, &SwgCuiHudSpace::onShipDamage, static_cast<ShipDamageIdentifier *>(nullptr));
     m_callback->disconnect(*this, &SwgCuiHudSpace::onCreateMissile);           // the receiver is removed and deleted
-    delete m_callback;                                                          // vtable [0](1)
+    delete m_callback;
     m_callback = nullptr;
     m_spaceWindowManager = nullptr;                                             // owned by the handle SwgCuiHud deletes
     m_spaceActionHandler = nullptr;
@@ -180,22 +180,22 @@ void SwgCuiHudSpace::performActivate()
     }
 
     // the HUD elements of the ship's chassis and the player's station: every page the table names is shown or hidden
-    SpaceHud::ObjectHandle const ship = h().getPlayerContainingShip();
-    SpaceHud::ObjectHandle const creature = h().getPlayerCreature();
+    SpaceHud::ObjectHandle const ship = hudHost().getPlayerContainingShip();
+    SpaceHud::ObjectHandle const creature = hudHost().getPlayerCreature();
     if (!ship || !creature)
         return;
-    int station = h().getShipStation(creature);
+    int station = hudHost().getShipStation(creature);
     if (station == 0)
         return;
     station = getStationHudKeyStation(station);
-    const StationKey key(h().getChassisType(ship), station);
+    const StationKey key(hudHost().getChassisType(ship), station);
     const std::pair<StationElements::const_iterator, StationElements::const_iterator> range = m_stationElements.equal_range(key);
     for (StationElements::const_iterator i = range.first; i != range.second; ++i)
     {
         UIPage *element = nullptr;
-        getCodeDataObject(TUIPage, element, i->second.first.c_str(), true);    // this, codeData, 0x19, &page, name, 1
+        getCodeDataObject(TUIPage, element, i->second.first.c_str(), true);
         if (element)
-            element->SetVisible(i->second.second);                              // vtable +0xb4(enabled)
+            element->SetVisible(i->second.second);
     }
 }
 
@@ -214,7 +214,7 @@ void SwgCuiHudSpace::onShipDamage(const ShipDamageMessage &message)
     if (!m_damagePage)
         return;
     // the client's own hits on the player's ship flash only in single player
-    if (h().isShipDamageLocalHit(message) && !h().isSinglePlayer())
+    if (hudHost().isShipDamageLocalHit(message) && !hudHost().isSinglePlayer())
         return;
     m_damagePage->SetOpacity(1.0f);
     m_damagePage->SetVisible(true);
@@ -222,12 +222,12 @@ void SwgCuiHudSpace::onShipDamage(const ShipDamageMessage &message)
 
 void SwgCuiHudSpace::onCreateMissile(const CreateMissileMessage &message)
 {
-    SpaceHud::ObjectHandle const ship = h().getPlayerContainingShip();
+    SpaceHud::ObjectHandle const ship = hudHost().getPlayerContainingShip();
     if (!ship)
         return;
-    if (h().getNetworkId(ship) != NetworkId(message.getTarget()))               // the message's target (+0x58 / +0x5c)
+    if (hudHost().getNetworkId(ship) != NetworkId(message.getTarget()))
         return;
-    if (m_missileLockTime < m_missileLockDuration)                              // fld +0x208; fcomp +0x204; test ah, 1; jne
+    if (m_missileLockTime < m_missileLockDuration)
         return;
     m_missileLockTime = 0.0f;
     if (m_missileLockOnYou)
@@ -252,31 +252,31 @@ void SwgCuiHudSpace::update(float deltaTimeSecs)
     // the damage flash fades at 0.75 per second and hides below zero
     if (m_damagePage)
     {
-        const double opacity = q(static_cast<double>(m_damagePage->GetOpacity()) - q(0.75 * static_cast<double>(deltaTimeSecs)));    // fld +0x1c; fld 0.75; fmul dt; fsubp
-        if (opacity < 0.0)                                                      // fcom 0.0; test ah, 5; jp
+        const double opacity = q(static_cast<double>(m_damagePage->GetOpacity()) - q(0.75 * static_cast<double>(deltaTimeSecs)));
+        if (opacity < 0.0)
             m_damagePage->SetVisible(false);
         else
-            m_damagePage->SetOpacity(static_cast<float>(opacity));              // fstp +0x1c
+            m_damagePage->SetOpacity(static_cast<float>(opacity));
     }
 
     // the nebula glow: the camera hue of the nebula the camera is in (NebulaManagerClient) at a quarter of its alpha
     float hue[4] = { 0.0f, 0.0f, 0.0f, 0.0f };                                  // a, r, g, b
-    h().getNebulaCameraHue(hue);
+    hudHost().getNebulaCameraHue(hue);
     const UIColor color(static_cast<unsigned char>(SpaceHudUtil::ftol(q(static_cast<double>(hue[1]) * 255.0))),      // __ftol of each channel * 255.0f
                         static_cast<unsigned char>(SpaceHudUtil::ftol(q(static_cast<double>(hue[2]) * 255.0))),
                         static_cast<unsigned char>(SpaceHudUtil::ftol(q(static_cast<double>(hue[3]) * 255.0))),
                         static_cast<unsigned char>(SpaceHudUtil::ftol(q(static_cast<double>(hue[0]) * 255.0))));
-    const double glowValue = q(static_cast<double>(hue[0]) * 0.25);             // fld; fmul
-    const float glow = static_cast<float>(glowValue);                           // fst [ebp-0x18]
+    const double glowValue = q(static_cast<double>(hue[0]) * 0.25);
+    const float glow = static_cast<float>(glowValue);
     if (m_glowPage)
     {
-        if (glowValue < static_cast<double>(0.01f))                             // fcomp (the register value); test ah, 5; jp
+        if (glowValue < static_cast<double>(0.01f))                             // the register value is compared, not the float stored in glow (0.01f is)
             m_glowPage->SetVisible(false);
         else
         {
             m_glowPage->SetVisible(true);
             m_glowPage->SetColor(color, false);
-            m_glowPage->SetOpacity(glow);                                       // +0x1c
+            m_glowPage->SetOpacity(glow);
         }
     }
 
@@ -284,18 +284,18 @@ void SwgCuiHudSpace::update(float deltaTimeSecs)
     bool eject = false;
     bool exitStation = false;
     bool trainer = false;
-    if (SpaceHud::ObjectHandle const creature = h().getPlayerCreature())
+    if (SpaceHud::ObjectHandle const creature = hudHost().getPlayerCreature())
     {
-        trainer = (h().getCondition(creature) & SpaceHud::kConditionInflightTutorial) != 0;    // +0x38c >> 0x17 & 1
-        if (SpaceHud::ObjectHandle const ship = h().getPlayerContainingShip())
+        trainer = (hudHost().getCondition(creature) & SpaceHud::kConditionInflightTutorial) != 0;
+        if (SpaceHud::ObjectHandle const ship = hudHost().getPlayerContainingShip())
         {
-            eject = (h().getCondition(ship) & SpaceHud::kConditionEject) != 0;  // +0x38c >> 0x14 & 1
+            eject = (hudHost().getCondition(ship) & SpaceHud::kConditionEject) != 0;
             if (m_buttonEject && eject != m_buttonEject->IsVisible() && m_exitStationParent)
                 m_exitStationParent->SetPackDirty(true);
-            exitStation = h().isPobShip(ship) && h().getShipStation(creature) != 0;
+            exitStation = hudHost().isPobShip(ship) && hudHost().getShipStation(creature) != 0;
             if (m_buttonExitStation && exitStation != m_buttonExitStation->IsVisible() && m_exitStationParent)
                 m_exitStationParent->SetPackDirty(true);
-            trainer = trainer || (h().getCondition(ship) & SpaceHud::kConditionInflightTutorial) != 0;
+            trainer = trainer || (hudHost().getCondition(ship) & SpaceHud::kConditionInflightTutorial) != 0;
         }
     }
     if (m_trainerButton && trainer != m_trainerButton->IsVisible() && m_exitStationParent)
@@ -320,8 +320,8 @@ void SwgCuiHudSpace::update(float deltaTimeSecs)
     }
 
     // the missile lock warning stays up for 3 seconds
-    m_missileLockTime = static_cast<float>(q(static_cast<double>(deltaTimeSecs) + static_cast<double>(m_missileLockTime)));   // fld dt; fadd +0x208; fst
-    if (!(m_missileLockTime < m_missileLockDuration) && m_missileLockOnYou && m_missileLockOnYou->IsVisible())   // fcomp +0x204; test ah, 1; +0x7c & 1
+    m_missileLockTime = static_cast<float>(q(static_cast<double>(deltaTimeSecs) + static_cast<double>(m_missileLockTime)));
+    if (!(m_missileLockTime < m_missileLockDuration) && m_missileLockOnYou && m_missileLockOnYou->IsVisible())
     {
         m_missileLockOnYou->SetVisible(false);
         if (m_missileLockOnYouDeformer)
@@ -331,16 +331,16 @@ void SwgCuiHudSpace::update(float deltaTimeSecs)
     // the debug flag fakes a missile locked on the piloted ship every frame
     if (s_drawStateDrivenWidgets)
     {
-        if (SpaceHud::ObjectHandle const ship = h().getPlayerPilotedShip())
+        if (SpaceHud::ObjectHandle const ship = hudHost().getPlayerPilotedShip())
         {
             float position[3] = { 0.0f, 0.0f, 0.0f };
-            h().getPosition_w(ship, position);                                 // getTransform_o2w +0xc / +0x1c / +0x2c
+            hudHost().getPosition_w(ship, position);                           // the position of getTransform_o2w
             NetworkVector source;
             NetworkVector target;
             target.x = position[0];
             target.y = position[1];
             target.z = position[2];
-            const int64_t shipId = h().getNetworkId(ship).getValue();
+            const int64_t shipId = hudHost().getNetworkId(ship).getValue();
             const CreateMissileMessage fake(0, shipId, shipId, source, target, 0, 0, 0, 0);
             onCreateMissile(fake);
         }

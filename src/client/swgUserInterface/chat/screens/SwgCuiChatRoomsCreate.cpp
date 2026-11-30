@@ -59,7 +59,7 @@ SwgCuiChatRoomsCreate::~SwgCuiChatRoomsCreate()
 void SwgCuiChatRoomsCreate::performActivate()
 {
     CuiManager::requestPointer(true);
-    m_buttonCancel->AddCallback(static_cast<UIEventCallback *>(this));                      // the UIEventCallback face, this + 0x84
+    m_buttonCancel->AddCallback(static_cast<UIEventCallback *>(this));                      // the UIEventCallback base
     m_buttonOk->AddCallback(static_cast<UIEventCallback *>(this));
     setRootPath(std::string());
 }

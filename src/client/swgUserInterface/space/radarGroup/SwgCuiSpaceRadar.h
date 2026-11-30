@@ -41,8 +41,8 @@ public:
     static const char *const RadarSpherical2Page;       // "radarSpherical2"
     static const char *const RadarPlanarPage;           // "radarPlanar"
 
-    static const int MinRadarRange = 0x40;              // the clamps of loadSettings and the zoom limits
-    static const int MaxRadarRange = 0x2000;
+    static const int MinRadarRange = 64;                // the clamps of loadSettings and the zoom limits
+    static const int MaxRadarRange = 8192;
 
     // the ship stations (CreatureObject::getSeatType): the keys of the station image map
     enum Station { Station_None = 0, Station_Pilot = 1, Station_Operations = 3, Station_GunnerFirst = 4, Station_GunnerLast = 11 };
@@ -51,7 +51,7 @@ public:
 
     // the steps SwgCuiHudWindowManagerSpace performs around the constructor: the page "RadarPage" is shown then hidden, the radar is built
     // setSettingsAutoSizeLocation(true, true), setStickyVisible(true), fetch, activate; the caller adds it to the HUD workspace
-    // For a host WITHOUT the window manager only: SwgCuiHudWindowManagerSpace (SpaceHudHost) performs these steps itself and asks SpaceHud::registerHudMediator
+    // For a host WITHOUT the space HUD window manager only: SwgCuiHudWindowManagerSpace (space/hud, SpaceHudHost) performs these steps itself and asks SpaceHud::registerHudMediator
     // for the bare constructor; register `[](UIPage &page) { return new SwgCuiSpaceRadar(page); }` under "SwgCuiSpaceRadar", NOT this function (the steps would run twice).
     static SwgCuiSpaceRadar *createForHud(UIPage &radarPage);
 

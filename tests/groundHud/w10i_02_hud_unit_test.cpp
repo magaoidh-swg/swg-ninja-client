@@ -1,4 +1,4 @@
-// w10i_02_hud_unit_test -- the live ground HUD, with expectations derived by hand from the behaviour of the original client:
+// w10i_02_hud_unit_test -- the live ground HUD, with expectations derived by hand from the behaviour of the original:
 //   * SwgCuiHudWindowManager::update(float): the tutorial blink (the element is on while the fraction of the remaining time is <= 0.5, activated when the time runs out),
 //     the secure trade window (+0x38), the inspection (+0x39) and the container queues filled by the callbacks;
 //   * SwgCuiHudWindowManager::toggleInventory and update() (the combat queue target refresh);
@@ -279,7 +279,7 @@ namespace
             // an entry for an unknown object does nothing; the queue is emptied
             g_log.clear();
             wm.queueOpenContainer(NetworkId(5), "x", false);
-            wm.queueOpenContainer(NetworkId::cms_invalid, "x", false);                 // a null object is not queued (tests *param_1)
+            wm.queueOpenContainer(NetworkId::cms_invalid, "x", false);                 // a null object is not queued
             CHECK_EQ(wm.getOpenQueue().size(), 1);
             wm.update(0.1f);
             CHECK(g_log.empty() && wm.getOpenQueue().empty());
@@ -292,7 +292,7 @@ namespace
             wm.update(0.1f);
             CHECK(g_log.size() == 1 && g_log[0] == "find:77:slot");
 
-            // nested in the player's inventory and the inventory window closed: the inventory window opens on it -
+            // nested in the player's inventory and the inventory window closed: the inventory window opens on it
             g_log.clear();
             g_nested = true;
             g_found = nullptr;
@@ -368,7 +368,7 @@ namespace
             CHECK(g_log.size() == 3 && g_log[0] == "sendClose:1" && g_log[1] == "setContainer:78:" && g_log[2] == "tutorial:openInventory");
             CHECK(!wm.getTutorialFlag(SwgCuiHudWindowManager::TF_closeInventory) && !wm.getTutorialFlag(SwgCuiHudWindowManager::TF_openInventory));
 
-            // update: the combat queue target refresh -
+            // update(): the combat queue target refresh
             g_log.clear();
             queue->activate();
             g_frame = 1;
@@ -387,13 +387,13 @@ namespace
     }
 
     // ---- 2. the bindings ---------------------------------------------------------------------------------------------------------------------------------------------
-    // the hooks install() leaves unset on purpose: their targets are not implemented or live in space / another library (each is logged UNIMPLEMENTED by its first user)
+    // the hooks install() leaves unset on purpose: their targets are not implemented or live in the space code or another library (each is logged UNIMPLEMENTED by its first user)
     const char *const cs_expectedUnbound[] = {
         // SwgCuiHudServices: the projection of an object's box / centre (CuiObjectTextManager's best fit box needs the overlay host), the cursor lookup.  The four ship mode
         // queries (getPlayerShip, getMissionCriticalObjects, isCockpitView, getGroupMemberShips) are bound by SpaceHudBindings.
         "SwgCuiHudServices::projectObjectBounds", "SwgCuiHudServices::projectObjectCenter", "SwgCuiHudServices::setReticleCursor",
         // SwgCuiToolbarHost: the command acquired prose, the IME indicator and the effector system (not in the UI library).  The toolbar
-        // reads UIManager's drag counter (+0xd4) directly; there is no getUiDragCounter seam.
+        // reads UIManager's drag counter (+0xd4) directly, so there is no getUiDragCounter seam.
         "SwgCuiToolbarHost::showCommandAcquiredMessage"
     };
 
@@ -428,7 +428,7 @@ namespace
                 std::printf("   documented unbound hook is bound: %s\n", it->c_str());
         CHECK(got == expected);
 
-        // live2: SwgCuiHud slot 12: the reticle shows only while the UI draws no cursor and the pointer is down (no doubled cursor)
+        // SwgCuiHud slot 12: the reticle shows only while the UI draws no cursor and the pointer is down (no doubled cursor)
         {
             SwgCuiHudServices::Services &hs = SwgCuiHudServices::services();
             CHECK(static_cast<bool>(hs.isReticleSuppressed));
@@ -558,12 +558,12 @@ namespace
         (void)handle;
         hud->update(0.1f);
 
-        // the router: toggleHud flips the interactivity of the HUD (it is set to 1 - interactive)
+        // the router: toggleHud flips the interactivity of the HUD (it passes 1 - interactive)
         CHECK(CuiActionManager::performAction("toggleHud", Unicode::String()));
         CHECK(!hud->isInteractive());
         CHECK(CuiActionManager::performAction("toggleHud", Unicode::String()));
         CHECK(hud->isInteractive());
-        // inventoryClose:(window manager, 0) creates, shows and then closes the inventory window
+        // inventoryClose creates, shows and then closes the inventory window
         g_log.clear();
         GroundHudBindings::installAfterManagers();                                     // the "/ui action" parser (what CMD_uiInventoryClose of the ground input map runs) now reaches the manager
         CHECK(SwgCuiCommandParserUI::host().performAction != nullptr);

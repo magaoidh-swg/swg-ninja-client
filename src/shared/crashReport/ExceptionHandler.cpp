@@ -21,11 +21,11 @@ namespace
     bool ms_inHandler;
     bool ms_generating;
     bool ms_fatalDeclared;
-    char ms_exceptionText[0x80];
-    char ms_fileName[0x80];
-    char ms_directory[0x200];            // not in the original: output directory of the report files, empty = current directory
-    char ms_lastTextPath[0x200];         // full path of the last .txt report written
-    char ms_lastDumpPath[0x200];         // full path of the last .mdmp written
+    char ms_exceptionText[128];
+    char ms_fileName[128];
+    char ms_directory[512];              // not in the original: output directory of the report files, empty = current directory
+    char ms_lastTextPath[512];           // not in the original: full path of the last .txt report written
+    char ms_lastDumpPath[512];           // not in the original: full path of the last .mdmp written
     ExceptionHandler::Platform ms_platform = { 0, 0, 0, 0, 0 };
 
     void outputDebugString(char const *text)
@@ -83,7 +83,7 @@ namespace
             std::snprintf(out, size, "%s", name);
     }
 
-    // sprintf("Exception %08x(%d)=code %08x=addr\n", code, code, address); OutputDebugString of it
+    // Formats "Exception %08x(%d)=code %08x=addr\n" into the exception text buffer and passes it to OutputDebugString; returns the exception code
     DWORD formatExceptionText(_EXCEPTION_POINTERS *exceptionPointers)
     {
         DWORD const code = exceptionPointers->ExceptionRecord->ExceptionCode;
@@ -169,7 +169,7 @@ void ExceptionHandler::reset()
     ms_platform = Platform{ 0, 0, 0, 0, 0 };
 }
 
-// the report half of without the Fatal tail (the crash capture of the client ends the process itself)
+// Not in the original: the report half of without the Fatal tail (the crash capture of the client ends the process itself)
 bool ExceptionHandler::writeReports(_EXCEPTION_POINTERS *exceptionPointers)
 {
     DWORD const code = formatExceptionText(exceptionPointers);
@@ -193,4 +193,3 @@ long __stdcall ExceptionHandler::handle(_EXCEPTION_POINTERS *exceptionPointers)
     ms_inHandler = false;
     return 0;
 }
-

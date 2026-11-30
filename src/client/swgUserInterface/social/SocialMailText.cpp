@@ -14,9 +14,9 @@ Unicode::String SocialMailText::quoteReplyBody(const Unicode::String &body)
 {
     const Unicode::String &prefix = getQuotePrefix();
     Unicode::String dest;
-    dest.push_back(u'\n');                                                              // a line feed (10)
+    dest.push_back(u'\n');
     dest.append(body);
-    dest.insert(0, prefix);                                                             // inserted at the beginning
+    dest.insert(0, prefix);
     size_t pos = 0;
     while (pos < dest.size())
     {
@@ -54,7 +54,7 @@ Unicode::String SocialMailText::replySubject(const Unicode::String &localizedPre
 
 Unicode::String SocialMailText::replySubject(const Unicode::String &localizedPrefix, const Unicode::String &rawSubject, const Unicode::String &shownSubject)
 {
-    // the prefix test reads the STORED subject (message + 0x38), the text appended is its StringId::decodeString
+    // the prefix test reads the STORED subject, the text appended is its StringId::decodeString
     Unicode::String result;
     const size_t n = rawSubject.size() < localizedPrefix.size() ? rawSubject.size() : localizedPrefix.size();
     if (compareRanges(rawSubject.substr(0, n), localizedPrefix) != 0)                   // subject, subject + min, prefix.begin, prefix.end
@@ -92,14 +92,14 @@ bool SocialMailText::isSystemSender(const std::string &senderName)
 
 std::string SocialMailText::dateSortValue(uint32_t timestamp)
 {
-    char buffer[0x80];
+    char buffer[128];
     std::snprintf(buffer, sizeof(buffer), "%020d", static_cast<int>(timestamp));
     return std::string(buffer);
 }
 
 std::string SocialMailText::rowName(uint32_t messageId)
 {
-    char buffer[0x80];
+    char buffer[128];
     std::snprintf(buffer, sizeof(buffer), "%d", static_cast<int>(messageId));
     return std::string(buffer);
 }

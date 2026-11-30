@@ -1,6 +1,6 @@
 // foundation_core_test.cpp -- behaviour tests for the sharedFoundation services.
-// Expected values are derived from the behaviour of the original client and, for the
-// CRC/normalisation vectors, from an independent Python implementation validated against the original CRC table.
+// Expected values are derived from the behaviour of the original and, for the
+// CRC/normalisation vectors, from an independent computation with the original CRC table.
 #include "TestHarness.h"
 
 #include "ApplicationVersion.h"
@@ -189,7 +189,7 @@ static void testPerThreadDataAndExitChain()
         static void second() { order.push_back(20); }
     };
     ExitChain::add(&Chain::first, "first", 5);
-    ExitChain::quit();                // thunk -> run
+    ExitChain::quit();                // quit forwards to run
     CHECK(order == (std::vector<int>{10, 20}));
     PerThreadData::remove();
 
@@ -200,7 +200,7 @@ static void testPerThreadDataAndExitChain()
 // ---------------------------------------------------------------------------------------------------------------------
 static void testCrcStrings()
 {
-    // rawCrc: null -> 0, "" -> 0; vectors from the independent Python model using the ORIGINAL table
+    // rawCrc: null -> 0, "" -> 0; vectors from an independent computation with the original table
     CHECK_EQ(CrcString::rawCrc(static_cast<const char *>(nullptr)), 0u);
     CHECK_EQ(CrcString::rawCrc(""), 0u);
     CHECK_EQ(CrcString::rawCrc("a"), 0x19939b6bu);
@@ -395,7 +395,9 @@ static void testPersistentCrcString()
 // ---------------------------------------------------------------------------------------------------------------------
 static void testMemoryBlockManager()
 {
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK_EQ(sizeof(MemoryBlockManager), (size_t)0x10);
+#endif
     CHECK_EQ(sizeof(PerformanceTimer), (size_t)0x10);
 
     {   // private manager: 4 elements per block, element size clamped to >= 4
@@ -406,7 +408,9 @@ static void testMemoryBlockManager()
         void *p1 = m.allocate();
         void *p2 = m.allocate();
         void *p3 = m.allocate();
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
         CHECK(p1 == static_cast<char *>(p0) - 4 && p2 == static_cast<char *>(p1) - 4 && p3 == static_cast<char *>(p2) - 4);
+#endif
         CHECK_EQ(m.getAllocatedCount(), 4);
         // free-list reuse is LIFO (push, pop)
         m.free(p1);
@@ -450,7 +454,9 @@ static void testMemoryBlockManager()
         CHECK_EQ(MemoryBlockManager::getSharedBlockDataCount(), before + 2);
         void *a = s1->allocate();
         void *b = s2->allocate();      // same pool: next slot of the same 64-element block (downwards)
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
         CHECK(b == static_cast<char *>(a) - 24);
+#endif
         s1->free(a);
         CHECK(s2->allocate() == a);    // freed through s1, reused through s2
         s2->free(a);
@@ -748,7 +754,9 @@ namespace
 
 static void testMessageQueue()
 {
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK_EQ(sizeof(MessageQueue), (size_t)0x14);
+#endif
     g_fatals.clear();
     FoundationDebug::setStrict(false);
     FoundationDebug::setFatalHook(&captureFatal);
@@ -836,7 +844,7 @@ static void testNetworkId()
     CHECK_STR(big.getValueString().c_str(), "12884901905");
     NetworkId neg(static_cast<int64_t>(-5));
     CHECK_STR(neg.getValueString().c_str(), "-5");
-    NetworkId parsed(std::string("1234567890123"));          // sscanf "%I64i"
+    NetworkId parsed(std::string("1234567890123"));          // parsed with sscanf "%I64i"
     CHECK(parsed.getValue() == 1234567890123LL);
     CHECK(NetworkId(std::string("0x10")).getValue() == 16);  // %i accepts hex ...
     CHECK(NetworkId(std::string("010")).getValue() == 8);    // ... and octal

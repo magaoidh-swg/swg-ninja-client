@@ -1,7 +1,7 @@
 // SwgCuiMediatorFactorySetup.h -- registers every SwgCui screen with the CuiMediatorFactory (name -> Constructor<T>(page path, duplicateOnly)).
 //
 // The ordered list of the registrations is data (SwgCuiMediatorRegistrations.cpp).  install() walks it: a registration whose
-// screen is available is made by the registration function of its library (the linked libraries are called here; the others are bound with
+// screen is implemented is made by the registration function of its library (the libraries linked here are called directly; the others are bound with
 // addPackageRegistrar by the application); the rest are pending and listed by getPendingNames().  A pending registration is logged once as UNIMPLEMENTED; the factory
 // then answers null for the name (CuiMediatorFactory::get / activate return null for an unregistered name), which every caller tolerates.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CORE_SWGCUIMEDIATORFACTORYSETUP_H
@@ -32,12 +32,12 @@ namespace SwgCuiMediatorFactorySetup
     void remove();
     bool isInstalled();
 
-    // A registration function of a package that is not linked into this library (the application adds it before install); it makes its addConstructor calls itself.
+    // A registration function of a screen library that is not linked into this library (the application adds it before install); it makes its addConstructor calls itself.
     typedef void (*Registrar)();
     void addPackageRegistrar(Registrar registrar);
     void clearPackageRegistrars();
 
-    // The registrations of the table that have no constructor in the factory after install (the screens that are not reconstructed yet).
+    // The registrations of the table that have no constructor in the factory after install (the screens that are not implemented yet).
     std::vector<std::string> getPendingNames();
 }
 

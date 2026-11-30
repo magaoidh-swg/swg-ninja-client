@@ -42,13 +42,13 @@ namespace ClientEffectExternals
         // CuiPreferences::getScreenShake.  Default: true (the preference default).
         bool (*getScreenShake)();
 
-        // ---- audio (clientAudio Audio::playSound / attachSound on an Object; the Object -> AudioObject adapter is an integration piece) ----
+        // ---- audio (clientAudio Audio::playSound / attachSound on an Object; the Object -> AudioObject adapter is src/client/game/audio) ----
         // Audio::playSound(name, position_w, cell).  Default: UNIMPLEMENTED log.
         void (*playSound)(const char *name, const Vector &position_w, const CellProperty *cell);
         // Audio::attachSound(name, object, hardpoint-or-NULL).  Default: UNIMPLEMENTED log.
         void (*attachSound)(const char *name, Object &object, const char *hardpointName);
 
-        // ---- ClientDataFile (clientGame, not reconstructed) ---------------------------------------------------------------------------
+        // ---- ClientDataFile (clientGame; bound by CombatEffectBindings) ----------------------------------------------------------------
         // dynamic_cast<ClientDataFile*>(dynamic_cast<SharedObjectTemplate*>(object->getObjectTemplate())->getClientData())->getEffectForEvent(event)
         // fills `effectName` with the effect bound to the event, or leaves it empty; returns false when the object template has no
         // ClientDataFile.  Default: UNIMPLEMENTED log, returns false.

@@ -1,4 +1,4 @@
-// CraftResultManagerHost.h -- the CraftResultHost::Host (the seams of the crafting pages) bound to the reconstructed CuiCraftManager (package).
+// CraftResultManagerHost.h -- the CraftResultHost::Host (the seams of the crafting result pages) bound to the reconstructed CuiCraftManager.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CRAFTINGRESULT_CRAFTRESULTMANAGERHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_CRAFTINGRESULT_CRAFTRESULTMANAGERHOST_H

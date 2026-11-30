@@ -10,7 +10,7 @@
 #include <type_traits>
 #include <vector>
 
-// Unicode::String of the original (STLport basic_string<unsigned short>, UTF-16 code units); identical to Unicode::String since
+// Unicode::String of the original (STLport basic_string<unsigned short>, UTF-16 code units); the same type as Unicode::String
 typedef std::u16string GameDataUnicodeString;
 static_assert(std::is_same<GameDataUnicodeString, Unicode::String>::value, "GameDataUnicodeString must be Unicode::String");
 
@@ -37,7 +37,7 @@ namespace GameDataText
         }
     }
 
-    // Quirk of the original (found by the differential test): a string made only of whitespace has no first non-whitespace
+    // Quirk of the original: a string made only of whitespace has no first non-whitespace
     // character, the function then skips the substring step and returns the input UNCHANGED ("   " stays "   "); "" stays "".
     inline std::string trim(const std::string &s, const char *whitespace = " \n\r\t")
     {

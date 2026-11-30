@@ -1,6 +1,6 @@
 // mount_live_unit_test.cpp -- behaviour tests of the mount / seat / rider transitions of CreatureObject (no client assets).
 //
-// Expectations derive from the behaviour of the original client, never from the implementation under test.  The real
+// Expectations derive from the behaviour of the original client, never from the code under test.  The real
 // container classes (ContainedByProperty, SlottedContainer, SlottedContainmentProperty) and the real UpdateContainment flow of ClientObject drive the transitions: a creature is
 // put into a container with ClientObject::updateContainment (the call GroundScene makes for an UpdateContainmentMessage) and the objects, transforms, hooks and states that the
 // original code produces are checked.  The packages above the object library (saddle tables, playback scripts, ships, the ground scene) are replaced by recording fakes.
@@ -327,9 +327,9 @@ namespace
         const int arrangement = giveArrangement(*rider, "rider");
         CHECK(arrangement >= 0);
 
-        // the mount is mountable: dresses it and adds its saddle
+        // the mount is mountable: setting the condition dresses it and adds its saddle
         mount->setCondition(0x1000);
-        CHECK_EQ(rec.dressing, 1);          // the mount is no vehicle (tests the game object type 0x10000)
+        CHECK_EQ(rec.dressing, 1);          // the mount is no vehicle (the test is the game object type 0x10000)
         CHECK_EQ(rec.saddleAdded, 1);
 
         mount->setPosition_p(Vector(100.0f, 0.0f, 200.0f));
@@ -342,7 +342,7 @@ namespace
 
         CHECK(rider->getHasMount());
         CHECK(rider->getMountedCreature() == mount);
-        CHECK_EQ(rider->getSeatType(), 0);                                     // no ship slot: answers 0
+        CHECK_EQ(rider->getSeatType(), 0);                                     // no ship slot: the seat type is 0
         CHECK_EQ(rec.hardpointNames.size(), static_cast<size_t>(1));
         CHECK_EQ(rec.hardpointNames.empty() ? std::string() : rec.hardpointNames[0], std::string("player"));
         Object *const hardpoint = rec.hardpoints.empty() ? 0 : rec.hardpoints[0];
@@ -374,7 +374,7 @@ namespace
         CHECK(nearV(i, Vector(k.z, 0.0f, -k.x)));
         CHECK(nearV(k, mountBefore.getLocalFrameK_p()));                        // the heading of the mount is kept
 
-        // the temporary hardpoint object is gone (deletes it): the saddle has no child hardpoint left
+        // the temporary hardpoint object is gone (the dismount deletes it): the saddle has no child hardpoint left
         CHECK_EQ(saddle->getNumberOfChildObjects(), 0);
 
         delete rider;
@@ -404,7 +404,7 @@ namespace
         // the message names the mount the rider already sits on: nothing happens
         rider->handleContainmentUpdate(mount->getNetworkId());
         CHECK(rider->getHasMount());
-        // the message names another container: dismounts first (and clears the mount's player flag)
+        // the message names another container: the rider dismounts first (and clears the mount's player flag)
         rider->handleContainmentUpdate(other->getNetworkId());
         CHECK(!rider->getHasMount());
         CHECK(!mount->isPlayerMount());
@@ -455,7 +455,7 @@ namespace
         CHECK(!rec.pilotDismounted.empty() && rec.pilotDismounted[0] == ship);
         CHECK(!rec.cameras.empty() && rec.cameras.back() == 2);              // GroundScene::setCurrentCamera(2)
         CHECK(nearV(pilot->getTransform_o2w().getPosition_p(), shipTransform.getPosition_p()));   // the ship is a ship: no offset
-        CHECK(near(pilot->getTransform_o2p().matrix[0][0], 1.0f) && near(pilot->getTransform_o2p().matrix[2][2], 1.0f));   // resets the rotation
+        CHECK(near(pilot->getTransform_o2p().matrix[0][0], 1.0f) && near(pilot->getTransform_o2p().matrix[2][2], 1.0f));   // leaving the seat resets the rotation
         CHECK_EQ(rec.stood.size(), static_cast<size_t>(1));
         CHECK(pilot->computeShowMesh());
 
@@ -500,7 +500,7 @@ namespace
         CHECK_EQ(rec.sat.size(), static_cast<size_t>(1));
         ops->updateContainment(NetworkId::cms_invalid, -1);
         CHECK_EQ(ops->getSeatType(), 0);
-        CHECK(rec.pilotDismounted.empty());                                    // does not tell the ship
+        CHECK(rec.pilotDismounted.empty());                                    // leaving the operations seat does not tell the ship
 
         delete pilot;
         delete gunner;
@@ -551,7 +551,7 @@ namespace
         std::printf("-- the three UNIMPLEMENTED lines of the live log are gone\n");
         CHECK(!ObjectExternals::wasUnimplementedLogged("CreatureObject::containedByModified: seat type / mount transitions"));
         CHECK(!ObjectExternals::wasUnimplementedLogged("CreatureObject::endBaselines: rider scale, the mount of a rider, SkeletalAppearance2 show mesh flag (+0x64)"));
-        CHECK(!ObjectExternals::wasUnimplementedLogged("CreatureObject::doPostContainerChangeProcessing: mount appearance (customization data)"));
+        CHECK(!ObjectExternals::wasUnimplementedLogged("CreatureObject::doPostContainerChangeProcessing: mount appearance"));
     }
 }
 

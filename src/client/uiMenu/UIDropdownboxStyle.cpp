@@ -29,8 +29,6 @@ UI_DDS_NAME(OpenSound, "OpenSound");
 UI_DDS_NAME(CloseSound, "CloseSound");
 #undef UI_DDS_NAME
 
-typedef UIDropdownboxStyle::PropertyName PN;
-
 namespace
 {
     // the table: the image used when the style has none of its own for a state (the Normal image of the same kind)
@@ -84,40 +82,40 @@ void UIDropdownboxStyle::GetLinkPropertyNames(UIPropertyNameVector &out) const {
 
 void UIDropdownboxStyle::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::NormalStartCap);
-    out.push_back(PN::NormalBackground);
-    out.push_back(PN::NormalDownArrow);
-    out.push_back(PN::DisabledStartCap);
-    out.push_back(PN::DisabledBackground);
-    out.push_back(PN::DisabledDownArrow);
-    out.push_back(PN::SelectedStartCap);
-    out.push_back(PN::SelectedBackground);
-    out.push_back(PN::SelectedDownArrow);
-    out.push_back(PN::PressedStartCap);
-    out.push_back(PN::PressedBackground);
-    out.push_back(PN::PressedDownArrow);
-    out.push_back(PN::DropBy);
-    out.push_back(PN::Padding);
-    out.push_back(PN::ListboxStyle);
-    out.push_back(PN::OpenSound);
-    out.push_back(PN::CloseSound);
+    out.push_back(UIDropdownboxStyle::PropertyName::NormalStartCap);
+    out.push_back(UIDropdownboxStyle::PropertyName::NormalBackground);
+    out.push_back(UIDropdownboxStyle::PropertyName::NormalDownArrow);
+    out.push_back(UIDropdownboxStyle::PropertyName::DisabledStartCap);
+    out.push_back(UIDropdownboxStyle::PropertyName::DisabledBackground);
+    out.push_back(UIDropdownboxStyle::PropertyName::DisabledDownArrow);
+    out.push_back(UIDropdownboxStyle::PropertyName::SelectedStartCap);
+    out.push_back(UIDropdownboxStyle::PropertyName::SelectedBackground);
+    out.push_back(UIDropdownboxStyle::PropertyName::SelectedDownArrow);
+    out.push_back(UIDropdownboxStyle::PropertyName::PressedStartCap);
+    out.push_back(UIDropdownboxStyle::PropertyName::PressedBackground);
+    out.push_back(UIDropdownboxStyle::PropertyName::PressedDownArrow);
+    out.push_back(UIDropdownboxStyle::PropertyName::DropBy);
+    out.push_back(UIDropdownboxStyle::PropertyName::Padding);
+    out.push_back(UIDropdownboxStyle::PropertyName::ListboxStyle);
+    out.push_back(UIDropdownboxStyle::PropertyName::OpenSound);
+    out.push_back(UIDropdownboxStyle::PropertyName::CloseSound);
     UIWidgetStyle::GetPropertyNames(out, forCopy);
 }
 
 bool UIDropdownboxStyle::LookupPropertyImage(const UILowerString &name, Image &image)
 {
-    if (name == PN::NormalStartCap) image = NormalStartCap;
-    else if (name == PN::NormalBackground) image = NormalBackground;
-    else if (name == PN::NormalDownArrow) image = NormalDownArrow;
-    else if (name == PN::DisabledStartCap) image = DisabledStartCap;
-    else if (name == PN::DisabledBackground) image = DisabledBackground;
-    else if (name == PN::DisabledDownArrow) image = DisabledDownArrow;
-    else if (name == PN::SelectedStartCap) image = SelectedStartCap;
-    else if (name == PN::SelectedBackground) image = SelectedBackground;
-    else if (name == PN::SelectedDownArrow) image = SelectedDownArrow;
-    else if (name == PN::PressedStartCap) image = PressedStartCap;
-    else if (name == PN::PressedBackground) image = PressedBackground;
-    else if (name == PN::PressedDownArrow) image = PressedDownArrow;
+    if (name == UIDropdownboxStyle::PropertyName::NormalStartCap) image = NormalStartCap;
+    else if (name == UIDropdownboxStyle::PropertyName::NormalBackground) image = NormalBackground;
+    else if (name == UIDropdownboxStyle::PropertyName::NormalDownArrow) image = NormalDownArrow;
+    else if (name == UIDropdownboxStyle::PropertyName::DisabledStartCap) image = DisabledStartCap;
+    else if (name == UIDropdownboxStyle::PropertyName::DisabledBackground) image = DisabledBackground;
+    else if (name == UIDropdownboxStyle::PropertyName::DisabledDownArrow) image = DisabledDownArrow;
+    else if (name == UIDropdownboxStyle::PropertyName::SelectedStartCap) image = SelectedStartCap;
+    else if (name == UIDropdownboxStyle::PropertyName::SelectedBackground) image = SelectedBackground;
+    else if (name == UIDropdownboxStyle::PropertyName::SelectedDownArrow) image = SelectedDownArrow;
+    else if (name == UIDropdownboxStyle::PropertyName::PressedStartCap) image = PressedStartCap;
+    else if (name == UIDropdownboxStyle::PropertyName::PressedBackground) image = PressedBackground;
+    else if (name == UIDropdownboxStyle::PropertyName::PressedDownArrow) image = PressedDownArrow;
     else return false;
     return true;
 }
@@ -134,11 +132,11 @@ bool UIDropdownboxStyle::SetProperty(const UILowerString &name, const UIString &
             return true;
         }
     }
-    else if (name == PN::DropBy)
+    else if (name == UIDropdownboxStyle::PropertyName::DropBy)
         return UIUtils::ParseLong(value, mDropBy);
-    else if (name == PN::Padding)
+    else if (name == UIDropdownboxStyle::PropertyName::Padding)
         return UIUtils::ParseRect(value, mPadding);
-    else if (name == PN::ListboxStyle)
+    else if (name == UIDropdownboxStyle::PropertyName::ListboxStyle)
     {
         UIBaseObject *const style = GetObjectFromPath(value, TUIListboxStyle);
         if (style || value.empty())
@@ -161,11 +159,11 @@ bool UIDropdownboxStyle::GetProperty(const UILowerString &name, UIString &value)
             return true;
         }
     }
-    else if (name == PN::DropBy)
+    else if (name == UIDropdownboxStyle::PropertyName::DropBy)
         return UIUtils::FormatLong(value, mDropBy);
-    else if (name == PN::Padding)
+    else if (name == UIDropdownboxStyle::PropertyName::Padding)
         return UIUtils::FormatRect(value, mPadding);
-    else if (name == PN::ListboxStyle)
+    else if (name == UIDropdownboxStyle::PropertyName::ListboxStyle)
     {
         if (mListboxStyle)
         {

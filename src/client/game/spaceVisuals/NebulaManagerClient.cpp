@@ -1,10 +1,9 @@
-// NebulaManagerClient.cpp -- see NebulaManagerClient.h.
+// NebulaManagerClient.cpp -- the client side of the space nebulas.  Points to keep in mind when reading the code:
 //
-// Notable behaviour of the original, kept here:
-//   * no ClientSpaceTerrainAppearance test in generateShaderPrimitives (the far shells are always built), no clip rectangle in the frustum test, no printMetrics output;
+//   * generateShaderPrimitives has no ClientSpaceTerrainAppearance test (the far shells are always built), the frustum test has no clip rectangle and nothing prints metrics;
 //   * the nebula / quad visibility tests sum the plane distance in different orders (z y x for the nebula, y z x for the quads) and the squared distances z y x;
 //   * handleServerHit builds the lightning from ONE end point (the -2r end, endpoint1 stays zero); the sound volume is ((1 - d / r^2) * ambientVolume) * density.
-// Every floating point expression keeps the operation order of the original; every operation rounds to a float (the retail x87 precision control is 24 bits), which plain float
+// Every floating point expression keeps the operand order of the original client; every operation rounds to a float (the retail x87 precision control is 24 bits), which plain float
 // arithmetic does.
 #include "NebulaManagerClient.h"
 
@@ -65,7 +64,7 @@ namespace NebulaManagerClientNamespace
 
     const float cs_oneOverTwoToThe31 = 4.656613e-10f;
 
-    // ---- configuration (the initial values are those of the original) ----
+    // configuration (the initial values are the data of the image: are initialised .data, are .bss) -
     float s_orientedPercent = 0.0f;
     int s_numShells = 10;
     bool s_regenerate = false;
@@ -245,7 +244,7 @@ namespace NebulaManagerClientNamespace
         return true;
     }
 
-    // fild r ; fmul 2^-31 stored to a float (the lightning end points, colours)
+    // r * 2^-31 stored to a float (the lightning end points, colours)
     inline float unitRandom(int32_t r)
     {
         return static_cast<float>(static_cast<double>(r) * static_cast<double>(cs_oneOverTwoToThe31));
@@ -589,7 +588,7 @@ void NebulaManagerClient::handleEnqueuedLightningEvents()
 
     uint32_t syncStamp;
     if (Game::getSinglePlayer())
-        syncStamp = static_cast<uint32_t>(static_cast<int32_t>(SpaceVisualsExternals::hooks().getElapsedTime() * 1000.0f));   // fmul 1000.0, __ftol
+        syncStamp = static_cast<uint32_t>(static_cast<int32_t>(SpaceVisualsExternals::hooks().getElapsedTime() * 1000.0f));   // times 1000.0, truncated
     else
         syncStamp = GameNetwork::getServerSyncStampLong();
 
@@ -807,7 +806,7 @@ void NebulaManagerClient::generateTestLightningEvents(float elapsedTime)
         const float scaled = lightningFrequency * elapsedTime;
         // the scaled value is kept only when scaled < 0.5 (an unordered compare takes 0.5)
         const float averageLightningCountThisFrame = (scaled < 0.5f) ? scaled : 0.5f;
-        // fild r; fmul 2^-31; fcompp: the product is rounded to 24 bits on the x87 stack before the compare
+        // r * 2^-31: the product is rounded to 24 bits on the x87 stack before the compare
         const float draw = unitRandom(Random::random());
         if (!(draw < averageLightningCountThisFrame))
             continue;
@@ -817,7 +816,7 @@ void NebulaManagerClient::generateTestLightningEvents(float elapsedTime)
         const int lightningDurationMaxMs = static_cast<int>(nebula->getLightningDurationMax() * 1000.0f);
 
         NebulaLightningData nebulaLightningData;
-        const int32_t startOffset = static_cast<int32_t>(SpaceVisualsExternals::hooks().getElapsedTime() * -1000.0f);   // 1000 - ftol(elapsed * -1000)
+        const int32_t startOffset = static_cast<int32_t>(SpaceVisualsExternals::hooks().getElapsedTime() * -1000.0f);   // 1000 - (elapsed * -1000 truncated)
         const int32_t start = 1000 - startOffset;
         const int half = lightningDurationMaxMs / 2;
         const int duration = Random::random() % (lightningDurationMaxMs - half + 1) + half;

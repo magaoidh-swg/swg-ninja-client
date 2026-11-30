@@ -1,5 +1,5 @@
 # Bug / crash reporting tests.  Standalone
-#   cmake -S tests/bugReporting -B build/bugReporting -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/bugReporting -B build/bugReporting -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/bugReporting && ctest --test-dir build/bugReporting
 # As part of the top-level build: add_subdirectory(src/shared/crashReport), add_subdirectory(src/client/bugReporting), add_subdirectory(tests/bugReporting).
 #

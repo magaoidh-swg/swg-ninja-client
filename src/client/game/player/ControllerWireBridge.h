@@ -28,7 +28,7 @@ namespace ControllerWireBridge
     // messages that could not be built since install (diagnostics)
     int getDroppedCount();
 
-    // the other direction.  GameNetwork::receiveObjControllerMessage hands the payload of a received ObjControllerMessage to the object's
+    // The other direction.  GameNetwork::receiveObjControllerMessage hands the payload of a received ObjControllerMessage to the object's
     // controller as a MessageQueue::Data (NetworkController::appendMessage); this builds it for the payloads this build has a queue class for (the
     // inverse of build(): DataTransform 0x71, DataTransformWithParent 0xf1, CommandQueueEnqueue 0x116, CommandQueueRemove 0x117, TeleportAck 0x13f, TargetUpdate
     // 0x126) plus Posture 0x131 -> MessageQueueDataPosture and Animation 0xf2 -> MessageQueueDataAnimation; every other payload this build can unpack

@@ -2,14 +2,15 @@
 #include "DirectionSkeletalAnimation.h"
 #include "ControlledBlendSkeletalAnimation.h"
 #include "DirectionSkeletalAnimationTemplate.h"
+#include "MathCommon.h"
 #include <cmath>
 
 namespace
 {
-    const float kPi = 3.1415927410125732f;
-    const float kTwoPi = kPi + kPi;
+    // pi is SharedMath::PI (the client reads its own copy of the float)
+    const float kTwoPi = SharedMath::PI + SharedMath::PI;
     const float kMaxRotationVelocity = (kTwoPi + kTwoPi);                                        // fadd st0,st0
-    const float kNegativeWrapAroundThreshold = (kPi * 0.0055555556900799274f) * -165.0f;
+    const float kNegativeWrapAroundThreshold = (SharedMath::PI * 0.0055555556900799274f) * -165.0f;
 }
 
 float DirectionSkeletalAnimation::getMaxRotationVelocity() { return kMaxRotationVelocity; }
@@ -64,7 +65,7 @@ void DirectionSkeletalAnimation::calculateCurrentDirection(float deltaTime)
 {
     double targetTheta = std::atan2(static_cast<double>(m_targetDirection->x), static_cast<double>(m_targetDirection->z));
     if (targetTheta < static_cast<double>(kNegativeWrapAroundThreshold))
-        targetTheta = static_cast<double>(kPi) + static_cast<double>(kPi) + targetTheta;
+        targetTheta = static_cast<double>(SharedMath::PI) + static_cast<double>(SharedMath::PI) + targetTheta;
 
     const double step = static_cast<double>(kMaxRotationVelocity) * static_cast<double>(deltaTime);
     if (targetTheta < static_cast<double>(m_currentTheta))

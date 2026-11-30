@@ -1,5 +1,5 @@
 // dynamics_unit_test.cpp -- behaviour tests of the Dynamics family, MovementTable, VehicleHoverDynamics, the clientGame dynamics and the
-// dead reckoning models on inputs built by the test.  The expected values are computed by hand.
+// dead reckoning models.  Expected values are derived by hand from the behaviour of the original client.
 #include "TestHarness.h"
 
 #include "AlterResult.h"
@@ -63,13 +63,13 @@ static void testLayouts()
     delete owner;
 }
 
-// SimpleDynamics -
+// SimpleDynamics
 static void testSimple()
 {
     Object *owner = newObject(Vector(1.0f, 2.0f, 3.0f));
     SimpleDynamics dyn(owner);
 
-    // zero velocity: nothing moves; result 0.0 (alter next frame,)
+    // zero velocity: nothing moves; result 0.0 (alter next frame)
     CHECK_EQ(dyn.alter(1.0f), 0.0f);
     CHECK(near(owner->getPosition_p(), Vector(1.0f, 2.0f, 3.0f), 0.0f));
 
@@ -111,7 +111,7 @@ static void testSimple()
     delete owner;
 }
 
-// StateDynamics / RotationDynamics -
+// StateDynamics / RotationDynamics
 static void testStateAndRotation()
 {
     Object *owner = newObject();
@@ -151,7 +151,7 @@ static void testStateAndRotation()
     CHECK_EQ(orphan.alter(1.0f), 0.0f);
 }
 
-// PulseDynamics -
+// PulseDynamics
 static void testPulse()
 {
     Object *owner = newObject();
@@ -227,7 +227,7 @@ static void testSpringAndSeesaw()
     delete springOwner;
 }
 
-// MovementTable -
+// MovementTable
 namespace
 {
     std::string be32(uint32_t v) { std::string s; for (int i = 3; i >= 0; --i) s += static_cast<char>((v >> (8 * i)) & 0xFF); return s; }
@@ -341,7 +341,7 @@ static void testMovementTable()
     CHECK_EQ(mt.getCanSeeHeightMod(1, 0), 0.5f);
     CHECK_EQ(mt.getCanSeeHeightMod(9, 0), 1.0f);               // missing posture / out of range
 
-    // errors.  UtilityDiag::fatal forwards to the reconstructed Fatal: the formatted report goes to the fatal hook, and
+    // errors.  UtilityDiag::fatal forwards to Fatal: the formatted report goes to the fatal hook, and
     // because the hook returns, UtilityDiag::fatal then throws FatalException to keep its [[noreturn]] contract.
     FoundationDebug::setFatalHook([](const char *text) { g_fatals.push_back(text); });
     g_fatals.clear();
@@ -361,7 +361,7 @@ static void testMovementTable()
     IffSource::setProvider(nullptr);
 }
 
-// VehicleHoverDynamics -
+// VehicleHoverDynamics
 namespace
 {
     struct FakeCustomization
@@ -568,7 +568,7 @@ static void testClientDynamics()
     ProjectileDynamics::remove();
 }
 
-// DeadReckoningModelOmniDirectional -
+// DeadReckoningModelOmniDirectional
 static void testDeadReckoning()
 {
     DeadReckoningModelOmniDirectional model;

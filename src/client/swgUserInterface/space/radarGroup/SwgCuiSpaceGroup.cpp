@@ -43,7 +43,6 @@ using namespace SwgCuiSpaceGroupNamespace;
 
 namespace
 {
-    const float kPi = 3.14159265358979323846f;
     const float kTwoPi = 6.2831855f;
 
     UIPage *childPage(UIBaseObject *parent, const char *name)
@@ -75,7 +74,7 @@ SwgCuiSpaceGroupData::SwgCuiSpaceGroupData()
 }
 
 // the distance between the player (Game::getPlayer) and the object.  The squares are summed in the order z, y, x: ((dz * dz) + (dy * dy)) + (dx * dx); dx is stored as a
-// float ([ebp+8]) while dy and dz stay in registers, and the square root (fsqrt) is returned in the register
+// float while dy and dz stay in registers, and the square root is returned at register precision
 float SwgCuiSpaceGroupNamespace::distanceFromPlayer(const Object *object)
 {
     const Object *const player = Game::getPlayer();
@@ -109,13 +108,13 @@ void SwgCuiSpaceGroupNamespace::setHealth(UIPage &entry, float shield, float arm
         return;
 
     X87::Rounder r;
-    const int totalWidth = health->GetWidth() - spacer->GetWidth();                          // ecx = [health+0x34] - [spacer+0x34]
-    const double total = static_cast<double>(static_cast<float>(totalWidth));                // fild, fst dword
+    const int totalWidth = health->GetWidth() - spacer->GetWidth();
+    const double total = static_cast<double>(static_cast<float>(totalWidth));
     const double halfFactor = 0.5;
 
     UISize size = shieldPage->GetSize();
-    size.x = static_cast<long>(r(r(total * shield) * halfFactor));                           // fmul shield, fmul 0.5, __ftol
-    shieldPage->SetSize(size);                                                               // vtable +0x78
+    size.x = static_cast<long>(r(r(total * shield) * halfFactor));
+    shieldPage->SetSize(size);
     shieldPage->SetMaximumSize(size);
     shieldPage->SetMinimumSize(size);
 
@@ -125,13 +124,13 @@ void SwgCuiSpaceGroupNamespace::setHealth(UIPage &entry, float shield, float arm
     armorPage->SetMaximumSize(size);
     armorPage->SetMinimumSize(size);
 
-    health->Pack();                                                                          // vtable +0xec
+    health->Pack();
 }
 
 void SwgCuiSpaceGroupNamespace::populateMemberData(UIPage &entry, const SwgCuiSpaceGroupData &data)
 {
     entry.SetPropertyNarrow(UILowerString(ShipNetworkID), data.ship.getValueString());
-    entry.SetProperty(UILowerString(LocalizedDisplayName), data.name);                       // vtable +0x2c
+    entry.SetProperty(UILowerString(LocalizedDisplayName), data.name);
     entry.SetPropertyBoolean(UILowerString(IsLeader), data.leader);
     entry.SetPropertyBoolean(UILowerString(IsPlayerShip), data.playerShip);
     entry.SetPropertyInteger(UILowerString(NumberOfPassengers), data.numberOfPassengers);
@@ -163,7 +162,7 @@ void SwgCuiSpaceGroupNamespace::populateMemberData(UIPage &entry, const SwgCuiSp
         }
         nameText->SetText(text);
     }
-    setHealth(entry, data.shield, data.armor);                                               // page, shield +0x1c, armor +0x20
+    setHealth(entry, data.shield, data.armor);
 }
 
 void SwgCuiSpaceGroupNamespace::updateMemberLocationArrow(UIPage &entry, const Object *ship)
@@ -193,19 +192,19 @@ void SwgCuiSpaceGroupNamespace::updateMemberLocationArrow(UIPage &entry, const O
             const bool normalized = delta.normalize();
             const float theta = static_cast<float>(std::atan2(static_cast<double>(inCamera.x), static_cast<double>(inCamera.y)));   // fpatan(x, y)
             const Vector frameK = camera->getTransform_o2w().getLocalFrameK_p();             // elements 8, 0x18, 0x28
-            // (k.z * d.z + k.y * d.y) + k.x * d.x, stored as a float
+            // the dot product, summed as (k.z * d.z + k.y * d.y) + k.x * d.x and stored as a float
             const float dot = static_cast<float>(r(r(r(static_cast<double>(frameK.z) * delta.z) + r(static_cast<double>(frameK.y) * delta.y)) + r(static_cast<double>(frameK.x) * delta.x)));
             arrowVisible = false;
             if (normalized)
             {
-                const float horizontal = camera->getHorizontalFieldOfView();                 // +0x100
-                const float vertical = camera->getVerticalFieldOfView();                     // +0x104
-                const float smaller = horizontal < vertical ? horizontal : vertical;         // fcomp; test ah, 5; jnp: the vertical one unless the horizontal one is smaller
+                const float horizontal = camera->getHorizontalFieldOfView();
+                const float vertical = camera->getVerticalFieldOfView();
+                const float smaller = horizontal < vertical ? horizontal : vertical;         // the vertical one unless the horizontal one is smaller
                 const double angle = SpaceRadarBlip::crtAcos(r, static_cast<double>(dot));  // a domain error is the negative quiet NaN
-                // fcompp; test ah, 0x41; je: the arrow shows unless half the field of view is greater than the angle (an unordered compare shows it)
+                // the arrow shows unless half the field of view is greater than the angle (an unordered compare shows it)
                 if (!(r(static_cast<double>(smaller) * 0.5) > angle))
                 {
-                    arrow->SetRotation(static_cast<float>(r(r(static_cast<double>(theta) / kTwoPi) - 0.25)));   // widget +0x4c: theta / 2pi - 0.25
+                    arrow->SetRotation(static_cast<float>(r(r(static_cast<double>(theta) / kTwoPi) - 0.25)));   // theta / 2pi - 0.25
                     arrowVisible = true;
                 }
             }
@@ -222,8 +221,8 @@ void SwgCuiSpaceGroupNamespace::updateInformation(UIPage &entry)
         return;
 
     Object *const object = NetworkIdManager::getObjectById(shipId);
-    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;          // vtable +0x40
-    ShipObject *const ship = clientObject ? clientObject->asShipObject() : nullptr;          // vtable +0x74
+    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+    ShipObject *const ship = clientObject ? clientObject->asShipObject() : nullptr;
 
     SwgCuiSpaceGroupData data;
     data.ship = shipId;
@@ -256,7 +255,7 @@ NetworkId SwgCuiSpaceGroupNamespace::getShipNetworkId(const UIBaseObject &entry)
 Unicode::String SwgCuiSpaceGroupNamespace::getLocalizedDisplayName(const UIBaseObject &entry)
 {
     Unicode::String name;
-    entry.GetProperty(UILowerString(LocalizedDisplayName), name);                            // vtable +0x34
+    entry.GetProperty(UILowerString(LocalizedDisplayName), name);
     return name;
 }
 
@@ -324,7 +323,7 @@ SwgCuiSpaceGroup::~SwgCuiSpaceGroup()
 
 SwgCuiSpaceGroup *SwgCuiSpaceGroup::createForHud(UIPage &groupStatusPage)
 {
-    groupStatusPage.SetEnabled(false);                                                       // page, false / true
+    groupStatusPage.SetEnabled(false);                                                       // disabled, then enabled again
     groupStatusPage.SetEnabled(true);
     SwgCuiSpaceGroup *const group = new SwgCuiSpaceGroup(groupStatusPage);
     group->setSettingsAutoSizeLocation(true, true);
@@ -377,7 +376,7 @@ void SwgCuiSpaceGroup::update(float deltaTimeSecs)
     if (m_members)
     {
         UIBaseObject::UIObjectList children;
-        m_members->GetChildren(children);                                                    // vtable +0x50
+        m_members->GetChildren(children);
         for (UIBaseObject::UIObjectList::const_iterator i = children.begin(); i != children.end(); ++i)
         {
             UIPage *const entry = dynamic_cast<UIPage *>(*i);
@@ -401,7 +400,7 @@ void SwgCuiSpaceGroup::populateData()
     CreatureObject *const player = Game::getPlayerCreature();
     if (player)
     {
-        GroupObject *const group = dynamic_cast<GroupObject *>(player->getGroup().getObject());   // creature +0x7b8 (CachedNetworkId)
+        GroupObject *const group = dynamic_cast<GroupObject *>(player->getGroup().getObject());
         if (group)
             ships = group->getMembersInShipsList();
     }
@@ -430,23 +429,23 @@ void SwgCuiSpaceGroup::populateData()
             data.shield = ship->getShieldHealth();
             data.armor = ship->getArmorHealth();
         }
-        UIPage *const entry = dynamic_cast<UIPage *>(m_sample->DuplicateObject());           // vtable +0x6c
+        UIPage *const entry = dynamic_cast<UIPage *>(m_sample->DuplicateObject());
         populateMemberData(*entry, data);
         entries.push_back(entry);
     }
 
     if (!m_members)
         return;
-    m_members->Clear();                                                                      // vtable +0xf0
+    m_members->Clear();
     for (std::vector<UIPage *>::const_iterator i = entries.begin(); i != entries.end(); ++i)
     {
-        (*i)->SetVisible(true);                                                              // vtable +0xb4
-        m_members->AddChild(*i);                                                             // vtable +0x40
+        (*i)->SetVisible(true);
+        m_members->AddChild(*i);
     }
     m_numberOfMembers = static_cast<int>(entries.size());
-    getPage().SetHeight((getPage().GetSizeIncrement().y + m_sample->GetHeight()) * (m_numberOfMembers + 1));   // vtable +0x80: ([page+0xb8] + [sample+0x38]) * (n + 1)
+    getPage().SetHeight((getPage().GetSizeIncrement().y + m_sample->GetHeight()) * (m_numberOfMembers + 1));
     getPage().SetPackDirty(true);
-    m_members->Link();                                                                       // vtable +0x68
+    m_members->Link();
     m_collapse->SetVisible(!m_collapsed);
     m_expand->SetVisible(m_collapsed);
 }

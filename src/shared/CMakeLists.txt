@@ -6,6 +6,7 @@ target_compile_features(swg_shared_foundation PUBLIC cxx_std_17)
 add_library(swg_shared_file STATIC file/Inflate.cpp file/Iff.cpp file/TreeFile.cpp)
 target_include_directories(swg_shared_file PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/file)
 target_link_libraries(swg_shared_file PUBLIC swg_shared_foundation swg_shared_asynchronous_loader)   # TreeFile::normalizePath = TreeFileName::fixUp
+target_link_libraries(swg_shared_file PUBLIC swg_shared_frame_stutter)   # improved, diagnostics: the "file" scope of TreeFile::open in the "[stutter]" lines
 
 add_library(swg_shared_config STATIC config/ConfigFile.cpp)
 target_include_directories(swg_shared_config PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/config)

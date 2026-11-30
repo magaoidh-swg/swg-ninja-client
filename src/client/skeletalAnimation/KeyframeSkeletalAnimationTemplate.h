@@ -1,18 +1,17 @@
 // KeyframeSkeletalAnimationTemplate.h -- KFAT (.ans) keyframe animation data: Euler-free quaternion/translation channels.
 //
-// Object layout (sizeof 0x70, MemoryBlockManager "KeyframeSkeletalAnimationTemplate"):
+// Object layout (sizeof 0x70, MemoryBlockManager "KeyframeSkeletalAnimationTemplate")
 //   +0x00 vtable   +0x04 PersistentCrcString name (base)   +0x14 refcount (base)
 //   +0x18 float framesPerSecond   +0x1c int frameCount
 //   +0x20 vector<TransformInfo*>          +0x2c vector<RotationChannel> (0xc each: vector<QuaternionKeyData>)
 //   +0x38 vector<TranslationChannel> (0xc each: vector<RealKeyData>)
 //   +0x44 vector<Quaternion> staticRotations   +0x50 vector<float> staticTranslations
 //   +0x5c vector<Message*>*   +0x60 vector<QuaternionKeyData>* locomotionRotationKeys   +0x64 vector<VectorKeyData>* locomotionTranslationKeys
-//   +0x68 float averageTranslationSpeed   +0x6c getLocomotion function pointer (none, rotation, both, translation)
+//   +0x68 float averageTranslationSpeed  +0x6c getLocomotion function pointer (none, rotation, both, translation)
 //
-// install: TransformInfo::install, registers KFAT (0x4b464154) with create, the MemoryBlockManager (sizeof 0x70), the "inefficient format" name set
-//   and remove on the ExitChain.
-// The constructor dispatches on the version: 0002 (Euler channels, converted to quaternions) or 0003; any other version is a Fatal
-//   "unknown or unsupported KeyframeSkeletalAnimationTemplate version [%s]".
+// install registers KFAT with create (TransformInfo::install, MemoryBlockManager sizeof 0x70, the "inefficient format" name set, ExitChain remove).
+// The constructor dispatches on the version: 0002 (Euler channels, converted to quaternions), 0003, else Fatal "unknown or unsupported
+// KeyframeSkeletalAnimationTemplate version [%s]".
 #ifndef SWG_CLIENT_SKELETALANIMATION_KEYFRAMESKELETALANIMATIONTEMPLATE_H
 #define SWG_CLIENT_SKELETALANIMATION_KEYFRAMESKELETALANIMATIONTEMPLATE_H
 
@@ -23,6 +22,7 @@
 #include <cstddef>
 #include <memory>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class KeyframeSkeletalAnimationTemplate : public SkeletalAnimationTemplate
 {
@@ -151,7 +151,7 @@ public:
     const VectorKeyDataVector     *getLocomotionTranslationKeys() const { return m_locomotionTranslationKeys.get(); }
     float                          getAverageTranslationSpeed() const { return m_averageTranslationSpeed; }
 
-    // 0081ed50/0081ee80/0081f010 selected in the constructor
+    // one of four variants (none, rotation, rotation and translation, translation), selected in the constructor
     void getLocomotion(float beginFrameTime, float endFrameTime, int &rotationStartKeyIndex, int &translationStartKeyIndex, Quaternion &rotation, Vector &translation) const;
 
     // accessors for the tests (census)
@@ -196,11 +196,11 @@ private:
     int                        m_loadedVersion;                   // not in the original (diagnostics)
 };
 
-static_assert(sizeof(KeyframeSkeletalAnimationTemplate::RealKeyData) == 0xc, "RealKeyData element size 0xc");
-static_assert(sizeof(KeyframeSkeletalAnimationTemplate::QuaternionKeyData) == 0x18, "QuaternionKeyData element size 0x18");
-static_assert(sizeof(KeyframeSkeletalAnimationTemplate::VectorKeyData) == 0x14, "VectorKeyData element size 0x14");
-static_assert(offsetof(KeyframeSkeletalAnimationTemplate::QuaternionKeyData, m_oneOverDistanceToNextKeyframe) == 0x14, "oneOver at +0x14");
-static_assert(offsetof(KeyframeSkeletalAnimationTemplate::VectorKeyData, m_oneOverDistanceToNextKeyframe) == 0x10, "oneOver at +0x10");
-static_assert(offsetof(KeyframeSkeletalAnimationTemplate::RealKeyData, m_oneOverDistanceToNextKeyframe) == 0x8, "oneOver at +8");
+SWG_ORIGINAL_LAYOUT(sizeof(KeyframeSkeletalAnimationTemplate::RealKeyData) == 0xc, "RealKeyData element size 0xc");
+SWG_ORIGINAL_LAYOUT(sizeof(KeyframeSkeletalAnimationTemplate::QuaternionKeyData) == 0x18, "QuaternionKeyData element size 0x18");
+SWG_ORIGINAL_LAYOUT(sizeof(KeyframeSkeletalAnimationTemplate::VectorKeyData) == 0x14, "VectorKeyData element size 0x14");
+SWG_ORIGINAL_LAYOUT(offsetof(KeyframeSkeletalAnimationTemplate::QuaternionKeyData, m_oneOverDistanceToNextKeyframe) == 0x14, "oneOver at +0x14");
+SWG_ORIGINAL_LAYOUT(offsetof(KeyframeSkeletalAnimationTemplate::VectorKeyData, m_oneOverDistanceToNextKeyframe) == 0x10, "oneOver at +0x10");
+SWG_ORIGINAL_LAYOUT(offsetof(KeyframeSkeletalAnimationTemplate::RealKeyData, m_oneOverDistanceToNextKeyframe) == 0x8, "oneOver at +8");
 
 #endif

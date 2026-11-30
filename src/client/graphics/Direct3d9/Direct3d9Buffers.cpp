@@ -1,23 +1,23 @@
 // vertex/index buffer data classes, vertex format descriptors and the vertex declaration cache of s207_r.dll
 // Direct3d9Buffers.cpp
 //
-//   Direct3d9_DynamicIndexBufferData   install  remove  release/create  ctor  lock  unlock
-//   Direct3d9_DynamicVertexBufferData  install  remove  release/create  ctor
-//                                      lock  unlock  capacity    align
-//   Direct3d9_StaticIndexBufferData    install  remove  ctor  lock  unlock
-//   Direct3d9_StaticVertexBufferData   install  remove  ctor  lock  unlock
-//   Direct3d9_VertexBufferVectorData   ctor     dtor
-//   vertex format descriptor cache         vertex declaration cache
-//   scratch buffer for failed locks
+//   Direct3d9_DynamicIndexBufferData   install, remove, release / create, constructor, lock, unlock
+//   Direct3d9_DynamicVertexBufferData  install, remove, release / create, constructor, lock, unlock, capacity, align
+//   Direct3d9_StaticIndexBufferData    install, remove, constructor, lock, unlock
+//   Direct3d9_StaticVertexBufferData   install, remove, constructor, lock, unlock
+//   Direct3d9_VertexBufferVectorData   constructor, destructor
+//   the vertex format descriptor cache, the vertex declaration cache and the scratch buffer for failed locks
 //
 // The classes mirror the original vtable order exactly (the exe calls them through the *GraphicsData base classes by slot index).
 #include "Direct3d9Internal.h"
+#include "Direct3d9Ex.h"
 #include "Direct3d9GraphicsData.h"
 #include "MemoryBlockManager.h"
 
 #include <cstring>
 #include <map>
 #include <new>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -36,13 +36,13 @@ namespace
         uint8_t texCoord[8];    // +7..+0xe
         uint8_t reserved[5];    // copied but never read
     };
-    static_assert(sizeof(VertexFormatDescriptor) == 0x14, "descriptor is 0x14 bytes (node payload of the original's descriptor map)");
+    SWG_ORIGINAL_LAYOUT(sizeof(VertexFormatDescriptor) == 0x14, "descriptor is 0x14 bytes (node payload of the original's descriptor map)");
 
     std::map<uint32_t, VertexFormatDescriptor> s_descriptors;
     std::map<std::pair<uint32_t, uint32_t>, IDirect3DVertexDeclaration9 *> s_declarations;
 
-    // ---- dynamic index buffer
-    int s_dynamicIndexCapacity = 0;                    // indices
+    // dynamic index buffer
+    int s_dynamicIndexCapacity = 0;
     IDirect3DIndexBuffer9 *s_dynamicIndexBuffer = nullptr;
     int s_dynamicIndexOffset = 0;
     bool s_dynamicIndexDiscardNext = false;
@@ -50,10 +50,10 @@ namespace
     int s_dynIbDiscardsFrame = 0, s_dynIbDiscardsTotalA = 0, s_dynIbDiscardsTotalB = 0;
     MemoryBlockManager *s_dynamicIndexManager = nullptr;
 
-    // ---- dynamic vertex buffer
+    // dynamic vertex buffer
     int s_dynamicVertexCapacityBytes = 0;
     IDirect3DVertexBuffer9 *s_dynamicVertexBuffer = nullptr;
-    int s_dynamicVertexOffset = 0;                     // bytes
+    int s_dynamicVertexOffset = 0;
     bool s_dynamicVertexDiscardNext = false;
     int s_dynVbLocksFrame = 0, s_dynVbLocksTotalA = 0, s_dynVbLocksTotalB = 0;
     int s_dynVbDiscardsFrame = 0, s_dynVbDiscardsTotalA = 0, s_dynVbDiscardsTotalB = 0;
@@ -97,54 +97,54 @@ namespace Direct3d9
         auto found = s_descriptors.find(flags);
         if (found != s_descriptors.end()) return &found->second;
 
-        VertexFormatDescriptor d;
-        memset(&d, 0, sizeof(d));
-        memset(d.texCoord, 0xff, sizeof(d.texCoord));
+        VertexFormatDescriptor descriptor;
+        memset(&descriptor, 0, sizeof(descriptor));
+        memset(descriptor.texCoord, 0xff, sizeof(descriptor.texCoord));
         int stride = 0;
-        d.position = 0xff;
-        d.rhw = 0xff;
+        descriptor.position = 0xff;
+        descriptor.rhw = 0xff;
         if (flags & 1)
         {
-            d.position = 0;
+            descriptor.position = 0;
             stride = 12;
             if (flags & 2)
             {
-                d.rhw = 12;
+                descriptor.rhw = 12;
                 stride = 16;
             }
         }
-        d.normal = 0xff;
+        descriptor.normal = 0xff;
         if (flags & 4)
         {
-            d.normal = static_cast<uint8_t>(stride);
+            descriptor.normal = static_cast<uint8_t>(stride);
             stride += 12;
         }
-        d.pointSize = 0xff;
+        descriptor.pointSize = 0xff;
         if (flags & 0x20)
         {
-            d.pointSize = static_cast<uint8_t>(stride);
+            descriptor.pointSize = static_cast<uint8_t>(stride);
             stride += 4;
         }
-        d.color0 = 0xff;
+        descriptor.color0 = 0xff;
         if (flags & 8)
         {
-            d.color0 = static_cast<uint8_t>(stride);
+            descriptor.color0 = static_cast<uint8_t>(stride);
             stride += 4;
         }
-        d.color1 = 0xff;
+        descriptor.color1 = 0xff;
         if (flags & 0x10)
         {
-            d.color1 = static_cast<uint8_t>(stride);
+            descriptor.color1 = static_cast<uint8_t>(stride);
             stride += 4;
         }
         const int sets = static_cast<int>((flags >> 8) & 0xf);
         for (int i = 0; i < sets; ++i)
         {
-            d.texCoord[i] = static_cast<uint8_t>(stride);
+            descriptor.texCoord[i] = static_cast<uint8_t>(stride);
             stride += static_cast<int>(((flags >> (12 + 2 * i)) & 3) + 1) * 4;
         }
-        d.stride = static_cast<int8_t>(stride);
-        return &s_descriptors.insert(std::make_pair(flags, d)).first->second;
+        descriptor.stride = static_cast<int8_t>(stride);
+        return &s_descriptors.insert(std::make_pair(flags, descriptor)).first->second;
     }
 
     // the vertex declaration for 1..2 streams of the given formats (one reference is handed to the caller, one stays in the cache)
@@ -206,7 +206,7 @@ namespace Direct3d9
     IDirect3DVertexBuffer9 *dynamicVertexD3dBuffer() { return s_dynamicVertexBuffer; }
     IDirect3DIndexBuffer9 *dynamicIndexD3dBuffer() { return s_dynamicIndexBuffer; }
     int getMaximumStreamCount() { return caps.MaxStreams ? static_cast<int>(caps.MaxStreams) : 1; }
-    void releaseScratchBuffer() { free(s_scratch); s_scratch = nullptr; }
+    void releaseScratchBuffer() { free(s_scratch); s_scratch = nullptr; }                       // part of removeDevice
 }
 
 // ---------------------------------------------------------------------------------------------- dynamic index buffer
@@ -215,7 +215,12 @@ namespace Direct3d9
     class DynamicIndexBufferData : public DynamicIndexBufferGraphicsData      // Direct3d9_DynamicIndexBufferData, 12 bytes
     {
     public:
-        DynamicIndexBufferData() : m_startIndex(0), m_indexCount(0) {}
+        DynamicIndexBufferData() : m_startIndex(0), m_indexCount(0)
+        {
+            // the members other translation units read by offset (Direct3d9Engine.h DataLayout), on every architecture
+            SWG_PORTABLE_LAYOUT(offsetof(DynamicIndexBufferData, m_startIndex) == DataLayout::dynamicIndexStart &&
+                                offsetof(DynamicIndexBufferData, m_indexCount) == DataLayout::dynamicIndexCount, "Direct3d9_DynamicIndexBufferData layout");
+        }
         static void *operator new(size_t) { return s_dynamicIndexManager->allocate(false); }
         static void operator delete(void *p) { s_dynamicIndexManager->free(p); }
 
@@ -259,7 +264,7 @@ namespace Direct3d9
         int m_startIndex;      // +4
         int m_indexCount;      // +8
     };
-    static_assert(sizeof(DynamicIndexBufferData) == 12, "Direct3d9_DynamicIndexBufferData is 12 bytes (MemoryBlockManager element size)");
+    SWG_ORIGINAL_LAYOUT(sizeof(DynamicIndexBufferData) == 12, "Direct3d9_DynamicIndexBufferData is 12 bytes (MemoryBlockManager element size)");
 
     void createDynamicIndexBuffer()
     {
@@ -284,7 +289,7 @@ namespace Direct3d9
     {
         s_dynamicIndexCapacity = static_cast<int>((static_cast<unsigned>(config.dynamicIndexBufferSize) & 0x3fffffu) << 9);
         createDynamicIndexBuffer();
-        s_dynamicIndexManager = createManager("Direct3d9_DynamicIndexBufferData", 12);
+        s_dynamicIndexManager = createManager("Direct3d9_DynamicIndexBufferData", memoryBlockElementSize<DynamicIndexBufferData>(12));
     }
     void removeDynamicIndexBuffer()
     {
@@ -311,7 +316,12 @@ namespace Direct3d9
         // param: the engine's DynamicVertexBuffer; its vertex format sits at +4
         explicit DynamicVertexBufferData(const void *engineBuffer)
         {
-            const uint32_t *format = reinterpret_cast<const uint32_t *>(static_cast<const char *>(engineBuffer) + 4);
+            // the members other translation units read by offset (Direct3d9Engine.h DataLayout), on every architecture
+            SWG_PORTABLE_LAYOUT(offsetof(DynamicVertexBufferData, m_descriptor) == DataLayout::dynamicVertexDescriptor &&
+                                offsetof(DynamicVertexBufferData, m_numberOfVertices) == DataLayout::dynamicVertexCount &&
+                                offsetof(DynamicVertexBufferData, m_firstVertex) == DataLayout::dynamicVertexFirst &&
+                                offsetof(DynamicVertexBufferData, m_declaration) == DataLayout::dynamicVertexDeclaration, "Direct3d9_DynamicVertexBufferData layout");
+            const uint32_t *format = reinterpret_cast<const uint32_t *>(static_cast<const char *>(engineBuffer) + EngineObjectLayout::VertexBuffer::format);   // +4
             m_descriptor = vertexFormatDescriptor(format);
             m_numberOfVertices = 0;
             m_firstVertex = 0;
@@ -381,7 +391,7 @@ namespace Direct3d9
         int m_firstVertex;                          // +0xc
         IDirect3DVertexDeclaration9 *m_declaration; // +0x10
     };
-    static_assert(sizeof(DynamicVertexBufferData) == 0x14, "Direct3d9_DynamicVertexBufferData is 0x14 bytes (MemoryBlockManager element size)");
+    SWG_ORIGINAL_LAYOUT(sizeof(DynamicVertexBufferData) == 0x14, "Direct3d9_DynamicVertexBufferData is 0x14 bytes (MemoryBlockManager element size)");
 
     void createDynamicVertexBuffer()
     {
@@ -405,11 +415,11 @@ namespace Direct3d9
     // the buffer is 256KB..2MB depending on the video memory
     void installDynamicVertexBuffer()
     {
-        s_dynamicVertexManager = createManager("Direct3d9_DynamicVertexBufferData", 0x14);
+        s_dynamicVertexManager = createManager("Direct3d9_DynamicVertexBufferData", memoryBlockElementSize<DynamicVertexBufferData>(0x14));
         const int memory = videoMemoryMegabytes;
-        if (memory < 0x11) s_dynamicVertexCapacityBytes = 0x40000;
-        else if (memory < 0x21) s_dynamicVertexCapacityBytes = 0x80000;
-        else s_dynamicVertexCapacityBytes = static_cast<int>(((memory > 0x40 ? 0u : 0xffffffffu) & 0xfff00000u) + 0x200000u);
+        if (memory < 17) s_dynamicVertexCapacityBytes = 0x40000;
+        else if (memory < 33) s_dynamicVertexCapacityBytes = 0x80000;
+        else s_dynamicVertexCapacityBytes = static_cast<int>(((memory > 64 ? 0u : 0xffffffffu) & 0xfff00000u) + 0x200000u);
         s_dynamicVertexOffset = 0;
         createDynamicVertexBuffer();
     }
@@ -438,7 +448,9 @@ namespace Direct3d9
         // param: the engine's StaticIndexBuffer (numberOfIndices at +8)
         explicit StaticIndexBufferData(const void *engineBuffer) : m_engineBuffer(engineBuffer), m_indexBuffer(nullptr)
         {
-            const int indices = *reinterpret_cast<const int *>(static_cast<const char *>(engineBuffer) + 8);
+            // the members other translation units read by offset (Direct3d9Engine.h DataLayout), on every architecture
+            SWG_PORTABLE_LAYOUT(offsetof(StaticIndexBufferData, m_indexBuffer) == DataLayout::staticIndexBuffer, "Direct3d9_StaticIndexBufferData layout");
+            const int indices = *reinterpret_cast<const int *>(static_cast<const char *>(engineBuffer) + EngineObjectLayout::StaticIndexBuffer::numberOfIndices);   // +8
             const HRESULT hr = device->CreateIndexBuffer(static_cast<UINT>(indices * 2), 0, D3DFMT_INDEX16, D3DPOOL_MANAGED, &m_indexBuffer, nullptr);
             if (FAILED(hr)) fatalHr("Could not create IB %d", hr);
         }
@@ -448,7 +460,7 @@ namespace Direct3d9
         uint16_t *lock(bool readOnly) override
         {
             void *locked = nullptr;
-            const int indices = *reinterpret_cast<const int *>(static_cast<const char *>(m_engineBuffer) + 8);
+            const int indices = *reinterpret_cast<const int *>(static_cast<const char *>(m_engineBuffer) + EngineObjectLayout::StaticIndexBuffer::numberOfIndices);   // +8
             const HRESULT hr = m_indexBuffer->Lock(0, static_cast<UINT>(indices * 2), &locked, readOnly ? D3DLOCK_READONLY : 0);
             if (FAILED(hr)) fatalHr("Could not lock static IB %d", hr);
             return static_cast<uint16_t *>(locked);
@@ -462,12 +474,16 @@ namespace Direct3d9
         const void *m_engineBuffer;               // +4
         IDirect3DIndexBuffer9 *m_indexBuffer;     // +8
     };
-    static_assert(sizeof(StaticIndexBufferData) == 12, "Direct3d9_StaticIndexBufferData is 12 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(StaticIndexBufferData) == 12, "Direct3d9_StaticIndexBufferData is 12 bytes");
 
-    void installStaticIndexBufferManager() { s_staticIndexManager = createManager("Direct3d9_StaticIndexBufferData", 12); }
+    void installStaticIndexBufferManager() { s_staticIndexManager = createManager("Direct3d9_StaticIndexBufferData", memoryBlockElementSize<StaticIndexBufferData>(12)); }
     void removeStaticIndexBufferManager() { destroyManager(s_staticIndexManager); }
-    // Gl_api slot 64
-    StaticIndexBufferGraphicsData *createStaticIndexBufferData(const void *engineBuffer) { return new StaticIndexBufferData(engineBuffer); }
+    // Gl_api slot 64 (a 9Ex device has no D3DPOOL_MANAGED -- Direct3d9Ex.cpp)
+    StaticIndexBufferGraphicsData *createStaticIndexBufferData(const void *engineBuffer)
+    {
+        if (Ex::active) return Ex::createStaticIndexBufferData(engineBuffer);
+        return new StaticIndexBufferData(engineBuffer);
+    }
 }
 
 // ---------------------------------------------------------------------------------------- static vertex buffer, vector
@@ -479,11 +495,15 @@ namespace Direct3d9
         // param: the engine's StaticVertexBuffer (vertex format at +4, numberOfVertices at +0x18)
         explicit StaticVertexBufferData(const void *engineBuffer) : m_engineBuffer(engineBuffer)
         {
-            const uint32_t *format = reinterpret_cast<const uint32_t *>(static_cast<const char *>(engineBuffer) + 4);
+            // the members other translation units read by offset (Direct3d9Engine.h DataLayout), on every architecture
+            SWG_PORTABLE_LAYOUT(offsetof(StaticVertexBufferData, m_descriptor) == DataLayout::staticVertexDescriptor &&
+                                offsetof(StaticVertexBufferData, m_vertexBuffer) == DataLayout::staticVertexBuffer &&
+                                offsetof(StaticVertexBufferData, m_declaration) == DataLayout::staticVertexDeclaration, "Direct3d9_StaticVertexBufferData layout");
+            const uint32_t *format = reinterpret_cast<const uint32_t *>(static_cast<const char *>(engineBuffer) + EngineObjectLayout::VertexBuffer::format);   // +4
             m_descriptor = vertexFormatDescriptor(format);
             m_vertexBuffer = nullptr;
             m_declaration = vertexDeclarationFor(&format, 1);
-            const int vertices = *reinterpret_cast<const int *>(static_cast<const char *>(engineBuffer) + 0x18);
+            const int vertices = *reinterpret_cast<const int *>(static_cast<const char *>(engineBuffer) + EngineObjectLayout::StaticVertexBuffer::numberOfVertices);   // +0x18
             const HRESULT hr = device->CreateVertexBuffer(static_cast<UINT>(*static_cast<const int8_t *>(m_descriptor) * vertices), 0, 0, D3DPOOL_MANAGED, &m_vertexBuffer, nullptr);
             if (FAILED(hr)) fatalHr("could not create VB %d", hr);
         }
@@ -514,7 +534,7 @@ namespace Direct3d9
         IDirect3DVertexBuffer9 *m_vertexBuffer;     // +0xc
         IDirect3DVertexDeclaration9 *m_declaration; // +0x10
     };
-    static_assert(sizeof(StaticVertexBufferData) == 0x14, "Direct3d9_StaticVertexBufferData is 0x14 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(StaticVertexBufferData) == 0x14, "Direct3d9_StaticVertexBufferData is 0x14 bytes");
 
     class VertexBufferVectorData : public VertexBufferVectorGraphicsData       // Direct3d9_VertexBufferVectorData, 8 bytes
     {
@@ -522,24 +542,30 @@ namespace Direct3d9
         // param: the engine's VertexBufferVector; +0 -> vector<HardwareVertexBuffer *>, each element's format at +4
         explicit VertexBufferVectorData(const void *engineVector)
         {
+            // the members other translation units read by offset (Direct3d9Engine.h DataLayout), on every architecture
+            SWG_PORTABLE_LAYOUT(offsetof(VertexBufferVectorData, m_declaration) == DataLayout::vertexBufferVectorDeclaration, "Direct3d9_VertexBufferVectorData layout");
             const uintptr_t *header = *reinterpret_cast<const uintptr_t *const *>(engineVector);
             const uintptr_t *begin = reinterpret_cast<const uintptr_t *>(header[0]);
             const uintptr_t *end = reinterpret_cast<const uintptr_t *>(header[1]);
             const uint32_t *formats[3];
             int n = 0;
             for (const uintptr_t *it = begin; it != end; ++it)
-                formats[n++] = reinterpret_cast<const uint32_t *>(*it + 4);
+                formats[n++] = reinterpret_cast<const uint32_t *>(*it + EngineObjectLayout::VertexBuffer::format);   // each element's format at +4
             m_declaration = vertexDeclarationFor(formats, n);
         }
         ~VertexBufferVectorData() override { m_declaration->Release(); }
     private:
         IDirect3DVertexDeclaration9 *m_declaration;   // +4
     };
-    static_assert(sizeof(VertexBufferVectorData) == 8, "Direct3d9_VertexBufferVectorData is 8 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(VertexBufferVectorData) == 8, "Direct3d9_VertexBufferVectorData is 8 bytes");
 
-    void installStaticVertexBufferManager() { s_staticVertexManager = createManager("Direct3d9_StaticVertexBufferData", 0x14); }
+    void installStaticVertexBufferManager() { s_staticVertexManager = createManager("Direct3d9_StaticVertexBufferData", memoryBlockElementSize<StaticVertexBufferData>(0x14)); }
     void removeStaticVertexBufferManager() { destroyManager(s_staticVertexManager); }
     // Gl_api slots 59 / 61
-    StaticVertexBufferGraphicsData *createStaticVertexBufferData(const void *engineBuffer) { return new StaticVertexBufferData(engineBuffer); }
+    StaticVertexBufferGraphicsData *createStaticVertexBufferData(const void *engineBuffer)
+    {
+        if (Ex::active) return Ex::createStaticVertexBufferData(engineBuffer);     // a 9Ex device has no D3DPOOL_MANAGED (Direct3d9Ex.cpp)
+        return new StaticVertexBufferData(engineBuffer);
+    }
     VertexBufferVectorGraphicsData *createVertexBufferVectorData(const void *engineVector) { return new VertexBufferVectorData(engineVector); }
 }

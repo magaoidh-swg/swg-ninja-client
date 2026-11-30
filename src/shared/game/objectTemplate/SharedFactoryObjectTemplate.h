@@ -1,11 +1,12 @@
-// SharedFactoryObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedFactoryObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SFOT   operator new size 0x410
 //   base class: SharedTangibleObjectTemplate   highest known template version: 0000
-//   parameters: none of its own
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   parameters (name : kind : original offset):
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 #ifndef SWG_SHARED_GAME_SHAREDFACTORYOBJECTTEMPLATE_H
 #define SWG_SHARED_GAME_SHAREDFACTORYOBJECTTEMPLATE_H
 

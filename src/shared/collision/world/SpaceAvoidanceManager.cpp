@@ -1,6 +1,6 @@
 // SpaceAvoidanceManager.cpp -- see SpaceAvoidanceManager.h.
-// x87: the expressions keep the order and the stores of the machine code (X87::Rounder models the precision control: 24 bit in the retail client, 53 bit in the
-// unit tests).  A value the machine code keeps on the FPU stack is a double here, a value it stores (fstp dword) is rounded to a float.
+// x87: the expressions keep the order and the stores of the original (X87::Rounder models the precision control: 24 bit in the retail client, 53 bit in the
+// unit tests).  A value the original keeps on the FPU stack is a double here, a value it stores (fstp dword) is rounded to a float.
 #include "SpaceAvoidanceManager.h"
 
 #include "BaseExtent.h"
@@ -27,7 +27,7 @@ namespace
     bool s_useBoundingSphereCenter = false;
     bool s_warnOnFailure = false;
 
-    const float cs_oneAndAHalf = 1.5f;
+    const float cs_clearanceScale = 1.5f;
     const float cs_midWeight = 0.34375f;
     const float cs_minWeight = 0.25f;
     const float cs_minimumLength = FLT_MIN;
@@ -39,9 +39,24 @@ namespace
         float lo = std::fabs(v.x);
         float mid = std::fabs(v.y);
         float hi = std::fabs(v.z);
-        if (mid < lo) { const float t = lo; lo = mid; mid = t; }
-        if (hi < lo) { const float t = lo; lo = hi; hi = t; }
-        if (hi < mid) { const float t = mid; mid = hi; hi = t; }
+        if (mid < lo)
+        {
+            const float t = lo;
+            lo = mid;
+            mid = t;
+        }
+        if (hi < lo)
+        {
+            const float t = lo;
+            lo = hi;
+            hi = t;
+        }
+        if (hi < mid)
+        {
+            const float t = mid;
+            mid = hi;
+            hi = t;
+        }
         return r(r(r(D(mid) * D(cs_midWeight)) + r(D(lo) * D(cs_minWeight))) + D(hi));
     }
 
@@ -65,13 +80,13 @@ namespace
         return r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx));
     }
 
-    // Vector's operator+ and operator* (scalar) with every component stored
+    // a + b and v * s with every component stored
     Vector sum(const X87::Rounder &r, const Vector &a, const Vector &b) { return Vector(F(r(D(b.x) + a.x)), F(r(D(b.y) + a.y)), F(r(D(b.z) + a.z))); }
     Vector scaled(const X87::Rounder &r, const Vector &v, float s) { return Vector(F(r(D(s) * v.x)), F(r(D(s) * v.y)), F(r(D(s) * v.z))); }
     Vector negated(const Vector &v) { return Vector(-v.x, -v.y, -v.z); }
 }
 
-bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, float radius, const Vector &velocity, const Vector &end_w, Vector &out, const Object *ignore, bool flag)
+bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, float radius, const Vector &velocity, const Vector &end_w, Vector &out, const Object *ignore, bool includeDynamic)
 {
     const X87::Rounder r;
 
@@ -80,7 +95,7 @@ bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, flo
         return false;
 
     const Vector start(start_o2w.matrix[0][3], start_o2w.matrix[1][3], start_o2w.matrix[2][3]);
-    const float capsuleRadius = F(r(D(cs_oneAndAHalf) * D(radius)));
+    const float capsuleRadius = F(r(D(cs_clearanceScale) * D(radius)));
     if (capsuleRadius < 0.0f)
         WarningStrictFatal("Sphere has negative radius!");
 
@@ -103,7 +118,7 @@ bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, flo
     if (!database)
         return false;
     ColliderList colliders;
-    database->queryFor(flag ? 3 : 1, CellProperty::getWorldCellProperty(), false, capsule, colliders);
+    database->queryFor(includeDynamic ? SpatialDatabase::Q_Physicals : SpatialDatabase::Q_Static, CellProperty::getWorldCellProperty(), false, capsule, colliders);
 
     bool found = false;
     float bestDistance = FLT_MAX;
@@ -164,12 +179,12 @@ bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, flo
         }
         const Vector perpendicular = Vector::perpendicular(around);
         const Vector opposite = negated(perpendicular);
-        const float distance = F(r(r(r(2.0 * D(radius)) + D(bestDistance)) * D(cs_oneAndAHalf)));
+        const float distance = F(r(r(r(2.0 * D(radius)) + D(bestDistance)) * D(cs_clearanceScale)));
         const Vector side1 = sum(r, hitPoint, scaled(r, perpendicular, distance));
         const Vector side2 = sum(r, hitPoint, scaled(r, opposite, distance));
-        const float first = F(magnitudeBetweenSquared(r, side1, end_w));   // stored by the fstp before the second call
+        const float first = F(magnitudeBetweenSquared(r, side1, end_w));   // stored as a float before the second call
         const double second = magnitudeBetweenSquared(r, side2, end_w);
-        out = (D(first) < second) ? side1 : side2;   // fcomp, test ah, 5: only "first below second" picks the first side
+        out = (D(first) < second) ? side1 : side2;   // only "first below second" picks the first side
         return true;
     }
 
@@ -179,7 +194,7 @@ bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, flo
     Vector opposite = negated(direction);
     if (!direction.approximateNormalize() || !opposite.approximateNormalize())
         return false;
-    const float distance = F(r(r(2.0 * r(D(cs_oneAndAHalf) * D(radius))) + D(sphereRadius)));
+    const float distance = F(r(r(2.0 * r(D(cs_clearanceScale) * D(radius))) + D(sphereRadius)));
     const Vector side1 = sum(r, sphereCenter, scaled(r, direction, distance));
     const Vector side2 = sum(r, sphereCenter, scaled(r, opposite, distance));
     const double first = magnitudeBetweenSquared(r, side1, end_w);   // kept in the register (inline code)
@@ -188,13 +203,13 @@ bool SpaceAvoidanceManager::getAvoidancePosition(const Transform &start_o2w, flo
     return true;
 }
 
-bool SpaceAvoidanceManager::getAvoidancePositionForObject(Object &ship, const Vector &velocity, const Vector &end_w, Vector &out, bool flag)
+bool SpaceAvoidanceManager::getAvoidancePositionForObject(Object &ship, const Vector &velocity, const Vector &end_w, Vector &out, bool includeDynamic)
 {
     const CollisionProperty *const collision = ship.getCollisionProperty();
     if (!collision)
         return false;
-    const float radius = collision->getBoundingSphere_w().getRadius();   // the radius is at +0xc of the sphere
-    return getAvoidancePosition(ship.getTransform_o2w(), radius, velocity, end_w, out, &ship, flag);
+    const float radius = collision->getBoundingSphere_w().getRadius();
+    return getAvoidancePosition(ship.getTransform_o2w(), radius, velocity, end_w, out, &ship, includeDynamic);
 }
 
 void SpaceAvoidanceManager::setDebugFlags(bool useBoundingSphereCenter, bool warnOnFailure)

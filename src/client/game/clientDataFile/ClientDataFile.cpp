@@ -107,10 +107,9 @@ namespace
         return a->m_minimumDamageLevel < b->m_minimumDamageLevel;
     }
 
-    // "cms_footstep": a ConstCharCrcLowerString over the literal, as in the original.  A CrcLowerString keeps its copy of the text in MemoryBlockManager storage;
-    // created on the first footstep event, its atexit destructor would free that storage after
-    // the exit chain had removed the memory block managers (an access violation at exit).  The static
-    // string form owns no storage.
+    // cms_footstep ("footstep")`).  It must not be a CrcLowerString: that type keeps its copy of the text in MemoryBlockManager storage; created on the first
+    // footstep event (the animation message callback), its atexit destructor would free that storage after the exit chain has removed the memory
+    // block managers (an access violation at exit: 0xC0000005 reading 0xDDDDDDE5).  The static string form owns no storage.
     const CrcLowerString &footstep()
     {
         static const ConstCharCrcLowerString s_footstep("footstep");
@@ -173,7 +172,7 @@ void ClientDataFile::operator delete(void *pointer)
         ::operator delete(pointer);
 }
 
-// The memory block manager is shared; its element size is sizeof(ClientDataFile) (0x84 in the original).
+// The memory block manager is shared, with element size sizeof(ClientDataFile) = 0x84 in the original.
 void ClientDataFile::install()
 {
     s_memoryBlockManager = new MemoryBlockManager("ClientDataFile memoryBlockManager", true, static_cast<int>(sizeof(ClientDataFile)), 0, 0, 0);
@@ -859,7 +858,7 @@ bool ClientDataFile::updateVehicleThrusters(Object &obj, int vehicleThrusterInde
         return false;                                                   // (the retail test is `index <= size`: index == size would read past the list)
 
     for (size_t i = 0; i < thrusters.size(); ++i)
-        thrusters[i]->kill();                                           // vtable slot 6
+        thrusters[i]->kill();
     thrusters.clear();
 
     const VehicleThrusterData *const vtd = m_vehicleThrusterDataList[static_cast<size_t>(vehicleThrusterIndex)];
@@ -934,7 +933,7 @@ bool ClientDataFile::processBreakpoints(const Object &object, const BreakpointVe
             const double dotY = static_cast<double>(Vector::unitY.x) * normal.x + static_cast<double>(Vector::unitY.y) * normal.y + static_cast<double>(Vector::unitY.z) * normal.z;
             const double dotZ = static_cast<double>(Vector::unitZ.x) * normal.x + static_cast<double>(Vector::unitZ.y) * normal.y + static_cast<double>(Vector::unitZ.z) * normal.z;
             const double limit = static_cast<double>(0.9f);
-            // fabs; fcomp [0.9f]; test ah,5; jp: taken unless |dot| < 0.9 -- an unordered compare (NaN) takes it as well
+            // the branch is taken unless |dot| < 0.9; an unordered compare (NaN) takes it as well
             if (!(std::fabs(dotY) < limit))
             {
                 if (!(std::fabs(dotZ) < limit))
@@ -956,7 +955,7 @@ bool ClientDataFile::processBreakpoints(const Object &object, const BreakpointVe
         const float pointDeltaY = Random::randomReal(-breakpoint.m_pointDelta.x, breakpoint.m_pointDelta.y);
         const float pointDeltaX = Random::randomReal(-breakpoint.m_pointDelta.x, breakpoint.m_pointDelta.x);
         const float pointDeltaZ = Random::randomReal(-breakpoint.m_pointDelta.z, breakpoint.m_pointDelta.z);
-        transform.move_p(rotateLocalToParent4361f0(transform, Vector(pointDeltaX, pointDeltaY, pointDeltaZ)));     // the rotation, then the three float adds
+        transform.move_p(rotateLocalToParent4361f0(transform, Vector(pointDeltaX, pointDeltaY, pointDeltaZ)));     // then the three float adds
 
         // the normal delta: pitch (y) first, then yaw (x); the draw for z is consumed and unused
         const float normalDeltaY = Random::randomReal(-breakpoint.m_normalDelta.y, breakpoint.m_normalDelta.y);

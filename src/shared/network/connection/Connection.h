@@ -26,7 +26,7 @@ class Connection : public NetworkHandler
 {
 public:
     Connection(const std::string &remoteAddress, const unsigned short remotePort, const NetworkSetupData &setup);
-    Connection(UdpConnectionMT *newConnection, TcpClient *t);
+    Connection(UdpConnectionMT *newConnection, TcpClient *tcp);
 
     void disconnect();
     void describeConnection(const std::string &);
@@ -55,7 +55,7 @@ public:
     virtual void reportReceive(const Archive::ByteStream &bs);
     virtual void reportSend(const Archive::ByteStream &bs);
     virtual void onReceive(const Archive::ByteStream &bs) = 0;
-    void receive(const Archive::ByteStream &bs);
+    void receive(const Archive::ByteStream &message);
     virtual void send(const Archive::ByteStream &data, const bool reliable);
     void sendSharedPacket(const LogicalPacket *packet, const bool reliable);
     void setNoDataTimeout(const int timeout);
@@ -76,7 +76,7 @@ protected:
     virtual void onConnectionClosed(Connection *);
     virtual void onConnectionOpened(UdpConnectionMT *);
     virtual int flushAndConfirmAllData();
-    void setService(Service *s);
+    void setService(Service *owner);
     void receive(const unsigned char *const buffer, int length);
     static void update();
 

@@ -1,6 +1,6 @@
-# tests: PooledString, LocationManager, the ObjectTemplate crash text step of SetupSharedObject::install,
+# Tests of start-up install steps: PooledString, LocationManager, the ObjectTemplate crash text step of SetupSharedObject::install,
 # the [ClientObject] screenShader string option and the TextureList cleanup callback helper.  One regex selects them: ctest -R "^w30_03_".
-#   w30_03_unit_test   behaviour tests without client assets
+#   w30_03_unit_test   asset free behaviour tests (expectations derived by hand)
 # As part of the top-level build: add_subdirectory(tests/w30_03) from tests/CMakeLists.txt.
 cmake_minimum_required(VERSION 3.16)
 

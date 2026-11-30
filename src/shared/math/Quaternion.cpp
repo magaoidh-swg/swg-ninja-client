@@ -8,7 +8,7 @@ const Quaternion Quaternion::identity;
 
 namespace
 {
-    // The two epsilons are FLOAT constants in the original (bytes 12 9e 74 d2 / 33 ff ff d7 read as `fld dword` / `fcomp dword`):
+    // The two epsilons are FLOAT constants in the binary (bytes 12 9e 74 d2 / 33 ff ff d7 read as `fld dword` / `fcomp dword`):
     // float(1e-27) = 1.0000000272452012e-27 and float(1.19209e-07) = 1.1920899822825959e-07
     const double kEqualityEpsilon = 1.0000000272452012e-27;
     const double kEpsilon = 1.1920899822825959e-07;
@@ -34,8 +34,18 @@ Quaternion::Quaternion(const Transform &t) : w(1.0f), x(0.0f), y(0.0f), z(0.0f)
         return;
     }
     int i = 0, j = 1, k = 2;
-    if (m[0][0] < m[1][1]) { i = 1; j = 2; k = 0; }
-    if (m[i][i] < m[2][2]) { i = 2; j = 0; k = 1; }
+    if (m[0][0] < m[1][1])
+    {
+        i = 1;
+        j = 2;
+        k = 0;
+    }
+    if (m[i][i] < m[2][2])
+    {
+        i = 2;
+        j = 0;
+        k = 1;
+    }
     float *v = &x;
     const double root = q(q(std::sqrt(q(q(q(d(m[i][i]) - m[j][j]) - m[k][k]) + 1.0))) * 0.5);
     v[i] = f(root);
@@ -81,7 +91,7 @@ void Quaternion::getTransformPreserveTranslation(Transform *t) const
         m[1][2] = f(q(d(yz2) - xw2));
         m[2][0] = f(q(d(xz2) - yw2));
         m[2][1] = f(q(d(xw2) + yz2));
-        const float oneMinusXX2 = f(oneMinusXX2Ext);        // fst dword [ebp-0x10]
+        const float oneMinusXX2 = f(oneMinusXX2Ext);        // the original stores a rounded float copy here
         m[2][2] = f(q(d(oneMinusXX2) - yy2));
     }
     else
@@ -100,8 +110,22 @@ void Quaternion::getTransform(Transform *t) const
 
 Quaternion Quaternion::operator-() const { return Quaternion(-w, -x, -y, -z); }
 
-Quaternion &Quaternion::operator+=(const Quaternion &r) { w = r.w + w; x = r.x + x; y = r.y + y; z = r.z + z; return *this; }
-Quaternion &Quaternion::operator-=(const Quaternion &r) { w = w - r.w; x = x - r.x; y = y - r.y; z = z - r.z; return *this; }
+Quaternion &Quaternion::operator+=(const Quaternion &r)
+{
+    w = r.w + w;
+    x = r.x + x;
+    y = r.y + y;
+    z = r.z + z;
+    return *this;
+}
+Quaternion &Quaternion::operator-=(const Quaternion &r)
+{
+    w = w - r.w;
+    x = x - r.x;
+    y = y - r.y;
+    z = z - r.z;
+    return *this;
+}
 
 Quaternion &Quaternion::operator*=(const Quaternion &r)
 {

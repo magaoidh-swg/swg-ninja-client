@@ -24,7 +24,7 @@ public:
     virtual void setCustomizationData(CustomizationDataAccess *customizationData);
     virtual void addCustomizationVariables(CustomizationDataAccess &customizationData) const;
     virtual bool isReadyForUse() const;
-    virtual Appearance *createAppearance() const;                                                   // slot 4: a tail call on the template (+4)
+    virtual Appearance *createAppearance() const;                                                   // slot 4: forwards to the template
 
     int  getReferencedSkeletonTemplateCount() const;
     const CrcLowerString &getReferencedSkeletonTemplateName(int index) const;

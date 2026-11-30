@@ -82,7 +82,7 @@ static void testFilters()
     r.setFilter("a:b:");                            // a trailing separator adds no empty rule
     CHECK_EQ(r.getFilters().size(), 2u);
 
-    // empty pattern: the STLport find of answers npos for an empty source (begin == end) before it looks at the needle, and
+    // empty pattern: the STLport find answers npos for an empty source (begin == end) before it looks at the needle, and
     // position 0 for a non-empty source
     LogMessage emptyChannel(1, "proc7", "", "hello world", Unicode::String());
     r.setFilter("c-");

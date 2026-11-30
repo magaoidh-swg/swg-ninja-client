@@ -1,9 +1,9 @@
-// ShipDataHooks.h -- link points from the ship chassis / component data classes to modules in other libraries.
+// ShipDataHooks.h -- link points from the ship chassis / component data classes to the space managers library (src/shared/game/space).
 //
-// ShipComponentDescriptor::setName and ShipChassis::setName call
+// ShipComponentDescriptor::setName calls and ShipChassis::setName.  Both are
 // ShipComponentAttachmentManager::updateComponentCrc / updateChassisCrc (the attachment manager is part of the space managers
-// library).  Until that library registers its functions here, these editor-only paths log UNIMPLEMENTED (once) instead of
-// silently skipping the attachment re-keying.
+// library).  ShipComponentAttachmentManager::install registers its functions here; until then these editor-only paths log
+// UNIMPLEMENTED (once) instead of silently skipping the attachment re-keying.
 #ifndef SWG_SHARED_GAME_SHIP_SHIPDATAHOOKS_H
 #define SWG_SHARED_GAME_SHIP_SHIPDATAHOOKS_H
 

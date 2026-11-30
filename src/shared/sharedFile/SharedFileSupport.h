@@ -25,7 +25,7 @@ private:
     CRITICAL_SECTION m_cs;
 };
 
-// A counting semaphore: signal is ReleaseSemaphore, wait is WaitForSingleObject(INFINITE).
+// A Win32 semaphore; wait is WaitForSingleObject(INFINITE).
 class SfSemaphore
 {
 public:

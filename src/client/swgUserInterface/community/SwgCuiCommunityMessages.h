@@ -3,9 +3,9 @@
 //
 // The original declares these as nested types of PlayerObject (PlayerObject::Messages::WhoStatusChanged and SpokenLangaugeChanged -- sic -- the callbacks of the
 // match making bits and the language variable of the local player, installed by PlayerObject::setPlayerSpecificCallbacks) and of PlayerCreatureController
-// (PlayerCreatureController::Messages::CharacterMatchRetrieved, emitted by the controller message "MatchMakingCharacterResults" 0x1e7).  The reconstructed
-// PlayerObject / PlayerCreatureController have no such callbacks yet, so the tags live here; the pages connect to them exactly as they connect to the original tags and
-// whatever observes the change (the PlayerObject glue of the executable, the controller dispatcher, a test) calls the matching emit function.  The payloads are the ones of
+// (PlayerCreatureController::Messages::CharacterMatchRetrieved, emitted by the controller message "MatchMakingCharacterResults" 0x1e7).  The game library sits below the
+// user interface (the reconstructed PlayerObject reports its changes through PlayerObject::hooks()), so the tags live here; the pages connect to them exactly as they connect
+// to the original tags and whatever observes the change (the PlayerObject hooks bound by the HUD, the controller dispatcher, a test) calls the matching emit function.  The payloads are the ones of
 // the OwnedTransceiver RTTI names in the image (type descriptors)
 //   CharacterMatchRetrieved   const std::vector<MatchMakingCharacterResult> &
 //   WhoStatusChanged          const MatchMakingId &

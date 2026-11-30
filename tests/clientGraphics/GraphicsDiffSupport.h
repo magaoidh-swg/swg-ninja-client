@@ -1,8 +1,6 @@
-// GraphicsDiffSupport.h -- TEST-ONLY support for tests that run code which calls the graphics plugin.
+// GraphicsDiffSupport.h -- TEST-ONLY support for tests of code that draws through the Gl_api table.
 //   * RecordingApi: a complete Gl_api table (all 104 slots, built from GlApiSlots.inc by type) whose every slot appends
-//     {slot, argument words, pointee snapshots} to a log and returns a configurable value.  A test installs the table as the graphics
-//     plugin, runs a scenario and checks the log.
-//   * a few fake graphics-data objects (texture / vertex / index) so code that locks plugin memory can be driven.
+//     {slot, argument words, pointee snapshots} to a log and returns a configurable value.
 #ifndef SWG_TESTS_CLIENTGRAPHICS_GRAPHICSDIFFSUPPORT_H
 #define SWG_TESTS_CLIENTGRAPHICS_GRAPHICSDIFFSUPPORT_H
 
@@ -21,6 +19,7 @@ namespace RecordingApi
     {
         int                   slot;
         std::vector<uint32_t> words;      // one entry per argument (bool: low byte only; float: raw bits; pointer/reference: address)
+        std::vector<uintptr_t> wide;      // the same entries at full width (a pointer argument keeps all its bits on x64; equal to words on x86); not compared
         std::vector<uint8_t>  snapshot;   // concatenated pointee bytes of the known by-reference types (Transform, Vector, ...)
 
         bool operator==(const Call &rhs) const { return slot == rhs.slot && words == rhs.words && snapshot == rhs.snapshot; }
@@ -35,7 +34,8 @@ namespace RecordingApi
     {
         if (p) { const uint8_t *b = static_cast<const uint8_t *>(p); c.snapshot.insert(c.snapshot.end(), b, b + n); }
     }
-    inline const void *argPtr(const Call &c, size_t i) { return reinterpret_cast<const void *>(static_cast<uintptr_t>(c.words[i])); }
+    inline const void *argPtr(const Call &c, size_t i) { return reinterpret_cast<const void *>(c.wide[i]); }
+    inline void putWord(Call &c, uint32_t word, uintptr_t full) { c.words.push_back(word); c.wide.push_back(full); }
 
     // contents of the by-reference / pointer arguments whose values matter, per slot
     inline void snapshotArguments(Call &c)
@@ -51,7 +51,7 @@ namespace RecordingApi
             case 56: snapBytes(c, argPtr(c, 0), 16u * c.words[1]); break;                         // setPixelShaderUserConstants(VectorRgba *, count)
             case 58:                                                                             // setLights(StlportLightVector &)
             {
-                // the vector object itself holds addresses of its storage (different in the two worlds): only the element pointers are recorded
+                // the vector object itself holds addresses of its storage: only the element pointers are recorded
                 const StlportLightVector *v = static_cast<const StlportLightVector *>(argPtr(c, 0));
                 snapBytes(c, v->start, static_cast<size_t>(reinterpret_cast<const char *>(v->finish) - reinterpret_cast<const char *>(v->start)));
                 break;
@@ -62,23 +62,22 @@ namespace RecordingApi
 
     // argument -> word
     template <class A> typename std::enable_if<std::is_pointer<A>::value>::type
-    pushArg(Call &c, A a) { c.words.push_back(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a))); }
+    pushArg(Call &c, A a) { putWord(c, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(a)), reinterpret_cast<uintptr_t>(a)); }
     template <class A> typename std::enable_if<std::is_same<A, bool>::value>::type
-    pushArg(Call &c, A a) { c.words.push_back(a ? 1u : 0u); }
+    pushArg(Call &c, A a) { putWord(c, a ? 1u : 0u, a ? 1u : 0u); }
     template <class A> typename std::enable_if<std::is_same<A, float>::value>::type
-    pushArg(Call &c, A a) { uint32_t u; std::memcpy(&u, &a, 4); c.words.push_back(u); }
+    pushArg(Call &c, A a) { uint32_t u; std::memcpy(&u, &a, 4); putWord(c, u, u); }
     template <class A> typename std::enable_if<std::is_integral<A>::value && !std::is_same<A, bool>::value>::type
-    pushArg(Call &c, A a) { c.words.push_back(static_cast<uint32_t>(a)); }
+    pushArg(Call &c, A a) { putWord(c, static_cast<uint32_t>(a), static_cast<uint32_t>(a)); }
     template <class A> typename std::enable_if<std::is_enum<A>::value>::type
-    pushArg(Call &c, A a) { c.words.push_back(static_cast<uint32_t>(a)); }
+    pushArg(Call &c, A a) { putWord(c, static_cast<uint32_t>(a), static_cast<uint32_t>(a)); }
     template <class A> typename std::enable_if<std::is_reference<A>::value>::type
     pushArg(Call &c, A a)
     {
         typedef typename std::remove_reference<A>::type T;
         T *p = &a;
-        c.words.push_back(static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)));
+        putWord(c, static_cast<uint32_t>(reinterpret_cast<uintptr_t>(p)), reinterpret_cast<uintptr_t>(p));
     }
-    // known pointee types
 
     template <class R> struct Ret { static R get(int slot) { return static_cast<R>(getReturn(slot)); } };
     template <> struct Ret<void> { static void get(int) {} };

@@ -1,7 +1,7 @@
 // game_network_loopback_test.cpp -- the GameNetwork hub with its REAL connections: ConnectionServerConnection and LoginConnection talk over real UDP on 127.0.0.1 to a
 // Service (the sharedNetwork layer) that plays the connection server / login server.  Only 127.0.0.1 is ever contacted.
 //
-// Checked against the behaviour of the original client: the ClientIdMsg that ConnectionServerConnection::onConnectionOpened sends first, the LagRequest of the
+// Checked against the behaviour of the original: the ClientIdMsg that ConnectionServerConnection::onConnectionOpened sends first, the LagRequest of the
 // probe and the LagReports answering the lag responses, the LoginClientId of LoginConnection::onConnectionOpened, the
 // state messages of GameNetwork, GameNetwork::send / setSceneChannel, the server messages ParametersMessage
 // and CmdStartScene, and the unreliable send throttle of GameNetworkConnection with a controlled clock.

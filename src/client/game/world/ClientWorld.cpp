@@ -1,4 +1,4 @@
-// ClientWorld.cpp -- see ClientWorld.h.  The SphereTree template is src/shared/math/SphereTree.h.
+// ClientWorld.cpp -- see ClientWorld.h.  The SphereTree template it instantiates is src/shared/math/SphereTree.h.
 #include "ClientWorld.h"
 
 #include "Appearance.h"
@@ -8,7 +8,10 @@
 #include "ClientWorldExternals.h"
 #include "ClientWorldInternal.h"
 #include "AlterScheduler.h"
+#include "FastAlters.h"
+#include "FastCollision.h"
 #include "Fatal.h"
+#include "HighFrameRate.h"
 #include "Object.h"
 #include "ObjectList.h"
 #include "X87Precision.h"
@@ -27,7 +30,7 @@ using namespace ClientWorldNamespace;
 
 namespace ClientWorldNamespace
 {
-    // ---- state (DAT_ addresses in ClientWorld.h) ---------------------------------------------------------------------------------------
+    // ---- state ---------------------------------------------------------------------------------------
     bool ms_installed = false;
     ClientWorld::CollisionDetectionFunction ms_collisionDetectionFunction = nullptr;
     const Object *ms_overrideExcludeObject = nullptr;
@@ -102,7 +105,7 @@ Sphere ObjectSphereExtentAccessor::getExtent(Object *object)
         const Vector position = object->getTransform_o2w().getPosition_p();
         return Sphere(position, 1.0f);
     }
-    // Object::getAppearanceSphereCenter_w with the x87 register rounding of the current precision control (the shared function models PC_53 only):
+    // the world-space appearance sphere centre with the x87 register rounding of the current precision control (Object::getAppearanceSphereCenter_w models PC_53 only):
     // z row first: ((m22*cz + m21*cy) + m20*cx) + m23, then y, then x
     const Vector &local = object->getAppearanceSphereCenter();
     const float(*m)[4] = object->getTransform_o2w().matrix;
@@ -166,7 +169,7 @@ bool CollisionObjectSorter::operator()(const Object *object1, const Object *obje
 
 namespace
 {
-    // The shared body of the three tangible notifications: the object sits in World list `list` and in `tree`.
+    // The shared body of the three tangible notifications: the object goes into `tree` (the caller puts it into the matching World list).
     void addToTree(ObjectSphereTree &tree, Object &object)
     {
         object.setSpatialSubdivisionHandle(tree.addObject(&object));
@@ -217,7 +220,7 @@ bool ClientWorld::TangibleNotification::positionChanged(Object &object, bool, co
     return true;
 }
 
-// calls positionChanged (vtable slot 3)
+// calls positionChanged
 bool ClientWorld::TangibleNotification::positionAndRotationChanged(Object &object, bool dueToParentChange, const Vector &oldPosition) const
 {
     return positionChanged(object, dueToParentChange, oldPosition);
@@ -356,6 +359,7 @@ void ClientWorld::install(CollisionDetectionFunction collisionDetectionFunction)
     h.registerDebugFlag(&ms_renderTangibleFloraSphereTree, "ClientGame/ClientWorld", "renderTangibleFloraSphereTree", nullptr);
     h.registerDebugFlag(&ms_logWorld, "ClientGame/ClientWorld", "logWorld", nullptr);
     bindClientObjectHooks();
+    HighFrameRate::resetSchedulerTicks();   // new code, no counterpart in the original: the scheduler's pacing of the new world starts again (see update)
 }
 
 void ClientWorld::remove()
@@ -397,16 +401,44 @@ void ClientWorld::update(float time)
 {
     World::beginFrame();
     ClientWorldExternals::hooks().executeClientCommands();
-    if (!ms_concludePlayerOnly)
-        AlterScheduler::alterAndConclude(time);
-    else
-        AlterScheduler::alterAllAndConcludeOne(time, ClientWorldExternals::hooks().getPlayer());
+    // New code, no counterpart in the original: the scheduler advances its clock by whole milliseconds a frame
+    // which the original's 30 frames a second turn into 33 of every 33.35 ms -- but 8 of 8.33 at 120 and 6 of 6.94 at 144 frames a second, where every object
+    // (the player's walk, the animations, the DataTransform timers) would run 4 / 14 % slower in real time.  While the original's pacing is emulated the
+    // scheduler gets the milliseconds of the frames of that pacing (HighFrameRate::stepSchedulerTicks), as the float nearest this frame's time that gives them;
+    // a frame without a whole millisecond alters no object (the original would bump the scheduler a millisecond).  Off: the original's call with the frame's time
+    float schedulerTime = time;
+    bool alterObjects = true;
+    if (HighFrameRate::isActive())
+    {
+        const int64_t ticks = HighFrameRate::stepSchedulerTicks(time);
+        alterObjects = ticks > 0;
+        if (alterObjects)
+            schedulerTime = HighFrameRate::schedulerTimeForTicks(ticks, time);
+        HighFrameRate::noteSchedulerTicks(ticks);   // the frame probe (a count; nothing else)
+    }
+    else if (HighFrameRate::isProbing())
+    {
+        // the frame probe: what the scheduler makes of the frame time (a frame without a whole millisecond bumped to one)
+        const int64_t ticks = HighFrameRate::originalSchedulerTicks(time);
+        HighFrameRate::noteSchedulerTicks(ticks > 0 ? ticks : 1);
+    }
+    if (alterObjects)
+    {
+        FastAlters::beginAlterPass();   // measurement only (SWG_W34_01_STATS; nothing otherwise)
+        if (!ms_concludePlayerOnly)
+            AlterScheduler::alterAndConclude(schedulerTime);
+        else
+            AlterScheduler::alterAllAndConcludeOne(schedulerTime, ClientWorldExternals::hooks().getPlayer());
+        FastAlters::endAlterPass();
+    }
     if (ms_collisionDetectionFunction)
         ms_collisionDetectionFunction(time);
     ms_cameraList->prepareToAlter();
     ms_cameraList->alter(time);
     ms_cameraList->conclude();
     World::endFrame();
+    FastAlters::endFrame();   // measurement only: the statistics line at the end of its window
+    FastCollision::endFrame();   // measurement only (SWG_W35_02_STATS / _RECORD; nothing otherwise)
 }
 
 void ClientWorld::updateIfYouKnowWhatYoureDoing(float time) { update(time); }
@@ -515,10 +547,10 @@ namespace
     {
         using SphereTreeDetail::Fp;
         const Fp fp;
-        ClientObject *const co = obj.asClientObject();
-        if (co)
+        ClientObject *const clientObject = obj.asClientObject();
+        if (clientObject)
         {
-            const Unicode::String &localName = co->getLocalizedName();
+            const Unicode::String &localName = clientObject->getLocalizedName();
             if (!localName.empty() && !abbrev.empty() && abbrev.size() <= localName.size())
             {
                 bool matches = true;
@@ -530,7 +562,7 @@ namespace
                     }
                 if (matches)
                 {
-                    const std::pair<NameObjectMap::iterator, bool> inserted = nameObjectMap.insert(std::make_pair(localName, co));
+                    const std::pair<NameObjectMap::iterator, bool> inserted = nameObjectMap.insert(std::make_pair(localName, clientObject));
                     if (inserted.second)
                         return;
                     // something by this name is in the map already: keep the one that is closer
@@ -543,9 +575,9 @@ namespace
                     const Vector position = obj.getTransform_o2w().getPosition_p();
                     const double dx = fp.sub(position.x, pos_w.x), dy = fp.sub(position.y, pos_w.y), dz = fp.sub(position.z, pos_w.z);
                     const double distance = fp.add(fp.add(fp.mul(dz, dz), fp.mul(dy, dy)), fp.mul(dx, dx));
-                    if (!(distance < otherDistance))   // fcompp / jp - the new object wins only when strictly closer (NaN keeps the old)
+                    if (!(distance < otherDistance))   // the new object wins only when strictly closer (a NaN keeps the old)
                         return;
-                    inserted.first->second = co;
+                    inserted.first->second = clientObject;
                     return;
                 }
             }

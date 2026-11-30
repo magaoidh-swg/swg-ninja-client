@@ -5,6 +5,7 @@
 #define SWG_CLIENT_OBJECT_MESHAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MeshAppearanceTemplate;
 class ShaderPrimitiveSet;
@@ -69,8 +70,6 @@ private:
     bool                m_shadowBlobRendered;      // +0x74
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(MeshAppearance) == 0x78, "MeshAppearance is 0x78 bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MeshAppearance) == 0x78, "MeshAppearance is 0x78 bytes (allocation size)");
 
 #endif

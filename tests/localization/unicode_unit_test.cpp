@@ -1,4 +1,4 @@
-// unicode_unit_test.cpp -- behaviour tests of sharedUnicode. Expected values are derived from the behaviour of the
+// unicode_unit_test.cpp -- behaviour tests of the sharedUnicode library. Expected values follow the behaviour of the
 // original client.
 #include "TestHarness.h"
 #include "UnicodeUtils.h"
@@ -20,7 +20,7 @@ static String W(const char *s)
 
 static void testConstants()
 {
-    // the whitespace set of the original client: space, LF, CR, TAB -- no U+3000 in this build
+    // the whitespace set of the original: space, LF, CR, TAB -- no U+3000 in this build
     CHECK_EQ(String(Unicode::whitespace).size(), static_cast<size_t>(4));
     CHECK(String(Unicode::whitespace).find(static_cast<Unicode::unicode_char_t>(0x3000)) == String::npos);
     CHECK_EQ(sizeof(Unicode::unicode_char_t), static_cast<size_t>(2));
@@ -101,7 +101,7 @@ static void testTokens()
     CHECK(v[1].empty());
     // All-whitespace input: getTrim returns the string UNCHANGED when it holds no character outside the set, so
     // tokenize does not take its "trimmed string is empty" early exit (the only path that returns false) and
-    // returns true with no tokens (find_first_not_of(' ') fails at once). The original client behaves the same way.
+    // returns true with no tokens (find_first_not_of(' ') fails at once). The original behaves the same.
     CHECK(Unicode::tokenize(W("   "), v));
     CHECK(v.empty());
     CHECK(!Unicode::tokenize(String(), v));

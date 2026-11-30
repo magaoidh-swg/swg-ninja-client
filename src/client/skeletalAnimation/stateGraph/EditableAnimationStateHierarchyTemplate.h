@@ -34,7 +34,7 @@ public:
     EditableAnimationActionGroup &getAnimationActionGroup(int index);
     void                          addAnimationActionGroup(EditableAnimationActionGroup *group);
     void                          deleteAnimationActionGroup(const CrcLowerString &groupName);
-    void                          write(IffWriter &iff) const;                          // body of (everything but the file write)
+    void                          write(IffWriter &iff) const;                          // body (everything but the file write)
     bool                          write(const char *outputPathName) const;
     EditableAnimationState       *getRootState() { return m_rootState; }
 

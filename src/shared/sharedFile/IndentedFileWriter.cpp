@@ -61,7 +61,7 @@ void IndentedFileWriter::writeLine(const char *line) const
 
 void IndentedFileWriter::writeLineFormat(const char *format, ...) const
 {
-    char buffer[0x800];
+    char buffer[2048];
     va_list args;
     va_start(args, format);
     _vsnprintf(buffer, sizeof(buffer), format, args);

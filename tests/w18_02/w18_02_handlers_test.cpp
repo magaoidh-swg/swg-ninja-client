@@ -1,8 +1,7 @@
-// w18_02_handlers_test -- the client command functions of CommandCppFuncs (CommandHandlers.h), run the way the
+// w18_02_handlers_test -- the client command functions of CommandCppFuncs that CommandHandlers.h binds, run the way the
 // game runs them: a command row with a cppHook is enqueued in the real ClientCommandQueue (the radial menu, the toolbar, the command line, a macro) and
-// ClientCommandQueue::executeClientCommands calls the hook with (command, actor, target, params).  Every expectation is derived by hand from the behaviour of the
-// original client, or from what the Core3 server
-// parses, never from the code under test.  No client install needed; the data tables the commands read are built in memory.
+// ClientCommandQueue::executeClientCommands calls the hook with (command, actor, target, params).  Every expectation is derived by hand or from what the
+// Core3 server parses, never from the code under test.  No client install needed; the data tables the commands read are built in memory.
 //
 //   1. the binding table (48 functions under their original addresses, install / remove, the unbound space commands, the neighbours' handlers are left alone)
 //   2. examine / notepad / questJournal (CuiActionManager::performAction)
@@ -204,7 +203,7 @@ namespace
         // a 64 bit id keeps all its digits
         run("examine", 0x0000000500000001ll, "");
         CHECK(examine.calls.size() == 3 && examine.calls[2] == "examine:21474836481");
-        // notepad / questJournal: always the empty string (the original pushes it)
+        // notepad / questJournal: always the empty string
         run("notepad", 0, "some text");
         run("notepad", 7001, "");
         CHECK(notepad.calls.size() == 2 && notepad.calls[0] == "notepad:" && notepad.calls[1] == "notepad:");

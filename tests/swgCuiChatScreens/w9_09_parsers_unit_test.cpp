@@ -1,6 +1,6 @@
 // w9_09_parsers_unit_test -- SwgCuiCommandParserChatRoom, SwgCuiCommandParserUI (+ MessageBox / Show / ChatBubble parsers) and CuiConsoleHelper with expectations derived by
-// hand from the behaviour of the original client.  The room manager runs on the recording host of tests/cuiChatRooms (every string id
-// localizes to "<name>"); the console helper runs on a real UIText / UITextbox without a font.  No client install needed.
+// hand.  The room manager runs on the recording host of tests/cuiChatRooms (every string id
+// localizes to "<name>"); the console helper runs on a real UIText / UITextbox without a font.
 #include "ChatRoomTestSupport.h"
 #include "ChatScreensTestSupport.h"
 #include "CommandParserHistory.h"

@@ -52,8 +52,8 @@ namespace
     const Tag TAG_0001 = TAG_STR("0001");
 
     // Postures::Dead / Incapacitated (swgSharedUtility Postures.def; the binary compares with 0xe / 0xd)
-    const int cs_postureIncapacitated = 0xd;
-    const int cs_postureDead = 0xe;
+    const int cs_postureIncapacitated = 13;
+    const int cs_postureDead = 14;
 
     // float 0x33480000 (= 100 * 2^-31): the scale of the random roll (the roll is `fild random * scale`, rounded once to a float)
     const float cs_rollScale = 4.6566128730773926e-08f;
@@ -733,7 +733,7 @@ namespace
             enterChunkRequired(iff, TAG_PROB);
             const float rawWeight = static_cast<float>(iff.read_uint8());
             rawWeights.push_back(rawWeight);
-            totalWeight = rawWeight + totalWeight;                 // `local_18 + local_1c`
+            totalWeight = rawWeight + totalWeight;                 // the operand order of the original
             iff.exitChunk();
             scriptSelectors.push_back(ClientCombatPlaybackManager::ScriptSelector::create_generic_0002(iff));
             iff.exitForm();
@@ -831,7 +831,7 @@ void ClientCombatPlaybackManager::install(const std::string &combatManagerFilena
     //-- load the initialisation data
     load(combatManagerFilename);
 
-    //-- DebugFlags::registerFlag("ClientGame/Character", "logCombatManager") -> s_logCombatManagerActivity (the registry is not reconstructed)
+    //-- DebugFlags::registerFlag("ClientGame/Character", "logCombatManager") -> s_logCombatManagerActivity (not registered here)
 
     ExitChain::add(remove, "ClientCombatPlaybackManager", 0, false);
 }

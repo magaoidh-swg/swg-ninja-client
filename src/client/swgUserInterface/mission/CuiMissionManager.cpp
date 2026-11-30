@@ -14,16 +14,14 @@
 
 namespace
 {
-    typedef CuiMissionManager CMM;
-
     // the transceivers (global receiver infos) -
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CMM::Messages::ReceiveList::Payload &, CMM::Messages::ReceiveList> receiveList;                  // vtable, emit
-        MessageDispatch::Transceiver<const CMM::Messages::ReceiveDetails::Payload &, CMM::Messages::ReceiveDetails> receiveDetails;         // emit
-        MessageDispatch::Transceiver<const CMM::Messages::ResponseAccept::Payload &, CMM::Messages::ResponseAccept> responseAccept;         // emit
-        MessageDispatch::Transceiver<const CMM::Messages::ResponseAbort::Payload &, CMM::Messages::ResponseAbort> responseAbort;            // emit
-        MessageDispatch::Transceiver<const CMM::Messages::ResponseRemove::Payload &, CMM::Messages::ResponseRemove> responseRemove;         // emit
+        MessageDispatch::Transceiver<const CuiMissionManager::Messages::ReceiveList::Payload &, CuiMissionManager::Messages::ReceiveList> receiveList;                  // vtable, emit
+        MessageDispatch::Transceiver<const CuiMissionManager::Messages::ReceiveDetails::Payload &, CuiMissionManager::Messages::ReceiveDetails> receiveDetails;         // emit
+        MessageDispatch::Transceiver<const CuiMissionManager::Messages::ResponseAccept::Payload &, CuiMissionManager::Messages::ResponseAccept> responseAccept;         // emit
+        MessageDispatch::Transceiver<const CuiMissionManager::Messages::ResponseAbort::Payload &, CuiMissionManager::Messages::ResponseAbort> responseAbort;            // emit
+        MessageDispatch::Transceiver<const CuiMissionManager::Messages::ResponseRemove::Payload &, CuiMissionManager::Messages::ResponseRemove> responseRemove;         // emit
     }
 
     CuiMissionHost::BoxHandle s_boxWaitingList = nullptr;
@@ -46,14 +44,14 @@ namespace
     uint8_t s_sequenceWaitingAccept = 0;
     uint8_t s_sequenceRequestList = 0;
 
-    CMM::WaitingType s_waitingType = CMM::W_none;
+    CuiMissionManager::WaitingType s_waitingType = CuiMissionManager::W_none;
     float s_timeOut = 1.0f;
     const float s_maxTimeOut = 1.0f;
 
     ConstWatcher<ClientMissionObject> s_mission;
     int s_current = 0;                                           // 0 == the details are a mission object
     NetworkId s_missionTerminalId;
-    CMM::MissionVector s_missions[CMM::L_count];
+    CuiMissionManager::MissionVector s_missions[CuiMissionManager::L_count];
 
     bool s_installed = false;
 
@@ -367,7 +365,7 @@ void CuiMissionManager::update(float deltaTimeSeconds)
 {
     if (s_timeOut < s_maxTimeOut)
     {
-        // fld / fadd / fst / fcomp: the sum is stored as a float but compared as the x87 register holds it (at the precision control)
+        // the sum is stored as a float but compared as the x87 register holds it (at the precision control)
         const X87::Rounder r;
         const double sum = r(static_cast<double>(s_timeOut) + static_cast<double>(deltaTimeSeconds));
         s_timeOut = static_cast<float>(sum);

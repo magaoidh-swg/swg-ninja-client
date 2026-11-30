@@ -14,7 +14,7 @@
 // ---------------------------------------------------------------------------------------------------------------------------------
 
 UdpManagerMT::ReliableParams::ReliableParams()
-    : maxOutstandingBytes(0x32000)
+    : maxOutstandingBytes(204800)
     , maxOutstandingPackets(400)
     , maxInstandingPackets(400)
     , fragmentSize(0)
@@ -29,8 +29,8 @@ UdpManagerMT::Params::Params()
     : handler(0)
     , maxConnections(10)
     , port(0)
-    , outgoingBufferSize(0x10000)
-    , incomingBufferSize(0x10000)
+    , outgoingBufferSize(65536)
+    , incomingBufferSize(65536)
     , packetHistoryMax(100)
     , keepAliveDelay(0)
     , allowPortRemapping(true)
@@ -38,9 +38,9 @@ UdpManagerMT::Params::Params()
     , noDataTimeout(0)
     , oldestUnacknowledgedTimeout(90000)
     , reliableOverflowBytes(0)
-    , maxDataHoldTime(0x32)
+    , maxDataHoldTime(50)
     , maxDataHoldSize(-1)
-    , maxRawPacketSize(0x200)
+    , maxRawPacketSize(512)
     , hashTableSize(100)
     , clockSyncDelay(0)
     , pooledPacketMax(1000)
@@ -119,7 +119,7 @@ UdpManagerMT::UdpManagerMT(Params *params)
         UdpManagerMT *const self = this;
         m_udpManager->onConnectRequest = [handler, self](UdpConnection *connection) { handler->OnConnectRequest(connection, self); };
         // UdpManager::Params::handler is also what the encrypt methods 1 and 2 call: the client ManagerHandler compresses there and keeps the byte
-        // totals the net status window shows
+        // totals the net status window shows (without these callbacks the library compresses inside its codec and never reaches the handler)
         UdpUserSuppliedHandler &passes = m_udpManager->userSupplied;
         passes.encrypt = [handler](UdpConnection *c, uint8_t *dest, const uint8_t *src, int len) { return handler->OnUserSuppliedEncrypt(wrapperOf(c), dest, src, len); };
         passes.decrypt = [handler](UdpConnection *c, uint8_t *dest, const uint8_t *src, int len) { return handler->OnUserSuppliedDecrypt(wrapperOf(c), dest, src, len); };
@@ -133,7 +133,7 @@ UdpManagerMT::~UdpManagerMT()
 {
     SharedNetworkSupport::Guard lock(UdpLibraryMT::getMutex());
     UdpLibraryMT::unregisterUdpManager(m_udpManager);
-    m_udpManager->onConnectRequest = nullptr;      // *(mgr) = 0
+    m_udpManager->onConnectRequest = nullptr;      // the original clears the manager's handler pointer
     m_udpManager->userSupplied = UdpUserSuppliedHandler();
     UdpLibraryMT::releaseUdpManager(m_udpManager);
     m_udpManager = 0;

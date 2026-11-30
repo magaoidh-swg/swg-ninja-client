@@ -53,7 +53,7 @@
 namespace
 {
     // the ambient sounds that are playing on objects (std::map<ConstWatcher<Object>, SoundId>)
-    // The map of the original is ordered by the watched pointer and is purged of entries whose object is gone before it is searched; a vector searched by
+    // The map of the binary is ordered by the watched pointer and is purged of entries whose object is gone before it is searched; a vector searched by
     // pointer has the same observable behaviour.
     struct AmbientSoundEntry
     {
@@ -187,7 +187,7 @@ void ClientDataFile::removeChildObjects(Object *object, const char *debugName)
             ++i;
         else
         {
-            childObject->detachFromObjectKeepCell();                    // vtable slot 14
+            childObject->detachFromObjectKeepCell();
             delete childObject;
             --n;
         }
@@ -298,7 +298,7 @@ void ClientDataFile::apply(Object *object) const
         {
             objectToAdd = child->m_objectTemplate->createObject();
             if (ClientObject *const clientObject = objectToAdd->asClientObject())
-                clientObject->endBaselines();                           // vtable slot 31
+                clientObject->endBaselines();
         }
 
         if (!child->m_useHardpoint)
@@ -615,15 +615,27 @@ void ClientDataFile::playDestructionEffect(const Object &object) const
     if (!m_destructionEffect)
         return;
     ClientEffect *const clientEffect = m_destructionEffect->createClientEffect(object.getParentCell(), object.getTransform_o2c().getPosition_p(), Vector::unitY);
-    clientEffect->execute();                                            // vtable slot 1
+    clientEffect->execute();
     delete clientEffect;
 }
 
 void ClientDataFile::applyDamage(Object *object, bool on, float currentDamageLevel, float desiredDamageLevel) const
 {
     // clamp both to [0, 1]
-    if (0.0f <= currentDamageLevel) { if (1.0f < currentDamageLevel) currentDamageLevel = 1.0f; } else currentDamageLevel = 0.0f;
-    if (0.0f <= desiredDamageLevel) { if (1.0f < desiredDamageLevel) desiredDamageLevel = 1.0f; } else desiredDamageLevel = 0.0f;
+    if (0.0f <= currentDamageLevel)
+    {
+        if (1.0f < currentDamageLevel)
+            currentDamageLevel = 1.0f;
+    }
+    else
+        currentDamageLevel = 0.0f;
+    if (0.0f <= desiredDamageLevel)
+    {
+        if (1.0f < desiredDamageLevel)
+            desiredDamageLevel = 1.0f;
+    }
+    else
+        desiredDamageLevel = 0.0f;
 
     if (m_damageLevelList.empty())
         return;
@@ -752,11 +764,11 @@ void ClientDataFile::applyCustomizationVariableOverrides(Object &object) const
             variable = new BasicRangedIntCustomizationVariable((std::min)(0, customizationInt->m_value), customizationInt->m_value, customizationInt->m_value + 1);
             customizationData->addVariableTakeOwnership(customizationInt->m_variableName, variable);
         }
-        variable->setValue(customizationInt->m_value);                  // vtable slot 8
+        variable->setValue(customizationInt->m_value);
     }
 
     if (Appearance *const appearance = object.getAppearance())
-        appearance->setCustomizationData(customizationData);            // vtable slot 11
+        appearance->setCustomizationData(customizationData);
 
     customizationData->release();
 }

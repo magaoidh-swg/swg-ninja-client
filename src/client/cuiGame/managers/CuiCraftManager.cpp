@@ -10,6 +10,7 @@
 #include "CuiSystemMessageManager.h"
 #include "Emitter.h"
 #include "Fatal.h"
+#include "GameObjectTypes.h"
 #include "ManufactureSchematicObject.h"
 #include "Message.h"
 #include "NetworkIdManager.h"
@@ -20,11 +21,11 @@
 
 #include <cstdio>
 #include <map>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
     using MessageDispatch::Transceiver;
-    typedef CuiCraftManager CCM;
     typedef CuiCraftManagerHost::BoxHandle BoxHandle;
 
     bool s_installed = false;
@@ -79,33 +80,33 @@ namespace
         static ErrorMap s_map;
         if (s_map.empty())
         {
-            s_map[0x01] = &CuiStringIdsCraft::err_no_owner();
-            s_map[0x02] = &CuiStringIdsCraft::err_not_assembly_stage();
-            s_map[0x03] = &CuiStringIdsCraft::err_not_customize_stage();
-            s_map[0x04] = &CuiStringIdsCraft::err_no_draft_schematic();
-            s_map[0x05] = &CuiStringIdsCraft::err_no_crafting_tool();
-            s_map[0x06] = &CuiStringIdsCraft::err_no_manf_schematic();
-            s_map[0x07] = &CuiStringIdsCraft::err_invalid_slot();
-            s_map[0x08] = &CuiStringIdsCraft::err_invalid_slot_option();
-            s_map[0x09] = &CuiStringIdsCraft::err_invalid_ingredient_size();
-            s_map[0x0a] = &CuiStringIdsCraft::err_slot_full();
-            s_map[0x0b] = &CuiStringIdsCraft::err_invalid_ingredient();
-            s_map[0x0c] = &CuiStringIdsCraft::err_ingredient_not_in_inventory();
-            s_map[0x0d] = &CuiStringIdsCraft::err_cant_remove_resource();
-            s_map[0x0e] = &CuiStringIdsCraft::err_wrong_resource();
-            s_map[0x0f] = &CuiStringIdsCraft::err_damaged_component();
-            s_map[0x10] = &CuiStringIdsCraft::err_cant_transfer_component();
-            s_map[0x11] = &CuiStringIdsCraft::err_wrong_component();
-            s_map[0x12] = &CuiStringIdsCraft::err_no_inventory();
-            s_map[0x13] = &CuiStringIdsCraft::err_bad_target_hopper();
-            s_map[0x14] = &CuiStringIdsCraft::err_bad_target_container();
-            s_map[0x15] = &CuiStringIdsCraft::err_empty_slot();
-            s_map[0x16] = &CuiStringIdsCraft::err_cant_create_resource_crate();
-            s_map[0x17] = &CuiStringIdsCraft::err_empty_slot_assembly();
-            s_map[0x18] = &CuiStringIdsCraft::err_partial_slot_assembly();
-            s_map[0x19] = &CuiStringIdsCraft::err_no_prototype();
-            s_map[0x1a] = &CuiStringIdsCraft::err_invalid_crafted_name();
-            s_map[0x1b] = &CuiStringIdsCraft::err_read_only_draft_schematic();
+            s_map[1] = &CuiStringIdsCraft::err_no_owner();
+            s_map[2] = &CuiStringIdsCraft::err_not_assembly_stage();
+            s_map[3] = &CuiStringIdsCraft::err_not_customize_stage();
+            s_map[4] = &CuiStringIdsCraft::err_no_draft_schematic();
+            s_map[5] = &CuiStringIdsCraft::err_no_crafting_tool();
+            s_map[6] = &CuiStringIdsCraft::err_no_manf_schematic();
+            s_map[7] = &CuiStringIdsCraft::err_invalid_slot();
+            s_map[8] = &CuiStringIdsCraft::err_invalid_slot_option();
+            s_map[9] = &CuiStringIdsCraft::err_invalid_ingredient_size();
+            s_map[10] = &CuiStringIdsCraft::err_slot_full();
+            s_map[11] = &CuiStringIdsCraft::err_invalid_ingredient();
+            s_map[12] = &CuiStringIdsCraft::err_ingredient_not_in_inventory();
+            s_map[13] = &CuiStringIdsCraft::err_cant_remove_resource();
+            s_map[14] = &CuiStringIdsCraft::err_wrong_resource();
+            s_map[15] = &CuiStringIdsCraft::err_damaged_component();
+            s_map[16] = &CuiStringIdsCraft::err_cant_transfer_component();
+            s_map[17] = &CuiStringIdsCraft::err_wrong_component();
+            s_map[18] = &CuiStringIdsCraft::err_no_inventory();
+            s_map[19] = &CuiStringIdsCraft::err_bad_target_hopper();
+            s_map[20] = &CuiStringIdsCraft::err_bad_target_container();
+            s_map[21] = &CuiStringIdsCraft::err_empty_slot();
+            s_map[22] = &CuiStringIdsCraft::err_cant_create_resource_crate();
+            s_map[23] = &CuiStringIdsCraft::err_empty_slot_assembly();
+            s_map[24] = &CuiStringIdsCraft::err_partial_slot_assembly();
+            s_map[25] = &CuiStringIdsCraft::err_no_prototype();
+            s_map[26] = &CuiStringIdsCraft::err_invalid_crafted_name();
+            s_map[27] = &CuiStringIdsCraft::err_read_only_draft_schematic();
         }
         return s_map;
     }
@@ -113,22 +114,22 @@ namespace
     // ---------------------------------------------------------------------------------------------------------------------------------------------- statics
     namespace Transceivers
     {
-        Transceiver<const CCM::Messages::DraftSchematicsReceived::Payload &, CCM::Messages::DraftSchematicsReceived> draftSchematics;
-        Transceiver<const CCM::Messages::DraftSlotsReceived::Payload &, CCM::Messages::DraftSlotsReceived> draftSlots;
-        Transceiver<const CCM::Messages::StageChange::Payload &, CCM::Messages::StageChange> stageChange;
-        Transceiver<const CCM::Messages::Assembling::Payload &, CCM::Messages::Assembling> assembling;
-        Transceiver<const CCM::Messages::DoneAssembling::Payload &, CCM::Messages::DoneAssembling> doneAssembling;
-        Transceiver<const CCM::Messages::Complete::Payload &, CCM::Messages::Complete> complete;
-        Transceiver<const CCM::Messages::Customize::Payload &, CCM::Messages::Customize> customize;
-        Transceiver<const CCM::Messages::Experiment::Payload &, CCM::Messages::Experiment> experiment;
-        Transceiver<const CCM::Messages::SessionEnded::Payload &, CCM::Messages::SessionEnded> sessionEnded;
-        Transceiver<const CCM::Messages::SlotTransferStatusChanged::Payload &, CCM::Messages::SlotTransferStatusChanged> slotTransferStatusChanged;
+        Transceiver<const CuiCraftManager::Messages::DraftSchematicsReceived::Payload &, CuiCraftManager::Messages::DraftSchematicsReceived> draftSchematics;
+        Transceiver<const CuiCraftManager::Messages::DraftSlotsReceived::Payload &, CuiCraftManager::Messages::DraftSlotsReceived> draftSlots;
+        Transceiver<const CuiCraftManager::Messages::StageChange::Payload &, CuiCraftManager::Messages::StageChange> stageChange;
+        Transceiver<const CuiCraftManager::Messages::Assembling::Payload &, CuiCraftManager::Messages::Assembling> assembling;
+        Transceiver<const CuiCraftManager::Messages::DoneAssembling::Payload &, CuiCraftManager::Messages::DoneAssembling> doneAssembling;
+        Transceiver<const CuiCraftManager::Messages::Complete::Payload &, CuiCraftManager::Messages::Complete> complete;
+        Transceiver<const CuiCraftManager::Messages::Customize::Payload &, CuiCraftManager::Messages::Customize> customize;
+        Transceiver<const CuiCraftManager::Messages::Experiment::Payload &, CuiCraftManager::Messages::Experiment> experiment;
+        Transceiver<const CuiCraftManager::Messages::SessionEnded::Payload &, CuiCraftManager::Messages::SessionEnded> sessionEnded;
+        Transceiver<const CuiCraftManager::Messages::SlotTransferStatusChanged::Payload &, CuiCraftManager::Messages::SlotTransferStatusChanged> slotTransferStatusChanged;
     }
 
     int s_lastStage = 0;
-    CCM::SlotVector s_slotVector;
-    CCM::SchematicVector s_schematicVector;
-    int s_finalState = CCM::FS_none;
+    CuiCraftManager::SlotVector s_slotVector;
+    CuiCraftManager::SchematicVector s_schematicVector;
+    int s_finalState = CuiCraftManager::FS_none;
     bool s_isPractice = false;
     bool s_customizationSet = false;
     bool s_canManufacture = true;
@@ -240,11 +241,11 @@ namespace
             if (affirmative)
             {
                 if (box == s_boxes.confirmAssemble)
-                    CCM::assemble(true);
+                    CuiCraftManager::assemble(true);
                 else if (box == s_boxes.confirmComplete)
-                    CCM::complete(true, s_isPractice);
+                    CuiCraftManager::complete(true, s_isPractice);
                 else if (box == s_boxes.confirmCancel)
-                    CCM::stopCrafting(true, true);
+                    CuiCraftManager::stopCrafting(true, true);
             }
             else
             {
@@ -285,7 +286,7 @@ namespace
     // the Ready notification: the callback object of the original is a MessageDispatch::Callback (+0x38 owner, member)
     struct ReadyReceiver
     {
-        void onManfSchemReady(const ManufactureSchematicObject &manf) { CCM::onManufactureSchematicReady(manf); }
+        void onManfSchemReady(const ManufactureSchematicObject &manf) { CuiCraftManager::onManufactureSchematicReady(manf); }
     };
     ReadyReceiver s_readyReceiver;
     MessageDispatch::Callback s_callback;                  // the receiver list
@@ -934,9 +935,9 @@ void CuiCraftManager::complete(bool confirmed, bool practice)
                 if (manf->getCustomizationValue(i, value))
                     msg->addCustomization(i, value);
             }
-            if (manf->getCustomizationAppearance() >= 0)                         // +0x3BC
+            if (manf->getCustomizationAppearance() >= 0)
                 msg->setAppearance(manf->getCustomizationAppearance());
-            msg->setItemCount(manf->getCount());                                 // +0x294
+            msg->setItemCount(manf->getCount());
             host().appendControllerMessage(cm_setCustomizationData, msg);
 
             s_boxes.requestSendCustomizationData = waitBox(CuiStringIdsCraft::wait_send_customization_data(), false);
@@ -1295,7 +1296,7 @@ bool CuiCraftManager::canStartCrafting(const NetworkId &station)
     TangibleObject *const tool = findTangible(station);
     if (!tool)
         return false;
-    if (tool->getGameObjectType() != 0x8001)           // GOT_tool_crafting
+    if (tool->getGameObjectType() != GameObjectTypes::GOT_tool_crafting)
         return false;
     if (findHopperOutputContent(*tool))
         return false;
@@ -1384,6 +1385,6 @@ int CuiCraftManager::getMaxPendingSlotForTest()
 }
 void *CuiCraftManager::getBoxForTest(int index)
 {
-    static_assert(sizeof(Boxes) == 15 * sizeof(BoxHandle), "the box variables are 15 consecutive pointers");
+    SWG_PORTABLE_LAYOUT(sizeof(Boxes) == 15 * sizeof(BoxHandle), "the box variables are 15 consecutive pointers");
     return index >= 0 && index < 15 ? reinterpret_cast<BoxHandle *>(&s_boxes)[index] : nullptr;
 }

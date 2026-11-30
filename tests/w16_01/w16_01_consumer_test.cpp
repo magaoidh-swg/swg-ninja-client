@@ -1,11 +1,11 @@
 // w16_01_consumer_test -- the game consumers of the drag and drop reached through the real message flow of the UI library (UIManager::ProcessMessage /
 // Update), with expectations derived by hand:
-//   SwgCuiToolbar::OnMessage  a command dragged from outside the toolbar onto a slot: DragOver sets the slot's DropFlagOk (no object: ok), DragEnd with a drag
+//   SwgCuiToolbar::OnMessage            a command dragged from outside the toolbar onto a slot: DragOver sets the slot's DropFlagOk (no object: ok), DragEnd with a drag
 //                                       counter that moved since the toolbar's last DragStart fills the slot from the dragged widget (CuiDragInfo); a slot dragged
 //                                       onto another slot (DragStart recorded the pane / slot and the UIManager +0xd4 counter) moves the entry and empties the source slot
-//   SwgCuiHud::OnMessage  DragOver turns the HUD page's DropFlagOk off, then the drag test of WorldDropHost decides; DragEnd calls its drop function with the pick point
-//                                       (+0x19c / +0x1a0) plus the drag echo offset (UIManager)
-//   WorldDropHost a chat tab drag ("/ui action chatTab " command string with a command value) may be dropped anywhere; a game object needs a hovered
+//   SwgCuiHud::OnMessage                DragOver turns the HUD page's DropFlagOk off, then the world drop test decides (bound by WorldDropHost); DragEnd calls
+//                                       the world drop with the pick point (+0x19c / +0x1a0) plus the drag echo offset of the UIManager
+//   WorldDropHost                       a chat tab drag ("/ui action chatTab " command string with a command value) may be dropped anywhere; a game object needs a hovered
 //                                       object; without a window manager the chat tab drop does nothing
 #include "CuiCoreTestSupport.h"
 
@@ -276,7 +276,7 @@ namespace
         m.ProcessMessage(mouse(UIMessage::LeftMouseUp, UIPoint(200, 200), false));
         CHECK(g_world.drops == 0);
 
-        // accepted: the flag goes on, the drop reaches WorldDropHost with the pick point plus the echo offset (the icon drags itself: offset = -(point in the icon))
+        // accepted: the flag goes on, the drop reaches with the pick point plus the echo offset (the icon drags itself: offset = -(point in the icon))
         g_world = WorldCalls();
         g_world.answer = true;
         const UIPoint grab = centreOf(*icon);
@@ -303,7 +303,7 @@ namespace
         const unsigned int reportsBefore = SwgCuiHudServices::unimplementedCount();
         WorldDropHost::dropOnWorld(*icon, NetworkId::cms_invalid, UIPoint(1, 2), false);
         CHECK(SwgCuiHudServices::unimplementedCount() == reportsBefore);
-        WorldDropHost::dropOnWorld(*icon, NetworkId::cms_invalid, UIPoint(1, 2), true);   // the chat window move is not implemented: reported
+        WorldDropHost::dropOnWorld(*icon, NetworkId::cms_invalid, UIPoint(1, 2), true);   // the chat window move has no implementation: reported
         CHECK(SwgCuiHudServices::unimplementedCount() == reportsBefore + 1);
         m.ProcessMessage(mouse(UIMessage::MouseMove, grab, false));
         m.ProcessMessage(mouse(UIMessage::LeftMouseDown, grab, true));
@@ -368,7 +368,7 @@ namespace
         CHECK(!vp->ProcessMessage(mouse(UIMessage::LeftMouseUp, centre(*cells[0]), false)));
         CHECK(!vp->ProcessMessage(mouse(UIMessage::MouseMove, centre(*cells[1]), true)));
         CHECK(vp->GetLastSelectedChild() == cells[0]);
-        // shift adds cells (multi selection page); control toggles one off and the last selection moves to the LAST activated child in list order
+        // review shift adds cells (multi selection page); control toggles one off and the last selection moves to the LAST activated child in list order
         // (walks the children backwards through the node's prev link), not the first
         const auto click = [&](size_t index, bool shift, bool control)
         {
@@ -404,7 +404,7 @@ namespace
 
     void testChatTabDrag()
     {
-        std::printf("-- WorldDropHost::isChatTabDrag (the chat tab prefix string)\n");
+        std::printf("-- WorldDropHost::isChatTabDrag\n");
         CHECK(WorldDropHost::getChatTabPrefix() == "/ui action chatTab ");
         CuiDragInfo info;
         info.type = CuiDragInfoTypes::CDIT_command;

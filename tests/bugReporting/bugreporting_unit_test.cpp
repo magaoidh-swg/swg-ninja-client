@@ -1,8 +1,8 @@
 // bugreporting_unit_test.cpp -- behaviour tests of the bug / crash reporting code: SetupClientBugReporting, ClientBugReporting,
 // ToolBugReporting (dump discovery, mail subject / body / summary, Blat argument vectors, minidump.log), CrashReporterLauncher (against a stub
 // exe: real CreateEvent / CreateProcess / WaitForSingleObject), ExceptionHandler (the .txt report, file names, minidump request) and
-// CrashReportInformation.  Expectations follow the behaviour of the original.
-// No mail is ever sent: a recording BugReportMailer replaces the Blat transport, which this code base does not contain.
+// CrashReportInformation.
+// No mail is ever sent: a recording BugReportMailer replaces the Blat transport.
 #include "BugReportMailer.h"
 #include "ClientBugReporting.h"
 #include "ConfigFile.h"
@@ -191,7 +191,7 @@ static void testToolReporting()
              std::string("automated crash dump\n\nunknown: FATAL 00000000: minidump from ToolBugReporting.\nBacktrace for ") + dumps[1] +
                  " not found.\n\n------------------------------------\nx\n");
     writeAll("empty-dump.txt", "");
-    // getBody copies with `file >> stream.rdbuf`: an empty file sets failbit on the ifstream only, so the extra block is still appended
+    // copies with `file >> stream.rdbuf`: an empty file sets failbit on the ifstream only, so the extra block is still appended
     CHECK_STR(ToolBugReporting::getBody("empty-dump", "kept").c_str(), "\n------------------------------------\nkept\n");
     CHECK_STR(ToolBugReporting::getBody("empty-dump", 0).c_str(), "");
     std::remove("empty-dump.txt");

@@ -1,4 +1,4 @@
-# swg_client_game_structure_placement -- the overhead camera of the structure placement mode:
+# swg_client_game_structure_placement -- the overhead camera of the structure placement mode --
 # StructurePlacementCamera (the lot drawing helper, alter, setActive, drawScene).
 #
 # Top-level integration (after src/client/game/camera, graphics/renderWorld, objectSpecial, terrain and terrain/appearance, shared/lotManager):

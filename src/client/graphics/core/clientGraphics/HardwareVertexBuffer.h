@@ -4,6 +4,8 @@
 #define SWG_CLIENT_GRAPHICS_CORE_HARDWAREVERTEXBUFFER_H
 
 #include "clientGraphics/VertexBuffer.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
 class HardwareVertexBuffer : public VertexBuffer
 {
@@ -27,10 +29,15 @@ private:
     HardwareVertexBuffer &operator=(const HardwareVertexBuffer &);
 
     const Type m_type;                              // +0xc
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(HardwareVertexBuffer, m_type) == EngineObjectLayout::HardwareVertexBuffer::type, "HardwareVertexBuffer: the type the plugin reads");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(HardwareVertexBuffer) == 0x10, "HardwareVertexBuffer is 16 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(HardwareVertexBuffer) == 0x10, "HardwareVertexBuffer is 16 bytes");
 
 #endif

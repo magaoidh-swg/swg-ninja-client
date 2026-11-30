@@ -1,4 +1,4 @@
-// SharedObjectTemplate.cpp -- generated from the object template specification (see SharedObjectTemplate.h).
+// SharedObjectTemplate.cpp -- generated code (see SharedObjectTemplate.h).
 #include "SharedObjectTemplate.h"
 #include "AppearanceTemplate.h"
 #include "AppearanceTemplateList.h"
@@ -69,7 +69,7 @@ void SharedObjectTemplate::load(Iff &file)
         setBaseTemplateFromFetch(base);
         m_templateVersion = file.getCurrentName();
     }
-    // virtual call: the MOST DERIVED class answers (as in the binary), see header comment
+    // virtual call: the MOST DERIVED class answers (as in the original), see header comment
     if (getHighestTemplateVersion() != TAG_STR("0009"))
         m_versionOk = false;   // DataLint warning only; templates of other versions still load
 
@@ -574,7 +574,7 @@ namespace
 void SharedObjectTemplate::setClientDataLoader(ClientDataLoader loader) { s_clientDataLoader = loader; }
 SharedObjectTemplate::ClientDataLoader SharedObjectTemplate::getClientDataLoader() { return s_clientDataLoader; }
 
-// +0x350 (ClientObject reads it)
+// 0x350 (ClientObject reads it)
 const SharedObjectTemplateClientData *SharedObjectTemplate::getClientData() const { return static_cast<const SharedObjectTemplateClientData *>(m_clientData); }
 
 #include "ArrangementDescriptorList.h"
@@ -582,7 +582,7 @@ const SharedObjectTemplateClientData *SharedObjectTemplate::getClientData() cons
 
 // resolves slotDescriptorFilename -> m_slotDescriptor, arrangementDescriptorFilename ->
 // m_arrangementDescriptor and, through the hook, clientDataFile -> m_clientData.
-// SlotDescriptorList / ArrangementDescriptorList are in src/shared/container.  The client data: when the hook is set and the
+// The descriptors come from SlotDescriptorList / ArrangementDescriptorList (src/shared/container).  The client data: when the hook is set and the
 // parameter (this template's or, if it did not load it, the nearest base template's) is not empty, the hook's result is kept
 // at +0x350 (the template never releases it, as the original).  The base walk here notes no missing parameter.
 void SharedObjectTemplate::postLoad()

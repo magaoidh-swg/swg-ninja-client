@@ -37,7 +37,7 @@ namespace
     // the statics of the original
     MessageDispatch::Receiver *s_listener = nullptr;         // the Listener below
     Helper::CreatureVector *s_pool = nullptr;
-    // The active creature is held through a Watcher<CreatureObject>.  Only this active
+    // The active creature is a Watcher<CreatureObject>. Only this active
     // reference watches deletion; the original duplicate pool remains raw.
     struct ActiveCreatureReference
     {
@@ -50,19 +50,22 @@ namespace
         void release()
         {
             if (watcher) destroy(watcher);
-            watcher = nullptr; read = {}; destroy = {};
+            watcher = nullptr;
+            read = {};
+            destroy = {};
         }
         void set(void *object)
         {
-            auto &h = host();
-            const bool canWatch = h.createCreatureWatcher && h.getWatchedCreature && h.destroyCreatureWatcher;
+            auto &services = host();
+            const bool canWatch = services.createCreatureWatcher && services.getWatchedCreature && services.destroyCreatureWatcher;
             if (get() == object && (watcher || !canWatch || !object)) return;
-            release(); fallback = object;
+            release();
+            fallback = object;
             if (object && canWatch)
             {
-                watcher = h.createCreatureWatcher(object);
-                read = h.getWatchedCreature;
-                destroy = h.destroyCreatureWatcher;
+                watcher = services.createCreatureWatcher(object);
+                read = services.getWatchedCreature;
+                destroy = services.destroyCreatureWatcher;
             }
         }
     } s_creature;
@@ -93,7 +96,7 @@ namespace
         return id.localize();
     }
 
-    // NameErrors::nameApproved (initialised by with the table "ui" and the text "name_approved")
+    // NameErrors::nameApproved (initialised with the table "ui" and the text "name_approved")
     bool isNameApproved(const StringId &id) { return id.getTable() == "ui" && id.getText() == "name_approved"; }
 
     void send(const GameNetworkMessage &message)                    // GameNetwork::send(message, reliable = true)
@@ -131,7 +134,7 @@ namespace
             SwgCuiCreationHost::unimplemented("SwgCuiAvatarCreationHelper: destroyCreature (SwgCuiCreationHost::Services::destroyCreature)");
     }
 
-    // the Listener -
+    // the Listener
     class Listener : public MessageDispatch::Receiver
     {
     public:
@@ -179,18 +182,18 @@ namespace
                 Helper::onRandomNameReceived(msg.getRaceTemplate(), msg.getName(), StringId(wire.table, wire.text));
                 return;
             }
-            const CuiMessageBox::BoxMessage *const bm = dynamic_cast<const CuiMessageBox::BoxMessage *>(&message);
-            if (!bm)
+            const CuiMessageBox::BoxMessage *const boxMessage = dynamic_cast<const CuiMessageBox::BoxMessage *>(&message);
+            if (!boxMessage)
                 return;
             if (message.isType(CuiMessageBox::Messages::CLOSED))
             {
                 s_waitingForCreation = false;
-                if (bm->getMessageBox() == s_boxCreate)
+                if (boxMessage->getMessageBox() == s_boxCreate)
                     s_boxCreate = nullptr;
-                else if (bm->getMessageBox() == s_boxName)
+                else if (boxMessage->getMessageBox() == s_boxName)
                     s_boxName = nullptr;
             }
-            else if (message.isType(CuiMessageBox::Messages::COMPLETED) && dynamic_cast<const CuiMessageBox::CompletedMessage *>(bm) && s_waitingForCreation)
+            else if (message.isType(CuiMessageBox::Messages::COMPLETED) && dynamic_cast<const CuiMessageBox::CompletedMessage *>(boxMessage) && s_waitingForCreation)
             {
                 s_waitingForCreation = false;
                 AbortedTransceiver transceiver;
@@ -267,7 +270,7 @@ bool SwgCuiAvatarCreationHelper::finishCreation(bool automatic)
     std::string serverTemplateName;
     std::string serverHairObjectTemplateName;
     std::string hairCustomizationString;
-    float scaleFactor = 1.0f;                                                    // 0x3f800000
+    float scaleFactor = 1.0f;
 
     if (!creature)
     {
@@ -309,7 +312,7 @@ bool SwgCuiAvatarCreationHelper::finishCreation(bool automatic)
                 Warning("could not save hair customizations");
         }
         name = host().getObjectName ? host().getObjectName(creature) : Unicode::String();
-        scaleFactor = host().getScaleFactor ? host().getScaleFactor(creature) : 1.0f;      // creature +0x734
+        scaleFactor = host().getScaleFactor ? host().getScaleFactor(creature) : 1.0f;
         s_lastCreationAutomatic = false;
         s_automaticName.clear();
     }
@@ -370,7 +373,7 @@ void *SwgCuiAvatarCreationHelper::duplicateCreatureWithClothesAndCustomization(c
     void *const creature = duplicateCreature(base);
     if (creature)
     {
-        // the copy gets a client side network id before anything goes into its slots (the name of `base` is not copied here)
+        // the copy gets a client side network id before anything goes into its slots (this function does not copy the name of `base`)
         if (host().assignClientNetworkId)
             host().assignClientNetworkId(creature);
         else
@@ -380,7 +383,7 @@ void *SwgCuiAvatarCreationHelper::duplicateCreatureWithClothesAndCustomization(c
         if (host().getCustomization && host().loadCustomization && host().getCustomization(base, customization))
             host().loadCustomization(creature, customization);
         if (host().copyClothes)
-            host().copyClothes(const_cast<void *>(base), creature);               // the wearable data loop of + the hair customization copy
+            host().copyClothes(const_cast<void *>(base), creature);               // the wearable data loop and the hair customization copy
         else
             SwgCuiCreationHost::unimplemented("SwgCuiAvatarCreationHelper::duplicateCreatureWithClothesAndCustomization: the wearables / hair loop (SwgCuiCreationHost::Services::copyClothes)");
     }
@@ -406,18 +409,18 @@ void SwgCuiAvatarCreationHelper::purgeExtraPoolMembers()
     s_pool->push_back(base);
 }
 
-void SwgCuiAvatarCreationHelper::getCreaturesFromPool(CreatureVector &cv, int n)
+void SwgCuiAvatarCreationHelper::getCreaturesFromPool(CreatureVector &creatures, int count)
 {
-    cv.clear();
+    creatures.clear();
     if (s_pool->empty())
     {
         Warning("Can't request creatures from pool until there is at least one within it.");
         return;
     }
-    cv.reserve(static_cast<size_t>(n));
-    s_pool->reserve(static_cast<size_t>(n));
+    creatures.reserve(static_cast<size_t>(count));
+    s_pool->reserve(static_cast<size_t>(count));
     void *const base = getCreature();
-    for (int i = 0; i < n; ++i)
+    for (int i = 0; i < count; ++i)
     {
         if (static_cast<int>(s_pool->size()) <= i)
         {
@@ -428,7 +431,7 @@ void SwgCuiAvatarCreationHelper::getCreaturesFromPool(CreatureVector &cv, int n)
         if (creature != base && creature)
         {
             if (host().copyHair)
-                host().copyHair(base, creature);                                  // base, creature, false
+                host().copyHair(base, creature);
             if (host().getObjectName && host().setObjectName)
                 host().setObjectName(creature, host().getObjectName(base));
             std::string customization;
@@ -441,7 +444,7 @@ void SwgCuiAvatarCreationHelper::getCreaturesFromPool(CreatureVector &cv, int n)
         }
         if (creature && host().resetRotateTranslate)
             host().resetRotateTranslate(creature);
-        cv.push_back(creature);
+        creatures.push_back(creature);
     }
 }
 
@@ -593,48 +596,48 @@ namespace
     // the wait loop both music functions end with: alter the audio by the real time that passed and sleep 5 ms, until `seconds` have passed (`atLeastOnce`: do / while)
     void waitAlteringAudio(float seconds, bool atLeastOnce)
     {
-        SwgCuiCreationHost::Services &h = host();
-        if (!h.getElapsedSeconds)
+        SwgCuiCreationHost::Services &services = host();
+        if (!services.getElapsedSeconds)
         {
             SwgCuiCreationHost::unimplemented("SwgCuiAvatarCreationHelper: PerformanceTimer / Audio::alter wait loop (SwgCuiCreationHost::Services::getElapsedSeconds)");
             return;
         }
-        float waitTimer = 0.0f;                                                  // a float local of the original, stored after every addition
-        double last = h.getElapsedSeconds();
+        float waitTimer = 0.0f;                                                  // a float local in the original, stored after every addition
+        double last = services.getElapsedSeconds();
         bool first = true;
         while ((first && atLeastOnce) || waitTimer < seconds)
         {
             first = false;
-            const double now = h.getElapsedSeconds();
+            const double now = services.getElapsedSeconds();
             const float dt = static_cast<float>(now - last);
             last = now;
             waitTimer += dt;
-            if (h.audioAlter)
-                h.audioAlter(dt);
-            if (h.sleepMs)
-                h.sleepMs(5);                                                    // Sleep(5)
+            if (services.audioAlter)
+                services.audioAlter(dt);
+            if (services.sleepMs)
+                services.sleepMs(5);                                             // Sleep(5)
         }
     }
 }
 
 void SwgCuiAvatarCreationHelper::restartMusic(bool onlyIfNotPlaying)
 {
-    SwgCuiCreationHost::Services &h = host();
-    if (!onlyIfNotPlaying || !(h.isMusicPlaying && h.isMusicPlaying()))
+    SwgCuiCreationHost::Services &services = host();
+    if (!onlyIfNotPlaying || !(services.isMusicPlaying && services.isMusicPlaying()))
     {
-        if (h.stopMusicSound)
-            h.stopMusicSound(1.0f);
+        if (services.stopMusicSound)
+            services.stopMusicSound(1.0f);
     }
     waitAlteringAudio(1.0f, true);
 }
 
 void SwgCuiAvatarCreationHelper::stopMusic(float fadeout, bool restartMainMusic)
 {
-    SwgCuiCreationHost::Services &h = host();
-    if (h.stopMusicSound)
-        h.stopMusicSound(fadeout);
-    if (restartMainMusic && h.restartMainMusic)
-        h.restartMainMusic(true);
+    SwgCuiCreationHost::Services &services = host();
+    if (services.stopMusicSound)
+        services.stopMusicSound(fadeout);
+    if (restartMainMusic && services.restartMainMusic)
+        services.restartMainMusic(true);
     if (0.0f < fadeout)
         waitAlteringAudio(fadeout, true);
 }

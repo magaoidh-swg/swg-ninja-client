@@ -1,4 +1,4 @@
-# swg_client_water -- WaterManager, ClientGlobalWaterManager2 (primitives), ClientLocalWaterManager.
+# swg_client_water -- WaterManager, ClientGlobalWaterManager2 (and its primitives), ClientLocalWaterManager.
 # swg_client_water_core holds the device-free algorithms (mesh tessellation, retriangulation) so the differential tests can link them without the graphics stack.
 # Top-level integration: add_subdirectory(src/client/water) after src/client/environment; add_subdirectory(water) in tests/CMakeLists.txt.
 cmake_minimum_required(VERSION 3.16)
@@ -19,4 +19,9 @@ target_compile_features(swg_client_water PUBLIC cxx_std_17)
 if(MSVC)
     target_compile_options(swg_client_water_core PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
     target_compile_options(swg_client_water PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+endif()
+
+# the x87 blocks of this library as ml64 routines on x64 (cmake/SwgClientX87.cmake; nothing on x86)
+if(TARGET swg_client_water_core)
+    swg_use_client_x87(swg_client_water_core)
 endif()

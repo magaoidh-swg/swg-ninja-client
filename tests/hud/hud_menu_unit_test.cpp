@@ -1,5 +1,5 @@
 // hud_menu_unit_test -- CuiRadialMenuManager::populateMenu, menu creation, answers and selection, the double
-// click action and the range helpers.  Every expected value is derived by hand from the behaviour of the original client.
+// click action and the range helpers.  Every expected value is derived by hand from the behaviour of the original.
 #include "TestHarness.h"
 #include "HudTestSupport.h"
 
@@ -56,7 +56,7 @@ namespace
         env.player.exists = true;
 
         // ---- creatures
-        CHECK_EQ(populate(env, creature()), "1|1.0/7:01");                      // a quiet NPC: Examine only (as the original client shows it)
+        CHECK_EQ(populate(env, creature()), "1|1.0/7:01");                      // a quiet NPC: Examine only
         Facts attackable = creature();
         attackable.attackable = true;
         CHECK_EQ(populate(env, attackable), "1|1.0/3:01 2.0/7:01");
@@ -327,7 +327,7 @@ namespace
         CHECK(CRM::createMenu(*target, UIPoint(120, 80)));
         UIRadialMenu *radial = CRM::getRadial();
         CHECK(radial != nullptr && CRM::getPopup() == nullptr && CRM::isActive());
-        CHECK_EQ(CRM::getSequenceGlobal(), 1);                                   // the first menu is sequence 1 (as in the original client)
+        CHECK_EQ(CRM::getSequenceGlobal(), 1);                                   // the first menu is sequence 1
         CHECK_EQ(env.requests.size(), static_cast<size_t>(1));
         CHECK(env.requests[0].target == id && env.requests[0].requestor == NetworkId(1) && env.requests[0].sequence == 1);
         CHECK_EQ(describeVector(env.requests[0].data), "1.0/7:01");

@@ -6,6 +6,7 @@
 #include "MemoryBlockManager.h"   // sharedFoundation (src/shared/foundation), the reconstructed pool
 #include <cstddef>
 #include <string>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class DataTableCell
 {
@@ -60,9 +61,7 @@ private:
     std::string m_value;
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(DataTableCellInt) == 8, "original DataTableCellInt is { vptr, int } = 8 bytes (element size 8)");
-static_assert(sizeof(DataTableCellFloat) == 8, "original DataTableCellFloat is { vptr, float } = 8 bytes (element size 8)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(DataTableCellInt) == 8, "original DataTableCellInt is { vptr, int } = 8 bytes (element size 8)");
+SWG_ORIGINAL_LAYOUT(sizeof(DataTableCellFloat) == 8, "original DataTableCellFloat is { vptr, float } = 8 bytes (element size 8)");
 
 #endif

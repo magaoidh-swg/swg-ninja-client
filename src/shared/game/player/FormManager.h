@@ -112,8 +112,8 @@ public:
     static bool isInstalled();
     static void reloadData();                                    // clearData(); loadData();
     static const Form *getFormByName(const std::string &formName);
-    static const Form *getFormForServerObjectTemplate(const std::string &serverObjectTemplate);
-    static const Form *getFormForSharedObjectTemplate(const std::string &sharedObjectTemplate);
+    static const Form *getFormForServerObjectTemplate(const std::string &serverTemplateName);
+    static const Form *getFormForSharedObjectTemplate(const std::string &sharedTemplateName);
     static bool getAutomaticallyCreateObject(const std::string &serverObjectTemplate);
     static const std::string &getEmptyStringPlaceholder();
     static PackedFormData packFormData(const UnpackedFormData &unpackedData);

@@ -1,6 +1,6 @@
-// BlueprintTextureRendererTemplate.cpp
+// BlueprintTextureRendererTemplate.cpp -- see BlueprintTextureRendererTemplate.h.
 //
-// Deviations from the retail code (each deliberate):
+// Deviations from the retail code (each deliberate; lists them)
 //   * Required FORMs / chunks that are missing are a Fatal here (ShaderHost::requireForm / requireChunk).  The retail Iff returns false silently and the loader
 //     carries on reading whatever follows; no shipped .trt takes that path (the census test loads every one of them).
 //   * An unsupported render command / camera / condition / operation / template version is a Fatal in retail too (same texts).  The retail texts for a render command
@@ -349,7 +349,7 @@ namespace
         {
             if (!shaderIndexOk(m_shaderIndex, shaders, "ShaderRenderSetCommand"))
                 return;
-            const StaticShader &shader = shaders[static_cast<size_t>(m_shaderIndex)]->prepareToView();      // Shader slot 5
+            const StaticShader &shader = shaders[static_cast<size_t>(m_shaderIndex)]->prepareToView();
             const int passCount = shader.getNumberOfPasses();
             for (int pass = 0; pass < passCount; ++pass)
             {
@@ -791,7 +791,7 @@ namespace
             m_constantColor.setG(iff->read_uint8());
             m_constantColor.setB(iff->read_uint8());
             const std::string name = iff->read_string();
-            m_alphaVariableId = trTemplate.submitRangedIntVariable(name, 0, 0x100, true);
+            m_alphaVariableId = trTemplate.submitRangedIntVariable(name, 0, 256, true);
             iff->exitChunk();
         }
         virtual void execute(const BlueprintTextureRendererTemplate &, const IntVector &intValues, ShaderVector &shaders) const
@@ -1423,12 +1423,12 @@ bool BlueprintTextureRendererTemplate::render(Texture *destinationTexture, const
 
         Graphics::beginScene();
         Graphics::setRenderTarget(destinationTexture, CF_none, mipmapLevel);
-        camera->callBeginScene();                                                            // Camera slot 23
+        camera->callBeginScene();
         Graphics::setObjectToWorldTransformAndScale(Transform::identity, Vector::xyz111);
         Graphics::setCullMode(GCM_counterClockwise);
         for (RenderCommandContainer::const_iterator i = m_renderCommands->begin(); i != m_renderCommands->end(); ++i)
             (*i)->execute(*this, intValues, shaders);
-        camera->callEndScene();                                                              // Camera slot 25
+        camera->callEndScene();
         Graphics::endScene();
         endFrameSucceeded = Graphics::copyRenderTargetToNonRenderTargetTexture();
         Graphics::setRenderTarget(nullptr, CF_none, 0);

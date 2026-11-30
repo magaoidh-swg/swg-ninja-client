@@ -16,7 +16,7 @@ namespace Unicode
     }
 
     // The original reads the lead byte as a SIGNED char: for 2/3 byte sequences the lead byte is
-    // (char & 0x1f) / sign-extended char arithmetic exactly as in the original (the result is truncated to 16 bits).
+    // (char & 0x1f) / sign-extended char arithmetic exactly as in the original (result is truncated to 16 bits).
     int UTF8_convertCharToUTF16(const char *ptr, UTF16 *ret)
     {
         const int len = UTF8_charSize(ptr);

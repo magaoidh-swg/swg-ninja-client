@@ -26,7 +26,7 @@ namespace
 
     // The two boundary classes that can carry a local water table: LayerItem type 1 (rectangle, flag +0x58 / height +0x5c) and
     // type 2 (polygon, flag +0x38 / height +0x3c) -- see collectWaterBoundaries.
-    const float kLowest = -3.4028235e+38f;     // the initial value of (-FLT_MAX)
+    const float kLowest = -3.4028235e+38f;     // the initial value (-FLT_MAX)
 
     inline int roundTowardZero(double value) { return static_cast<int>(value); }    // _ftol
 }
@@ -103,7 +103,7 @@ int TerrainFloraGroup::chooseChild(const FloraFamily &family, float childChoice)
 
 const FloraChild &TerrainFloraGroup::createFlora(const FloraInfo &info) const
 {
-    const float childChoice = getChildChoice(info);                      // fstp [ebp+8]
+    const float childChoice = getChildChoice(info);                      // stored as a float
     const FloraFamily *family = findFamily(info.a);                     // returns byte +0 (family id), lookup
     if (family && !family->children.empty())                            // child count > 0
         return family->children[static_cast<size_t>(chooseChild(*family, childChoice))];   // child at index * 0x24
@@ -137,7 +137,7 @@ float TerrainRadialGroup::getChildChoice(const FloraInfo &info)
     return static_cast<float>(rd(static_cast<double>(info.b) * static_cast<double>(0.003921569f)));
 }
 
-// the same running weight walk as TerrainFloraGroup::chooseChild
+// the same running weight walk as the flora group's
 int TerrainRadialGroup::chooseChild(const swg::terrain::RadialFamily &family, float childChoice)
 {
     const X87::Rounder rd;
@@ -325,7 +325,7 @@ ProceduralTerrainAppearanceTemplate::ProceduralTerrainAppearanceTemplate(const c
 // frees the name, the shader name, the generator, the baked terrain and the water list (all owned members here)
 ProceduralTerrainAppearanceTemplate::~ProceduralTerrainAppearanceTemplate() {}
 
-// version 0013 / version 0014: the header fields in file order, the TerrainGenerator and the BakedTerrain
+// Versions 0013 and 0014: the header fields in file order, then the TerrainGenerator and the BakedTerrain.
 void ProceduralTerrainAppearanceTemplate::load(const std::vector<uint8_t> &image)
 {
     using swg::terrain::ParseReport;
@@ -366,10 +366,9 @@ void ProceduralTerrainAppearanceTemplate::load(const std::vector<uint8_t> &image
         m_floraTier[i].tileBorder = tiers[i]->tileBorder;
         m_floraTier[i].seed = static_cast<int>(tiers[i]->seed);
     }
-    // *(this + 0x94) = mapWidth... *(this + 0x28) / (float)*(this + 0x2c)
     m_tileWidthInMeters = m_chunkWidthInMeters / static_cast<float>(m_numberOfTilesPerChunk);       // a zero tile count gives infinity as the x87 does
     m_bakedMaps = TerrainBakedMaps(m_terrain->baked());
-    // the ChunkGenerator takes the x87 precision of the process: the retail client runs with PC 24.  and the file access of its images (the ramp affectors' and
+    // the ChunkGenerator takes the x87 precision of the process (the retail client runs with PC 24) and the file access of its images (the ramp affectors' and
     // the bitmap families' TGA files, read by TerrainGenerator::load in the original)
     m_generator.reset(new swg::terrain::ChunkGenerator(*m_terrain, X87::precision24() ? swg::terrain::FpPrecision::PC24 : swg::terrain::FpPrecision::PC53, s_imageFileReader));
     if (s_imageFileReader)
@@ -418,7 +417,7 @@ bool ProceduralTerrainAppearanceTemplate::getWaterHeight(const Vector &position,
         best = m_globalWaterTableHeight;
     for (const WaterBoundary &entry : m_waterBoundaries)
     {
-        if (entry.first->isWithin(position.x, position.z) != 0.0f)         // fcmp with 0.0 (the virtual at +0x24 returns the fuzzy value)
+        if (entry.first->isWithin(position.x, position.z) != 0.0f)         // compared with 0.0 (isWithin returns the fuzzy value)
         {
             if (entry.second > best)                                        // the larger of the two
                 best = entry.second;

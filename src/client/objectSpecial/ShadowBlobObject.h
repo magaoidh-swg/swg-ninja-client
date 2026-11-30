@@ -5,6 +5,7 @@
 #define SWG_CLIENT_OBJECTSPECIAL_SHADOWBLOBOBJECT_H
 
 #include "Object.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace DPVS { class RegionOfInfluence; }
 
@@ -30,8 +31,6 @@ private:
     DPVS::RegionOfInfluence *m_dpvsRegionOfInfluence;  // +0xa4
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ShadowBlobObject) == 0xa8, "ShadowBlobObject is Object + radius + region of influence");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShadowBlobObject) == 0xa8, "ShadowBlobObject is Object + radius + region of influence");
 
 #endif

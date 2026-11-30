@@ -13,6 +13,7 @@
 
 #include <cstdio>
 #include <cstring>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -37,7 +38,7 @@ namespace
         DWORD     Reserved[3];
         BYTE      KdHelp[0x4c];          // KDHELP of the 32-bit SDK the client was built with
     };
-    static_assert(sizeof(void *) != 4 || sizeof(StackFrame32) == 0xa4, "STACKFRAME is 0xa4 bytes (0x29 dwords zeroed)");
+    SWG_ORIGINAL_LAYOUT(sizeof(StackFrame32) == 0xa4, "STACKFRAME is 0xa4 bytes (0x29 dwords zeroed)");
     struct ImageHlpSymbol32  // IMAGEHLP_SYMBOL with room for 0x100 name characters
     {
         DWORD SizeOfStruct;   // 0x18
@@ -138,8 +139,8 @@ void DebugHelp::install()
 
         ms_symSetOptions(0x16);
 
-        char path[0x208];
-        if (GetModuleFileNameA(nullptr, path, 0x208) == 0)
+        char path[520];
+        if (GetModuleFileNameA(nullptr, path, 520) == 0)
             Fatal("GetModuleFileName failed");
         char *slash = std::strrchr(path, '\\');
         if (slash)
@@ -199,11 +200,6 @@ void DebugHelp::getCallStack(uint32_t *callStack, int sizeOfCallStack)
     {
         StackFrame32 frame;
         std::memset(&frame, 0, sizeof(frame));
-#if defined(_M_IX86)
-        frame.AddrPC.Offset = context.Eip;
-        frame.AddrFrame.Offset = context.Ebp;
-        frame.AddrStack.Offset = context.Esp;
-#endif
         frame.AddrPC.Mode = 3;
         frame.AddrFrame.Mode = 3;
         frame.AddrStack.Mode = 3;
@@ -254,11 +250,11 @@ bool DebugHelp::writeMiniDump(char const *miniDumpFileName, _EXCEPTION_POINTERS 
     if (!ms_miniDumpWriteDump)
         return false;
 
-    char defaultName[0x100];
+    char defaultName[256];
     if (!miniDumpFileName)
     {
-        char program[0x200];
-        if (GetModuleFileNameA(nullptr, program, 0x200) == 0)
+        char program[512];
+        if (GetModuleFileNameA(nullptr, program, 512) == 0)
             return false;
         char *base = std::strrchr(program, '\\');
         char *name = base ? base + 1 : program;

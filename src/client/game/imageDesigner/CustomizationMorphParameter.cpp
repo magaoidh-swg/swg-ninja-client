@@ -12,15 +12,15 @@
 
 namespace
 {
-    // the float constants of the original: pi and 1/180
+    // the float constants of the original (read from the image): pi 1/180
     const float c_pi = 3.14159274101257f;
     const float c_degreesToRadians = 0.00555555569008f;
 
-    const Unicode::unicode_char_t c_whitespace[] = {L' ', L'\n', L'\r', L'\t', 0};   // L" \n\r\t"
+    const Unicode::unicode_char_t c_whitespace[] = {L' ', L'\n', L'\r', L'\t', 0};   // L" \n\r\t" (the argument)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// the ScaleFactorChanged transceiver (the original constructs it at start up and destroys it at exit)
+// the transceiver the original constructs at start up and destroys at exit
 CustomizationMorphParameter::ScaleFactorChangedTransceiver &CustomizationMorphParameter::scaleFactorChangedTransceiver()
 {
     static ScaleFactorChangedTransceiver s_transceiver;
@@ -44,7 +44,7 @@ int CustomizationMorphParameter::parseTwoTokens(Unicode::String const &str, Unic
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// Empty UI value adapter; the original constructor is the one below.
+// Empty UI value adapter.
 CustomizationMorphParameter::CustomizationMorphParameter()
     : varStart(nullptr), varEnd(nullptr), target(0.0f), current(0.0f), theDefault(0.0f), cameraYaw(0.0f), cameraYawValid(false),
       isScale(false), isDiscrete(false), discreteRange(0), reverse(false), randomizable(false), randomizableGroup(false) {}
@@ -83,7 +83,7 @@ CustomizationMorphParameter::CustomizationMorphParameter(CustomizationData &cdat
         varEnd = dynamic_cast<RangedIntCustomizationVariable *>(CustomizationManager::findVariable(cdata, varEndName));
 
     cameraYaw = data.cameraYaw;
-    cameraYawValid = cameraYaw != 0.0f;                           // a compare with 0.0
+    cameraYawValid = cameraYaw != 0.0f;                           // compared with the constant 0.0
     isScale = data.isScale;
     isDiscrete = data.discrete;
     reverse = data.reverse;
@@ -93,11 +93,11 @@ CustomizationMorphParameter::CustomizationMorphParameter(CustomizationData &cdat
     if (isDiscrete && varStart)
     {
         int begin = 0;
-        varStart->getRange(begin, discreteRange);                  // vtable slot 9
+        varStart->getRange(begin, discreteRange);
         --discreteRange;
     }
 
-    //-- cameraYaw from degrees to radians: fld pi; fmul yaw; fmul 1/180; fstp (two multiplies at the precision control)
+    //-- cameraYaw from degrees to radians: pi * yaw, then * 1/180 (two multiplies, each rounded to the precision control)
     if (cameraYawValid)
     {
         const X87::Rounder q;
@@ -150,7 +150,7 @@ void CustomizationMorphParameter::update(Object const &obj, float value)
 {
     const X87::Rounder q;
 
-    // the machine code (fcomp / test ah, 5 / jp ...) clamps like clamp(0, value, 1): below 0 -> 0, above 1 -> 1, everything else (a NaN included) unchanged
+    // the original clamps like clamp(0, value, 1): below 0 -> 0, above 1 -> 1, everything else (a NaN included) unchanged
     float localValue;
     if (value < 0.0f)
         localValue = 0.0f;
@@ -180,7 +180,7 @@ void CustomizationMorphParameter::update(Object const &obj, float value)
 
     if (isScale)
     {
-        // the unclamped value goes out (the original passes &param_2 to the pair constructor)
+        // the unclamped value goes out (the original passes the address of the `value` argument to the pair constructor)
         scaleFactorChangedTransceiver().emitMessage(Messages::ScaleFactorChanged::Payload(obj.getNetworkId(), value));
     }
     current = localValue;
@@ -195,7 +195,7 @@ bool CustomizationMorphParameter::incrementTarget(Object const &obj, float incre
     bool doUpdate = true;
     if (target > current)
     {
-        // the target is above (ordered compare): min(target, increment + current); fcomp of the sum against the target picks the sum only when it is below (a NaN picks the target)
+        // the target is above (ordered compare): min(target, increment + current); the sum is picked only when it is below the target (a NaN picks the target)
         const float sum = static_cast<float>(q(static_cast<double>(increment) + static_cast<double>(current)));
         newValue = (sum < target) ? sum : target;
     }
@@ -237,7 +237,7 @@ float CustomizationMorphParameter::normalizeScale(Object const &obj, SharedObjec
         const double scaleMin = static_cast<double>(tmpl->getScaleMin());
         const double scaleRange = q(scaleMax - scaleMin);
         if (0.0 < scaleRange)
-            return static_cast<float>(q(q(static_cast<double>(obj.getScale().y) - scaleMin) / scaleRange));   // the scale is the float at object + 0x48
+            return static_cast<float>(q(q(static_cast<double>(obj.getScale().y) - scaleMin) / scaleRange));
     }
     return 1.0f;
 }

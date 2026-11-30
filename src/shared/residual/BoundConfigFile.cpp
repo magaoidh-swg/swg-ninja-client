@@ -153,7 +153,7 @@ namespace residual
         return static_cast<float>(std::strtod(text.c_str(), nullptr));
     }
 
-    // reconstructed by the graphics-core package; repeated here so Element is complete: four characters, blank padded, big endian
+    // also reconstructed in clientGraphics/GraphicsOptionTags.cpp; repeated here so Element is complete: four characters, blank padded, big endian
     uint32_t BoundConfigFile::Element::getAsTag() const
     {
         uint32_t tag = 0;
@@ -161,7 +161,7 @@ namespace residual
         for (int i = 0; i < 4; ++i)
         {
             const char c = i < length ? value_[static_cast<std::size_t>(i)] : ' ';
-            tag = (tag << 8) | static_cast<uint32_t>(static_cast<int>(c));   // `(int)cVar3`: a char >= 0x80 sign-extends
+            tag = (tag << 8) | static_cast<uint32_t>(static_cast<int>(c));   // as in the original, a char >= 0x80 sign-extends
         }
         return tag;
     }

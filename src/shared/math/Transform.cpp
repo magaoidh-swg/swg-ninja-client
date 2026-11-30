@@ -10,6 +10,11 @@
 
 #include <cstring>
 
+// x64: the x87 sequences of yaw_l / pitch_l / roll_l as ml64 routines (MathX87_x64.asm); the last argument is the x87 control word
+extern "C" void swg_math_transform_yaw_l(float *matrix, float radians, unsigned controlWord);
+extern "C" void swg_math_transform_pitch_l(float *matrix, float radians, unsigned controlWord);
+extern "C" void swg_math_transform_roll_l(float *matrix, float radians, unsigned controlWord);
+
 const Transform Transform::identity;   // static init stub writes the 3x4 identity
 
 namespace
@@ -47,10 +52,10 @@ namespace
     }
 
     // FPU path.  The x87 keeps intermediates in extended precision, modelled with double and rounded to the precision control after every operation (X87::Rounder).  The summation ORDER is the order of the
-    // machine code (identical in the alias branch): every element is
-    // ((first product + second product) + third product) [+ lhs translation], e.g. out[0] = ((a2*b8 + a0*b0) + b4*a1).  The order
-    // only shows (as a last-bit float difference) when the terms nearly cancel
-    // (the world transform of an object whose parent is almost its inverse).  The alias branch of the original (out == left || out == right) loads all operands
+    // machine code (loads and faddp pairs read, identical in the alias branch): every element is
+    // ((first product + second product) + third product) [+ lhs translation], e.g. out[0] = ((a2*b8 + a0*b0) + b4*a1).  Summing the
+    // terms in another order differs (in the last bit of the float) only when the terms nearly cancel
+    // (e.g. the world transform of an object whose parent is almost its inverse).  The alias branch of the original (out == left || out == right) loads all operands
     // into temporaries first; the result is identical, so one body serves both.
     void multiplyFpu(float *out, const float *a, const float *b)
     {
@@ -109,76 +114,8 @@ void Transform::debugPrint(const char *header) const
 // runs), which no double model reproduces; each stored element is rounded to float by fstp.
 void Transform::yaw_l(float radians)
 {
-#if defined(_M_IX86)
-    float t4, t8, tc;
-    float *const m = &matrix[0][0];
-    __asm
-    {
-        mov ecx, m
-        fld dword ptr [radians]
-        mov eax, dword ptr [ecx + 0x10]
-        fsin
-        mov edx, dword ptr [ecx + 0x18]
-        mov dword ptr [t4], eax
-        mov eax, dword ptr [ecx + 0x20]
-        mov dword ptr [tc], eax
-        fld dword ptr [radians]
-        fcos
-        mov dword ptr [radians], edx
-        mov edx, dword ptr [ecx + 0x28]
-        mov dword ptr [t8], edx
-        fld dword ptr [ecx]
-        fld dword ptr [ecx + 8]
-        fld st(1)
-        fmul st(0), st(3)
-        fld st(1)
-        fmul st(0), st(5)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx]
-        fmul st(0), st(2)
-        fxch st(1)
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 8]
-        fld dword ptr [t4]
-        fmul st(0), st(1)
-        fld dword ptr [radians]
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 0x10]
-        fld dword ptr [radians]
-        fmul st(0), st(1)
-        fld dword ptr [t4]
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 0x18]
-        fld dword ptr [tc]
-        fmul st(0), st(1)
-        fld dword ptr [t8]
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 0x20]
-        fld dword ptr [t8]
-        fmul st(0), st(1)
-        fld dword ptr [tc]
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 0x28]
-        fstp st(0)
-        fstp st(0)
-    }
-    (void)t4; (void)t8; (void)tc;
-#else
-    const double s = std::sin(d(radians));
-    const double c = std::cos(d(radians));
-    for (int i = 0; i < 3; ++i)
-    {
-        const double a = matrix[i][0];
-        const double k = matrix[i][2];
-        matrix[i][0] = f(a * c - k * s);
-        matrix[i][2] = f(a * s + k * c);
-    }
-#endif
+    // x64: the same instructions as an ml64 routine (MathX87_x64.asm) under the calling thread's software x87 word
+    swg_math_transform_yaw_l(&matrix[0][0], radians, X87::controlWord());
 }
 
 // rotation about local X.  The machine code is replayed with the real FPU (inline assembler): fsin / fcos return extended precision values and every
@@ -186,76 +123,8 @@ void Transform::yaw_l(float radians)
 // runs), which no double model reproduces; each stored element is rounded to float by fstp.
 void Transform::pitch_l(float radians)
 {
-#if defined(_M_IX86)
-    float t4, t8, tc;
-    float *const m = &matrix[0][0];
-    __asm
-    {
-        mov ecx, m
-        fld dword ptr [radians]
-        mov eax, dword ptr [ecx + 0x14]
-        fsin
-        mov edx, dword ptr [ecx + 0x18]
-        mov dword ptr [t4], eax
-        mov eax, dword ptr [ecx + 0x24]
-        mov dword ptr [tc], eax
-        fld dword ptr [radians]
-        fcos
-        mov dword ptr [radians], edx
-        mov edx, dword ptr [ecx + 0x28]
-        mov dword ptr [t8], edx
-        fld dword ptr [ecx + 4]
-        fld dword ptr [ecx + 8]
-        fld st(1)
-        fmul st(0), st(3)
-        fld st(1)
-        fmul st(0), st(5)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 4]
-        fmul st(0), st(2)
-        fxch st(1)
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 8]
-        fld dword ptr [t4]
-        fmul st(0), st(1)
-        fld dword ptr [radians]
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 0x14]
-        fld dword ptr [radians]
-        fmul st(0), st(1)
-        fld dword ptr [t4]
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 0x18]
-        fld dword ptr [tc]
-        fmul st(0), st(1)
-        fld dword ptr [t8]
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 0x24]
-        fld dword ptr [t8]
-        fmul st(0), st(1)
-        fld dword ptr [tc]
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 0x28]
-        fstp st(0)
-        fstp st(0)
-    }
-    (void)t4; (void)t8; (void)tc;
-#else
-    const double s = std::sin(d(radians));
-    const double c = std::cos(d(radians));
-    for (int i = 0; i < 3; ++i)
-    {
-        const double b = matrix[i][1];
-        const double k = matrix[i][2];
-        matrix[i][1] = f(k * s + b * c);
-        matrix[i][2] = f(k * c - b * s);
-    }
-#endif
+    // x64: the same instructions as an ml64 routine (MathX87_x64.asm) under the calling thread's software x87 word
+    swg_math_transform_pitch_l(&matrix[0][0], radians, X87::controlWord());
 }
 
 // rotation about local Z.  The machine code is replayed with the real FPU (inline assembler): fsin / fcos return extended precision values and every
@@ -263,76 +132,8 @@ void Transform::pitch_l(float radians)
 // runs), which no double model reproduces; each stored element is rounded to float by fstp.
 void Transform::roll_l(float radians)
 {
-#if defined(_M_IX86)
-    float t4, t8, tc;
-    float *const m = &matrix[0][0];
-    __asm
-    {
-        mov ecx, m
-        fld dword ptr [radians]
-        mov eax, dword ptr [ecx + 0x10]
-        fsin
-        mov edx, dword ptr [ecx + 0x14]
-        mov dword ptr [t4], eax
-        mov eax, dword ptr [ecx + 0x20]
-        mov dword ptr [tc], eax
-        fld dword ptr [radians]
-        fcos
-        mov dword ptr [radians], edx
-        mov edx, dword ptr [ecx + 0x24]
-        mov dword ptr [t8], edx
-        fld dword ptr [ecx]
-        fld dword ptr [ecx + 4]
-        fld st(1)
-        fmul st(0), st(3)
-        fld st(1)
-        fmul st(0), st(5)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx]
-        fmul st(0), st(2)
-        fxch st(1)
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 4]
-        fld dword ptr [t4]
-        fmul st(0), st(1)
-        fld dword ptr [radians]
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 0x10]
-        fld dword ptr [radians]
-        fmul st(0), st(1)
-        fld dword ptr [t4]
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 0x14]
-        fld dword ptr [tc]
-        fmul st(0), st(1)
-        fld dword ptr [t8]
-        fmul st(0), st(3)
-        faddp st(1), st(0)
-        fstp dword ptr [ecx + 0x20]
-        fld dword ptr [t8]
-        fmul st(0), st(1)
-        fld dword ptr [tc]
-        fmul st(0), st(3)
-        fsubp st(1), st(0)
-        fstp dword ptr [ecx + 0x24]
-        fstp st(0)
-        fstp st(0)
-    }
-    (void)t4; (void)t8; (void)tc;
-#else
-    const double s = std::sin(d(radians));
-    const double c = std::cos(d(radians));
-    for (int i = 0; i < 3; ++i)
-    {
-        const double a = matrix[i][0];
-        const double b = matrix[i][1];
-        matrix[i][0] = f(b * s + a * c);
-        matrix[i][1] = f(b * c - a * s);
-    }
-#endif
+    // x64: the same instructions as an ml64 routine (MathX87_x64.asm) under the calling thread's software x87 word
+    swg_math_transform_roll_l(&matrix[0][0], radians, X87::controlWord());
 }
 
 // transpose the 3x3, translation = -R^T * t (evaluated in extended precision, rounded once per element).
@@ -563,7 +364,7 @@ namespace
     };
     // cos(PI * (0.05/180)) -> static init stub (PI * 0.000277777784...)
     const float s_dotThreshold = static_cast<float>(std::cos(static_cast<double>(SharedMath::PI) * static_cast<double>(0.00027777778450399637f)));
-    const double s_magnitudeThreshold = 9.999999747378752e-05;   // 0.0001f
+    const double s_magnitudeThreshold = 9.999999747378752e-05;
 }
 
 // a| must be within 1e-4 of 1, and the normalized a must be within 0.05 degrees of b.
@@ -582,7 +383,7 @@ bool Transform_validateFrame(bool allowFail, const Vector &a, const Vector &b)
     }
     Vector n = a;
     n.normalize();
-    // fst dword [ebp+0xc] stores a rounded copy; the comparison (fcomp) uses the register value
+    // the original stores a rounded float copy; the comparison (fcomp) uses the unrounded register value
     const double dotExtended = q(q(q(static_cast<double>(n.y) * b.y) + q(static_cast<double>(n.z) * b.z)) + q(static_cast<double>(n.x) * b.x));
     const float dot = static_cast<float>(dotExtended);
     // `fcomp dword; test ah, 5; jp`: taken when C0 and C2 are both clear (dot >= threshold) or both set

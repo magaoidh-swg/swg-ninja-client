@@ -2,7 +2,7 @@
 // the colour-code insertion into chat lines and the per-account "chat_colors.iff" file.
 //
 //
-// the file stores, per list, a count and (text, colour code) pairs (words, sentences, game text, in this order) in form CCLR / chunk 0000; the TextType
+// The file stores, per list, a count and (text, colour code) pairs (words, sentences, game text, in this order) in form CCLR / chunk 0000; the TextType
 // enumeration is the older one below (26 types); the default colours are loaded inside install() (there is no resetColoredGameText); getColorCode(TextType)
 // falls back to the white code silently; the profile file is "profiles/<login id>/chat_colors.iff".
 //

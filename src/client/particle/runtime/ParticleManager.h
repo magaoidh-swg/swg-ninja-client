@@ -33,7 +33,7 @@ public:
 
     static bool isInstalled();
 
-    // test support (no original counterpart): the frame statistics of the draw path, cumulative since the process start
+    // Test support (no original counterpart): the frame statistics of the draw path, cumulative since the process start
     struct DrawStatistics
     {
         int emitterPrimitivesSubmitted;   // ParticleEmitter::addToCameraScene -> ShaderPrimitiveSorter::add

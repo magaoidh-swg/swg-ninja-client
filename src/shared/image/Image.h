@@ -3,6 +3,7 @@
 #define SWG_SHAREDIMAGE_IMAGE_H
 
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Image
 {
@@ -73,8 +74,6 @@ private:
     Image &operator=(const Image &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Image) == 0x38, "Image is operator new(0x38) in the original");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Image) == 0x38, "Image is operator new(0x38) in the original");
 
 #endif

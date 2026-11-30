@@ -10,16 +10,15 @@
 //       +0x00 controller   +0x04 PhysicalTrackTemplate *   +0x08 animation being played   +0x0c loop flag   +0x10 vector of queued requests   +0x1c idle flag
 //       +0x20 Vector locomotion translation   +0x2c Quaternion locomotion rotation   +0x3c vector<Quaternion> *   +0x40 vector<Vector> * (last evaluated pose)
 //       +0x44 id of the current animation (-1)   +0x48 next id to hand out (0)
-//   TrackTemplate (0x18 bytes: +4 CrcLowerString name, +0x14 AnimationTrackId)
+//   TrackTemplate (vtable, 0x18 bytes: +4 CrcLowerString name, +0x14 AnimationTrackId)
 //     LogicalTrackTemplate (0x1c bytes, +0x18 resolver index)
-//     PhysicalTrackTemplate (0x3c bytes: +0x18 physical index, +0x1c / +0x28 the post-enter-idle / pre-exit-idle actions, +0x34 AnimationFactory *,
+//     PhysicalTrackTemplate (0x3c bytes: +0x18 physical index, +0x1c / +0x28 the post-enter-idle / pre-exit-idle actions, +0x34 AnimationFactory *
 //       +0x38 same-track trumping allowed)
-//   StateChangeAction (0 dtor, 1 doAction) -- TrackMapperStateChangeAction (0xc bytes: +4 logical id, +8 target id)
-//   AnimationFactory (0 dtor, 1 fetchSkeletalAnimation) -- AddAnimationFactory and
-//     PriorityBlendAnimationFactory
+//   StateChangeAction (slots: 0 dtor, 1 doAction) -- TrackMapperStateChangeAction (0xc bytes: +4 logical id, +8 target id)
+//   AnimationFactory (slots: 0 dtor, 1 fetchSkeletalAnimation) -- AddAnimationFactory and PriorityBlendAnimationFactory
 //   AddAnimation and PriorityBlendAnimation: TrackAnimationControllerBlend.cpp
 // Static data: the track template vector and name map, the track counts, the ids of the standard tracks and the scratch vectors of
-// the message emitter.  install registers the standard tracks with the ids 0..6: logical_root, logical_primary, loop, add, action, action_combiner,
+// the message emitter.  install() registers the standard tracks with the ids 0..6: logical_root, logical_primary, loop, add, action, action_combiner,
 // add_combiner.
 #ifndef SWG_CLIENT_SKELETALANIMATION_CONTROLLER_TRACKANIMATIONCONTROLLER_H
 #define SWG_CLIENT_SKELETALANIMATION_CONTROLLER_TRACKANIMATIONCONTROLLER_H
@@ -177,7 +176,7 @@ public:
         const ActionList &getPreExitIdleActions() const { return m_preExitIdleActions; }
         bool getAllowSameTrackTrumping() const { return m_allowSameTrackTrumping; }
 
-        SkeletalAnimation *fetchInitialAnimation(const TransformNameMap &nameMap, TrackAnimationController &owner) const;
+        SkeletalAnimation *fetchInitialAnimation(const TransformNameMap &transformNameMap, TrackAnimationController &animationController) const;
 
         bool hasTrackIndexResolver() const override;
         int  getTrackIndexResolverIndex() const override;

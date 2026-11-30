@@ -1,4 +1,4 @@
-// ObjectSpecialTestSupport.h -- TEST-ONLY helpers of the objectSpecial unit tests: a fake plugin data object for dynamic vertex buffers (the
+// ObjectSpecialTestSupport.h -- TEST-ONLY helpers of the objectSpecial tests: a fake plugin data object for dynamic vertex buffers (the
 // primitives lock a buffer, write their vertices into it and unlock it; the fake keeps the bytes), a stand-in Shader, and a recording graphics layer.
 #ifndef SWG_TESTS_OBJECTSPECIAL_TESTSUPPORT_H
 #define SWG_TESTS_OBJECTSPECIAL_TESTSUPPORT_H

@@ -1,4 +1,4 @@
-// HyperspaceIoWin.cpp -- see HyperspaceIoWin.h (the io window; the stages, the data and the loader are HyperspaceStages')
+// see HyperspaceIoWin.h (the io window; the stages, the data and the loader are HyperspaceStages')
 #include "HyperspaceIoWin.h"
 
 #include "Appearance.h"
@@ -108,7 +108,7 @@ HyperspaceIoWin::HyperspaceIoWin(CockpitCamera *sourceCamera, ShipObject *player
     CollisionCallbacks::setIgnoreCollision(true);                           // no asteroid stops the jump
     ShipDynamicsModel::setClampMovementToZoneVolume(false);
     if (playerShip)
-        if (PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(playerShip->getController()))   // the controller is at +0x2c
+        if (PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(playerShip->getController()))   // +0x2c
         {
             controller->setThrottlePosition(0.0f, true);
             controller->lockInputState(true, false);
@@ -118,11 +118,11 @@ HyperspaceIoWin::HyperspaceIoWin(CockpitCamera *sourceCamera, ShipObject *player
     setPlayHyperspaceBeforeSceneChange(m_currentState == S_enter);
     if (m_currentState == S_enter)
     {
-        m_stages.push_back(new HyperspaceStages::CockpitStage(sourceCamera, playerShip));     // 0x28 bytes in the original
-        m_stages.push_back(new HyperspaceStages::ThirdPersonStage(sourceCamera, playerShip)); // 0x1c bytes in the original
+        m_stages.push_back(new HyperspaceStages::CockpitStage(sourceCamera, playerShip));     // operator new(0x28)
+        m_stages.push_back(new HyperspaceStages::ThirdPersonStage(sourceCamera, playerShip)); // operator new(0x1c)
     }
     else
-        m_stages.push_back(new HyperspaceStages::CockpitLeaveStage(sourceCamera, playerShip));   // 0x28 bytes in the original
+        m_stages.push_back(new HyperspaceStages::CockpitLeaveStage(sourceCamera, playerShip));   // operator new(0x28)
     open();
 }
 
@@ -153,7 +153,7 @@ HyperspaceIoWin::~HyperspaceIoWin()
         else
             Audio::beginFadeIn();
     }
-    // the stages the deque still holds are not deleted by the original's deque destructor (it frees the blocks only); processEvent / onSceneChanged deleted them
+    // the stages the deque still holds are not deleted by the original's deque destructor (frees the blocks only); processEvent / onSceneChanged deleted them
     m_stages.clear();
 }
 
@@ -169,19 +169,19 @@ IoResult HyperspaceIoWin::processEvent(IoEvent *event)
         return IOR_PassKillMe;                                              // 5
     case IOET_Update:
         if (!m_currentStageToRender)
-            stage->begin();                                                 // vtable +4
-        if (stage->isDone())                                                // vtable +0x10
+            stage->begin();
+        if (stage->isDone())
         {
-            stage->finish();                                                // vtable +0x14
-            delete stage;                                                   // vtable +0 (1)
+            stage->finish();
+            delete stage;
             stage = popAndGetNextStage(m_stages);
             if (stage)
                 stage->begin();
         }
-        m_currentStageToRender = stage;                                     // +0x44
+        m_currentStageToRender = stage;
         if (!stage)
             return IOR_BlockKillMe;
-        stage->alter(event->arg3);                                          // vtable +8
+        stage->alter(event->arg3);
         return IOR_Pass;
     case IOET_Character:
     case IOET_KeyDown:
@@ -205,7 +205,7 @@ IoResult HyperspaceIoWin::processEvent(IoEvent *event)
 void HyperspaceIoWin::draw() const
 {
     if (m_currentStageToRender)
-        m_currentStageToRender->draw();                                     // vtable +0xc
+        m_currentStageToRender->draw();
 }
 
 void HyperspaceIoWin::onSceneChanged()

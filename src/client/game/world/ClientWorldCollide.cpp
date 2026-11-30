@@ -9,6 +9,7 @@
 #include "Appearance.h"
 #include "Extent.h"
 #include "CellProperty.h"
+#include "FastCollision.h"
 #include "ClientWorldExternals.h"
 #include "ClientWorldInternal.h"
 #include "Object.h"
@@ -23,7 +24,7 @@ namespace ClientWorldNamespace
     ClientWorld::ObjectVector &allocateObjectVector();
     void freeObjectVector(ClientWorld::ObjectVector &objectVector);
 
-    // the stable_sort call.  the original's STLport algorithm instead of std::stable_sort, whose Debug STL aborts on
+    // the stable_sort call.  It uses the original's STLport algorithm instead of std::stable_sort, whose Debug STL aborts on
     // the comparator (no strict weak order for equal distances) and whose Release order of such pairs is not the original's.
     void sortCollisionObjects(std::vector<Object *> &objects, const Vector &start_w)
     {
@@ -238,7 +239,7 @@ namespace
                 if (flags & ClientWorld::CF_terrain)
                 {
                     info = CollisionInfo();
-                    if (hooks.terrainCollide(&start_w.x, &result.m_point.x, reinterpret_cast<float *>(&info)))
+                    if (hooks.terrainCollide(&start_w.x, &result.m_point.x, &info))
                     {
                         result = info;
                         hit = true;
@@ -247,7 +248,7 @@ namespace
                 if (flags & ClientWorld::CF_terrainFlora)
                 {
                     info = CollisionInfo();
-                    if (hooks.terrainCollideObjects(&start_w.x, &result.m_point.x, reinterpret_cast<float *>(&info)))
+                    if (hooks.terrainCollideObjects(&start_w.x, &result.m_point.x, &info))
                     {
                         result = info;
                         hit = true;
@@ -309,5 +310,11 @@ bool ClientWorld::collide(const CellProperty *startCell, const Vector &startPosi
 {
     if (!excludeObject)
         excludeObject = ms_overrideExcludeObject;
-    return internalCollide(flags, startCell, startPosition_w, endPosition_w, excludeObject, collideParameters, result);
+    if (!FastCollision::isMeasuring())
+        return internalCollide(flags, startCell, startPosition_w, endPosition_w, excludeObject, collideParameters, result);
+    // measurement only (SWG_W35_02_STATS; new code, no counterpart in the original): the same call, timed
+    FastCollision::beginWorldCollide();
+    const bool hit = internalCollide(flags, startCell, startPosition_w, endPosition_w, excludeObject, collideParameters, result);
+    FastCollision::endWorldCollide();
+    return hit;
 }

@@ -58,9 +58,9 @@ void ResourceTypeManager::setTypeInfo(const NetworkId &id, const Unicode::String
         return;
 
     TypeInfo &info = typeMap()[id];     // the original inserts a default TypeInfo when the key is missing
-    info.id = id;                       // node +0x18 / +0x1c
-    info.displayName = displayName;     // +0x20
-    info.parent = parent;               // +0x2c
+    info.id = id;
+    info.displayName = displayName;
+    info.parent = parent;
     ObjectAttributeManager::requestUpdate(id);
 }
 
@@ -86,7 +86,7 @@ bool ResourceTypeManager::findTypeParentDisplayName(const NetworkId &id, Unicode
     const ResourceClassObject *const rc = findTypeParent(id);
     if (!rc)
         return false;
-    name = Unicode::narrowToWide(rc->getFriendlyName());   // on the std::string at +0x14
+    name = Unicode::narrowToWide(rc->getFriendlyName());
     return true;
 }
 

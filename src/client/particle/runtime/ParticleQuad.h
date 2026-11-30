@@ -4,6 +4,7 @@
 #define SWG_CLIENT_PARTICLE_RUNTIME_PARTICLEQUAD_H
 
 #include "Particle.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ParticleQuad : public Particle
 {
@@ -34,8 +35,8 @@ protected:
     WaveFormControlPointIter  m_iterWidth;          // +0xa0
 };
 
-#if defined(_M_IX86) && defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-static_assert(sizeof(ParticleQuad) == 0xa8, "ParticleQuad is 0xa8 bytes (memory block element size)");
+#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
+SWG_ORIGINAL_LAYOUT(sizeof(ParticleQuad) == 0xa8, "ParticleQuad is 0xa8 bytes (memory block element size)");
 #endif
 
 #endif

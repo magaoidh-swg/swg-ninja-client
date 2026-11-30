@@ -79,19 +79,19 @@ namespace
             const Object *const object = asObject(handle);
             if (!object)
                 return false;
-            const ClientObject *const client = object->asClientObject();                                         // vtable +0x40
+            const ClientObject *const client = object->asClientObject();
             info.id = object->getNetworkId().getValue();
             info.objectTypeTag = object->getObjectType();
             info.isClientObject = client != nullptr;
             info.isInWorld = object->isInWorld();
             info.o2w = object->getTransform_o2w();
             info.parentCell = object->getParentCell();
-            info.hasController = object->getController() != nullptr;                                             // +0x2c
+            info.hasController = object->getController() != nullptr;
             info.isChildObject = object->isChildObject();
             if (const Property *const container = object->getContainerProperty())                               // the object's own container property (+0x88)
             {
                 info.hasContainerProperty = true;
-                if (const ClientObject *const owner = container->getOwner().asClientObject())                   // Property +4, vtable +0x40
+                if (const ClientObject *const owner = container->getOwner().asClientObject())
                 {
                     info.containerOwnerIsClientObject = true;
                     info.containerOwnerGameObjectType = static_cast<uint32_t>(owner->getGameObjectType());
@@ -100,7 +100,7 @@ namespace
             if (!client)
                 return true;
 
-            info.authServerProcessId = static_cast<int32_t>(client->getAuthServerProcessId());                    // +0x23c
+            info.authServerProcessId = static_cast<int32_t>(client->getAuthServerProcessId());
             info.gameObjectType = static_cast<uint32_t>(client->getGameObjectType());
             info.name = client->getLocalizedName();
             const CreatureObject *const creature = client->asCreatureObject();
@@ -112,14 +112,14 @@ namespace
             if (tangible)
             {
                 info.isPlayerCharacter = tangible->isPlayerOrAttackerFlagged() || object == Game::getPlayer();
-                info.pvpFaction = tangible->getPvpFaction();                                                     // vtable +0xa4
-                info.condition = tangible->getCondition();                                                       // +0x38c
+                info.pvpFaction = tangible->getPvpFaction();
+                info.condition = tangible->getCondition();
             }
             if (creature)
             {
-                info.guildId = creature->getGuildId();                                                           // +0x874
-                info.groupId = creature->getGroup().getValue();                                                  // +0x7b8
-                info.lookAtTargetId = creature->getLookAtTarget().getValue();                                    // +0x598
+                info.guildId = creature->getGuildId();
+                info.groupId = creature->getGroup().getValue();
+                info.lookAtTargetId = creature->getLookAtTarget().getValue();
                 info.mounted = creature->hasState(CreatureObject::S_mountedCreature);
                 if (const CreatureObject *const rider = creature->getRider())                                    // the creature riding this mount
                     info.riderDriverId = rider->getNetworkId().getValue();
@@ -133,11 +133,11 @@ namespace
                     info.player.helper = player->isHelper();
                     info.player.lookingForGroup = player->isLookingForGroup();
                     info.player.displayingFactionRank = player->isDisplayingFactionRank();
-                    info.player.privilege = player->getPrivilegeFlag();                                          // +0x5f4 (1 = customer service, 2 = developer)
-                    info.player.title = player->getLocalizedTitle();                                             // +0x414
+                    info.player.privilege = player->getPrivilegeFlag();                                          // == 1 customer service, == 2 developer
+                    info.player.title = player->getLocalizedTitle();
                 }
                 if (const CreatureController *const controller = dynamic_cast<const CreatureController *>(creature->getController()))
-                    info.currentSpeed = controller->getTransformSendSpeed();                                     // vtable +0x30
+                    info.currentSpeed = controller->getTransformSendSpeed();
             }
             if (ship)
             {
@@ -154,7 +154,7 @@ namespace
             const Object *const object = asObject(handle);
             if (!object)
                 return false;
-            const Appearance *const appearance = object->getAppearance();                                        // +0x28
+            const Appearance *const appearance = object->getAppearance();
             info.hasAppearance = appearance != nullptr;
             const AxialBox box = object->getTangibleExtent();
             info.boxMin = box.getMin();
@@ -172,13 +172,13 @@ namespace
                         }
                 }
             }
-            if (const CollisionProperty *const collision = object->getCollisionProperty())                       // +0x8c
+            if (const CollisionProperty *const collision = object->getCollisionProperty())
                 if (const BaseExtent *const extent = collision->getExtent_l())
                     if (extent->getType() == ET_Simple)
                         if (const SimpleExtent *const simple = static_cast<const SimpleExtent *>(extent))
                             if (simple->getShape().getBaseType() == MultiShape::MSBT_Sphere)
                             {
-                                const Sphere sphere = extent->getBoundingSphere();                               // vtable +0x34
+                                const Sphere sphere = extent->getBoundingSphere();
                                 info.hasCollisionSphere = true;
                                 info.sphereCenter = sphere.getCenter();
                                 info.sphereRadius = sphere.getRadius();
@@ -218,9 +218,9 @@ namespace
             for (size_t i = 0; i < objects.size(); ++i)
                 out.push_back(objects[i]);
         }
-        ObjectHandle findObjectByLocalizedAbbrev(const Vector &around, const Unicode::String &abbrev, float range, bool flag) override
+        ObjectHandle findObjectByLocalizedAbbrev(const Vector &around, const Unicode::String &abbrev, float range, bool searchQueued) override
         {
-            return ClientWorld::findObjectByLocalizedAbbrev(around, abbrev, range, flag);
+            return ClientWorld::findObjectByLocalizedAbbrev(around, abbrev, range, searchQueued);
         }
         bool collide(ObjectHandle cell, const Vector &start, const Vector &end, ObjectHandle &hit) override
         {
@@ -294,13 +294,13 @@ namespace
         float getChatBubbleFontSize() override { return ScreenHostsInternal::getChatBubbleConfig().fontSize; }
         float getChatBubbleRangeFactor() override { return ScreenHostsInternal::getChatBubbleConfig().rangeFactor; }
         int getChatBubblesMaxStackHeight() override { return ScreenHostsInternal::getChatBubbleConfig().maxStackHeight; }
-        void registerIntOption(int *value, const char *section, const char *name) override { m_base.registerIntOption(value, section, name); }        // LocalMachineOptionManager: not reconstructed
+        void registerIntOption(int *value, const char *section, const char *name) override { m_base.registerIntOption(value, section, name); }        // LocalMachineOptionManager: not bound here
         void registerFloatOption(float *value, const char *section, const char *name) override { m_base.registerFloatOption(value, section, name); }
 
         // ---- socials / emotes ----------------------------------------------------------------------------------------------------------------------
         void faceTowards(ObjectHandle owner, const Vector &worldPosition) override                                                              // CreatureController::face
         {
-            // a social without an animation (or with none the skeleton knows) at a target: the source turns towards it.  This stores the world position as the controller's
+            // a social without an animation (or with none the skeleton knows) at a target: the source turns towards it.  The call stores the world position as the controller's
             // turn target (+0x2e := 1, +0x30 .. +0x38); CreatureController::updateTurnState / the transform alter turn the creature to it.
             Object *const object = const_cast<Object *>(asObject(owner));
             if (CreatureController *const controller = object ? dynamic_cast<CreatureController *>(object->getController()) : nullptr)
@@ -320,11 +320,11 @@ namespace
         void enqueueCommand(uint32_t commandHash, int64_t targetId, const Unicode::String &params) override { ClientCommandQueue::enqueueCommand(commandHash, NetworkId(targetId), params); }
         void sendConsentResponse(int64_t playerId, int32_t consentId, bool accepted) override { m_base.sendConsentResponse(playerId, consentId, accepted); }   // ConsentResponseMessage through GameNetwork (the default host does it)
         void sendConsentResponseLocal(int32_t consentId, bool accepted) override { m_base.sendConsentResponseLocal(consentId, accepted); }            // CuiConsentManager::handleResponse, through the default host
-        void addFlyText(ObjectHandle object, const Unicode::String &text, float fadeTime, const float argb[4], float scale, bool isPlayer, bool a, bool b) override
+        void addFlyText(ObjectHandle object, const Unicode::String &text, float fadeTime, const float argb[4], float scale, bool isPlayer, bool fading, bool distanceScaled) override
         {
             ClientObject *const target = const_cast<ClientObject *>(asClient(object));
             if (target)
-                FlyTextHost::addFlyText(*target, text, fadeTime, VectorArgb(argb[0], argb[1], argb[2], argb[3]), scale, isPlayer, a, b);        // ClientObject::addFlyText
+                FlyTextHost::addFlyText(*target, text, fadeTime, VectorArgb(argb[0], argb[1], argb[2], argb[3]), scale, isPlayer, fading, distanceScaled);   // ClientObject::addFlyText
         }
         DamageDisplaySettings getDamageDisplaySettings() override
         {

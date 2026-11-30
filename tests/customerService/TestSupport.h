@@ -1,4 +1,4 @@
-// TestSupport.h -- TEST-ONLY helpers shared by the tests: the IFF writer for synthetic data tables, the data table provider, the localization stub, the recording
+// TestSupport.h -- TEST-ONLY helpers shared by the customer service tests: the IFF writer for synthetic data tables, the data table provider, the localization stub, the recording
 // CustomerServiceManager host and the helpers that deliver messages to the listener.
 #ifndef SWG_TESTS_CUSTOMERSERVICE_SUPPORT_H
 #define SWG_TESTS_CUSTOMERSERVICE_SUPPORT_H

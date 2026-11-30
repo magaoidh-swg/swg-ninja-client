@@ -1,4 +1,4 @@
-// CommandSetup.h -- the mediator factory registrations of this library and the wiring of the input scheme hooks.
+// CommandSetup.h -- the mediator factory registrations of the command screens and the wiring of the input scheme hooks.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_COMMAND_COMMANDSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_COMMAND_COMMANDSETUP_H
 

@@ -95,7 +95,7 @@ namespace
 
         CHECK(CuiDragInfo::caseInsensitiveCompare(W("macro"), W("MACRO")));
         CHECK(!CuiDragInfo::caseInsensitiveCompare(W("macro"), W("macros")));
-        CHECK(!CuiDragInfo::caseInsensitiveCompare(W(""), W("")));                        // gives false for two empty strings
+        CHECK(!CuiDragInfo::caseInsensitiveCompare(W(""), W("")));                        // false for two empty strings
         CHECK(!CuiDragInfo::caseInsensitiveCompare(W("a"), W("b")));
     }
 
@@ -322,7 +322,7 @@ namespace
         UIString value;
         CHECK(w->GetProperty(UILowerString("DragType"), value) && value == W("AttachmentData"));
         Unicode::String expected;
-        OutOfBandPackager::pack(*wp, -3, expected);                                        // packed at position 0xfffffffd
+        OutOfBandPackager::pack(*wp, -3, expected);                                        // position -3 (0xfffffffd)
         CHECK(w->GetProperty(UILowerString("DragOob"), value) && value == expected);
 
         // and back: the drag info of that widget holds an equal waypoint
@@ -578,7 +578,7 @@ namespace
             CHECK(CuiIconManager::findButtonStyle(commandInfo("", "/bow")) == socialButton);
             CHECK(CuiIconManager::findButtonStyle(commandInfo("", "/walk")) == neutral);
             CHECK(CuiIconManager::findButtonStyle(commandInfo("", "/attack2")) == combat2);
-            // kick3 is not a combat command for this host: no social, mood, ui action or combat match -> the neutral button (falls through to list 0xb)
+            // kick3 is not a combat command for this host: no social, mood, ui action or combat match -> the neutral button (findButtonPath falls through to list 0xb)
             CHECK(CuiIconManager::findButtonStyle(commandInfo("", "/kick3")) == neutral);
 
             // remove() drops every cache

@@ -16,7 +16,7 @@ namespace
     int gs_sendTotalUncompressedBytes = 0;
 }
 
-// the object behind the +0x10 pointer: compress (vtable +8) / expand (vtable +0x10) of sharedCompression's ZlibCompressor
+// the object behind the +0x10 pointer: compress / expand of sharedCompression's ZlibCompressor
 class ManagerHandler::Compressor
 {
 public:

@@ -33,8 +33,6 @@ target_include_directories(ui_data_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}
 add_test(NAME ui_data_unit_test COMMAND ui_data_unit_test)
 set_tests_properties(ui_data_unit_test PROPERTIES TIMEOUT 120)
 
-foreach(t ui_data_unit_test)
-    if(MSVC AND TARGET ${t})
-        target_compile_options(${t} PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
-    endif()
-endforeach()
+if(MSVC)
+    target_compile_options(ui_data_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+endif()

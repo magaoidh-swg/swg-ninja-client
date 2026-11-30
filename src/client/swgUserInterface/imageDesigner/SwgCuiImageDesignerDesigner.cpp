@@ -53,7 +53,7 @@ namespace
     UILowerString const cs_holoEmoteProperty("holoemote");
     UILowerString const cs_onHairProperty("IsOnHair");
 
-    // the check box names, in the order of the constructor's lookups (members +0x164 ..)
+    // the check box names, in the order of the constructor's lookups
     char const *const cs_holoEmoteBoxes[Designer::c_holoEmoteCount] = {
         "holoEmoteBeehive",   "holoEmoteBrainstorm", "holoEmoteImperial",    "holoEmoteRebel",    "holoEmoteBubblehead", "holoEmoteHologlitter",
         "holoEmoteHolonotes", "holoEmoteSparky",     "holoEmoteBullhorns",   "holoEmoteChampagne", "holoEmoteTechnokitty", "holoEmotePhonytail",
@@ -78,7 +78,7 @@ namespace
         return ClientImageDesignerManager::getSkillModsForDesigner((self != nullptr) ? self->getNetworkId() : NetworkId::cms_invalid);
     }
 
-    // NetworkIdManager::getObjectById, then asClientObject (vtable +0x44) and asTangibleObject (vtable +0x70)
+    // NetworkIdManager::getObjectById, then asClientObject and asTangibleObject
     ClientObject *clientObjectOf(NetworkId const &id)
     {
         Object *const found = NetworkIdManager::getObjectById(id);
@@ -96,7 +96,7 @@ namespace
         return TangibleCustomization::fetchCustomizationData(object);
     }
 
-    // the "Overlay" child (vtable +0x4c, cast to UIWidget) that blacks out what the designer may not use
+    // the "Overlay" child (cast to UIWidget) that blacks out what the designer may not use
     UIWidget *blackOutOf(UIBaseObject const *holder)
     {
         if (holder == nullptr)
@@ -209,7 +209,7 @@ Designer::SwgCuiImageDesignerDesigner(UIPage &windowPage)
     m_offeredMoney->SetText(wideOf("0"));
     m_checkboxDoStatMigration->SetChecked(false, true);
 
-    // no black outs until setupPage / setGroup decide (vtable +0xb4)
+    // no black outs until setupPage / setGroup decide
     m_morphPageOverlay->SetVisible(false);
     for (UIPage *const overlay : m_sliderPageOverlay)
         overlay->SetVisible(false);
@@ -273,7 +273,7 @@ void Designer::performActivate()
     std::string const shownGroup = getGroup();
     if (CustomizationGroup const *const hair = findHairCustomizationGroup())
     {
-        setGroup(Unicode::wideToNarrow(hair->name));   // vtable +0x30
+        setGroup(Unicode::wideToNarrow(hair->name));
         setGroup(shownGroup);
     }
 
@@ -340,7 +340,7 @@ void Designer::OnButtonPressed(UIWidget *const widget)
             Manager::updateSession(session);
         }
 
-        updateSelectedHairColorState();   // vtable +0x34: every hair viewer gets the colour again
+        updateSelectedHairColorState();   // every hair viewer gets the colour again
         m_forceUpdate = true;
         return;
     }
@@ -402,7 +402,7 @@ void Designer::OnVolumePageSelectionChanged(UIWidget *const widget)
 // runs afterwards
 void Designer::OnSliderbarChanged(UIWidget *const widget)
 {
-    if (widget == nullptr || !widget->IsA(TUISliderbar))   // vtable +0
+    if (widget == nullptr || !widget->IsA(TUISliderbar))
         return;
     UISliderbar &slider = *static_cast<UISliderbar *>(widget);
 
@@ -448,7 +448,7 @@ void Designer::OnCheckboxSet(UIWidget *const widget)
 
     if (widget == m_checkboxDoStatMigration)
     {
-        // a recipient with any of the nine attribute wounds (the vector at +0x4b8) can not migrate: the box goes off again with a message
+        // a recipient with any of the nine attribute wounds can not migrate: the box goes off again with a message
         bool wounded = false;
         if (CreatureObject *const recipient = getRecipientCreature())
         {
@@ -462,7 +462,7 @@ void Designer::OnCheckboxSet(UIWidget *const widget)
         }
         else
         {
-            session.statMigration = m_checkboxDoStatMigration->IsChecked();   // box +0x108
+            session.statMigration = m_checkboxDoStatMigration->IsChecked();
             session.designType = SharedImageDesignerManagerSession::DT_STAT_MIGRATION;
             Manager::updateSession(session);
             m_forceUpdate = true;
@@ -697,7 +697,7 @@ void Designer::setupPage()
     for (UICheckbox *const box : m_holoEmoteCheckboxes)
     {
         Unicode::String emote;
-        box->GetProperty(cs_holoEmoteProperty, emote);   // vtable +0x34
+        box->GetProperty(cs_holoEmoteProperty, emote);
         if (CustomizationManager::getRequiredHairSkillForHoloemote(Unicode::wideToNarrow(emote)) <= skills.hairSkillMod)
             continue;
         if (UIWidget *const blackOut = blackOutOf(box->GetParent()))
@@ -753,7 +753,7 @@ void Designer::setTerminal(NetworkId const &terminalId) { m_terminalId = termina
 void Designer::setCurrentHoloemote(std::string const &holoEmote) { m_currentHoloEmote = holoEmote; }
 NetworkId const &Designer::getRecipientId() const { return m_recipientId; }
 
-// NetworkIdManager::getObjectById, vtable +0x44 (asClientObject), +0x60 (asCreatureObject)
+// NetworkIdManager::getObjectById, then asClientObject and asCreatureObject
 CreatureObject *Designer::getRecipientCreature() const
 {
     ClientObject *const recipient = clientObjectOf(m_recipientId);
@@ -862,7 +862,7 @@ void Designer::setGroup(std::string const &groupName)
 }
 
 // the columns and the highest index of each picker's palette follow the designer's skill mods (getPaletteValuesForPaletteAndLevel
-// of getAvailablePaletteLevels; this code keys the palette by its name, CuiColorPicker::getPalette)
+// of getAvailablePaletteLevels; the palette is keyed by its name here, CuiColorPicker::getPalette)
 void Designer::setColorPickerColumnAndMaxIndexes() const
 {
     Skills const skills = designerSkills();

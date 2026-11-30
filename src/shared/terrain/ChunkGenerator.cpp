@@ -1,6 +1,7 @@
 // ChunkGenerator.cpp -- TerrainGenerator::generateChunk and the per-pole layer pipeline
 #include "ChunkGenerator.h"
 #include "X87.h"
+#include "X87Precision.h"   // X87::shadow::noteControlWordChanged
 #include <algorithm>
 #include <cfloat>
 #include <cmath>
@@ -8,10 +9,8 @@
 #include <cstring>
 #include <map>
 #include <memory>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-#if defined(_MSC_VER) && defined(_M_IX86)
-#include <float.h>
-#endif
 
 namespace swg { namespace terrain {
 
@@ -28,14 +27,17 @@ namespace swg { namespace terrain {
 //   * every decoder copies the file's rows in REVERSE order: the last row of the file (the top of a lower-left origin picture) becomes
 //     memory row 0.
 // The original reads past the end of a truncated buffer; here a truncated file is refused instead (a deviation that only affects broken files).
-bool TerrainImage::loadTga(const std::vector<uint8_t> &f, TerrainImage &out, std::string *error)
+bool TerrainImage::loadTga(const std::vector<uint8_t> &file, TerrainImage &out, std::string *error)
 {
-    auto fail = [&](const char *m) { if (error) *error = m; return false; };
-    if (f.size() < 18) return fail("buffer cannot be a targa, smaller than the header");
-    const int idLen = f[0], cmapType = f[1], type = f[2];
-    const int cmapStart = f[3] | (f[4] << 8), cmapLen = f[5] | (f[6] << 8), cmapBits = f[7];
-    const int xOrigin = f[8] | (f[9] << 8), yOrigin = f[10] | (f[11] << 8);
-    const int w = f[12] | (f[13] << 8), h = f[14] | (f[15] << 8), bpp = f[16], descriptor = f[17];
+    auto fail = [&](const char *m) {
+        if (error) *error = m;
+        return false;
+    };
+    if (file.size() < 18) return fail("buffer cannot be a targa, smaller than the header");
+    const int idLen = file[0], cmapType = file[1], type = file[2];
+    const int cmapStart = file[3] | (file[4] << 8), cmapLen = file[5] | (file[6] << 8), cmapBits = file[7];
+    const int xOrigin = file[8] | (file[9] << 8), yOrigin = file[10] | (file[11] << 8);
+    const int w = file[12] | (file[13] << 8), h = file[14] | (file[15] << 8), bpp = file[16], descriptor = file[17];
     if (descriptor & 0x30) return fail("TargaFormat only supports lower left origin");
     if (xOrigin != 0 || yOrigin != 0) return fail("TargaFormat does not support non-zero origins");
     size_t offset = 18 + static_cast<size_t>(idLen);
@@ -43,10 +45,10 @@ bool TerrainImage::loadTga(const std::vector<uint8_t> &f, TerrainImage &out, std
     if (type == 1)
     {
         if (bpp != 8) return fail("Targa type 1 does not support this bit depth");
-        if (cmapType != 1 || cmapStart != 0 || cmapLen != 0x100 || cmapBits != 24) return fail("Targa type 1 needs a 256 entry, 24 bit colour map starting at 0");
-        if (f.size() < offset + 0x300) return fail("truncated TGA");
-        palette = f.data() + offset;
-        offset += 0x300;
+        if (cmapType != 1 || cmapStart != 0 || cmapLen != 256 || cmapBits != 24) return fail("Targa type 1 needs a 256 entry, 24 bit colour map starting at 0");
+        if (file.size() < offset + 768) return fail("truncated TGA");
+        palette = file.data() + offset;
+        offset += 768;
     }
     else if (type == 2)
     {
@@ -65,13 +67,16 @@ bool TerrainImage::loadTga(const std::vector<uint8_t> &f, TerrainImage &out, std
     const int bytesPerPixel = (bpp + 7) >> 3;
     const size_t pitch = static_cast<size_t>(w) * static_cast<size_t>(bytesPerPixel);
     const size_t bytes = pitch * static_cast<size_t>(h);
-    if (w <= 0 || h <= 0 || f.size() < offset + bytes) return fail("truncated TGA");
-    out.width = w; out.height = h; out.bytesPerPixel = bytesPerPixel; out.pitch = static_cast<int>(pitch);
+    if (w <= 0 || h <= 0 || file.size() < offset + bytes) return fail("truncated TGA");
+    out.width = w;
+    out.height = h;
+    out.bytesPerPixel = bytesPerPixel;
+    out.pitch = static_cast<int>(pitch);
     out.format = bpp == 8 ? 6 : (bpp == 24 ? 1 : 0);                        // Image::getPixelFormat of the masks set above
     out.data.resize(bytes);
     for (int row = 0; row < h; ++row)
     {
-        const uint8_t *source = f.data() + offset + static_cast<size_t>(h - 1 - row) * pitch;
+        const uint8_t *source = file.data() + offset + static_cast<size_t>(h - 1 - row) * pitch;
         uint8_t *target = out.data.data() + static_cast<size_t>(row) * pitch;
         if (palette)
             for (int x = 0; x < w; ++x) target[x] = palette[static_cast<size_t>(source[x]) * 3];
@@ -81,14 +86,24 @@ bool TerrainImage::loadTga(const std::vector<uint8_t> &f, TerrainImage &out, std
     return true;
 }
 
-// getPixel(out, image, x, y): out-of-range -> the default colour at (black); format 1 (BGR memory order) swaps r/b.
+// getPixel(out, image, x, y): out-of-range -> the default colour (black); format 1 (BGR memory order) swaps r/b.
 PackedRgb TerrainImage::getPixel(int x, int y) const
 {
     PackedRgb c = {0, 0, 0};
     if (x < 0 || x >= width || y < 0 || y >= height) return c;
     const uint8_t *p = data.data() + static_cast<size_t>(pitch) * y + static_cast<size_t>(bytesPerPixel) * x;
-    if (format == 1) { c.r = p[2]; c.g = p[1]; c.b = p[0]; }
-    else { c.r = p[0]; c.g = p[1]; c.b = p[2]; }
+    if (format == 1)
+    {
+        c.r = p[2];
+        c.g = p[1];
+        c.b = p[0];
+    }
+    else
+    {
+        c.r = p[0];
+        c.g = p[1];
+        c.b = p[2];
+    }
     return c;
 }
 
@@ -127,17 +142,27 @@ struct RtLayer
     std::vector<RtFilter> filters;
     std::vector<RtAffector> affectors;
     std::vector<RtLayer> sub;
-    int nB = 0, nF = 0, nA = 0, nL = 0;             // active counts (+0x40 .. +0x4c, Layer::prepare)
-    bool invertB = false, invertF = false;
+    int activeBoundaryCount = 0, activeFilterCount = 0, activeAffectorCount = 0, activeSublayerCount = 0;             // active counts (+0x40 .. +0x4c, Layer::prepare)
+    bool invertBoundaries = false, invertFilters = false;
     bool hasExtent = false;                         // +0x52
     float ext[4] = {FLT_MAX, FLT_MAX, -FLT_MAX, -FLT_MAX};   // +0x54 minX, +0x58 minZ, +0x5c maxX, +0x60 maxZ
 };
 
-struct FractalCacheEntry { bool valid = false; float x = 0, z = 0, value = 0; };
-struct FractalCache { int dim = 0; std::vector<FractalCacheEntry> e; };
+struct FractalCacheEntry
+{
+    bool valid = false;
+    float x = 0, z = 0, value = 0;
+};
+struct FractalCache
+{
+    int dim = 0;
+    std::vector<FractalCacheEntry> e;
+};
 
 const float kHalfPi = 3.1415927410125732f * 0.5f;                  // static = pi * 0.5 (float)
 const float kInvTwoPi = 1.0f / (3.1415927410125732f * 2.0f);        // static = 1 / (2 pi) (float)
+const float kRandomToUnit = 4.656612873077393e-10f;                 // 1 / 2^31 (float): takes the random generator's integer to [0, 1)
+const float kByteToUnit = 0.003921568859368563f;                    // 1 / 255 (float)
 
 } // namespace
 
@@ -153,9 +178,13 @@ struct ChunkGenerator::Impl
     mutable std::map<int, FractalCache> caches;
     mutable bool groupsPrepared = false;
     mutable std::vector<float> ones;
-    // TerrainGenerator +0x4c .. +0x50 beyond the file's layers (`top`): the layers ChunkGenerator::addLayer appended.  `rt` is made by prepare; until then its counts are zero.  The
+    // TerrainGenerator +0x4c .. +0x50 beyond the file's layers (`top`): the layers ChunkGenerator::addLayer appended.  `rt` is made by prepare(); until then its counts are zero.  The
     // extent of a layer is read from the live Layer object (the notification calculates it on the layer, not on the generator) before every generation.
-    struct RuntimeLayer { Layer *layer = nullptr; RtLayer rt; };
+    struct RuntimeLayer
+    {
+        Layer *layer = nullptr;
+        RtLayer rt;
+    };
     mutable std::vector<RuntimeLayer> runtime;
     mutable const Layer *debugLayer = nullptr;       // diagnostics: for this layer only the first debugAffLimit affectors / debugChildLimit children run (-1 = all)
     mutable int debugAffLimit = -1, debugChildLimit = -1;
@@ -172,7 +201,11 @@ struct ChunkGenerator::Impl
         for (const auto &kv : fractals)
         {
             FractalCache &fc = caches[kv.first];
-            if (fc.dim < w) { fc.dim = w; fc.e.assign(static_cast<size_t>(w) * w, FractalCacheEntry()); }
+            if (fc.dim < w)
+            {
+                fc.dim = w;
+                fc.e.assign(static_cast<size_t>(w) * w, FractalCacheEntry());
+            }
         }
     }
 
@@ -195,7 +228,11 @@ struct ChunkGenerator::Impl
             if (bitmapFamily && img.format != 6) img = TerrainImage();
             images[name] = img;
         }
-        else { images[name] = TerrainImage(); note(missing, name); }
+        else
+        {
+            images[name] = TerrainImage();
+            note(missing, name);
+        }
     }
 
     // ---- boundary derived data ---------------------------------------------------------------------------------------------------
@@ -206,7 +243,10 @@ struct ChunkGenerator::Impl
             r.r2 = b.radius * b.radius;                                              // stored as float
         else if (b.kind == Boundary::Rectangle)
         {
-            r.x0 = b.rect.x0; r.z0 = b.rect.z0; r.x1 = b.rect.x1; r.z1 = b.rect.z1;
+            r.x0 = b.rect.x0;
+            r.z0 = b.rect.z0;
+            r.x1 = b.rect.x1;
+            r.z1 = b.rect.z1;
             if (r.x1 < r.x0) std::swap(r.x0, r.x1);
             if (r.z1 < r.z0) std::swap(r.z0, r.z1);
             const float w = r.x1 - r.x0, h = r.z1 - r.z0;
@@ -217,17 +257,23 @@ struct ChunkGenerator::Impl
             if (prec == FpPrecision::PC24)
             {
                 const float fe = static_cast<float>(feD);
-                r.ix0 = r.x0 + fe; r.iz0 = r.z0 + fe; r.ix1 = r.x1 - fe; r.iz1 = r.z1 - fe;
+                r.ix0 = r.x0 + fe;
+                r.iz0 = r.z0 + fe;
+                r.ix1 = r.x1 - fe;
+                r.iz1 = r.z1 - fe;
             }
             else
             {
-                r.ix0 = static_cast<float>(static_cast<double>(r.x0) + feD); r.iz0 = static_cast<float>(static_cast<double>(r.z0) + feD);
-                r.ix1 = static_cast<float>(static_cast<double>(r.x1) - feD); r.iz1 = static_cast<float>(static_cast<double>(r.z1) - feD);
+                r.ix0 = static_cast<float>(static_cast<double>(r.x0) + feD);
+                r.iz0 = static_cast<float>(static_cast<double>(r.z0) + feD);
+                r.ix1 = static_cast<float>(static_cast<double>(r.x1) - feD);
+                r.iz1 = static_cast<float>(static_cast<double>(r.z1) - feD);
             }
         }
         else
-        {   // polygon, or polyline (+ width)
-            r.ex0 = r.ez0 = FLT_MAX; r.ex1 = r.ez1 = -FLT_MAX;
+        {   // polygon / polyline (+ width)
+            r.ex0 = r.ez0 = FLT_MAX;
+            r.ex1 = r.ez1 = -FLT_MAX;
             for (const Vec2 &p : b.points)
             {
                 if (p.x < r.ex0) r.ex0 = p.x;
@@ -235,7 +281,13 @@ struct ChunkGenerator::Impl
                 if (r.ex1 < p.x) r.ex1 = p.x;
                 if (r.ez1 < p.z) r.ez1 = p.z;
             }
-            if (b.kind == Boundary::Polyline) { r.ex0 -= b.width; r.ex1 += b.width; r.ez0 -= b.width; r.ez1 += b.width; }
+            if (b.kind == Boundary::Polyline)
+            {
+                r.ex0 -= b.width;
+                r.ex1 += b.width;
+                r.ez0 -= b.width;
+                r.ez1 += b.width;
+            }
         }
     }
 
@@ -243,9 +295,13 @@ struct ChunkGenerator::Impl
     void prepareRoad(RtAffector &ra) const
     {
         const Affector &a = *ra.a;
-        ra.ext[0] = ra.ext[1] = FLT_MAX; ra.ext[2] = ra.ext[3] = -FLT_MAX;
+        ra.ext[0] = ra.ext[1] = FLT_MAX;
+        ra.ext[2] = ra.ext[3] = -FLT_MAX;
         for (const Vec2 &p : a.points) expandPoint(ra.ext, p.x, p.z);
-        ra.ext[0] = ra.ext[0] - a.width; ra.ext[1] = ra.ext[1] - a.width; ra.ext[2] = a.width + ra.ext[2]; ra.ext[3] = a.width + ra.ext[3];
+        ra.ext[0] = ra.ext[0] - a.width;
+        ra.ext[1] = ra.ext[1] - a.width;
+        ra.ext[2] = a.width + ra.ext[2];
+        ra.ext[3] = a.width + ra.ext[3];
         ra.lengths.assign(1, 0.0f);
         ra.totals.assign(1, 0.0f);
         for (size_t k = 1; k < a.points.size(); ++k)
@@ -271,7 +327,8 @@ struct ChunkGenerator::Impl
             ra.river->setScale(0.01f, 0.01f);
             ra.river->setGain(true, 0.9f);
             ra.river->setNumberOfOctaves(3);
-            if (prec == FpPrecision::PC24) ra.river->setSeedOriginal<float>(ra.river->seed()); else ra.river->setSeedOriginal<double>(ra.river->seed());
+            if (prec == FpPrecision::PC24) ra.river->setSeedOriginal<float>(ra.river->seed());
+            else ra.river->setSeedOriginal<double>(ra.river->seed());
         }
     }
 
@@ -304,11 +361,15 @@ struct ChunkGenerator::Impl
     }
 
     // `fld pi; fmul deg; fmul 1/180` (both constants are floats): every product rounds at the register precision,
-    // and the result is stored as a float argument
+    // the result is stored as a float argument
     float toRadians(float deg) const
     {
         const float pi = 3.1415927410125732f, k = 0.0055555556900799274f;
-        if (prec == FpPrecision::PC24) { const float p = pi * deg; return p * k; }
+        if (prec == FpPrecision::PC24)
+        {
+            const float p = pi * deg;
+            return p * k;
+        }
         return static_cast<float>(static_cast<double>(pi) * static_cast<double>(deg) * static_cast<double>(k));
     }
 
@@ -317,12 +378,19 @@ struct ChunkGenerator::Impl
     {
         RtLayer r;
         r.l = &L;
-        r.invertB = L.invertBoundaries;
-        r.invertF = L.invertFilters;
-        for (const Boundary &b : L.boundaries) { RtBoundary rb; rb.b = &b; prepareBoundary(rb); r.boundaries.push_back(rb); }
+        r.invertBoundaries = L.invertBoundaries;
+        r.invertFilters = L.invertFilters;
+        for (const Boundary &b : L.boundaries)
+        {
+            RtBoundary rb;
+            rb.b = &b;
+            prepareBoundary(rb);
+            r.boundaries.push_back(rb);
+        }
         for (const Filter &f : L.filters)
         {
-            RtFilter rf; rf.f = &f;
+            RtFilter rf;
+            rf.f = &f;
             if (f.kind == Filter::Slope)
             {   // angles are read in degrees, converted `deg * pi * (1/180)`; the setters clamp to [0, pi/2] and
                 // store fsin(pi/2 - a) (the subtraction rounds at the register precision): +0x28 = cos(first), +0x24 = cos(second)
@@ -350,27 +418,33 @@ struct ChunkGenerator::Impl
         }
         for (const Affector &a : L.affectors)
         {
-            RtAffector ra; ra.a = &a;
+            RtAffector ra;
+            ra.a = &a;
             if (a.kind == Affector::Road || a.kind == Affector::River) prepareRoad(ra);
             r.affectors.push_back(ra);
         }
         for (const auto &c : L.children) r.sub.push_back(buildLayer(*c));
         // Layer::prepare: active counts
-        for (const RtBoundary &b : r.boundaries) if (b.b->hdr.active) ++r.nB;
-        for (const RtFilter &f : r.filters) if (f.f->hdr.active) ++r.nF;
-        for (const RtAffector &a : r.affectors) if (a.a->hdr.active) ++r.nA;
-        for (const RtLayer &c : r.sub) if (c.l->hdr.active) ++r.nL;
+        for (const RtBoundary &b : r.boundaries) if (b.b->hdr.active) ++r.activeBoundaryCount;
+        for (const RtFilter &f : r.filters) if (f.f->hdr.active) ++r.activeFilterCount;
+        for (const RtAffector &a : r.affectors) if (a.a->hdr.active) ++r.activeAffectorCount;
+        for (const RtLayer &c : r.sub) if (c.l->hdr.active) ++r.activeSublayerCount;
         return r;
     }
     // Layer::calculateExtent (recursion over active sublayers)
     static void calculateExtent(RtLayer &r)
     {
         r.hasExtent = false;
-        if (!r.invertB)
+        if (!r.invertBoundaries)
         {
-            r.ext[0] = r.ext[1] = FLT_MAX; r.ext[2] = r.ext[3] = -FLT_MAX;
+            r.ext[0] = r.ext[1] = FLT_MAX;
+            r.ext[2] = r.ext[3] = -FLT_MAX;
             for (const RtBoundary &b : r.boundaries)
-                if (b.b->hdr.active) { r.hasExtent = true; expand(b, r.ext); }
+                if (b.b->hdr.active)
+                {
+                    r.hasExtent = true;
+                    expand(b, r.ext);
+                }
             for (RtLayer &c : r.sub)
                 if (c.l->hdr.active) calculateExtent(c);
         }
@@ -380,7 +454,10 @@ struct ChunkGenerator::Impl
     static void copyExtents(RtLayer &r, const Layer &l)
     {
         r.hasExtent = l.useExtent;
-        r.ext[0] = l.extent.x0; r.ext[1] = l.extent.z0; r.ext[2] = l.extent.x1; r.ext[3] = l.extent.z1;
+        r.ext[0] = l.extent.x0;
+        r.ext[1] = l.extent.z0;
+        r.ext[2] = l.extent.x1;
+        r.ext[3] = l.extent.z1;
         for (size_t i = 0; i < r.sub.size() && i < l.children.size(); ++i)
             copyExtents(r.sub[i], *l.children[i]);
     }
@@ -395,7 +472,8 @@ struct ChunkGenerator::Impl
         for (const auto &kv : t.fractals())
         {
             MultiFractal mf = kv.second.fractal;
-            if (prec == FpPrecision::PC24) mf.setSeedOriginal<float>(mf.seed()); else mf.setSeedOriginal<double>(mf.seed());
+            if (prec == FpPrecision::PC24) mf.setSeedOriginal<float>(mf.seed());
+            else mf.setSeedOriginal<double>(mf.seed());
             fractals.emplace(kv.first, mf);
         }
         for (const auto &l : t.layers()) top.push_back(buildLayer(*l));
@@ -403,11 +481,15 @@ struct ChunkGenerator::Impl
         // assets used by active affectors / filters
         // The original loads a ramp affector's image in AffectorColorRampHeight/Fractal::load and every bitmap family's image in
         // BitmapGroup::load, i.e. for the whole file whether or not the layer is active; a missing file makes the original fail.
-        struct Walk { static void run(Impl &im, const RtLayer &l) {
-            for (const RtAffector &a : l.affectors)
-                if (a.a->kind == Affector::ColorRampHeight || a.a->kind == Affector::ColorRampFractal) im.loadImage(a.a->image);
-            for (const RtLayer &c : l.sub) run(im, c);
-        } };
+        struct Walk
+        {
+            static void run(Impl &impl, const RtLayer &l)
+            {
+                for (const RtAffector &a : l.affectors)
+                    if (a.a->kind == Affector::ColorRampHeight || a.a->kind == Affector::ColorRampFractal) impl.loadImage(a.a->image);
+                for (const RtLayer &c : l.sub) run(impl, c);
+            }
+        };
         for (const BitmapFamily &bf : t.bitmaps()) loadImage(bf.file, true);
         for (const RtLayer &l : top) Walk::run(*this, l);
     }
@@ -419,15 +501,11 @@ struct ChunkGenerator::Impl
 namespace {
 struct PrecisionGuard
 {
-#if defined(_MSC_VER) && defined(_M_IX86)
-    unsigned old = 0;
-    explicit PrecisionGuard(FpPrecision p)
-    {
-        _controlfp_s(&old, 0, 0);
-        unsigned dummy = 0;
-        _controlfp_s(&dummy, p == FpPrecision::PC24 ? _PC_24 : _PC_53, _MCW_PC);
-    }
-    ~PrecisionGuard() { unsigned dummy = 0; _controlfp_s(&dummy, old, _MCW_PC); }
+#if defined(_MSC_VER) && defined(_M_X64)
+    // x64 only: the same selection and restore of the precision control on the thread's software x87 word, which the x87 routines of
+    // X87.h compute under (X87::PrecisionScope gives the words _controlfp_s gives on x86: tests/x87Precision)
+    ::X87::PrecisionScope scope;
+    explicit PrecisionGuard(FpPrecision p) : scope(p == FpPrecision::PC24 ? 24 : 53) {}
 #else
     explicit PrecisionGuard(FpPrecision) {}
 #endif
@@ -441,26 +519,26 @@ namespace {
 
 template <class X> struct Gen
 {
-    const ChunkGenerator::Impl &im;
-    GeneratorChunkData &cd;
+    const ChunkGenerator::Impl &impl;
+    GeneratorChunkData &chunkData;
     const int n;
 
-    Gen(const ChunkGenerator::Impl &i, GeneratorChunkData &c) : im(i), cd(c), n(c.numberOfPoles) {}
+    Gen(const ChunkGenerator::Impl &i, GeneratorChunkData &c) : impl(i), chunkData(c), n(c.numberOfPoles) {}
 
     static X C(float v) { return static_cast<X>(v); }
     static X C(double v) { return static_cast<X>(v); }
     static X C(int v) { return static_cast<X>(v); }
 
     // ---- random --------------------------------------------------------------------------------------------------------------------
-    // `fild random(); fmul 4.656613e-10f; fstp float`: exact integer load, one rounding in the register, one in the store.
+    // `fild random; fmul 4.656613e-10f; fstp float`: exact integer load, one rounding in the register, one in the store
     // RandomGenerator::randomNumber (ran1) on the chunk data's embedded generator, with the table index `iy / 6669205.0f` divided and
     // truncated at the register precision X (fild; fdiv; __ftol): under PC_24 the quotient rounds to 24 bits before the truncation, which the
     // shared RandomGenerator::random() (double quotient) does not model. The state layout is the generator's own (idnum, iy, iv[322]).
     struct Ran1State { int32_t idnum, iy, iv[322]; };
-    static_assert(sizeof(Ran1State) == sizeof(RandomGenerator), "RandomGenerator layout");
+    SWG_PORTABLE_LAYOUT(sizeof(Ran1State) == sizeof(RandomGenerator), "RandomGenerator layout");
     int ran1()
     {
-        Ran1State &st = *reinterpret_cast<Ran1State *>(&cd.legacyRandomGenerator);
+        Ran1State &st = *reinterpret_cast<Ran1State *>(&chunkData.legacyRandomGenerator);
         auto schrage = [](int32_t idnum) -> int32_t {
             const int32_t k = idnum / RandomGenerator::IQ;
             int32_t v = RandomGenerator::IA * (idnum - k * RandomGenerator::IQ) - RandomGenerator::IR * k;
@@ -487,16 +565,16 @@ template <class X> struct Gen
     static X mulInt(int r, float k) { return static_cast<X>(static_cast<double>(r) * static_cast<double>(k)); }
     float randomReal01()
     {
-        return static_cast<float>(mulInt(ran1(), 4.656612873077393e-10f));
+        return static_cast<float>(mulInt(ran1(), kRandomToUnit));
     }
 
     // ---- ShaderInfo ----------------------------------------------------------------------------------------------------------------
-    static float getChildChoice(const ShaderInfo &s) { return static_cast<float>(C(static_cast<int>(s.childChoice)) * C(0.003921568859368563f)); }
+    static float getChildChoice(const ShaderInfo &s) { return static_cast<float>(C(static_cast<int>(s.childChoice)) * C(kByteToUnit)); }
     static void setChildChoice(ShaderInfo &s, float v) { s.childChoice = static_cast<uint8_t>(static_cast<int>(C(v) * C(255.0f))); }
 
     int findFamilyIndex(int id) const
     {
-        const std::vector<ShaderFamily> &f = im.t.shaders();
+        const std::vector<ShaderFamily> &f = impl.t.shaders();
         for (size_t i = 0; i < f.size(); ++i) if (f[i].id == id) return static_cast<int>(i);
         return -1;
     }
@@ -505,7 +583,7 @@ template <class X> struct Gen
     {
         ShaderInfo s = {0, 0, 0};
         const int idx = findFamilyIndex(familyId);
-        if (idx != -1 && !im.t.shaders()[static_cast<size_t>(idx)].children.empty())
+        if (idx != -1 && !impl.t.shaders()[static_cast<size_t>(idx)].children.empty())
         {
             s.priority = static_cast<uint8_t>(idx);
             s.familyId = static_cast<uint8_t>(familyId);
@@ -516,27 +594,34 @@ template <class X> struct Gen
     float familyFeatherClamp(int familyId) const
     {
         const int idx = findFamilyIndex(familyId);
-        return idx == -1 ? 0.0f : im.t.shaders()[static_cast<size_t>(idx)].featherClamp;
+        return idx == -1 ? 0.0f : impl.t.shaders()[static_cast<size_t>(idx)].featherClamp;
     }
 
     // fractal cache -
     const MultiFractal *fractal(int family) const
     {
-        auto it = im.fractals.find(family);
-        return it == im.fractals.end() ? nullptr : &it->second;
+        auto it = impl.fractals.find(family);
+        return it == impl.fractals.end() ? nullptr : &it->second;
     }
     X fractalValue(int family, float wx, float wz, int x, int z) const
     {
         const MultiFractal *mf = fractal(family);
         if (!mf) return C(0.0f);
-        FractalCache &fc = im.caches[family];
-        if (fc.dim < n) { fc.dim = n; fc.e.assign(static_cast<size_t>(n) * n, FractalCacheEntry()); }     // the original would index out of bounds (never reached with a prepared cache)
+        FractalCache &fc = impl.caches[family];
+        // the original would index out of bounds (never reached with a prepared cache)
+        if (fc.dim < n)
+        {
+            fc.dim = n;
+            fc.e.assign(static_cast<size_t>(n) * n, FractalCacheEntry());
+        }
         FractalCacheEntry &e = fc.e[static_cast<size_t>(z) * fc.dim + x];
         const float eps = 9.999999747378752e-06f;
         if (e.valid && static_cast<float>(C(e.x) - C(eps)) <= wx && wx <= static_cast<float>(C(e.x) + C(eps)) &&
             static_cast<float>(C(e.z) - C(eps)) <= wz && wz <= static_cast<float>(C(e.z) + C(eps)))
             return C(e.value);
-        e.valid = true; e.x = wx; e.z = wz;
+        e.valid = true;
+        e.x = wx;
+        e.z = wz;
         float stored = 0;
         const X v = mf->valueOriginal<X>(wx, wz, &stored);
         e.value = stored;
@@ -626,12 +711,12 @@ template <class X> struct Gen
         }
         for (int i = 0; i < cnt; ++i)
         {
-            const int j = (i + cnt - 1) % cnt;       // iVar11 starts at the last point (n*8-8), then follows i
+            const int j = (i + cnt - 1) % cnt;       // the previous point: starts at the last point, then follows i
             const float xj = p[static_cast<size_t>(j)].x, zj = p[static_cast<size_t>(j)].z;
-            const float dxe = static_cast<float>(C(xj) - C(p[static_cast<size_t>(i)].x));       // fVar7
-            const float dze = static_cast<float>(C(zj) - C(p[static_cast<size_t>(i)].z));       // fVar9
-            const float ex = p[static_cast<size_t>(i)].x - xj;                                  // fVar8
-            const float ez = p[static_cast<size_t>(i)].z - zj;                                  // fVar10
+            const float dxe = static_cast<float>(C(xj) - C(p[static_cast<size_t>(i)].x));
+            const float dze = static_cast<float>(C(zj) - C(p[static_cast<size_t>(i)].z));
+            const float ex = p[static_cast<size_t>(i)].x - xj;
+            const float ez = p[static_cast<size_t>(i)].z - zj;
             const float u = static_cast<float>(((C(wz) - C(zj)) * C(ez) + (C(wx) - C(xj)) * C(ex)) / (C(dxe) * C(dxe) + C(dze) * C(dze)));
             if (0.0f <= u && u <= 1.0f)
             {
@@ -705,14 +790,19 @@ template <class X> struct Gen
         return C(1.0f);
     }
     // FilterBitmap::isWithin(worldX, worldZ, x, z, chunkData). The layer's extent (Layer +0x54..+0x60) is copied into the filter by
-    // Layer::affect (filter type 5 ->: +0x28 minX, +0x2c minZ, +0x30 maxX, +0x34 maxZ). Bilinear sample of the first byte of
+    // Layer::affect (filter type 5: +0x28 minX, +0x2c minZ, +0x30 maxX, +0x34 maxZ). Bilinear sample of the first byte of
     // each pixel at memory row (height - y - 1) (TargaFormat stored the file's rows reversed, so that is file row y counted from the bottom
     // of the picture: world z grows with the picture's rows from the bottom up), then the feathered interpolant times the sample (the original returns
     // `interpolant * bitmapHeight`). The original dereferences a null family when the id is unknown (crash): the stock value 1 is returned.
     X bitmapWithin(const Filter &f, const RtLayer &L, float wx, float wz) const
     {
         const TerrainImage *img = nullptr;
-        for (const BitmapFamily &bf : im.t.bitmaps()) if (bf.id == f.familyId) { img = im.image(bf.file); break; }
+        for (const BitmapFamily &bf : impl.t.bitmaps())
+            if (bf.id == f.familyId)
+            {
+                img = impl.image(bf.file);
+                break;
+            }
         if (!img || img->width <= 0 || img->height <= 0) return C(1.0f);
         const int w = img->width, h = img->height, stride = img->pitch;
         const float rw = L.ext[2] - L.ext[0];                       // +0x30 - +0x28 (stored as float)
@@ -730,7 +820,7 @@ template <class X> struct Gen
         const int row0 = (h - iy - 1) * stride, row1 = (h - y1 - 1) * stride;
         auto at = [&](int off) -> int { return (off >= 0 && static_cast<size_t>(off) < img->data.size()) ? img->data[static_cast<size_t>(off)] : 0; };
         const int v00 = at(row0 + bpp * ix), v10 = at(row0 + bpp * x1), v01 = at(row1 + bpp * ix), v11 = at(row1 + bpp * x1);
-        const X k = C(0.003921568859368563f);
+        const X k = C(kByteToUnit);
         const X fx = C(lx) - C(ix), fy = C(ly) - C(iy);
         const X A = C(1.0f) - fx, Cc = C(1.0f) - fy;
         const X t1 = (fy * A) * (C(v01) * k);
@@ -752,7 +842,7 @@ template <class X> struct Gen
         switch (f.kind)
         {
         case Filter::Height:
-            return interpolant(cd.heightMap->at(x, z), f.low, f.high, f.featherDistance);
+            return interpolant(chunkData.heightMap->at(x, z), f.low, f.high, f.featherDistance);
         case Filter::Fractal:
         {
             const X v = fractalValue(f.familyId, wx, wz, x, z);
@@ -760,10 +850,10 @@ template <class X> struct Gen
             return interpolant(vf, f.low, f.high, f.featherDistance);
         }
         case Filter::Slope:         // vertex normal y between the cosines
-            return interpolant(cd.vertexNormalMap->at(x, z).y, r.lowCos, r.highCos, f.featherDistance);
+            return interpolant(chunkData.vertexNormalMap->at(x, z).y, r.lowCos, r.highCos, f.featherDistance);
         case Filter::Direction:
         {
-            const Vec3f &nrm = cd.vertexNormalMap->at(x, z);
+            const Vec3f &nrm = chunkData.vertexNormalMap->at(x, z);
             const X dirx = static_cast<X>(x87::directionValue(static_cast<double>(nrm.x), static_cast<double>(nrm.z), kInvTwoPi));
             const float dir = static_cast<float>(dirx);
             const float lo = r.lowCos, hi = r.highCos;                    // +0x28, +0x24
@@ -779,7 +869,7 @@ template <class X> struct Gen
             return m / fe;
         }
         case Filter::Shader:
-            return static_cast<int>(cd.shaderMap->at(x, z).familyId) == f.familyId ? C(1.0f) : C(0.0f);
+            return static_cast<int>(chunkData.shaderMap->at(x, z).familyId) == f.familyId ? C(1.0f) : C(0.0f);
         default:                    // FilterBitmap
             return bitmapWithin(f, L, wx, wz);
         }
@@ -799,8 +889,20 @@ template <class X> struct Gen
             for (int i = 0; i < 3; ++i) scaled[i] = static_cast<uint8_t>(static_cast<int>(C(static_cast<int>(c[i])) * C(amount)));
         switch (op)
         {
-        case 1: for (int i = 0; i < 3; ++i) { const int s = static_cast<int>(bs[i]) + scaled[i]; o[i] = static_cast<uint8_t>(s > 255 ? 255 : s); } break;
-        case 2: for (int i = 0; i < 3; ++i) { const int s = static_cast<int>(bs[i]) - scaled[i]; o[i] = static_cast<uint8_t>(s < 0 ? 0 : s); } break;
+        case 1:
+            for (int i = 0; i < 3; ++i)
+            {
+                const int s = static_cast<int>(bs[i]) + scaled[i];
+                o[i] = static_cast<uint8_t>(s > 255 ? 255 : s);
+            }
+            break;
+        case 2:
+            for (int i = 0; i < 3; ++i)
+            {
+                const int s = static_cast<int>(bs[i]) - scaled[i];
+                o[i] = static_cast<uint8_t>(s < 0 ? 0 : s);
+            }
+            break;
         case 3:
         {
             const float inv = static_cast<float>(C(1.0f) - C(amount));
@@ -808,7 +910,11 @@ template <class X> struct Gen
                 o[i] = static_cast<uint8_t>(static_cast<int>((C(static_cast<int>(c[i])) + C(static_cast<int>(bs[i]))) * C(0.5f) * C(amount) + C(inv) * C(static_cast<int>(bs[i]))));
             break;
         }
-        case 4: o[0] = scaled[0]; o[1] = scaled[1]; o[2] = scaled[2]; break;     // Fatal("invalid operation") in the original
+        case 4:     // Fatal("invalid operation") in the original
+            o[0] = scaled[0];
+            o[1] = scaled[1];
+            o[2] = scaled[2];
+            break;
         default:
         {
             const X inv = C(1.0f) - C(amount);
@@ -837,23 +943,40 @@ template <class X> struct Gen
     {
         if (!(0.0f < amount)) return;
         FloraInfo none = {0, 0};
-        if (a.removeAll) { map->at(x, z) = none; return; }
+        if (a.removeAll)
+        {
+            map->at(x, z) = none;
+            return;
+        }
         FloraInfo info = none;
         float density = 0.0f;
         bool found = false;
         if (!dynamic)
         {
-            for (const FloraFamily &f : im.t.flora()) if (f.id == a.familyId) { found = true; density = f.density; info.a = static_cast<uint8_t>(a.familyId); break; }
+            for (const FloraFamily &f : impl.t.flora())
+                if (f.id == a.familyId)
+                {
+                    found = true;
+                    density = f.density;
+                    info.a = static_cast<uint8_t>(a.familyId);
+                    break;
+                }
         }
         else
         {
-            for (const RadialFamily &f : im.t.radials())
-                if (f.id == a.familyId) { found = true; density = f.density; if (!f.children.empty()) info.a = static_cast<uint8_t>(a.familyId); break; }
+            for (const RadialFamily &f : impl.t.radials())
+                if (f.id == a.familyId)
+                {
+                    found = true;
+                    density = f.density;
+                    if (!f.children.empty()) info.a = static_cast<uint8_t>(a.familyId);
+                    break;
+                }
         }
         if (!found) density = 0.0f;
         const float thr = a.densityOverride ? a.densityValue : density;
         const int r = ran1();
-        if (C(thr) * C(amount) < mulInt(r, 4.656612873077393e-10f)) return;
+        if (C(thr) * C(amount) < mulInt(r, kRandomToUnit)) return;
         if (info.a != 0)
         {
             if (a.operation == 0)
@@ -862,7 +985,7 @@ template <class X> struct Gen
             }
             else if (a.operation == 1)
             {
-                const float cc = static_cast<float>(mulInt(ran1(), 4.656612873077393e-10f));
+                const float cc = static_cast<float>(mulInt(ran1(), kRandomToUnit));
                 info.b = static_cast<uint8_t>(static_cast<int>(C(cc) * C(255.0f)));
                 map->at(x, z) = info;
             }
@@ -894,8 +1017,16 @@ template <class X> struct Gen
         const float maxX = last.x <= first.x ? first.x : last.x;
         const float maxZ = last.z <= first.z ? first.z : last.z;
         float cx = minX, cz = minZ;
-        if (minX <= px) { cx = px; if (maxX < px) cx = maxX; }
-        if (minZ <= pz) { cz = pz; if (maxZ < pz) cz = maxZ; }
+        if (minX <= px)
+        {
+            cx = px;
+            if (maxX < px) cx = maxX;
+        }
+        if (minZ <= pz)
+        {
+            cz = pz;
+            if (maxZ < pz) cz = maxZ;
+        }
         const float dx = static_cast<float>(C(last.x) - C(first.x));
         const float dz = static_cast<float>(C(last.z) - C(first.z));
         const bool zDominant = std::fabs(dz) > std::fabs(dx);
@@ -905,7 +1036,11 @@ template <class X> struct Gen
         if (!descending)
         {
             int cur = 0, prev = 0;
-            while (cur != cnt && key(cur) < c) { prev = cur; ++cur; }
+            while (cur != cnt && key(cur) < c)
+            {
+                prev = cur;
+                ++cur;
+            }
             if (cur == cnt) cur = cnt - 1;
             const Vec3 &P = s[static_cast<size_t>(prev)], &Q = s[static_cast<size_t>(cur)];
             *out = static_cast<float>((C(Q.y) - C(P.y)) * ((C(c) - C(key(prev))) / (C(key(cur)) - C(key(prev)))) + C(P.y));
@@ -973,7 +1108,8 @@ template <class X> struct Gen
                     found = true;
                     fd.t = static_cast<float>(C(u) * C(r.lengths[static_cast<size_t>(i) + 1]) + C(r.totals[static_cast<size_t>(i)]));
                     best = static_cast<float>(d);
-                    lx = qx; lz = qz;
+                    lx = qx;
+                    lz = qz;
                     seg = i;
                 }
             }
@@ -998,35 +1134,35 @@ template <class X> struct Gen
     void clearFlora(int x, int z)
     {
         const FloraInfo none = {0, 0};
-        cd.floraStaticCollidableMap->at(x, z) = none;
-        cd.floraStaticNonCollidableMap->at(x, z) = none;
-        cd.floraDynamicNearMap->at(x, z) = none;
-        cd.floraDynamicFarMap->at(x, z) = none;
+        chunkData.floraStaticCollidableMap->at(x, z) = none;
+        chunkData.floraStaticNonCollidableMap->at(x, z) = none;
+        chunkData.floraDynamicNearMap->at(x, z) = none;
+        chunkData.floraDynamicFarMap->at(x, z) = none;
     }
     void stampShader(int familyId, int x, int z)
     {
         ShaderInfo info = chooseShader(familyId);
         setChildChoice(info, randomReal01());
-        cd.shaderMap->at(x, z) = info;
+        chunkData.shaderMap->at(x, z) = info;
     }
     void roadAffect(const RtAffector &r, float wx, float wz, int x, int z, float amount)
     {
         const Affector &a = *r.a;
-        // The original first tests a static flag here (in the road and the river affector alike) that is initialised to 1 and never written: always on.
+        // The first test of road and river in the original reads a static flag that is initialised to 1 and never written, so it is always on.
         if (amount <= 0.0f) return;
         if (!insideExtent(r, wx, wz)) return;
         const float width2 = static_cast<float>(C(a.width) * C(0.5f));
-        const float h0 = cd.heightMap->at(x, z);
+        const float h0 = chunkData.heightMap->at(x, z);
         FindData fd;
         if (!polyFind(r, wx, wz, width2, fd)) return;
         const float dist = std::fabs(fd.dist);
         // `fld feather; fsubr 1.0; fmul width2` is compared in the register (fcomp st(1)), never stored
         const X core = (C(1.0f) - C(a.featherDistance)) * C(width2);
         if (dist < 0.0f || C(dist) > core)
-            cd.heightMap->at(x, z) = static_cast<float>((C(h0) - C(fd.height)) * (C(dist) / C(width2)) + C(fd.height));
+            chunkData.heightMap->at(x, z) = static_cast<float>((C(h0) - C(fd.height)) * (C(dist) / C(width2)) + C(fd.height));
         else
         {
-            cd.heightMap->at(x, z) = fd.height;
+            chunkData.heightMap->at(x, z) = fd.height;
             clearFlora(x, z);
         }
         const X shaderCore = (C(1.0f) - C(a.shaderFeatherDistance)) * C(width2);   // register, as `core`
@@ -1038,7 +1174,7 @@ template <class X> struct Gen
         if (amount <= 0.0f) return;
         if (!insideExtent(r, wx, wz)) return;
         const float width2 = static_cast<float>(C(a.width) * C(0.5f));
-        const float h0 = cd.heightMap->at(x, z);
+        const float h0 = chunkData.heightMap->at(x, z);
         FindData fd;
         if (!polyFind(r, wx, wz, width2, fd)) return;
         const float dist = std::fabs(fd.dist);
@@ -1050,12 +1186,12 @@ template <class X> struct Gen
         {
             if (dist > subWidth) return;
             const X q = C(dist) / C(subWidth);                       // fdiv; fld st0; fmulp -> q * q, then (h0 - desired) * (q * q) + desired
-            cd.heightMap->at(x, z) = static_cast<float>((C(h0) - C(desired)) * (q * q) + C(desired));
+            chunkData.heightMap->at(x, z) = static_cast<float>((C(h0) - C(desired)) * (q * q) + C(desired));
             stampShader(a.familyId, x, z);
         }
         else
         {
-            cd.heightMap->at(x, z) = desired;
+            chunkData.heightMap->at(x, z) = desired;
             stampShader(a.familyId2, x, z);
             clearFlora(x, z);
         }
@@ -1069,7 +1205,7 @@ template <class X> struct Gen
         case Affector::HeightConstant:
         {
             if (!(0.0f < amount)) return;
-            float &h = cd.heightMap->at(x, z);
+            float &h = chunkData.heightMap->at(x, z);
             const X H = C(a.height), A = C(amount), cur = C(h);
             X r;
             switch (a.operation)
@@ -1087,7 +1223,7 @@ template <class X> struct Gen
         {
             if (amount <= 0.0f) return;
             X v = fractalValue(a.familyId, wx, wz, x, z) * C(a.height);
-            float &h = cd.heightMap->at(x, z);
+            float &h = chunkData.heightMap->at(x, z);
             X cur = C(h);
             const X A = C(amount);
             switch (a.operation)
@@ -1105,7 +1241,7 @@ template <class X> struct Gen
         {
             const float step = a.height;
             if (!(0.0f < amount) || !(0.0f < step)) return;
-            float &hh = cd.heightMap->at(x, z);
+            float &hh = chunkData.heightMap->at(x, z);
             const float h = hh;
             const X m = C(std::fmod(static_cast<double>(h), static_cast<double>(step)));
             const X low = C(h) - (0.0f <= h ? m : m + C(step));
@@ -1128,14 +1264,14 @@ template <class X> struct Gen
             if (fc <= amount)
             {
                 setChildChoice(info, randomReal01());
-                cd.shaderMap->at(x, z) = info;
+                chunkData.shaderMap->at(x, z) = info;
             }
             break;
         }
         case Affector::ShaderReplace:
         {
             if (!(0.0f < amount)) return;
-            const ShaderInfo base = cd.shaderMap->at(x, z);
+            const ShaderInfo base = chunkData.shaderMap->at(x, z);
             if (static_cast<int>(base.familyId) == a.familyId)
             {
                 ShaderInfo info = chooseShader(a.familyId2);
@@ -1143,7 +1279,7 @@ template <class X> struct Gen
                 if (fc <= amount)
                 {
                     setChildChoice(info, getChildChoice(base));
-                    cd.shaderMap->at(x, z) = info;
+                    chunkData.shaderMap->at(x, z) = info;
                 }
             }
             break;
@@ -1152,61 +1288,61 @@ template <class X> struct Gen
         {
             if (!(0.0f < amount)) return;
             const PackedRgb color = {a.rgb[0], a.rgb[1], a.rgb[2]};
-            cd.colorMap->at(x, z) = computeColor(cd.colorMap->at(x, z), color, a.operation, amount);
+            chunkData.colorMap->at(x, z) = computeColor(chunkData.colorMap->at(x, z), color, a.operation, amount);
             break;
         }
         case Affector::ColorRampHeight:
         {
-            const TerrainImage *img = im.image(a.image);
+            const TerrainImage *img = impl.image(a.image);
             if (!img || !(0.0f < amount)) return;
-            const float h = cd.heightMap->at(x, z);
+            const float h = chunkData.heightMap->at(x, z);
             if (h < a.height || h > a.highHeight) return;
-            const PackedRgb base = cd.colorMap->at(x, z);
+            const PackedRgb base = chunkData.colorMap->at(x, z);
             const X t = (C(h) - C(a.height)) / (C(a.highHeight) - C(a.height));
             const int idx = static_cast<int>(t * C(img->width - 1));
-            cd.colorMap->at(x, z) = computeColor(base, img->getPixel(idx, 0), a.operation, amount);
+            chunkData.colorMap->at(x, z) = computeColor(base, img->getPixel(idx, 0), a.operation, amount);
             break;
         }
         case Affector::ColorRampFractal:
         {
-            const TerrainImage *img = im.image(a.image);
+            const TerrainImage *img = impl.image(a.image);
             if (!img || !(0.0f < amount)) return;
-            const PackedRgb base = cd.colorMap->at(x, z);
+            const PackedRgb base = chunkData.colorMap->at(x, z);
             const X v = fractalValue(a.familyId, wx, wz, x, z);
             const int idx = static_cast<int>(C(img->width - 1) * v);
-            cd.colorMap->at(x, z) = computeColor(base, img->getPixel(idx, 0), a.operation, amount);
+            chunkData.colorMap->at(x, z) = computeColor(base, img->getPixel(idx, 0), a.operation, amount);
             break;
         }
         case Affector::FloraStaticCollidable:       // map selected by the overrides
-            floraAffect(a, cd.floraStaticCollidableMap, false, x, z, amount);
+            floraAffect(a, chunkData.floraStaticCollidableMap, false, x, z, amount);
             break;
         case Affector::FloraStaticNonCollidable:
-            floraAffect(a, cd.floraStaticNonCollidableMap, false, x, z, amount);
+            floraAffect(a, chunkData.floraStaticNonCollidableMap, false, x, z, amount);
             break;
         case Affector::FloraDynamicNear:
-            floraAffect(a, cd.floraDynamicNearMap, true, x, z, amount);
+            floraAffect(a, chunkData.floraDynamicNearMap, true, x, z, amount);
             break;
         case Affector::FloraDynamicFar:
-            floraAffect(a, cd.floraDynamicFarMap, true, x, z, amount);
+            floraAffect(a, chunkData.floraDynamicFarMap, true, x, z, amount);
             break;
         case Affector::Environment:
         {
             if (!(0.0f < amount)) return;
-            const std::vector<EnvironmentFamily> &fam = im.t.environments();
+            const std::vector<EnvironmentFamily> &fam = impl.t.environments();
             for (const EnvironmentFamily &f : fam)
                 if (f.id == a.familyId)
                 {
                     const float thr = a.useFeatherClamp ? a.featherClamp : f.featherClamp;
-                    if (thr <= amount) cd.environmentMap->at(x, z).a = static_cast<uint8_t>(a.familyId);
+                    if (thr <= amount) chunkData.environmentMap->at(x, z).a = static_cast<uint8_t>(a.familyId);
                     break;
                 }
             break;
         }
         case Affector::Exclude:
-            if (0.0f < amount) cd.excludeMap->at(x, z) = 1;
+            if (0.0f < amount) chunkData.excludeMap->at(x, z) = 1;
             break;
         case Affector::Passable:
-            if (a.passableThreshold < amount) cd.passableMap->at(x, z) = a.passable ? 1 : 0;
+            if (a.passableThreshold < amount) chunkData.passableMap->at(x, z) = a.passable ? 1 : 0;
             break;
         case Affector::Road: roadAffect(ra, wx, wz, x, z, amount); break;
         case Affector::River: riverAffect(ra, wx, wz, x, z, amount); break;
@@ -1222,7 +1358,7 @@ template <class X> struct Gen
         V3 r = {static_cast<float>(C(a.x) - C(b.x)), static_cast<float>(C(a.y) - C(b.y)), static_cast<float>(C(a.z) - C(b.z))};
         return r;
     }
-    // cross products in the original's operand order
+    // The original builds the vector from the three cross products in exactly this operand order
     static V3 crossBin(const V3 &p, const V3 &q)     // (p.z*q.y - p.y*q.z, q.z*p.x - p.z*q.x, p.y*q.x - q.y*p.x) == q x p
     {
         V3 r = {static_cast<float>(C(p.z) * C(q.y) - C(p.y) * C(q.z)), static_cast<float>(C(q.z) * C(p.x) - C(p.z) * C(q.x)),
@@ -1237,17 +1373,17 @@ template <class X> struct Gen
     }
     void generatePlaneAndVertexNormals()
     {
-        Array2d<float> &hm = *cd.heightMap;
-        Array2d<Vec3f> &pos = *cd.vertexPositionMap;
-        Array2d<Vec3f> &nrm = *cd.vertexNormalMap;
-        const float dist = cd.distanceBetweenPoles;
+        Array2d<float> &hm = *chunkData.heightMap;
+        Array2d<Vec3f> &pos = *chunkData.vertexPositionMap;
+        Array2d<Vec3f> &nrm = *chunkData.vertexNormalMap;
+        const float dist = chunkData.distanceBetweenPoles;
         for (int zz = 0; zz < n; ++zz)
             for (int xx = 0; xx < n; ++xx)
             {
                 Vec3f &p = pos.at(xx, zz);
-                p.x = static_cast<float>(C(xx) * C(dist) + C(cd.startX));
-                p.y = static_cast<float>(C(hm.at(xx, zz)) + C(cd.startY));
-                p.z = static_cast<float>(C(zz) * C(dist) + C(cd.startZ));
+                p.x = static_cast<float>(C(xx) * C(dist) + C(chunkData.startX));
+                p.y = static_cast<float>(C(hm.at(xx, zz)) + C(chunkData.startY));
+                p.z = static_cast<float>(C(zz) * C(dist) + C(chunkData.startZ));
             }
         std::memset(nrm.data, 0, static_cast<size_t>(n) * n * sizeof(Vec3f));
         for (int zz = 0; zz + 1 < n; ++zz)
@@ -1283,8 +1419,8 @@ template <class X> struct Gen
     // synchronizeShaders -
     void synchronizeShaders()
     {
-        Array2d<ShaderInfo> &sm = *cd.shaderMap;
-        const int pad = cd.upperPad;
+        Array2d<ShaderInfo> &sm = *chunkData.shaderMap;
+        const int pad = chunkData.upperPad;
         const int h = sm.height - pad, w = sm.width - pad;
         auto mod4 = [](int v) { return v % 4; };     // C remainder: (z - 1) % 4 in {-1 .. 3}
         for (int z = 0; z < h; ++z)
@@ -1302,41 +1438,49 @@ template <class X> struct Gen
     // Layer::affect
     void layerAffect(const RtLayer &L, const float *prevMap, const int prevWidth)
     {
-        if (L.nA == 0 && L.nL == 0) return;
+        if (L.activeAffectorCount == 0 && L.activeSublayerCount == 0) return;
         if (L.hasExtent)
         {
-            if (L.ext[2] < cd.extentMinX) return;
-            if (cd.extentMaxX < L.ext[0]) return;
-            if (L.ext[3] < cd.extentMinZ) return;
-            if (L.ext[1] > cd.extentMaxZ) return;
+            if (L.ext[2] < chunkData.extentMinX) return;
+            if (chunkData.extentMaxX < L.ext[0]) return;
+            if (L.ext[3] < chunkData.extentMinZ) return;
+            if (L.ext[1] > chunkData.extentMaxZ) return;
         }
-        const bool onlySub = L.nB == 0 && L.nF == 0 && L.nA == 0;
+        const bool onlySub = L.activeBoundaryCount == 0 && L.activeFilterCount == 0 && L.activeAffectorCount == 0;
         // normals / shaders needed by this layer's filters
-        if (L.nF > 0)
+        if (L.activeFilterCount > 0)
             for (const RtFilter &f : L.filters)
                 if (f.f->hdr.active && needsNormals(*f.f))
                 {
-                    if (cd.normalsDirty) { generatePlaneAndVertexNormals(); cd.normalsDirty = 0; }
+                    if (chunkData.normalsDirty)
+                    {
+                        generatePlaneAndVertexNormals();
+                        chunkData.normalsDirty = 0;
+                    }
                     break;
                 }
-        if (L.nA > 0)
+        if (L.activeAffectorCount > 0)
             for (const RtFilter &f : L.filters)
-                if (f.f->hdr.active && needsShaders(*f.f) && cd.shadersDirty) { synchronizeShaders(); cd.shadersDirty = 0; }
+                if (f.f->hdr.active && needsShaders(*f.f) && chunkData.shadersDirty)
+                {
+                    synchronizeShaders();
+                    chunkData.shadersDirty = 0;
+                }
 
         std::vector<float> amount;
         bool affectSub = onlySub;
         if (!onlySub)
         {
-            if (L.nL > 0) amount.assign(static_cast<size_t>(n) * n, 0.0f);
+            if (L.activeSublayerCount > 0) amount.assign(static_cast<size_t>(n) * n, 0.0f);
             for (int z = 0; z < n; ++z)
                 for (int x = 0; x < n; ++x)
                 {
                     const float prev = prevMap[static_cast<size_t>(z) * prevWidth + x];
-                    const float wx = static_cast<float>(C(x) * C(cd.distanceBetweenPoles) + C(cd.startX));
-                    const float wz = static_cast<float>(C(z) * C(cd.distanceBetweenPoles) + C(cd.startZ));
+                    const float wx = static_cast<float>(C(x) * C(chunkData.distanceBetweenPoles) + C(chunkData.startX));
+                    const float wz = static_cast<float>(C(z) * C(chunkData.distanceBetweenPoles) + C(chunkData.startZ));
                     float fuzzy = 0.0f;
                     bool any = false;
-                    if (L.nB > 0 && !L.boundaries.empty())
+                    if (L.activeBoundaryCount > 0 && !L.boundaries.empty())
                     {
                         for (const RtBoundary &b : L.boundaries)
                         {
@@ -1348,10 +1492,10 @@ template <class X> struct Gen
                         }
                     }
                     if (!any) fuzzy = 1.0f;
-                    if (L.invertB) fuzzy = static_cast<float>(C(1.0f) - C(fuzzy));
+                    if (L.invertBoundaries) fuzzy = static_cast<float>(C(1.0f) - C(fuzzy));
                     if (0.0f < fuzzy)
                     {
-                        if (L.nF > 0)
+                        if (L.activeFilterCount > 0)
                             for (const RtFilter &f : L.filters)
                             {
                                 if (!f.f->hdr.active) continue;
@@ -1359,34 +1503,34 @@ template <class X> struct Gen
                                 if (!(C(fuzzy) <= raw)) fuzzy = static_cast<float>(raw);
                                 if (fuzzy == 0.0f) break;
                             }
-                        if (L.invertF) fuzzy = static_cast<float>(C(1.0f) - C(fuzzy));
+                        if (L.invertFilters) fuzzy = static_cast<float>(C(1.0f) - C(fuzzy));
                         if (0.0f < fuzzy)
                         {
                             affectSub = true;
-                            if (L.nA > 0)
+                            if (L.activeAffectorCount > 0)
                             {
                                 const float amt = static_cast<float>(C(fuzzy) * C(prev));
                                 int affIndex = 0;
                                 for (const RtAffector &a : L.affectors)
                                 {
-                                    if (im.debugLayer == L.l && im.debugAffLimit >= 0 && affIndex++ >= im.debugAffLimit) break;
+                                    if (impl.debugLayer == L.l && impl.debugAffLimit >= 0 && affIndex++ >= impl.debugAffLimit) break;
                                     if (!a.a->hdr.active) continue;
                                     affect(a, wx, wz, x, z, amt);
-                                    if (affectsHeight(*a.a)) cd.normalsDirty = 1;
-                                    if (affectsShader(*a.a)) cd.shadersDirty = 1;
+                                    if (affectsHeight(*a.a)) chunkData.normalsDirty = 1;
+                                    if (affectsShader(*a.a)) chunkData.shadersDirty = 1;
                                 }
                             }
                         }
                     }
-                    if (L.nL > 0) amount[static_cast<size_t>(z) * n + x] = static_cast<float>(C(fuzzy) * C(prev));
+                    if (L.activeSublayerCount > 0) amount[static_cast<size_t>(z) * n + x] = static_cast<float>(C(fuzzy) * C(prev));
                 }
         }
-        if (affectSub && L.nL > 0)
+        if (affectSub && L.activeSublayerCount > 0)
         {
             int childIndex = 0;
             for (const RtLayer &c : L.sub)
             {
-                if (im.debugLayer == L.l && im.debugChildLimit >= 0 && childIndex++ >= im.debugChildLimit) break;
+                if (impl.debugLayer == L.l && impl.debugChildLimit >= 0 && childIndex++ >= impl.debugChildLimit) break;
                 if (c.l->hdr.active)
                 {
                     if (onlySub) layerAffect(c, prevMap, prevWidth);
@@ -1399,50 +1543,58 @@ template <class X> struct Gen
     // TerrainGenerator::affect -
     void affect()
     {
-        if (static_cast<int>(im.ones.size()) < n * n) im.ones.assign(static_cast<size_t>(n) * n, 1.0f);
-        cd.extentMinX = cd.startX;
-        cd.extentMinZ = cd.startZ;
-        cd.normalsDirty = 1;
-        cd.shadersDirty = 1;
-        const X span = C(n - 1) * C(cd.distanceBetweenPoles);           // the span stays in the register
-        cd.extentMaxX = static_cast<float>(span + C(cd.startX));
-        cd.extentMaxZ = static_cast<float>(span + C(cd.startZ));
-        int limit = im.debugTopLimit;
-        for (const RtLayer &l : im.top)
+        if (static_cast<int>(impl.ones.size()) < n * n) impl.ones.assign(static_cast<size_t>(n) * n, 1.0f);
+        chunkData.extentMinX = chunkData.startX;
+        chunkData.extentMinZ = chunkData.startZ;
+        chunkData.normalsDirty = 1;
+        chunkData.shadersDirty = 1;
+        const X span = C(n - 1) * C(chunkData.distanceBetweenPoles);           // the span stays in the register
+        chunkData.extentMaxX = static_cast<float>(span + C(chunkData.startX));
+        chunkData.extentMaxZ = static_cast<float>(span + C(chunkData.startZ));
+        int limit = impl.debugTopLimit;
+        for (const RtLayer &l : impl.top)
         {
             if (limit == 0) break;
-            if (l.l->hdr.active) layerAffect(l, im.ones.data(), n);
+            if (l.l->hdr.active) layerAffect(l, impl.ones.data(), n);
             if (limit > 0) --limit;
         }
         // the run time layers follow the file's own (TerrainGenerator +0x4c array order); a layer that was not prepared yet has no active items and returns at once
         if (limit != 0)
         {
-            im.syncRuntimeExtents();
-            for (const ChunkGenerator::Impl::RuntimeLayer &rl : im.runtime)
-                if (rl.layer->hdr.active) layerAffect(rl.rt, im.ones.data(), n);
+            impl.syncRuntimeExtents();
+            for (const ChunkGenerator::Impl::RuntimeLayer &rl : impl.runtime)
+                if (rl.layer->hdr.active) layerAffect(rl.rt, impl.ones.data(), n);
         }
-        if (cd.normalsDirty) { generatePlaneAndVertexNormals(); cd.normalsDirty = 0; }
-        if (cd.shadersDirty) { synchronizeShaders(); cd.shadersDirty = 0; }
+        if (chunkData.normalsDirty)
+        {
+            generatePlaneAndVertexNormals();
+            chunkData.normalsDirty = 0;
+        }
+        if (chunkData.shadersDirty)
+        {
+            synchronizeShaders();
+            chunkData.shadersDirty = 0;
+        }
     }
 
     // TerrainGenerator::generateChunk
     void generate()
     {
-        if (!im.groupsPrepared) im.setCacheDimensions(n);
-        std::memset(cd.heightMap->data, 0, static_cast<size_t>(n) * n * sizeof(float));
-        for (int i = 0; i < n * n; ++i) { cd.colorMap->data[i].r = cd.colorMap->data[i].g = cd.colorMap->data[i].b = 0xff; }   // PackedRgb::solidWhite
-        std::memset(cd.shaderMap->data, 0, static_cast<size_t>(n) * n * sizeof(ShaderInfo));                                    // default Info
-        std::memset(cd.floraStaticCollidableMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
-        std::memset(cd.floraStaticNonCollidableMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
-        std::memset(cd.floraDynamicNearMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
-        std::memset(cd.floraDynamicFarMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
-        std::memset(cd.environmentMap->data, 0, static_cast<size_t>(n) * n * sizeof(EnvironmentInfo));
-        std::memset(cd.excludeMap->data, 0, static_cast<size_t>(n) * n);
-        std::memset(cd.passableMap->data, 1, static_cast<size_t>(n) * n);
+        if (!impl.groupsPrepared) impl.setCacheDimensions(n);
+        std::memset(chunkData.heightMap->data, 0, static_cast<size_t>(n) * n * sizeof(float));
+        for (int i = 0; i < n * n; ++i) { chunkData.colorMap->data[i].r = chunkData.colorMap->data[i].g = chunkData.colorMap->data[i].b = 0xff; }   // PackedRgb::solidWhite
+        std::memset(chunkData.shaderMap->data, 0, static_cast<size_t>(n) * n * sizeof(ShaderInfo));                                    // default Info
+        std::memset(chunkData.floraStaticCollidableMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
+        std::memset(chunkData.floraStaticNonCollidableMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
+        std::memset(chunkData.floraDynamicNearMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
+        std::memset(chunkData.floraDynamicFarMap->data, 0, static_cast<size_t>(n) * n * sizeof(FloraInfo));
+        std::memset(chunkData.environmentMap->data, 0, static_cast<size_t>(n) * n * sizeof(EnvironmentInfo));
+        std::memset(chunkData.excludeMap->data, 0, static_cast<size_t>(n) * n);
+        std::memset(chunkData.passableMap->data, 1, static_cast<size_t>(n) * n);
         // legacy random seed: -(int)ftol(x*x - 0.5*x + z*z - 1.5*z)
-        const X sx = C(cd.startX), sz = C(cd.startZ);
+        const X sx = C(chunkData.startX), sz = C(chunkData.startZ);
         const X hash = (sx * sx - sx * C(0.5f)) + (sz * sz - sz * C(1.5f));
-        cd.legacyRandomGenerator.setSeed(static_cast<uint32_t>(static_cast<int>(hash)));
+        chunkData.legacyRandomGenerator.setSeed(static_cast<uint32_t>(static_cast<int>(hash)));
         affect();
     }
 };
@@ -1458,34 +1610,50 @@ ChunkGenerator::ChunkGenerator(const Terrain &terrain, FpPrecision precision, Te
 
 ChunkGenerator::~ChunkGenerator() {}
 
-bool ChunkGenerator::affectPole(const Affector &affector, float worldX, float worldZ, int x, int z, float amount, GeneratorChunkData &cd) const
+bool ChunkGenerator::affectPole(const Affector &affector, float worldX, float worldZ, int x, int z, float amount, GeneratorChunkData &chunkData) const
 {
-    struct Find { static const RtAffector *run(const RtLayer &l, const Affector &a) {
-        for (const RtAffector &r : l.affectors) if (r.a == &a) return &r;
-        for (const RtLayer &c : l.sub) if (const RtAffector *f = run(c, a)) return f;
-        return nullptr; } };
+    struct Find
+    {
+        static const RtAffector *run(const RtLayer &l, const Affector &a)
+        {
+            for (const RtAffector &r : l.affectors) if (r.a == &a) return &r;
+            for (const RtLayer &c : l.sub) if (const RtAffector *f = run(c, a)) return f;
+            return nullptr;
+        }
+    };
     const RtAffector *ra = nullptr;
     for (const RtLayer &l : impl_->top) if ((ra = Find::run(l, affector)) != nullptr) break;
     if (!ra) return false;
     PrecisionGuard guard(impl_->prec);
-    if (impl_->prec == FpPrecision::PC24) Gen<float>(*impl_, cd).affect(*ra, worldX, worldZ, x, z, amount);
-    else Gen<double>(*impl_, cd).affect(*ra, worldX, worldZ, x, z, amount);
+    if (impl_->prec == FpPrecision::PC24) Gen<float>(*impl_, chunkData).affect(*ra, worldX, worldZ, x, z, amount);
+    else Gen<double>(*impl_, chunkData).affect(*ra, worldX, worldZ, x, z, amount);
     return true;
 }
 
-bool ChunkGenerator::filterPole(const Filter &filter, float worldX, float worldZ, int x, int z, GeneratorChunkData &cd, double *result) const
+bool ChunkGenerator::filterPole(const Filter &filter, float worldX, float worldZ, int x, int z, GeneratorChunkData &chunkData, double *result) const
 {
-    struct Find { static bool run(const RtLayer &l, const Filter &f, const RtLayer **layer, const RtFilter **out) {
-        for (const RtFilter &r : l.filters) if (r.f == &f) { *layer = &l; *out = &r; return true; }
-        for (const RtLayer &c : l.sub) if (run(c, f, layer, out)) return true;
-        return false; } };
+    struct Find
+    {
+        static bool run(const RtLayer &l, const Filter &f, const RtLayer **layer, const RtFilter **out)
+        {
+            for (const RtFilter &r : l.filters)
+                if (r.f == &f)
+                {
+                    *layer = &l;
+                    *out = &r;
+                    return true;
+                }
+            for (const RtLayer &c : l.sub) if (run(c, f, layer, out)) return true;
+            return false;
+        }
+    };
     const RtLayer *layer = nullptr;
     const RtFilter *rf = nullptr;
     for (const RtLayer &l : impl_->top) if (Find::run(l, filter, &layer, &rf)) break;
     if (!rf) return false;
     PrecisionGuard guard(impl_->prec);
-    if (impl_->prec == FpPrecision::PC24) *result = static_cast<double>(Gen<float>(*impl_, cd).filterWithin(*rf, *layer, worldX, worldZ, x, z));
-    else *result = Gen<double>(*impl_, cd).filterWithin(*rf, *layer, worldX, worldZ, x, z);
+    if (impl_->prec == FpPrecision::PC24) *result = static_cast<double>(Gen<float>(*impl_, chunkData).filterWithin(*rf, *layer, worldX, worldZ, x, z));
+    else *result = Gen<double>(*impl_, chunkData).filterWithin(*rf, *layer, worldX, worldZ, x, z);
     return true;
 }
 
@@ -1510,16 +1678,16 @@ bool ChunkGenerator::removeLayer(const Layer *layer)
 
 void ChunkGenerator::prepare()
 {
-    Impl &im = *impl_;
-    im.groupsPrepared = false;                                                          // +0x60 := 0
-    for (RtLayer &l : im.top)
+    Impl &impl = *impl_;
+    impl.groupsPrepared = false;                                                          // +0x60 := 0
+    for (RtLayer &l : impl.top)
         if (l.l->hdr.active) Impl::calculateExtent(l);
-    for (Impl::RuntimeLayer &rl : im.runtime)
+    for (Impl::RuntimeLayer &rl : impl.runtime)
         if (rl.layer->hdr.active) rl.layer->calculateExtent();
-    for (Impl::RuntimeLayer &rl : im.runtime)                                           // Layer::prepare of every active layer
+    for (Impl::RuntimeLayer &rl : impl.runtime)                                           // Layer::prepare of every active layer
         if (rl.layer->hdr.active)
         {
-            rl.rt = im.buildLayer(*rl.layer);
+            rl.rt = impl.buildLayer(*rl.layer);
             Impl::copyExtents(rl.rt, *rl.layer);
         }
 }
@@ -1567,18 +1735,27 @@ float ChunkGenerator::generateHeightExpensive(float worldX, float worldZ) const
     Array2d<uint8_t> mX = {n, n, excl.data()}, mPa = {n, n, pass.data()};
     // zero-initialised storage: GeneratorChunkData's embedded RandomGenerator default constructor would seed from the global Random
     std::unique_ptr<GeneratorChunkData, void (*)(void *)> storage(static_cast<GeneratorChunkData *>(std::calloc(1, sizeof(GeneratorChunkData))), std::free);
-    GeneratorChunkData &cd = *storage;
-    cd.numberOfPoles = n;
-    cd.distanceBetweenPoles = dist;
-    cd.upperPad = 2;
-    cd.startX = worldX - off;
-    cd.startY = 0.0f;
-    cd.startZ = worldZ - off;
-    cd.heightMap = &mH; cd.colorMap = &mC; cd.shaderMap = &mS;
-    cd.floraStaticCollidableMap = &mF0; cd.floraStaticNonCollidableMap = &mF1; cd.floraDynamicNearMap = &mF2; cd.floraDynamicFarMap = &mF3;
-    cd.environmentMap = &mE; cd.vertexPositionMap = &mP; cd.vertexNormalMap = &mN; cd.excludeMap = &mX; cd.passableMap = &mPa;
-    if (impl_->prec == FpPrecision::PC24) Gen<float>(*impl_, cd).generate();
-    else Gen<double>(*impl_, cd).generate();
+    GeneratorChunkData &chunkData = *storage;
+    chunkData.numberOfPoles = n;
+    chunkData.distanceBetweenPoles = dist;
+    chunkData.upperPad = 2;
+    chunkData.startX = worldX - off;
+    chunkData.startY = 0.0f;
+    chunkData.startZ = worldZ - off;
+    chunkData.heightMap = &mH;
+    chunkData.colorMap = &mC;
+    chunkData.shaderMap = &mS;
+    chunkData.floraStaticCollidableMap = &mF0;
+    chunkData.floraStaticNonCollidableMap = &mF1;
+    chunkData.floraDynamicNearMap = &mF2;
+    chunkData.floraDynamicFarMap = &mF3;
+    chunkData.environmentMap = &mE;
+    chunkData.vertexPositionMap = &mP;
+    chunkData.vertexNormalMap = &mN;
+    chunkData.excludeMap = &mX;
+    chunkData.passableMap = &mPa;
+    if (impl_->prec == FpPrecision::PC24) Gen<float>(*impl_, chunkData).generate();
+    else Gen<double>(*impl_, chunkData).generate();
     return height[static_cast<size_t>(n) * pad + pad];          // heightMap[(width + 1) * pad]
 }
 
@@ -1586,14 +1763,15 @@ void ChunkGenerator::setDebugTopLayerLimit(int n) const { impl_->debugTopLimit =
 void ChunkGenerator::setDebugLayerLimits(int topIndex, int affectors, int children) const
 {
     impl_->debugLayer = (topIndex >= 0 && topIndex < static_cast<int>(impl_->top.size())) ? impl_->top[static_cast<size_t>(topIndex)].l : nullptr;
-    impl_->debugAffLimit = affectors; impl_->debugChildLimit = children;
+    impl_->debugAffLimit = affectors;
+    impl_->debugChildLimit = children;
 }
 
-void ChunkGenerator::generateChunk(GeneratorChunkData &cd) const
+void ChunkGenerator::generateChunk(GeneratorChunkData &chunkData) const
 {
     PrecisionGuard guard(impl_->prec);
-    if (impl_->prec == FpPrecision::PC24) Gen<float>(*impl_, cd).generate();
-    else Gen<double>(*impl_, cd).generate();
+    if (impl_->prec == FpPrecision::PC24) Gen<float>(*impl_, chunkData).generate();
+    else Gen<double>(*impl_, chunkData).generate();
 }
 
 }} // namespace swg::terrain

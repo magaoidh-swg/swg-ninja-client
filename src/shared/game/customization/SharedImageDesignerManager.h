@@ -122,7 +122,7 @@ public:
     static void updateDesignType(Session &session, std::string const &recipientSpeciesGender);
     static bool hasSkillForCustomization(std::string const &customizationName, std::string const &recipientSpeciesGender, SkillMods const &designerSkills);
 
-    // test hook: replaces Os::getRealSystemTime (= time(0)); nullptr restores the clock
+    // test hook: replaces Os::getRealSystemTime (time(0)); nullptr restores the clock
     typedef int (*TimeSource)();
     static void setTimeSource(TimeSource source);
 

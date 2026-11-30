@@ -2,7 +2,7 @@
 // startPerformance, stopPerformance, checkStatus, startMusic, nextFrame) on real CreatureObjects, real particle effect
 // appearances and the song / particle tables built as DTII data tables, with a recording clientAudio.
 //
-// The expectations are written independently of the code under test:
+// Expectations are derived from the behaviour of the original client, never from the code under test:
 //   * the song of a performance type t is row t - 1 of the "music" rows of datatables/performance/performance.iff;
 //   * a listener hears the performers of its listen target's group whose performance type is a song; the others get the "not listening" particles;
 //   * the band starts two seconds after the first alter (a silent sound on the player, the intro of every performer), then each end of sample

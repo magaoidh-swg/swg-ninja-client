@@ -2,7 +2,7 @@
 // hull or a wing) cut along the planes into DynamicDebrisObject pieces that fly away from where the ship was, each with a velocity of the ship's own plus
 // a push away from the ship's center (scaled by a random 0.5 .. 1), a spin from where it sits on the object (scaled by a random 1 .. 8, kept at 4 per axis
 // at most, a nearly still piece spins up on its strongest axis), the lifespan of the "shipDebrisLifespan" option and the detail level of
-// "shipDestroyDetailBias" for the cut.  left it as ShipObjectExternals::hooks.splitObjectIntoDebris (default: logged UNIMPLEMENTED)
+// "shipDestroyDetailBias" for the cut.  The ship library reaches it through ShipObjectExternals::hooks().splitObjectIntoDebris (default: logged UNIMPLEMENTED);
 // SpaceCombatInstall::bindShipObjectDestruction binds this.
 #ifndef SWG_CLIENT_GAME_SPACEMANAGERS_SPACECOMBAT_SHIPDEBRISSPLIT_H
 #define SWG_CLIENT_GAME_SPACEMANAGERS_SPACECOMBAT_SHIPDEBRISSPLIT_H

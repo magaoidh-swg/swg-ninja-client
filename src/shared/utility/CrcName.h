@@ -1,7 +1,7 @@
 // CrcName.h -- the "one-file adapter" for CrcString / PersistentCrcString / TemporaryCrcString.
 //
-// Interim contract: name keys stay std::string + uint32_t in this class;
-// normalize/crc delegate to the sharedFoundation CrcString (swg_shared_foundation_core);
+// Interim contract: name keys stay std::string + uint32_t in this class.  Since
+// the shared-foundation-core merge, normalize/crc delegate to the sharedFoundation CrcString (swg_shared_foundation_core);
 // replacing the class itself with PersistentCrcString is still open (this file is the only place to change).
 //
 #ifndef SWG_SHARED_UTILITY_CRCNAME_H

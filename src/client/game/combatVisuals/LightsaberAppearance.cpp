@@ -31,7 +31,7 @@ namespace
 {
     bool s_installed = false;   // the original keeps the MemoryBlockManager pointer only
 
-    // the hardpoint names, as static CrcLowerStrings
+    // static CrcLowerStrings built from literals of the exe
     const CrcLowerString *const *startHardpoints()
     {
         static const ConstCharCrcLowerString a("tr1s"), b("tr2s"), c("tr3s");
@@ -51,7 +51,7 @@ namespace
         return names;
     }
 
-    // the world position of a hardpoint (x, y, z in the local frame of the transform), evaluated on the x87 stack the way the original does it: the three products are
+    // the world position of a hardpoint (x, y, z in the local frame of the transform), evaluated on the x87 stack the way does it: the three products are
     // added in the order z, then the term of the second row entry written first in the code (see the two variants), then the translation
     Vector transformStartImpl(const Transform &t, const Vector &h)
     {
@@ -91,20 +91,20 @@ const CrcString &LightsaberAppearance::getEndHardpoint(int bladeIndex) { return 
 
 const CrcString &LightsaberAppearance::getHiltHardpoint()
 {
-    static const ConstCharCrcLowerString s("hold_r");
+    static const ConstCharCrcLowerString s("hold_r");   // string
     return s;
 }
 const CrcString &LightsaberAppearance::getBladeOnEvent()
 {
-    static const ConstCharCrcLowerString s("bladeon");
+    static const ConstCharCrcLowerString s("bladeon");   // string
     return s;
 }
 const CrcString &LightsaberAppearance::getBladeOffEvent()
 {
-    static const ConstCharCrcLowerString s("bladeoff");
+    static const ConstCharCrcLowerString s("bladeoff");   // string
     return s;
 }
-const char *LightsaberAppearance::getBladeColorVariable() { return "/private/index_color_blade"; }
+const char *LightsaberAppearance::getBladeColorVariable() { return "/private/index_color_blade"; }   // builds the std::string
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // construction
@@ -185,7 +185,7 @@ Object *LightsaberAppearance::getWielder() const
     Object *const owner = const_cast<Appearance *>(static_cast<const Appearance *>(this))->getOwner();
     if (!owner)
         return nullptr;
-    const ContainedByProperty *const containedBy = owner->getContainedByProperty();   // vtable slot 8, then ContainedByProperty::getContainedBy
+    const ContainedByProperty *const containedBy = owner->getContainedByProperty();
     Object *const container = containedBy ? containedBy->getContainedBy() : nullptr;
     return container ? container : owner;
 }
@@ -193,7 +193,7 @@ Object *LightsaberAppearance::getWielder() const
 void LightsaberAppearance::getBladeEndpoints(int bladeIndex, float *segment) const
 {
     Object *const wielder = getWielder();
-    Appearance *const wielderAppearance = wielder ? wielder->getAppearance() : nullptr;   // *(wielder + 0x28)
+    Appearance *const wielderAppearance = wielder ? wielder->getAppearance() : nullptr;
     if (!wielder || !wielderAppearance)
     {
         for (int k = 0; k < 6; ++k)
@@ -201,7 +201,7 @@ void LightsaberAppearance::getBladeEndpoints(int bladeIndex, float *segment) con
         return;
     }
     const Transform &objectToWorld = wielder->getTransform_o2w();
-    Transform hardpoint;                                                                  // a static scratch Transform in the original
+    Transform hardpoint;                                                                  // the static scratch Transform
     Vector start = Vector::zero;
     if (wielderAppearance->findHardpoint(getStartHardpoint(bladeIndex), hardpoint))
         start = transformStartPoint(objectToWorld, Vector(hardpoint.matrix[0][3], hardpoint.matrix[1][3], hardpoint.matrix[2][3]));
@@ -281,10 +281,10 @@ const Extent *LightsaberAppearance::getExtent() const
     if (!coreExtent)
     {
         const Vector &unit = Vector::xyz111;
-        m_extent.setBoxKeepSphere(AxialBox(Vector(unit.x * -0.1f, unit.y * -0.1f, unit.z * -0.1f), Vector(unit.x * 0.1f, unit.y * 0.1f, unit.z * 0.1f)));   // +0x2b8 / +0x2c4
+        m_extent.setBoxKeepSphere(AxialBox(Vector(unit.x * -0.1f, unit.y * -0.1f, unit.z * -0.1f), Vector(unit.x * 0.1f, unit.y * 0.1f, unit.z * 0.1f)));
     }
     else
-        m_extent.copy(coreExtent);   // BoxExtent vtable slot 10
+        m_extent.copy(coreExtent);
 
     const LightsaberAppearanceTemplate *const appearanceTemplate = getLightsaberAppearanceTemplate();
     const int bladeCount = appearanceTemplate->getBladeCount();
@@ -294,7 +294,7 @@ const Extent *LightsaberAppearance::getExtent() const
         if (!(length > 0.0f))
             continue;
         Vector points[4];
-        computeExtentPoints(m_bladeObjects[static_cast<size_t>(i)]->getTransform_o2p(), appearanceTemplate->getBladeWidth(i), length, points);
+        computeExtentPoints(m_bladeObjects[static_cast<size_t>(i)]->getTransform_o2p(), appearanceTemplate->getBladeWidth(i), length, points);   // width
         for (int p = 0; p < 4; ++p)
             m_extent.updateMinAndMax(points[p]);
     }
@@ -350,7 +350,7 @@ float LightsaberAppearance::alter(float time)
         if (m_hardpointsDirty)
         {
             Transform hardpoint;
-            if (!m_coreAppearance->findHardpoint(getStartHardpoint(i), hardpoint))   // vtable slot 14 of the hilt
+            if (!m_coreAppearance->findHardpoint(getStartHardpoint(i), hardpoint))   // asked of the hilt
                 ++hardpointsMissing;
             else
                 m_bladeObjects[static_cast<size_t>(i)]->setTransform_o2p(hardpoint);   // copies the 12 floats and calls positionAndRotationChanged(false, oldPosition)

@@ -1,6 +1,5 @@
 // IffWriter.h -- the write side of the original Iff class, limited to what the sharedUtility services and sharedInputMap use, plus
-// the read helpers (vector/quaternion/transform/unicode) the repo's reader lacks.  (The header-only copy of client-input,
-// src/shared/inputMap/IffWriter.h, was folded into this class at integration: same bytes, one global IffWriter.)
+// the read helpers (vector/quaternion/transform/unicode) the repo's reader lacks.
 #ifndef SWG_UTILITY_SERVICES_IFFWRITER_H
 #define SWG_UTILITY_SERVICES_IFFWRITER_H
 
@@ -45,7 +44,7 @@ public:
     void insertChunkFloatQuaternion(const Quaternion &q);
     void insertChunkFloatTransform(const Transform &t);
     // Reconstruction helper (no single original counterpart): appends a complete, already framed IFF block (e.g. the FORM image WaveForm::write produces, which
-    // the original writes straight into the Iff) at the current position of the open form / chunk.  Added for the particle writers.
+    // the original writes straight into the Iff) at the current position of the open form / chunk.  The particle writers use it.
     void insertBlock(const std::vector<uint8_t> &completeIffBlock);
 
     const std::vector<uint8_t> &data() const { return m_data; }

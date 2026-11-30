@@ -1,6 +1,6 @@
 // w16_02_droid_unit_test -- the droid command screen (SwgCuiDroidCommand) and its helper unit on a synthetic "/PDA.droidcommand"
 // page built from text (the real UIList / UIButton / UIText / UIPage widgets), a scripted SwgCuiDroidCommandHost and in-memory string tables.  The expected values are derived by
-// hand.
+// hand.  Nothing here needs real objects (the datapad volume, the chips, the attribute polling) or a client install.
 #include "TestHarness.h"
 
 #include "DroidTestSupport.h"
@@ -352,7 +352,7 @@ namespace
         CuiMediatorFactory::install();
         CHECK(CuiMediatorFactory::findConstructor("WS_DroidCommand") == nullptr);
 
-        // the window actions of the toolbar that were there before keep working
+        // the window actions of the toolbar package that were there before keep working
         std::vector<std::string> previousCalls;
         SwgCuiToolbarHost::Services &services = SwgCuiToolbarHost::services();
         services.windowAction = [&previousCalls](const char *what, CuiMediator *, const NetworkId &, const NetworkId &) { previousCalls.push_back(what); };

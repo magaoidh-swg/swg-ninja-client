@@ -1,6 +1,7 @@
 // CommandCppFuncs.h -- the client side C++ implementations of commands of the command table (the "cppHook" column of
 // datatables/command/command_tables_*.iff): /sit, /stand, /kneel, /prone, /logout, /target, /examine, /follow ... 80 functions.
 //
+//
 // Every function is `void __cdecl f(Command const &command, NetworkId const &actor, NetworkId const &target, Unicode::String const &params)` (the
 // ClientCommandQueue::CommandCppFunc signature; ClientCommandQueue::executeClientCommands calls it after the command was queued).
 //
@@ -15,11 +16,12 @@
 //   clientcommandtest  Warning("client command table test function called")
 //   target  sets the look-at target of the player creature
 //   follow  a creature target: PlayerCreatureController::setTarget(target) (realAlter then walks the player to it)
-//                               a pilot in a ship: PlayerShipController follow (ship controllers are out of scope: logged UNIMPLEMENTED)
+//                               a pilot in a ship: PlayerShipController follow (the ship branch is not reconstructed here: logged UNIMPLEMENTED)
 //   stopFollow  PlayerCreatureController::setTarget(NULL); a pilot: PlayerShipController (logged UNIMPLEMENTED)
 //   logChat (toggles ChatLogManager), macro (ClientMacroManager::executeMacroByUserDefinedName), echo, dumpPausedCommands
-// All other functions forward to user interface / singleton consumers (CuiManager, auction, trade, mail, ship components ...) that are not reconstructed: they are
-// registered under their original names and addresses and, when run, call the handler bound with setHandler() for their address, or log UNIMPLEMENTED once.
+// All other functions forward to user interface / singleton consumers (CuiManager, auction, trade, mail, ship components ...) that live in other libraries: they are
+// registered under their original names and addresses and, when run, call the handler bound with setHandler() for their address (the bindings are in
+// src/client/cuiGame), or log UNIMPLEMENTED once.
 #ifndef SWG_CLIENT_GAME_COMMAND_COMMANDCPPFUNCS_H
 #define SWG_CLIENT_GAME_COMMAND_COMMANDCPPFUNCS_H
 
@@ -47,7 +49,7 @@ namespace CommandCppFuncs
         Func function;
     };
 
-    // the 87 registrations in the order of CommandCppFuncs::install
+    // the 87 registrations in the order
     const Entry *entries();
     int entryCount();
     // the number of distinct functions (80)
@@ -56,11 +58,11 @@ namespace CommandCppFuncs
     void install();
     bool isInstalled();
 
-    // binds the implementation of a not reconstructed command function (identified by its original address); returns the previous one
+    // binds the implementation of a forwarded command function (identified by its original address); returns the previous one
     Func setHandler(uint32_t originalAddress, Func handler);
     Func getHandler(uint32_t originalAddress);
 
-    // The seams of the reconstructed functions.  Every default is the behaviour that needs no neighbouring package or logs UNIMPLEMENTED.
+    // The seams of the reconstructed functions.  Every default is the behaviour that needs no neighbouring library or logs UNIMPLEMENTED.
     struct Services
     {
         // Game::getPlayerCreature.  Default: ClientObjectExternals::getPlayer cast to the creature.
@@ -72,9 +74,9 @@ namespace CommandCppFuncs
         // the terrain height and the water height at a world position; false when there is no terrain.  Default: false (no
         // water check), logs UNIMPLEMENTED.
         bool (*getTerrainHeightAndWater)(const Vector &position, float &height, float &water);
-        // asked of the collision property: the creature stands on a floor of a building / bridge.  Default: false.
+        // via the collision property: the creature stands on a floor of a building / bridge.  Default: false.
         bool (*isOnFloor)(Object *creature);
-        // the PlayerObject remembers the unique id of the chair (+0x600).  Default: PlayerObject::setLastSitOnAttemptUniqueId.
+        // the PlayerObject remembers the unique id of the chair.  Default: PlayerObject::setLastSitOnAttemptUniqueId.
         void (*setPlayerChairUniqueId)(PlayerObject *player, uint32_t uniqueId);
         // CuiSystemMessageManager::sendFakeSystemMessage(text, false) and StringId::localize come from ClientCommandQueue::getHost.
         // Warning(...).  Default: Fatal.h Warning.
@@ -104,11 +106,11 @@ namespace CommandCppFuncs
     void __cdecl follow(const Command &command, const NetworkId &actor, const NetworkId &target, const Unicode::String &params);
     void __cdecl stopFollow(const Command &command, const NetworkId &actor, const NetworkId &target, const Unicode::String &params);
 
-    // the text parameter of `sitserver` for a chair: "<x>,<y>,<z>,<cell id>" with the local position (+0x5c / +0x6c / +0x7c) printed with %g
+    // the text parameter of `sitserver` for a chair: "<x>,<y>,<z>,<cell id>" with the local position printed with %g
     Unicode::String chairParameterText(const Object &chair);
     // the object can be sat on (its appearance has the hardpoint "foot")
     bool isChair(const Object &object);
-    // the original's atol / atoi: decimal text to a 32 bit integer (white space, sign, digits; wrapping; the first other character ends it)
+    // the image's atol / atoi: decimal text to a 32 bit integer (white space, sign, digits; wrapping; the first other character ends it)
     int32_t imageAtol(const std::string &text);
     // the object named by an "@<unique id>" parameter (ClientObject::findClientObjectByUniqueId of atol(params.substr(1))); NULL when the
     // parameter does not start with '@' or no client object has that unique id

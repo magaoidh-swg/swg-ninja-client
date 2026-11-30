@@ -1,7 +1,7 @@
 // w21_02_network_status_test -- the NetworkStatusManager listener of CuiManager (CuiManagerNamespace::NetworkStatusManager, constructor, receiveMessage, the
-// mouse mode callback) with expectations derived by hand from the behaviour of the original:
+// mouse mode callback) with expectations derived by hand:
 //   * "ErrorMessage" (from any emitter): the listener's previous box is closed first, then a modal information box with the text
-//     "<error name> : <description>" (the first string, the literal " : ", the second string) is built and the listener is connected to it;
+//     "<error name> : <description>" (the first string, " : ", the second string) is built and the listener connects to it;
 //   * the CLOSED message of that box clears the listener's pointer (the dynamic_cast to BoxMessage, the box compare and the type compare at the end);
 //   * "NewbieTutorialRequest" "changeMouseMode": CuiIoWin::setModeCallback with the mouse mode callback, which answers the next change of the pointer mode with a reliable
 //     NewbieTutorialResponse("changeMouseMode") (GameNetwork::send, a hook here); any other request does nothing;

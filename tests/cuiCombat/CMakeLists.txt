@@ -1,7 +1,7 @@
-# Combat feedback tests: CuiCombatManager (target finder, intended target, peace / duel, isCombatCommand, consider colour, combat spam), the fly text renderer
-# (FadingTextAppearance::render) and SwgCuiReticle.  Every test name starts with "cuicombat" (ctest regex 'cuicombat').
+# Combat feedback tests: CuiCombatManager (target finder, intended target, peace / duel, isCombatCommand, consider
+# colour, combat spam), the fly text renderer (FadingTextAppearance::render) and SwgCuiReticle.  Every test name starts with "cuicombat" (ctest regex 'cuicombat').
 #   cuicombat_unit_test      behaviour with hand-derived expectations
-#   cuicombat_bindings_test  the production bindings on the real game classes
+#   cuicombat_bindings_test  the production bindings (swg_client_cui_combat_install) on the real game classes
 # As part of the top-level build: add_subdirectory(src/client/cuiGame/combat) and add_subdirectory(tests/cuiCombat).
 get_filename_component(SWG_CUICOMBAT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
@@ -31,10 +31,11 @@ if(TARGET swg_client_cui_combat AND TARGET swg_client_combat_hud)
     endif()
 endif()
 
-# The combat commands of CuiCombatManager: install / remove, the twelve target cycling CuiActions and their dispatcher, the target acquisition / look-at history /
-# callbacks, the combat commands through the command queue, the posture and collision flags.  Every test name starts with "w12_01_" (ctest regex ^w12_01_).
-#   w12_01_combat_unit_test    behaviour with hand-derived expectations over a scripted object set (no client install needed)
-#   w12_01_hosts_test          ManagerStepBindings, the default attack through radial_menu.iff and the command queue, acquisition feeding the default action
+# The combat commands of CuiCombatManager: install / remove, the twelve target cycling CuiActions and their dispatcher, the
+# target acquisition / look-at history / callbacks, the combat commands through the command queue, the posture and collision flags.  Every test name starts with "w12_01_"
+# (ctest regex ^w12_01_).
+#   w12_01_combat_unit_test    behaviour with hand-derived expectations over a scripted object set
+#   w12_01_hosts_test          ManagerStepBindings, the default attack through a synthetic radial_menu.iff and the command queue, acquisition feeding the default action
 if(TARGET swg_client_cui_combat_install AND TARGET swg_client_game_object_template)
     set(SWG_W1201_LIBS swg_client_cui_combat_install swg_shared_collision_world swg_client_game_object swg_client_game_object_template swg_client_game_command swg_client_game_core
         swg_shared_localization swg_shared_utility swg_shared_utility_services swg_shared_file swg_shared_config swg_shared_diagnostics)
@@ -49,7 +50,7 @@ if(TARGET swg_client_cui_combat_install AND TARGET swg_client_game_object_templa
     endif()
 endif()
 
-# the combat manager in the live user interface chain (step bindings, the default attack through a radial_menu.iff built in memory and the command queue): it links the
+# the combat manager in the live user interface chain (step bindings, the default attack through radial_menu.iff and the command queue): it links the
 # screen hosts library
 if(TARGET swg_client_screen_hosts)
     set(SWG_W1201_HOST_LIBS swg_client_screen_hosts swg_client_cui_combat_install swg_client_swgcui_resource swg_client_game_object swg_client_game_object_template swg_client_ui_menu

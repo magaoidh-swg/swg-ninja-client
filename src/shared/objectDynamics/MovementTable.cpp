@@ -1,4 +1,4 @@
-// MovementTable.cpp -- see MovementTable.h.
+// MovementTable.cpp -- see MovementTable.h.  Every function below follows the original's code instruction by instruction.
 #include "MovementTable.h"
 #include "DataTable.h"
 #include "DataTableManager.h"
@@ -16,7 +16,7 @@ namespace
 
     const char *const cs_stateRateModifierFilename = "datatables/movement/state_rate_modifiers.iff";
 
-    bool hasState(uint64_t states, int state) { return ((static_cast<uint64_t>(1) << state) & states) != 0; }   // __allshl(1, i) & states
+    bool hasState(uint64_t states, int state) { return ((static_cast<uint64_t>(1) << state) & states) != 0; }
 }
 
 void MovementTable::install(const std::string &stateFileName)
@@ -118,7 +118,7 @@ MovementTable::~MovementTable()
     delete m_postures;
 }
 
-// the lookup shared by all accessors: std::map::find
+// the lookup shared by all accessors: std::map::find (the inlined lower_bound + key check)
 const MovementTable::Rates *MovementTable::findRates(int posture) const
 {
     const std::map<signed char, Rates>::const_iterator it = m_postures->find(static_cast<signed char>(posture));

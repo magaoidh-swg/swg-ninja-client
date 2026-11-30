@@ -1,5 +1,5 @@
 // CombatHudTestSupport.h -- TEST-ONLY helpers shared by the combat HUD tests: a page loader that knows the REAL widgets the combat HUD pages use (Page,
-// Composite, Text, Button, Image, Data) plus a stand-in for the VolumePage widget (this code base has no UIVolumePage yet), a status panel
+// Composite, Text, Button, Image, Data) plus a stand-in for the VolumePage widget, a status panel
 // stand-in for SwgCuiStatusGround, and a scripted world behind CombatHud::services().
 #ifndef SWG_TESTS_COMBATHUD_SUPPORT_H
 #define SWG_TESTS_COMBATHUD_SUPPORT_H

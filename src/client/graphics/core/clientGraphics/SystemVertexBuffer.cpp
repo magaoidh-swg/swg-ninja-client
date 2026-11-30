@@ -15,7 +15,7 @@ namespace
 
 void SystemVertexBuffer::install()
 {
-    ms_memoryBlockManager = new MemoryBlockManager("SystemVertexBuffer", true, 0x18, 0, 0, 0);
+    ms_memoryBlockManager = new MemoryBlockManager("SystemVertexBuffer", true, memoryBlockElementSize<SystemVertexBuffer>(0x18), 0, 0, 0);
     ms_descriptorMap = new std::map<uint32_t, VertexBufferDescriptor>();
     ExitChain::add(&SystemVertexBuffer::remove, "SystemVertexBuffer::remove()", 0, false);
 }

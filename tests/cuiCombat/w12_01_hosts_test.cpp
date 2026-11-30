@@ -1,7 +1,8 @@
-// w12_01_hosts_test -- the combat manager inside the live user interface chain, with expectations derived by hand (no assets needed):
-//   * ManagerStepBindings binds CuiCombatManager::install and remove into the CuiManagerManager step lists at their places
-//   * the default attack: SwgCuiHudAction "defaultAction" on an attackable creature performs Cui::MenuInfoTypes::COMBAT_ATTACK (3), whose radial_menu.iff command is "attack",
-//     and the client command queue sends it with the creature as the target (through ClientCommandQueue::enqueueCommand)
+// w12_01_hosts_test -- the combat manager inside the live user interface chain, with hand-derived expectations
+// (no game data needed):
+//   * ManagerStepBindings binds CuiCombatManager::install and remove into the CuiManagerManager step lists at their original places
+//   * the default attack: SwgCuiHudAction "defaultAction" on an attackable creature performs Cui::MenuInfoTypes::COMBAT_ATTACK (3), whose radial_menu.iff command is "attack"
+//     and the client command queue sends it with the creature as the target (the original command, through ClientCommandQueue::enqueueCommand)
 //   * target acquisition feeds the default action: the nearest creature acquired by the "cycleTargetsOutwardAll" CuiAction becomes the look-at target, and the parameterless
 //     "defaultAction" route attacks it
 //   * "peace" through the combat HUD seam (CuiCombatManager::enqueuePeaceCommand) reaches the queue

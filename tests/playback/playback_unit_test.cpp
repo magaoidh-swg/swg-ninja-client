@@ -1,6 +1,7 @@
 // playback_unit_test -- behaviour tests of the clientAnimation playback framework and the clientGame playback action templates.
 //
-// Everything here runs on synthetic .pst files written to a temporary loose-file TreeFile.
+// The expectations follow the behaviour of the original client.  Everything here runs on
+// synthetic .pst files written to a temporary loose-file TreeFile.
 #include "CrcStrings.h"
 #include "ConfigClientAnimation.h"
 #include "ExitChain.h"
@@ -345,7 +346,7 @@ namespace
 
     void testActionTemplateRegistration()
     {
-        // registering an existing tag keeps the first function; erases
+        // registering an existing tag keeps the first function; deregistering erases it
         const int before = PlaybackScriptTemplate::getRegisteredActionTemplateCount();
         PlaybackScriptTemplate::registerActionTemplate(T("TST1"), &WatcherActionTemplate::create);
         PlaybackScriptTemplate::registerActionTemplate(T("TST1"), &StopActionTemplate::create);
@@ -1075,7 +1076,7 @@ namespace
             if (s)
                 s->release();
         }
-        // RETAIL QUIRK: PlaySkeletalAnimationActionTemplate leaves two forms on its unsupported-version path, which also closes the THRD form
+        // RETAIL QUIRK: PlaySkeletalAnimationActionTemplate leaves two forms on its unsupported-version path, which also closes the THRD form:
         // the next THRD is then met as an "action" and rejected
         {
             Pst p;
@@ -1128,7 +1129,7 @@ namespace
             GamePlaybackServices::setHooks(hooks);
             g_postureCall = PostureCall{ 0, -1, nullptr };
             PlaybackScript *script = s->createPlaybackScript(0, actors);
-            CHECK(!script->update(0.1f));              // the action finishes at once (`and eax, 0xffffff00`)
+            CHECK(!script->update(0.1f));              // the action finishes at once
             CHECK_EQ(g_postureCall.count, 1);
             CHECK(g_postureCall.posture == 5 && g_postureCall.object == &actor1);
             CHECK(script->setIntVariable(T("POST"), -2));
@@ -1183,7 +1184,7 @@ namespace
             const int updates = UnreconstructedGameAction::getUpdateCount();
             CHECK(!script->update(0.1f));
             CHECK_EQ(UnreconstructedGameAction::getUpdateCount(), updates + 1);
-            CHECK(reported("UNIMPLEMENTED HardpointTargetAction::update (action class not reconstructed) (original 0x5fbbf0)"));
+            CHECK(reported("UNIMPLEMENTED HardpointTargetAction::update (action class not reconstructed)"));
             delete script;
             s->release();
         }

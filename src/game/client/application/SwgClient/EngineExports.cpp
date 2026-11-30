@@ -16,26 +16,30 @@
 //   ShaderImplementationPassVertexShaderGraphicsData and StaticShaderGraphicsData
 // (the other seven StaticShader getters are mangled with unsigned int tags in the reconstruction; DllExportAbi.cpp exports the
 // unsigned long names and forwards through DllExportServices::EngineHooks, installed in ClientGraphicsSetup.cpp)
-#pragma comment(linker, "/EXPORT:?getTransform_o2w@Object@@QBEABVTransform@@XZ")     // sharedObject Object::getTransform_o2w (the plugin reads a light's transform)
-#pragma comment(linker, "/EXPORT:?setLastError@Graphics@@SAXPBD0@Z")
-#pragma comment(linker, "/EXPORT:??0StaticIndexBuffer@@QAE@H@Z")
-#pragma comment(linker, "/EXPORT:?fetch@Texture@@QBEXXZ")
-#pragma comment(linker, "/EXPORT:?release@Texture@@QBEXXZ")
-#pragma comment(linker, "/EXPORT:?getInfo@TextureFormatInfo@@SAABU1@W4TextureFormat@@@Z")
-#pragma comment(linker, "/EXPORT:?setSupported@TextureFormatInfo@@SAXW4TextureFormat@@_N@Z")
-#pragma comment(linker, "/EXPORT:??1DynamicIndexBufferGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1DynamicVertexBufferGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1StaticIndexBufferGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1StaticVertexBufferGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1TextureGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1VertexBufferVectorGraphicsData@@UAE@XZ")   // clientGraphics/VertexBufferVector
-#pragma comment(linker, "/EXPORT:?printf@Report@@SAXPBDZZ")                    // sharedDebug Report (src/shared/diagnostics)
-#pragma comment(linker, "/EXPORT:?setFlags@Report@@SAXH@Z")                    // sharedDebug Report
-#pragma comment(linker, "/EXPORT:?addStaticText@CrashReportInformation@@SAXPBDZZ")           // sharedDebug CrashReportInformation (src/shared/crashReport)
-#pragma comment(linker, "/EXPORT:??0Material@@QAE@XZ")
-#pragma comment(linker, "/EXPORT:??1Material@@QAE@XZ")
-#pragma comment(linker, "/EXPORT:?containsPrecalculatedVertexLighting@StaticShader@@QBE_NXZ")
-#pragma comment(linker, "/EXPORT:??1ShaderImplementationGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1ShaderImplementationPassPixelShaderProgramGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1ShaderImplementationPassVertexShaderGraphicsData@@UAE@XZ")
-#pragma comment(linker, "/EXPORT:??1StaticShaderGraphicsData@@UAE@XZ")
+// The names are DllExportNames.h's -- the original's on x86, the x64 compiler's names of the
+// same members on x64.
+#include "DllExportNames.h"
+
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ObjectGetTransformObjectToWorld)     // sharedObject Object::getTransform_o2w (the plugin reads a light's transform)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_GraphicsSetLastError)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_StaticIndexBufferConstructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TextureFetch)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TextureRelease)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TextureFormatInfoGetInfo)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TextureFormatInfoSetSupported)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_DynamicIndexBufferGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_DynamicVertexBufferGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_StaticIndexBufferGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_StaticVertexBufferGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_TextureGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_VertexBufferVectorGraphicsDataDestructor)   // clientGraphics/VertexBufferVector
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ReportPrintf)                    // sharedDebug Report (src/shared/diagnostics)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ReportSetFlags)                    // sharedDebug Report
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_CrashReportInformationAddStaticText)           // sharedDebug CrashReportInformation (src/shared/crashReport)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_MaterialConstructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_MaterialDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_StaticShaderContainsPrecalculatedVertexLighting)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ShaderImplementationGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ShaderImplementationPassPixelShaderProgramGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_ShaderImplementationPassVertexShaderGraphicsDataDestructor)
+#pragma comment(linker, "/EXPORT:" SWG_DLLEXPORT_StaticShaderGraphicsDataDestructor)

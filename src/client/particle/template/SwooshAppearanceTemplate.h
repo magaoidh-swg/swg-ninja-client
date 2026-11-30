@@ -51,8 +51,8 @@ public:
     static void remove();
     static bool isInstalled();
     static Tag  getTag();
-    static void setCreateAppearanceFunction(CreateAppearanceFunction f);   // seam for SwooshAppearance (particle runtime package)
-    static void setObjectBladeColorFunction(ObjectBladeColorFunction f);   // test seam over (NULL = the original lookup)
+    static void setCreateAppearanceFunction(CreateAppearanceFunction factory);   // seam for SwooshAppearance (particle runtime)
+    static void setObjectBladeColorFunction(ObjectBladeColorFunction colorFunction);   // test seam over (NULL = the original lookup)
     // the "/private/index_color_blade" palette colour of the object's CustomizationData; false (color untouched) when the object has no
     // CustomizationDataProperty or no such palette variable
     static bool getObjectBladeColor(const Object &object, VectorArgb &color);

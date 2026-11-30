@@ -1,4 +1,4 @@
-# tests: the space run time bindings.  Every test name starts with "w30_02_" (ctest -R ^w30_02_).
+# Tests of the space runtime bindings.  Every test name starts with "w30_02_" (ctest -R ^w30_02_).
 #   w30_02_unit_test  the barrel recoil over the object tree, the bindings of SpaceRuntimeStubBindings, the sphere sweep on a real world of colliders, the CUI system
 #                           message hosts of the ship and the space controllers
 # The camera attachment flag is checked in tests/playerControl (player_control_unit_test, testCameraBinding).

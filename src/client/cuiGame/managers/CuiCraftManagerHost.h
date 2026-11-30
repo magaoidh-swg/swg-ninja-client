@@ -26,7 +26,7 @@ public:
     // ---- Game / the player ---------------------------------------------------------------------------------------------------------------------------------------
     virtual bool isSinglePlayer();                                                  // Game::getSinglePlayer; default CuiManagersHost::isOfflineMode
     virtual bool hasController();                                                   // Game::getPlayer->getController != 0
-    virtual void appendControllerMessage(int message, MessageQueue::Data *data);    // appended to the controller with value 0.0f and flags 0x83 = SEND | RELIABLE | DEST_SERVER; owns `data`
+    virtual void appendControllerMessage(int message, MessageQueue::Data *data);    // appended to the player's controller with (message, 0.0f, data, 0x83 = SEND | RELIABLE | DEST_SERVER); owns `data`
     virtual int getPlayerCraftingStage();                                           // the player's PlayerObject crafting stage (+0x3BC); 0 without a player
     virtual int getPlayerCraftingLevel();                                           // the PlayerObject's variable at +0x394; 0 without a player
     virtual int getPlayerExperimentPoints();                                        // the PlayerObject's experimentation points (+0x3A8)
@@ -40,7 +40,7 @@ public:
     virtual ClientObject *findHopperOutputContent(ClientObject &tool);              // ContainerInterface::getObjectInSlot(tool, "anythingCanMod1") (SlotIdManager + SlottedContainer); the default does exactly that
     virtual ClientObject *getStationHopperInput(ClientObject &station);             // the object in the "ingredient_hopper" slot of the station's slotted container
 
-    // message boxes (CuiMessageBox, reconstructed; the default uses it) -
+    // ---- message boxes (CuiMessageBox; the default uses it) ---------------------------------------------------------------------------------------
     virtual void createInfoBox(const Unicode::String &text);
     virtual BoxHandle createMessageBox(const Unicode::String &text);                // text, 0, true, false
     virtual BoxHandle createYesNoBox(const Unicode::String &text);
@@ -48,7 +48,7 @@ public:
     virtual void connectBox(BoxHandle box);                                         // the box reports Completed / Closed to CuiCraftManager::getReceiver
     virtual void closeBox(BoxHandle box);
 
-    // the single player crafting simulator (CuiCraftManagerSimulator; not reconstructed: a server-less client never runs) -
+    // the single player crafting simulator (CuiCraftManagerSimulator; not implemented: a server-less client never runs)
     virtual void simulatorStartCrafting();
     virtual void simulatorRequestDraftSlots();
     virtual void simulatorStopCrafting();

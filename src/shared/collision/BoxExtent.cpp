@@ -11,6 +11,7 @@
 
 #include <cmath>
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -24,12 +25,12 @@ namespace
     inline float f(double v) { return static_cast<float>(v); }
 }
 
-static_assert(sizeof(BoxExtent) == 0x34, "BoxExtent is 0x34 bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(BoxExtent) == 0x34, "BoxExtent is 0x34 bytes (MemoryBlockManager element size)");
 
 // creates the shared block manager, binds EXBX and registers the removal on the exit chain
 void BoxExtent::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("BoxExtent::memoryBlockManager", true, 0x34, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("BoxExtent::memoryBlockManager", true, memoryBlockElementSize<BoxExtent>(0x34), 0, 0, 0);
     ExtentList::assignBinding(TAG_EXBX, BoxExtent::create);
     ExitChain::add(BoxExtent::remove, "BoxExtent::remove", 0, false);
 }
@@ -173,8 +174,13 @@ bool BoxExtent::realIntersect(const Vector &begin, const Vector &end, Vector *su
     Intersect3d::ResultData data(surfaceNormal != nullptr);
     if (!Intersect3d::intersectRayABoxWithData(ray, m_box, &data))
         return false;
-    const double ex = static_cast<double>(end.x) - begin.x, ey = static_cast<double>(end.y) - begin.y, ez = static_cast<double>(end.z) - begin.z;
-    const float magnitude = f(std::sqrt((ez * ez + ey * ey) + ex * ex));
+    // the segment's length is x87 code: the three differences stay in registers, ((dz*dz + dy*dy) + dx*dx) and the fsqrt follow
+    // every one of them rounded to the precision control (24 bits in the retail client; X87Precision.h) within the x87's exponent range, and only the
+    // length is stored as a float.  The box's entry distance is compared with that float: a segment that ends on a face of the box is a tie decided in
+    // its last bit.
+    const X87::Rounder rd;
+    const double ex = rd.full(static_cast<double>(end.x) - begin.x), ey = rd.full(static_cast<double>(end.y) - begin.y), ez = rd.full(static_cast<double>(end.z) - begin.z);
+    const float magnitude = f(rd.full(std::sqrt(rd.full(rd.full(rd.full(ez * ez) + rd.full(ey * ey)) + rd.full(ex * ex)))));
     if (!(data.m_length <= magnitude))
         return false;
     if (surfaceNormal)

@@ -64,7 +64,7 @@ namespace CraftResultHost
         virtual void setTarget(const NetworkId &object, const std::string &variable, int minIndex, int maxIndex) = 0;
         virtual void updateCellSizes() = 0;
         virtual int getValue() const = 0;
-        virtual const std::string &getTargetVariable() const = 0;      // the string at +0xac
+        virtual const std::string &getTargetVariable() const = 0;      // the name of the picker's target variable
     };
 
     class Host
@@ -93,7 +93,7 @@ namespace CraftResultHost
         // Random::random (RandomGenerator::random on): only the single player summary uses it
         virtual int randomDraw();
 
-        // the manufacture schematic of the session (ManufactureSchematicObject): every service defaults to the object returned by
+        // ---- the manufacture schematic of the session (ManufactureSchematicObject): every service defaults to the object returned by
         //      getManufactureSchematic(), so a test Host can script them without building an object ----------------------------------------------
         virtual bool hasManufactureSchematic();                                    // getManufactureSchematic() != null
         virtual int getExperimentAttribCount();
@@ -104,7 +104,7 @@ namespace CraftResultHost
         virtual int getCustomAppearanceCount();
         virtual bool getCustomAppearanceName(int n, std::string &name);
         virtual void setObjectName(const Unicode::String &name);                   // ClientObject::setObjectName
-        virtual void setCount(int count);                                          // IntangibleObject::setCount (the variable at +0x288)
+        virtual void setCount(int count);                                          // IntangibleObject::setCount
         virtual void setCustomizationInfo(const std::string &variable, int value);
         virtual void setCustomizationAppearance(int n);
 
@@ -115,11 +115,11 @@ namespace CraftResultHost
         virtual std::string getAppearanceTemplateName(ClientObject &object);
         // ObjectTemplate::createObject(const char *); null when the template does not exist
         virtual ClientObject *createObjectFromTemplateName(const std::string &templateName);
-        // object->getObjectTemplate()->createObject() (the template vtable +0x18)
+        // object->getObjectTemplate()->createObject()
         virtual ClientObject *createObjectFromTemplateOf(ClientObject &object);
         // proto->fetchCustomizationData: is there customization data at all
         virtual bool hasCustomizationData(ClientObject &object);
-        // CustomizationData::findVariable + dynamic_cast<PaletteColorCustomizationVariable *> + setValue (vtable +0x20); false when the variable is no palette colour
+        // CustomizationData::findVariable + dynamic_cast<PaletteColorCustomizationVariable *> + setValue; false when the variable is no palette colour
         virtual bool setPaletteVariableValue(ClientObject &object, const std::string &variable, int value);
 
         // ---- text -----------------------------------------------------------------------------------------------------------------------------
@@ -134,7 +134,7 @@ namespace CraftResultHost
         // CuiMessageBox::createInfoBox
         virtual void createInfoBox(const UIString &text);
 
-        // ---- widget classes the UI library does not have --------------------------------------------------------------------------------------
+        // ---- the colour effector and the runner widgets ---------------------------------------------------------------------------------------
         // UIColorEffector constructor (color, 1.0f, false, true, false); null when the class is not available
         virtual UIBaseObject *createColorEffector(const UIColor &color, float duration);
         // UIColorEffector::SetTargetColor
@@ -146,7 +146,7 @@ namespace CraftResultHost
         virtual void runnerSetRunDelayAdvance(UIWidget &runner, int advance);
         virtual void runnerSetPaused(UIWidget &runner, bool paused);
         // CuiColorPicker constructor on a "colorPicker%d" page; the default Host creates the real CuiColorPicker (cuiGame/dialogs) when the page's
-        // "volumePage" is a UIVolumePage, otherwise (no UIVolumePage class in the UI library: the installed pages) it reports UNIMPLEMENTED and answers null
+        // "volumePage" is a UIVolumePage, otherwise it reports UNIMPLEMENTED and answers null
         virtual ColorPicker *createColorPicker(UIPage &page);
 
     private:

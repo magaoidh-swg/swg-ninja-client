@@ -1,7 +1,7 @@
-# tests: the controller message dispatch and the creature movement.  One ctest regex selects them all:  ^w9_02_
-#   w9_02_dispatch_test  PlayerCreatureController::handleMessage: the number of cases, every case with hand derived arguments, the controller wire bridge payloads
-#   w9_02_controller_test CreatureController::handleMessage / RemoteCreatureController, PlayerObject::setBiography and the equip arrangement search
-#   w9_02_bindings_test  PlayerMessageBindings: the dispatched server messages reach the managers of the user interface layer
+# Controller message dispatch and creature movement tests.  One ctest regex selects them all:  ^w9_02_
+#   w9_02_dispatch_test  PlayerCreatureController::handleMessage: the case table, every case with hand derived arguments, the controller wire bridge payloads
+#   w9_02_controller_test CreatureController::handleMessage / RemoteCreatureController, the command queue, the creature movement
+#   w9_02_bindings_test  PlayerMessageBindings: the dispatcher's hooks bound to their receivers
 cmake_minimum_required(VERSION 3.16)
 
 foreach(dep swg_client_game_player swg_client_game_object swg_client_game_object_template swg_client_game_command)

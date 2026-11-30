@@ -23,7 +23,7 @@ namespace ShapeTests
     int overlapSphereCylinder(const Sphere &sphere, const Cylinder &cylinder);
 
     // the remaining pairs (YawedBox / OrientedBox / OrientedCylinder are sharedMath's records: include ShapeUtils.h)
-    int overlapSphereOCylinder(const Sphere &sphere, const OrientedCylinder &cylinder);   // the sphere in the cylinder's frame, then overlapSphereCylinder
+    int overlapSphereOCylinder(const Sphere &sphere, const OrientedCylinder &cylinder);   // the sphere in the cylinder's frame, then the sphere / upright cylinder test
     int overlapSphereABox(const Sphere &sphere, const AxialBox &box);                    // centre inside -> overlap, else the closest point in the sphere
     int overlapSphereYBox(const Sphere &sphere, const YawedBox &box);
     int overlapSphereOBox(const Sphere &sphere, const OrientedBox &box);
@@ -42,7 +42,7 @@ namespace ShapeTests
     Vector closestPointABox(const Vector &point, const AxialBox &box);
     Vector closestPointYBox(const Vector &point, const YawedBox &box);            // into the box's frame, clamped, back
     Vector closestPointOBox(const Vector &point, const OrientedBox &box);
-    // a helper with no original counterpart: the point of the solid shape closest to `point` (the point itself inside): the cylinder, the axial box,
+    // reconstruction helper (status S): the point of the solid shape closest to `point` (the point itself inside): the cylinder, the axial box
     // the yawed / oriented boxes (exact); the sphere and the oriented cylinder (no original counterpart) are clamped directly
     Vector closestPoint(const Vector &point, const MultiShape &shape);
     Vector closestPointSphere(const Vector &point, const Sphere &sphere);          // centre + radius * normalize(point - centre) (inside or not)

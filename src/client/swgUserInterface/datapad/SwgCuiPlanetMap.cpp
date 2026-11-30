@@ -8,6 +8,7 @@
 #include "CuiManager.h"
 #include "CuiManagersHost.h"
 #include "CuiPoiManager.h"
+#include "CuiTextUtils.h"
 #include "DatapadExternals.h"
 #include "Emitter.h"
 #include "Message.h"
@@ -80,7 +81,7 @@ namespace
     const char *const cs_keyShowWaypoints = "showWaypoints";
     const char *const cs_sceneChanged = "Game::SCENE_CHANGED";
 
-    const double cs_twoPi = static_cast<double>(static_cast<float>(3.14159265358979323846) * 2.0f);   // static initialiser: fld pi; fadd st0,st0
+    const double cs_twoPi = static_cast<double>(static_cast<float>(3.14159265358979323846) * 2.0f);
     const float cs_scrollSpeed = 1000.0f;
     const float cs_minimumScrollStep = 10.0f;
 
@@ -89,7 +90,7 @@ namespace
         const char *category;      // PlanetMapManager::findCategory(name)
         const char *button;        // the CodeData name of the sample button
     };
-    // the table at (13 entries of two std::strings, built by the first constructor)
+    // the button table (13 entries of two std::strings, built by the first constructor)
     const ButtonEntry cs_buttonEntries[] = {
         { "bank", "buttonSampleBank" },
         { "cantina", "buttonSampleCantina" },
@@ -106,10 +107,10 @@ namespace
         { "poi", "buttonSampleWaypoint" },
     };
 
-    // the two coordinates as "%g,%g"
+    // the position as "%g,%g"
     UIString formatPosition(const float xy[2])
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), "%g,%g", static_cast<double>(xy[0]), static_cast<double>(xy[1]));
         return SwgCuiDatapadUtil::widen(buffer);
     }
@@ -140,27 +141,13 @@ namespace
         return true;
     }
 
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
-    UISize scrollExtentOf(const UIWidget &widget)                          // vtable +0x8c
+    UISize scrollExtentOf(const UIWidget &widget)
     {
         UISize extent(0, 0);
         widget.GetScrollExtent(extent);
         return extent;
-    }
-
-    // the text sets its own size to the laid-out text plus the margins (width: text + right + 1 + left, height: text + bottom + top)
-    void sizeToContent(UIText &text)
-    {
-        const UISize textSize = text.GetTextSize();
-        const UIRect margin = text.GetMargin();
-        text.SetSize(UISize(textSize.x + margin.right + 1 + margin.left, textSize.y + margin.bottom + margin.top));
     }
 
     const std::string &sceneId() { return DatapadExternals::hooks().getSceneId(); }
@@ -220,7 +207,7 @@ SwgCuiPlanetMap::SwgCuiPlanetMap(UIPage &page)
   m_categoryButtons(new std::map<uint8_t, UIButton *>),
   m_sceneListener(nullptr)
 {
-    m_fullSize[0] = m_fullSize[1] = 0xc00;
+    m_fullSize[0] = m_fullSize[1] = 3072;
     m_lastScroll[0] = m_lastScroll[1] = 0;
     m_lastPageSize[0] = m_lastPageSize[1] = 0;
     setState(MS_closeable);                                                                              // states |= 4
@@ -246,10 +233,10 @@ SwgCuiPlanetMap::SwgCuiPlanetMap(UIPage &page)
     if (const UIBaseObject *const codeData = getCodeData())
     {
         UIString inactive, active;
-        codeData->GetProperty(UILowerString("IconPathInactive"), inactive);                              // vtable +0x34
+        codeData->GetProperty(UILowerString("IconPathInactive"), inactive);
         codeData->GetProperty(UILowerString("IconPathActive"), active);
-        m_iconInactive = inactive;                                                                       // +0x130
-        m_iconActive = active;                                                                           // +0x13c
+        m_iconInactive = inactive;
+        m_iconActive = active;
         // both styles are looked up once so that they are loaded (UIManager::GetObjectFromPath(path, TUIImageStyle))
         SwgCuiDatapadHost::get().preloadImageStyle(SwgCuiDatapadUtil::narrow(m_iconActive));
         SwgCuiDatapadHost::get().preloadImageStyle(SwgCuiDatapadUtil::narrow(m_iconInactive));
@@ -257,7 +244,7 @@ SwgCuiPlanetMap::SwgCuiPlanetMap(UIPage &page)
 
     m_textPosition->SetPreLocalized(true);
     m_textHeadingRange->SetPreLocalized(true);
-    m_buttonSampleGeneric->SetVisible(false);                                                            // vtable +0xb4
+    m_buttonSampleGeneric->SetVisible(false);
     m_textPlanetName->SetPreLocalized(true);
     m_textSample->SetVisible(false);
     m_sliderZoom->SetUpperLimit(10, true);
@@ -274,7 +261,7 @@ SwgCuiPlanetMap::SwgCuiPlanetMap(UIPage &page)
     m_checkShowNames->SetChecked(false, true);
     m_checkShowCities->SetChecked(true, true);
     m_checkShowWaypoints->SetChecked(true, true);
-    m_textPlanetName->SetLocalText(UIString());                                                          // empty (the planet is set by activation)
+    m_textPlanetName->SetLocalText(UIString());                                                          // empty: the planet is set by activation
 
     // one sample button per category
     for (size_t i = 0; i < sizeof(cs_buttonEntries) / sizeof(cs_buttonEntries[0]); ++i)
@@ -321,8 +308,8 @@ void SwgCuiPlanetMap::performActivate()
     CuiPoiManager::getData();                                                                            // loads the points of interest on first use
     CuiManager::requestPointer(true);
     getPage().ForcePackChildren();
-    m_lastPageSize[0] = getPage().GetSize().x;                                                           // +0x34
-    m_lastPageSize[1] = getPage().GetSize().y;                                                           // +0x38
+    m_lastPageSize[0] = getPage().GetSize().x;
+    m_lastPageSize[1] = getPage().GetSize().y;
     const bool changed = m_lastPlanet != sceneId();
     if (changed)
     {
@@ -334,7 +321,7 @@ void SwgCuiPlanetMap::performActivate()
     resize();
     if (changed)
     {
-        const int point[2] = { m_iconHere->GetLocation().x, m_iconHere->GetLocation().y };               // iconHere +0x2c
+        const int point[2] = { m_iconHere->GetLocation().x, m_iconHere->GetLocation().y };
         pointToScale(point);
     }
     m_resized = false;
@@ -351,7 +338,7 @@ void SwgCuiPlanetMap::performActivate()
     m_callback->connect(*this, &SwgCuiPlanetMap::onWaypointChanged, static_cast<SwgCuiDatapadMessages::ActivatedChanged *>(nullptr));
     m_pagePlanet->SetFocus();
     PlanetMapManagerClient::requestEntries();
-    m_buttonRefresh->SetVisible(!PlanetMapManagerClient::isRequestInProgress());                         // vtable +0xb4
+    m_buttonRefresh->SetVisible(!PlanetMapManagerClient::isRequestInProgress());
     m_lastPlanet = sceneId();
 }
 
@@ -371,7 +358,7 @@ void SwgCuiPlanetMap::performDeactivate()
     for (std::vector<UIWidget *>::iterator i = m_markerPool->begin(); i != m_markerPool->end(); ++i)
     {
         (*i)->RemoveCallback(this);
-        (*i)->Detach(nullptr);                                                                           // vtable +0x14
+        (*i)->Detach(nullptr);
     }
     m_markerPool->clear();
     for (std::vector<UIWidget *>::iterator i = m_labelPool->begin(); i != m_labelPool->end(); ++i)
@@ -387,7 +374,7 @@ void SwgCuiPlanetMap::clearLastPlanet()
 // ------------------------------------------------------------------------------------------------------------------------------------------------ arithmetic
 void SwgCuiPlanetMap::pointToScale(const int point[2])
 {
-    const UISize extent = scrollExtentOf(*m_pagePlanet);                                           // vtable +0x8c
+    const UISize extent = scrollExtentOf(*m_pagePlanet);
     SwgCuiPlanetMapMath::pointToScale(point, SwgCuiPlanetMapMath::Extent(extent.x, extent.y), m_scaleX, m_scaleY);
 }
 
@@ -426,13 +413,13 @@ void SwgCuiPlanetMap::mapToWorld2d(const int point[2], float out[2]) const
 void SwgCuiPlanetMap::resize()
 {
     getPage().ForcePackChildren();
-    const float t = SwgCuiPlanetMapMath::zoomFactor(static_cast<int>(m_sliderZoom->GetValue()));         // fild(10 - value) * 0.1f
+    const float t = SwgCuiPlanetMapMath::zoomFactor(static_cast<int>(m_sliderZoom->GetValue()));         // (10 - value) * 0.1f
     const int pageSize[2] = { m_pagePlanet->GetSize().x, m_pagePlanet->GetSize().y };
     int size[2];
     SwgCuiPlanetMapMath::lerpSize(pageSize, m_fullSize, t, size);
     const int side = size[1] < size[0] ? size[0] : size[1];                                              // the larger of the two
     m_pagePlanet->SetMinimumScrollExtent(UISize(side, side));
-    m_pagePlanet->SetScrollExtent(UISize(side, side));                                                   // vtable +0x88
+    m_pagePlanet->SetScrollExtent(UISize(side, side));
     m_scrolling = false;
     int target[2];
     scrollTarget(target);
@@ -455,7 +442,7 @@ void SwgCuiPlanetMap::updatePlayerIcon()
     const UISize iconSize = m_iconHere->GetSize();
     m_iconHere->SetLocation(UIPoint(pixel[0] - iconSize.x / 2, pixel[1] - iconSize.y / 2), false);
     const Vector k = transform.getLocalFrameK_p();
-    m_iconHere->SetRotation(static_cast<float>(X87::Rounder()(std::atan2(static_cast<double>(k.x), static_cast<double>(k.z)) / cs_twoPi)));   // fpatan(k.x, k.z) / 2pi -> +0x4c
+    m_iconHere->SetRotation(static_cast<float>(X87::Rounder()(std::atan2(static_cast<double>(k.x), static_cast<double>(k.z)) / cs_twoPi)));   // atan2(k.x, k.z) / 2pi
 }
 
 void SwgCuiPlanetMap::update(float deltaTimeSecs)
@@ -481,7 +468,7 @@ void SwgCuiPlanetMap::update(float deltaTimeSecs)
         scrollTarget(target);
         const X87::Rounder q;
         const double speed = q.pc24() ? X87::mul24(static_cast<double>(cs_scrollSpeed), static_cast<double>(deltaTimeSecs)) : static_cast<double>(cs_scrollSpeed) * static_cast<double>(deltaTimeSecs);
-        const float speedFloat = static_cast<float>(speed);                                              // fstp dword [ebp + 8]
+        const float speedFloat = static_cast<float>(speed);                                              // stored as a float
         const int step = SwgCuiDatapadUtil::ftolTruncate(static_cast<double>(cs_minimumScrollStep) < static_cast<double>(speedFloat) ? static_cast<double>(speedFloat) : static_cast<double>(cs_minimumScrollStep));
         int next[2] = { m_lastScroll[0], m_lastScroll[1] };
         for (int axis = 0; axis < 2; ++axis)
@@ -536,13 +523,13 @@ void SwgCuiPlanetMap::loadSettings()
     m_lastPlanet = SwgCuiDatapadUtil::narrow(value);
     host.settingsLoadString(getMediatorDebugName(), cs_keyLastLocationPath, value);
     m_lastLocationPath = SwgCuiDatapadUtil::narrow(value);
-    bool flag = false;
-    if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keyShowCities, flag))
-        m_checkShowCities->SetChecked(flag, false);
-    if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keyShowWaypoints, flag))
-        m_checkShowWaypoints->SetChecked(flag, false);
-    if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keyShowNames, flag))
-        m_checkShowNames->SetChecked(flag, false);
+    bool checked = false;
+    if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keyShowCities, checked))
+        m_checkShowCities->SetChecked(checked, false);
+    if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keyShowWaypoints, checked))
+        m_checkShowWaypoints->SetChecked(checked, false);
+    if (host.settingsLoadBoolean(getMediatorDebugName(), cs_keyShowNames, checked))
+        m_checkShowNames->SetChecked(checked, false);
     refreshTree();
 }
 
@@ -551,7 +538,7 @@ void SwgCuiPlanetMap::loadPlanetPage()
 {
     const StringId planetName("planet_n", sceneId());
     m_textPlanetName->SetLocalText(planetName.localize());
-    UIWidget *chosen = dynamic_cast<UIWidget *>(m_pageMaps->GetChild(sceneId().c_str()));                // vtable +0x4c, dynamic_cast to UIWidget
+    UIWidget *chosen = dynamic_cast<UIWidget *>(m_pageMaps->GetChild(sceneId().c_str()));
     if (!chosen)
     {
         chosen = dynamic_cast<UIWidget *>(m_pageMaps->GetChild("default"));
@@ -560,15 +547,15 @@ void SwgCuiPlanetMap::loadPlanetPage()
     const UIBaseObject::UIObjectList &children = m_pageMaps->GetChildrenRef();
     for (UIBaseObject::UIObjectList::const_iterator i = children.begin(); i != children.end(); ++i)
         if ((*i)->IsA(TUIWidget))
-            static_cast<UIWidget *>(*i)->SetVisible(*i == chosen);                                       // vtable +0xb4
+            static_cast<UIWidget *>(*i)->SetVisible(*i == chosen);
     float width = 0.0f;
-    if (SwgCuiDatapadHost::get().getTerrainMapWidth(width))                                              // vtable +0xe4
+    if (SwgCuiDatapadHost::get().getTerrainMapWidth(width))
     {
         m_mapWidth = width;
         m_mapHeight = width;
     }
     UIString property;
-    if (chosen && chosen->GetProperty(cs_propMapWidth, property))                                        // vtable +0x34
+    if (chosen && chosen->GetProperty(cs_propMapWidth, property))
     {
         UIFloatPoint size(m_mapWidth, m_mapHeight);
         UIUtils::ParseFloatPoint(property, size);
@@ -581,12 +568,12 @@ void SwgCuiPlanetMap::loadPlanetPage()
 void SwgCuiPlanetMap::refreshTree()
 {
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
-    UIDataSourceContainer *const container = host.treeGetContainer(*m_tree);                             // tree +0x120
+    UIDataSourceContainer *const container = host.treeGetContainer(*m_tree);
     if (!container)
         return;
-    container->Attach(nullptr);                                                                          // vtable +0x10
+    container->Attach(nullptr);
     host.treeSetContainer(*m_tree, nullptr, true);
-    container->Clear();                                                                                  // vtable +0x74
+    container->Clear();
 
     // the categories in the order of their localized names (a std::map keyed by the name; the first of two categories with one name wins), the waypoint category added
     std::vector<uint8_t> categories;
@@ -599,57 +586,57 @@ void SwgCuiPlanetMap::refreshTree()
     for (std::map<Unicode::String, uint8_t>::const_iterator s = sorted.begin(); s != sorted.end(); ++s)
     {
         const uint8_t category = s->second;
-        m_tree->SetVisible(true);                                                                        // vtable +0xb4
+        m_tree->SetVisible(true);
         PlanetMapManagerClient::MapLocationVector locations;
         PlanetMapManagerClient::getMapLocations(category, locations);
 
         UIDataSourceContainer *const categoryNode = new UIDataSourceContainer;
         categoryNode->SetName(PlanetMapManager::findCategoryName(category));
-        categoryNode->SetProperty(cs_propLocalText, SwgCuiDatapadUtil::toUi(s->first));                  // vtable +0x2c
+        categoryNode->SetProperty(cs_propLocalText, SwgCuiDatapadUtil::toUi(s->first));
         categoryNode->SetPropertyBoolean(cs_propIsCategory, true);
         categoryNode->SetPropertyInteger(cs_propCategory, category);
-        container->AddChild(categoryNode);                                                               // vtable +0x40
+        container->AddChild(categoryNode);
 
         std::map<uint8_t, UIDataSourceContainer *> subNodes;
-        for (PlanetMapManagerClient::MapLocationVector::const_iterator l = locations.begin(); l != locations.end(); ++l)
+        for (PlanetMapManagerClient::MapLocationVector::const_iterator location = locations.begin(); location != locations.end(); ++location)
         {
             UIDataSourceContainer *parent = categoryNode;
-            if (l->m_subCategory != 0)
+            if (location->m_subCategory != 0)
             {
-                std::map<uint8_t, UIDataSourceContainer *>::iterator found = subNodes.find(l->m_subCategory);
+                std::map<uint8_t, UIDataSourceContainer *>::iterator found = subNodes.find(location->m_subCategory);
                 if (found == subNodes.end())
                 {
                     UIDataSourceContainer *const sub = new UIDataSourceContainer;
-                    sub->SetName(PlanetMapManager::findCategoryName(l->m_subCategory));
-                    sub->SetProperty(cs_propLocalText, SwgCuiDatapadUtil::toUi(PlanetMapManagerClient::findCategoryString(l->m_subCategory)));
+                    sub->SetName(PlanetMapManager::findCategoryName(location->m_subCategory));
+                    sub->SetProperty(cs_propLocalText, SwgCuiDatapadUtil::toUi(PlanetMapManagerClient::findCategoryString(location->m_subCategory)));
                     sub->SetPropertyBoolean(cs_propIsSubCategory, true);
-                    sub->SetPropertyInteger(cs_propCategory, l->m_category);
-                    sub->SetPropertyInteger(cs_propSubCategory, l->m_subCategory);
+                    sub->SetPropertyInteger(cs_propCategory, location->m_category);
+                    sub->SetPropertyInteger(cs_propSubCategory, location->m_subCategory);
                     categoryNode->AddChild(sub);
-                    found = subNodes.insert(std::make_pair(l->m_subCategory, sub)).first;
+                    found = subNodes.insert(std::make_pair(location->m_subCategory, sub)).first;
                 }
                 parent = found->second;
             }
             UIDataSourceContainer *const entry = new UIDataSourceContainer;
-            entry->SetName(SwgCuiDatapadUtil::narrow(UIString(l->m_locationName.begin(), l->m_locationName.end())));
-            entry->SetProperty(cs_propLocalText, SwgCuiDatapadUtil::toUi(PlanetMapManagerClient::getLocalizedEncoded(l->m_locationName)));
-            entry->SetProperty(cs_propEntryName, SwgCuiDatapadUtil::toUi(l->m_locationName));
-            entry->SetPropertyNarrow(cs_propEntryId, l->m_locationId.getValueString());
-            entry->SetPropertyInteger(cs_propCategory, l->m_category);
-            entry->SetPropertyInteger(cs_propSubCategory, l->m_subCategory);
-            if (l->m_flags & 2)
-                entry->SetProperty(cs_propIcon, m_iconActive);                                           // +0x13c
-            else if (l->m_flags & 1)
-                entry->SetProperty(cs_propIcon, m_iconInactive);                                         // +0x130
+            entry->SetName(SwgCuiDatapadUtil::narrow(UIString(location->m_locationName.begin(), location->m_locationName.end())));
+            entry->SetProperty(cs_propLocalText, SwgCuiDatapadUtil::toUi(PlanetMapManagerClient::getLocalizedEncoded(location->m_locationName)));
+            entry->SetProperty(cs_propEntryName, SwgCuiDatapadUtil::toUi(location->m_locationName));
+            entry->SetPropertyNarrow(cs_propEntryId, location->m_locationId.getValueString());
+            entry->SetPropertyInteger(cs_propCategory, location->m_category);
+            entry->SetPropertyInteger(cs_propSubCategory, location->m_subCategory);
+            if (location->m_flags & 2)
+                entry->SetProperty(cs_propIcon, m_iconActive);
+            else if (location->m_flags & 1)
+                entry->SetProperty(cs_propIcon, m_iconInactive);
             else
-                entry->RemoveProperty(cs_propIcon);                                                      // vtable +0x24
-            const float xy[2] = { l->m_location.x, l->m_location.y };
+                entry->RemoveProperty(cs_propIcon);
+            const float xy[2] = { location->m_location.x, location->m_location.y };
             entry->SetProperty(cs_propPosition, formatPosition(xy));
             parent->AddChild(entry);
         }
     }
     host.treeSetContainer(*m_tree, container, true);
-    container->Detach(nullptr);                                                                          // vtable +0x14
+    container->Detach(nullptr);
 
     // the entry that was selected before is selected again
     UIBaseObject *const last = container->GetObjectFromPath(m_lastLocationPath.c_str(), TUIDataSourceContainer);
@@ -685,7 +672,7 @@ void SwgCuiPlanetMap::recycleMarkers()
         UIBaseObject *const child = *i;
         if (child->IsA(TUIText))
         {
-            child->Attach(nullptr);                                                                      // vtable +0x10: the pool holds one reference
+            child->Attach(nullptr);                                                                      // the pool holds one reference
             m_labelPool->push_back(static_cast<UIWidget *>(child));
         }
         else if (child->IsA(TUIButton))
@@ -694,7 +681,7 @@ void SwgCuiPlanetMap::recycleMarkers()
             m_markerPool->push_back(static_cast<UIWidget *>(child));
         }
     }
-    m_pageMarkers->Clear();                                                                              // vtable +0xf0
+    m_pageMarkers->Clear();
     m_markerLabels->clear();
 }
 
@@ -738,7 +725,7 @@ void SwgCuiPlanetMap::updateMarkers()
         if (!isCategory && !isSubCategory)
         {
             UIString entryName;
-            node->GetProperty(cs_propEntryName, entryName);                                              // vtable +0x34 (the name is read and not used)
+            node->GetProperty(cs_propEntryName, entryName);                                              // the name is read and not used
         }
         int subCategory = 0;
         int category = 0;
@@ -760,7 +747,7 @@ void SwgCuiPlanetMap::updateMarkers()
 void SwgCuiPlanetMap::addMarkers(uint8_t category, uint8_t subCategory, const NetworkId &entry, bool skipInactive, bool skipActive)
 {
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
-    const UISize extentSize = scrollExtentOf(*m_pagePlanet);                                       // vtable +0x8c
+    const UISize extentSize = scrollExtentOf(*m_pagePlanet);
     const int extentX = extentSize.x;
     const int extentY = extentSize.y;
 
@@ -775,35 +762,35 @@ void SwgCuiPlanetMap::addMarkers(uint8_t category, uint8_t subCategory, const Ne
     const bool isWaypointOrPoi = (category != PlanetMapManager::getCityCategory() && category == PlanetMapManager::getWaypointCategory())
                               || category == PlanetMapManager::getPoiCategory();
 
-    for (PlanetMapManagerClient::MapLocationVector::const_iterator l = locations.begin(); l != locations.end(); ++l)
+    for (PlanetMapManagerClient::MapLocationVector::const_iterator location = locations.begin(); location != locations.end(); ++location)
     {
-        if (subCategory != 0 && subCategory != l->m_subCategory)
+        if (subCategory != 0 && subCategory != location->m_subCategory)
             continue;
-        if (entry.getValue() != 0 && !(entry == l->m_locationId))
+        if (entry.getValue() != 0 && !(entry == location->m_locationId))
             continue;
         int pixel[2];
-        const float xy[2] = { l->m_location.x, l->m_location.y };
+        const float xy[2] = { location->m_location.x, location->m_location.y };
         worldToMap2d(xy, pixel);
         if (pixel[0] < 0 || pixel[0] > extentX || pixel[1] < 0 || pixel[1] > extentY)
         {
-            Warning("SwgCuiPlanetMap bad entry position [%s] [%5.0f,%5.0f] [%d,%d] pagesize=[%d,%d]", SwgCuiDatapadUtil::narrow(UIString(l->m_locationName.begin(), l->m_locationName.end())).c_str(),
-                    static_cast<double>(l->m_location.x), static_cast<double>(l->m_location.y), pixel[0], pixel[1], extentX, extentY);
+            Warning("SwgCuiPlanetMap bad entry position [%s] [%5.0f,%5.0f] [%d,%d] pagesize=[%d,%d]", SwgCuiDatapadUtil::narrow(UIString(location->m_locationName.begin(), location->m_locationName.end())).c_str(),
+                    static_cast<double>(location->m_location.x), static_cast<double>(location->m_location.y), pixel[0], pixel[1], extentX, extentY);
             continue;
         }
         ClientWaypointObject *waypoint = nullptr;
         if (isWaypointOrPoi)
         {
-            waypoint = dynamic_cast<ClientWaypointObject *>(NetworkIdManager::getObjectById(l->m_locationId));
+            waypoint = dynamic_cast<ClientWaypointObject *>(NetworkIdManager::getObjectById(location->m_locationId));
             if (!waypoint)
             {
-                Warning("SwgCuiPlanetMap placing marker for waypoint [%s] [%s] but no such waypoint found.", l->m_locationId.getValueString().c_str(),
-                        SwgCuiDatapadUtil::narrow(UIString(l->m_locationName.begin(), l->m_locationName.end())).c_str());
+                Warning("SwgCuiPlanetMap placing marker for waypoint [%s] [%s] but no such waypoint found.", location->m_locationId.getValueString().c_str(),
+                        SwgCuiDatapadUtil::narrow(UIString(location->m_locationName.begin(), location->m_locationName.end())).c_str());
             }
             else
             {
-                if (waypoint->getColor() == "invisible")                                                 // +0x370
+                if (waypoint->getColor() == "invisible")
                     continue;
-                if (waypoint->isWaypointActive() ? skipActive : skipInactive)                            // +0x2ac
+                if (waypoint->isWaypointActive() ? skipActive : skipInactive)
                     continue;
             }
         }
@@ -812,8 +799,8 @@ void SwgCuiPlanetMap::addMarkers(uint8_t category, uint8_t subCategory, const Ne
         UIWidget *marker;
         if (m_markerPool->empty())
         {
-            marker = static_cast<UIWidget *>(buttonTemplate->DuplicateObject());                         // vtable +0x6c
-            marker->Attach(nullptr);                                                                     // vtable +0x10
+            marker = static_cast<UIWidget *>(buttonTemplate->DuplicateObject());
+            marker->Attach(nullptr);
             marker->AddCallback(this);
         }
         else
@@ -833,23 +820,23 @@ void SwgCuiPlanetMap::addMarkers(uint8_t category, uint8_t subCategory, const Ne
             label = static_cast<UIText *>(m_labelPool->back());
             m_labelPool->pop_back();
         }
-        marker->SetProperty(cs_propPosition, formatPosition(xy));                                        // vtable +0x2c
-        marker->SetProperty(cs_propEntryName, SwgCuiDatapadUtil::toUi(l->m_locationName));
-        marker->SetPropertyNarrow(cs_propEntryId, l->m_locationId.getValueString());
+        marker->SetProperty(cs_propPosition, formatPosition(xy));
+        marker->SetProperty(cs_propEntryName, SwgCuiDatapadUtil::toUi(location->m_locationName));
+        marker->SetPropertyNarrow(cs_propEntryId, location->m_locationId.getValueString());
         (*m_markerLabels)[marker] = label;
         if (isWaypointOrPoi)
-            m_pageMarkers->InsertChildAfter(marker, nullptr);                                            // vtable +0xe8
+            m_pageMarkers->InsertChildAfter(marker, nullptr);
         else
-            m_pageMarkers->AddChild(marker);                                                             // vtable +0x40
+            m_pageMarkers->AddChild(marker);
         m_pageMarkers->AddChild(label);
-        marker->CopyPropertiesFrom(*buttonTemplate);                                                     // vtable +0x3c
+        marker->CopyPropertiesFrom(*buttonTemplate);
         marker->SetContextCapable(true, true);
-        marker->Link();                                                                                  // vtable +0x68
+        marker->Link();
         label->Link();
-        marker->Detach(nullptr);                                                                         // vtable +0x14
+        marker->Detach(nullptr);
         label->Detach(nullptr);
         host.effectorCancel(*marker, *m_effectorWaypointFlash);
-        marker->SetPropertyInteger(cs_propCategory, l->m_category);
+        marker->SetPropertyInteger(cs_propCategory, location->m_category);
         if (waypoint)
         {
             marker->SetColor(host.colorOfWaypoint(*waypoint), false);
@@ -860,14 +847,14 @@ void SwgCuiPlanetMap::addMarkers(uint8_t category, uint8_t subCategory, const Ne
             marker->SetColor(UIColor::white, false);
         marker->SetVisible(true);
         label->SetVisible(true);
-        label->SetOpacity(0.0f);                                                                         // label +0x1c
-        const bool namesHidden = !m_checkShowNames->IsChecked() && l->m_category != PlanetMapManager::getCityCategory();
+        label->SetOpacity(0.0f);
+        const bool namesHidden = !m_checkShowNames->IsChecked() && location->m_category != PlanetMapManager::getCityCategory();
         // twice: first the opposite state, then the wanted one, so that the OnEnable / OnDisable callbacks and effectors always run
         label->SetEnabled(namesHidden);
         label->SetEnabled(!namesHidden);
-        label->SetLocalText(SwgCuiDatapadUtil::toUi(PlanetMapManagerClient::getLocalizedEncoded(l->m_locationName)));
-        sizeToContent(*label);
-        label->SetPropertyInteger(cs_propCategory, l->m_category);
+        label->SetLocalText(SwgCuiDatapadUtil::toUi(PlanetMapManagerClient::getLocalizedEncoded(location->m_locationName)));
+        label->SizeToContent();                                                                          // laid out at the MAXIMUM width, then sized
+        label->SetPropertyInteger(cs_propCategory, location->m_category);
         marker->SetLocation(UIPoint(pixel[0], pixel[1] - marker->GetSize().y), false);
         int labelX = pixel[0] - label->GetSize().x / 2;
         int labelY = pixel[1];
@@ -880,7 +867,7 @@ void SwgCuiPlanetMap::addMarkers(uint8_t category, uint8_t subCategory, const Ne
         label->SetLocation(UIPoint(labelX, labelY), false);
     }
     for (std::map<UIWidget *, UIWidget *>::iterator m = m_markerLabels->begin(); m != m_markerLabels->end(); ++m)
-        m_pageMarkers->MoveChild(m->second, UIBaseObject::Top);                                              // vtable +0x64(label, 2)
+        m_pageMarkers->MoveChild(m->second, UIBaseObject::Top);
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ the popup menu
@@ -913,13 +900,13 @@ UIPopupMenu *SwgCuiPlanetMap::createPopup(const float position[2], const Unicode
             popup->AddItem(cs_cmdDeactivate, SwgCuiDatapadUtil::toUi(SwgCuiDatapadStringIds::popup_waypoint_deactivate().localize()));
         else
             popup->AddItem(cs_cmdActivate, SwgCuiDatapadUtil::toUi(SwgCuiDatapadStringIds::popup_waypoint_activate().localize()));
-        if (!waypoint->isPoi() && !waypoint->isGroupWaypoint())                                          // (flags +0x3c0 & 3) == 0
+        if (!waypoint->isPoi() && !waypoint->isGroupWaypoint())                                          // neither of the two low flag bits
         {
             popup->AddItem(cs_cmdSetName, SwgCuiDatapadUtil::toUi(SwgCuiDatapadStringIds::popup_waypoint_set_name().localize()));
             popup->AddItem(cs_cmdDestroy, SwgCuiDatapadUtil::toUi(SwgCuiDatapadStringIds::popup_waypoint_destroy().localize()));
         }
     }
-    popup->SetProperty(cs_propPosition, formatPosition(position));                                       // vtable +0x2c
+    popup->SetProperty(cs_propPosition, formatPosition(position));
     popup->SetProperty(cs_propEntryName, SwgCuiDatapadUtil::toUi(name));
     popup->SetPropertyNarrow(cs_propEntryId, id.getValueString());
     return popup;
@@ -933,17 +920,17 @@ void SwgCuiPlanetMap::OnPopupMenuSelection(UIWidget *context)
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
     UIString positionText;
     float position[2] = { 0.0f, 0.0f };
-    popup->GetProperty(cs_propPosition, positionText);                                                   // vtable +0x34
+    popup->GetProperty(cs_propPosition, positionText);
     parsePosition(positionText, position);
     UIString name;
     popup->GetProperty(cs_propEntryName, name);
     std::string idText;
     popup->GetPropertyNarrow(cs_propEntryId, idText);
     const NetworkId id(idText);
-    const std::string &selected = popup->GetSelectedName();                                              // popup +0x13c
+    const std::string &selected = popup->GetSelectedName();
     if (stringEquals(selected, cs_cmdCreate))
     {
-        host.createWaypointAt(SwgCuiDatapadUtil::narrow(name), Vector(position[0], 0.0f, position[1]));  // the position is (x, 0, y)
+        host.createWaypointAt(SwgCuiDatapadUtil::narrow(name), Vector(position[0], 0.0f, position[1]));
         return;
     }
     ClientWaypointObject *const waypoint = dynamic_cast<ClientWaypointObject *>(NetworkIdManager::getObjectById(id));
@@ -967,7 +954,7 @@ void SwgCuiPlanetMap::centerOn(const int mousePoint[2], int sliderChange)
 {
     // the point under the mouse becomes the centre of the page after the zoom
     pointToScale(mousePoint);
-    m_offsetX = mousePoint[0] - m_pagePlanet->GetSize().x / 2;                                           // this + 0x30 = mouse x - page width / 2 (the mouse x of the message, not the content x)
+    m_offsetX = mousePoint[0] - m_pagePlanet->GetSize().x / 2;                                           // the mouse x of the message, not the content x
     m_offsetY = mousePoint[1] - m_pagePlanet->GetSize().y / 2;
     m_sliderZoom->SetValue(m_sliderZoom->GetValue() + sliderChange, true);
 }
@@ -978,13 +965,13 @@ bool SwgCuiPlanetMap::OnMessage(UIWidget *context, const UIMessage &msg)
     if (context == m_pagePlanet)
     {
         const UIPoint scroll = m_pagePlanet->GetScrollLocation();
-        const int content[2] = { scroll.x + msg.MouseCoords.x, scroll.y + msg.MouseCoords.y };          // page +0x3c / +0x40 plus the message coordinates
+        const int content[2] = { scroll.x + msg.MouseCoords.x, scroll.y + msg.MouseCoords.y };          // the scroll location plus the message coordinates
         switch (msg.Type)
         {
         case UIMessage::LeftMouseDoubleClick:                                                            // 0xb
         {
             const UIPoint point(content[0], content[1]);
-            UIWidget *const hit = m_pagePlanet->GetWidgetFromPoint(point, true);                         // vtable +0xa0
+            UIWidget *const hit = m_pagePlanet->GetWidgetFromPoint(point, true);
             if ((!hit || hit == m_pagePlanet) && m_sliderZoom->GetValue() > 0)
             {
                 pointToScale(content);
@@ -1010,7 +997,7 @@ bool SwgCuiPlanetMap::OnMessage(UIWidget *context, const UIMessage &msg)
         {
             float world[2];
             mapToWorld2d(content, world);
-            char buffer[0x40];
+            char buffer[64];
             std::snprintf(buffer, sizeof(buffer), "%5.0f, %5.0f", static_cast<double>(world[0]), static_cast<double>(world[1]));
             m_textPosition->SetLocalText(SwgCuiDatapadUtil::widen(buffer));
             if (Object *const player = host.getPlayerObject())                                           // Game::getPlayer (not getClientPlayer)
@@ -1064,7 +1051,7 @@ bool SwgCuiPlanetMap::OnMessage(UIWidget *context, const UIMessage &msg)
         return true;
     }
 
-    if (context->GetParent() == m_pageMarkers && context->IsA(TUIButton))                                // param_1[5] == this + 0x5c; vtable +0 IsA
+    if (context->GetParent() == m_pageMarkers && context->IsA(TUIButton))
     {
         switch (msg.Type)
         {
@@ -1120,14 +1107,14 @@ bool SwgCuiPlanetMap::OnMessage(UIWidget *context, const UIMessage &msg)
             if (node)
             {
                 UIString positionText;
-                if (node->GetProperty(cs_propPosition, positionText))                                    // vtable +0x34
+                if (node->GetProperty(cs_propPosition, positionText))
                 {
                     float position[3] = { 0.0f, 0.0f, 0.0f };
                     parseVector3(positionText, position);                                                // the Position of an entry holds two numbers: this parse fails and the target stays at the origin
                     int pixel[2];
                     worldToMap(Vector(position[0], position[1], position[2]), pixel);
                     pointToScale(pixel);
-                    m_offsetX = 0;
+                    m_offsetX = 0;                                                                       // copied from the global (a zero point)
                     m_offsetY = 0;
                     m_scrolling = true;
                     m_sliderZoom->SetValue(m_sliderZoom->GetValue() + 2, true);
@@ -1170,12 +1157,12 @@ bool SwgCuiPlanetMap::OnMessage(UIWidget *context, const UIMessage &msg)
 
 void SwgCuiPlanetMap::OnButtonPressed(UIWidget *context)
 {
-    if (context->GetParent() == m_pageMarkers)                                                           // *(param_1 + 0x14) == this + 0x5c
+    if (context->GetParent() == m_pageMarkers)
     {
         // a marker was pressed: its bottom edge becomes the centre of the page and the map zooms in
-        const int point[2] = { context->GetLocation().x, context->GetLocation().y + context->GetSize().y };   // +0x2c, +0x30 + +0x38
+        const int point[2] = { context->GetLocation().x, context->GetLocation().y + context->GetSize().y };
         pointToScale(point);
-        m_offsetX = (point[0] - m_pagePlanet->GetScrollLocation().x) - m_pagePlanet->GetSize().x / 2;    // (x - page +0x3c) - page +0x34 / 2
+        m_offsetX = (point[0] - m_pagePlanet->GetScrollLocation().x) - m_pagePlanet->GetSize().x / 2;
         m_offsetY = (point[1] - m_pagePlanet->GetScrollLocation().y) - m_pagePlanet->GetSize().y / 2;
         m_sliderZoom->SetValue(m_sliderZoom->GetValue() - 2, true);
         return;
@@ -1208,7 +1195,7 @@ void SwgCuiPlanetMap::OnGenericSelectionChanged(UIWidget *context)
     if (context != m_tree)
         return;
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
-    UIDataSourceContainer *const container = host.treeGetContainer(*m_tree);                             // tree +0x120
+    UIDataSourceContainer *const container = host.treeGetContainer(*m_tree);
     const int row = host.treeGetSelectedRow(*m_tree);
     UIBaseObject *const node = host.treeGetNodeAt(*m_tree, row);
     if (node && container)
@@ -1228,7 +1215,7 @@ void SwgCuiPlanetMap::onContainerChanged(const std::pair<ClientObject *, ClientO
 
 void SwgCuiPlanetMap::onLocationsRequested(const bool &)
 {
-    m_buttonRefresh->SetVisible(false);                                                                  // vtable +0xb4(0)
+    m_buttonRefresh->SetVisible(false);
 }
 
 void SwgCuiPlanetMap::onLocationsReceived(const bool &)

@@ -1,5 +1,5 @@
 // GroundHudRoutes.cpp -- the routes of the HUD base router SwgCuiHudAction::performAction that open or toggle windows and managers of other
-// packages, bound to SwgCuiToolbarHost::Services::routeAction.  The router in the toolbar library cannot link those packages, so it hands the id to this function first; an id that is
+// libraries, bound to SwgCuiToolbarHost::Services::routeAction.  The router in the toolbar library cannot link those libraries, so it hands the id to this function first; an id that is
 // not listed here (false) goes on through the router's own branches.
 #include "GroundHudBindings.h"
 #include "GroundHudInternal.h"
@@ -50,8 +50,8 @@ namespace
     const char *const cs_missionBrowser = "MissionBrowser";
 
     // the fields of the original handler object that the key pairs use (+0xc: the pointer toggle deadline in ms, +0x14: the object names key down time in seconds)
-    int s_pointerToggleDeadline = 0;                             // this+0xc
-    float s_objectNamesDownTime = 0.0f;                          // this+0x14
+    int s_pointerToggleDeadline = 0;
+    float s_objectNamesDownTime = 0.0f;
 
     const int kPointerToggleWindowMs = 250;
     const float kObjectNamesHoldSeconds = 0.05f;
@@ -125,7 +125,7 @@ namespace
     bool planetMap(const std::string &id, const Unicode::String &params)
     {
         (void)id;
-        // the player sits in a ship (Game::getPlayerCreature): the space zone map of the parameter's scene (SpaceHudBindings binds the
+        // the player sits in a ship: the space zone map of the parameter's scene opens (SpaceHudBindings binds the
         // ship hook)
         const SwgCuiHudServices::Services &s = SwgCuiHudServices::services();
         const NetworkId player = s.getPlayerId ? s.getPlayerId() : NetworkId::cms_invalid;
@@ -192,8 +192,8 @@ namespace
         return true;
     }
 
-    // the time the object names keys use: the low 32 bits of Clock::timeMs zero-extended to a qword, `fild qword; fmul dword` (0.001f, a
-    // float constant) rounded once to the precision control (the int has up to 32 significant bits, so X87::Rounder::mul), then `fstp dword`
+    // the time the object names keys use: the low 32 bits of Clock::timeMs as an unsigned value, times the float constant 0.001f
+    // rounded once to the precision control (the int has up to 32 significant bits, so X87::Rounder::mul), then stored as a float
     float secondsNow(const X87::Rounder &q)
     {
         const uint32_t ms = static_cast<uint32_t>(Clock::timeMs());
@@ -204,7 +204,7 @@ namespace
     {
         const X87::Rounder q;
         const bool shown = CuiPreferences::getDrawObjectNames();
-        s_objectNamesDownTime = secondsNow(q);                                                       // fstp dword [this + 0x14]
+        s_objectNamesDownTime = secondsNow(q);                                                       // stored as a float
         CuiPreferences::setDrawObjectNames(!shown);
         return true;
     }
@@ -213,8 +213,8 @@ namespace
     {
         const X87::Rounder q;
         const bool shown = CuiPreferences::getDrawObjectNames();
-        const float now = secondsNow(q);                                                             // fstp dword [ebp + 0xc]
-        // fsubr dword now; fsub dword [this + 0x14]; fcomp dword; test ah, 0x41: the two subtractions stay in the register (rounded to the
+        const float now = secondsNow(q);                                                             // stored as a float
+        // (now - the frame time) - the key down time, compared with the hold constant: the two subtractions stay in the x87 register (rounded to the
         // precision control, never to float); toggles only when strictly greater (less, equal and unordered skip)
         const X87::Ext held = (q.e(static_cast<double>(now)) - static_cast<double>(Clock::frameTime())) - static_cast<double>(s_objectNamesDownTime);
         if (held > static_cast<double>(kObjectNamesHoldSeconds))                                     // a long press is a hold: the names go away again on release
@@ -268,7 +268,7 @@ bool GroundHudBindings::routeAction(const std::string &id, const Unicode::String
         return toggleObjectNamesUp();
     if (id == "toggleChatBubblesMinimized")
     {
-        CuiChatBubbleManager::setBubblesMinimized(!CuiChatBubbleManager::hasFlag(CuiChatBubbleManager::BF_minimized));     // the argument is ~(flags >> 3) & 1
+        CuiChatBubbleManager::setBubblesMinimized(!CuiChatBubbleManager::hasFlag(CuiChatBubbleManager::BF_minimized));
         return true;
     }
     if (id == "chatBubblesClear")
@@ -278,7 +278,7 @@ bool GroundHudBindings::routeAction(const std::string &id, const Unicode::String
     }
     if (id == "console")
     {
-        // the CuiIoWin's console Callback at +0x60 (Callback::performCallback: every connected receiver; SwgCuiManager connects its
+        // the CuiIoWin's console Callback (at +0x60) is performed: every connected receiver is called (SwgCuiManager connects its
         // console toggle).  Nothing happens when nothing is connected.
         if (CuiIoWin *const ioWin = CuiManager::getIoWin())
             if (const std::function<void()> &consoleCallback = ioWin->getConsoleCallback())
@@ -295,7 +295,7 @@ bool GroundHudBindings::routeAction(const std::string &id, const Unicode::String
         return true;
     }
     // "targetGroup0" .. "targetGroup7": the player creature looks at the N-th other member of its group; the route answers
-    // true, also without a player creature
+    // true, also without a player creature (keeps the creature; every branch's null creature test jumps to the common exit, which answers true)
     if (id.size() == 12 && id.compare(0, 11, "targetGroup") == 0 && id[11] >= '0' && id[11] <= '7')
     {
         if (CreatureObject *const creature = Game::getPlayerCreature())

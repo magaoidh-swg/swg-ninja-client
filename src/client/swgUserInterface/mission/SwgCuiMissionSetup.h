@@ -1,4 +1,4 @@
-// SwgCuiMissionSetup.h -- the mediator factory registrations of this library, in the order SwgCuiMediatorFactorySetup::install makes them, and the places the
+// SwgCuiMissionSetup.h -- the mediator factory registrations of the mission screens, in the order SwgCuiMediatorFactorySetup::install makes them, and the places the
 // manager is installed / updated by the client.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_MISSION_SWGCUIMISSIONSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_MISSION_SWGCUIMISSIONSETUP_H

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <cstring>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -25,9 +26,7 @@ namespace
         PersistentCrcString name;    // +4
         uint32_t            valueBits;   // +0x14, a float kept as 4 raw bytes (the original copies it with integer moves: NaN payloads are preserved)
     };
-#if defined(_M_IX86) || defined(__i386__)
-    static_assert(sizeof(Data) == 0x18, "CombatSpecialMoveVisualData::Data is 0x18 bytes (operator new(0x18))");
-#endif
+    SWG_ORIGINAL_LAYOUT(sizeof(Data) == 0x18, "CombatSpecialMoveVisualData::Data is 0x18 bytes (operator new(0x18))");
 
     std::vector<Data *> s_data;
     bool s_installed = false;
@@ -287,11 +286,11 @@ bool CombatSpecialMoveVisualData::lookup(int moveId, const CrcString *&name, flo
     }
     if (low == s_data.size() || s_data[low]->id != moveId)
     {
-        name = nullptr;   // mov dword [name], 0 on every miss; value is left untouched
+        name = nullptr;   // name is cleared on every miss; value is left untouched
         return false;
     }
     name = &s_data[low]->name;
-    // fld dword [entry + 0x14]; fstp dword [value]: an x87 load turns a signalling NaN into a quiet one
+    // the value is copied with an x87 load and store, and an x87 load turns a signalling NaN into a quiet one
     uint32_t bits = s_data[low]->valueBits;
     if ((bits & 0x7f800000u) == 0x7f800000u && (bits & 0x007fffffu) != 0)
         bits |= 0x00400000u;

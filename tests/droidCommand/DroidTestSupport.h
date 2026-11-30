@@ -1,4 +1,4 @@
-// DroidTestSupport.h -- TEST-ONLY helpers of the tests: a page loader with the real control widgets of the droid command page, in-memory string tables, a scripted
+// DroidTestSupport.h -- TEST-ONLY helpers of the droid command tests: a page loader with the real control widgets of the droid command page, in-memory string tables, a scripted
 // SwgCuiDroidCommandHost and the document of a synthetic "/PDA.droidcommand" page.
 #ifndef SWG_TESTS_DROIDCOMMAND_SUPPORT_H
 #define SWG_TESTS_DROIDCOMMAND_SUPPORT_H
@@ -120,7 +120,7 @@ namespace DroidTest
             equipLists(**i);
     }
 
-    // the page of the screen: the CodeData names are the widget names (the real page uses the same ones, the assets test proves it); the volume holster is 100 high
+    // the page of the screen: the CodeData names are the widget names (the real page uses the same ones); the volume holster is 100 high
     inline const char *pageDocument()
     {
         return "<Page Name='root' Size='800,600'><Page Name='PDA' Size='800,600'><Page Name='droidcommand' Size='400,300'>"

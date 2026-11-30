@@ -75,7 +75,7 @@ Object *ShipTurretCamera::findTurretMuzzleObject(Object *target, Transform &came
     if (!turret)
         return 0;
     Object &muzzle = ShipObject::getShipTurretMuzzle(*turret);
-    muzzle.getAppearance()->findHardpoint(ConstCharCrcString(cs_cameraHardpointName), cameraTransform);   // vtable +0x38
+    muzzle.getAppearance()->findHardpoint(ConstCharCrcString(cs_cameraHardpointName), cameraTransform);
     return &muzzle;
 }
 
@@ -124,7 +124,7 @@ float ShipTurretCamera::alter(float elapsedTime)
 
     // sit on the turret camera hardpoint
     const Object *const turretObject = m_turretTarget.getPointer();
-    setParentCell(turretObject->getParentCell());   // vtable +0x34
+    setParentCell(turretObject->getParentCell());
     CellProperty::setPortalTransitionsEnabled(false);
     {
         const Transform turretTransform_p = turretObject->getTransform_o2c();

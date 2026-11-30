@@ -5,6 +5,7 @@
 #include "CuiColorPicker.h"
 #include "CuiDialogsHost.h"
 #include "CuiDialogsUtil.h"
+#include "CuiTextUtils.h"
 #include "UIButton.h"
 #include "UIDataSourceContainer.h"
 #include "UILowerString.h"
@@ -22,7 +23,7 @@ namespace
 
     std::map<std::string, int> s_columnsTable;
 
-    UIString widen(const std::string &s) { return UIString(s.begin(), s.end()); }
+    using CuiTextUtils::widenChars;
 }
 
 CuiHueObject::CuiHueObject(UIPage &page)
@@ -85,9 +86,9 @@ void CuiHueObject::performDeactivate()
     m_volumePage->RemoveCallback(this);
     m_target = NetworkId::cms_invalid;
     UIPage &page = getPage();
-    page.SetProperty(UILowerString(cs_targetVariable), widen(m_variable));
-    page.SetProperty(UILowerString(cs_targetNetworkId), widen(m_target.getValueString()));
-    page.SetProperty(UILowerString(cs_targetRange), widen(CuiDialogsUtil::itoa10(m_count)));
+    page.SetProperty(UILowerString(cs_targetVariable), widenChars(m_variable));
+    page.SetProperty(UILowerString(cs_targetNetworkId), widenChars(m_target.getValueString()));
+    page.SetProperty(UILowerString(cs_targetRange), widenChars(CuiDialogsUtil::itoa10(m_count)));
     layoutSwatches();
 }
 
@@ -133,7 +134,7 @@ void CuiHueObject::applyColor(const NetworkId &object, int index, unsigned flags
     CuiPaletteVariable *const variable = CuiColorPicker::findVariable(object, m_variable, flags);
     if (variable)
     {
-        variable->setValue(index);                                                  // vtable +0x20 (no check for a change)
+        variable->setValue(index);                                                  // no check for a change
         delete variable;
     }
 }
@@ -149,7 +150,7 @@ void CuiHueObject::selectIndex(int index)
             applyColor(m_related[i], index, 2);
     if (m_revert)
         m_revert->SetEnabled(m_originalIndex != index);
-    getPage().SetProperty(UILowerString(cs_targetValue), widen(CuiDialogsUtil::itoa10(index)));
+    getPage().SetProperty(UILowerString(cs_targetValue), widenChars(CuiDialogsUtil::itoa10(index)));
 }
 
 void CuiHueObject::revert()
@@ -162,7 +163,7 @@ void CuiHueObject::revert()
 void CuiHueObject::layoutSwatches()
 {
     if (UIPage *const volume = dynamic_cast<UIPage *>(m_volumePage))
-        volume->Clear();                                                            // vtable +0xf0
+        volume->Clear();
 }
 
 void CuiHueObject::buildColumnsTable(const UIDataSourceContainer &container)
@@ -187,12 +188,12 @@ CuiHueObject *CuiHueObject::create(UIPage &root)
     UIBaseObject *const found = root.GetObjectFromPath("/script.hueobject", TUIPage);
     if (!found)
         return nullptr;
-    UIPage *const page = dynamic_cast<UIPage *>(found->DuplicateObject());                // vtable +0x6c
+    UIPage *const page = dynamic_cast<UIPage *>(found->DuplicateObject());
     if (!page)
         return nullptr;
-    root.AddChild(page);                                                                  // vtable +0x40
+    root.AddChild(page);
     root.MoveChild(page, UIBaseObject::Top);                                              // vtable +100 with 2
-    page->Link();                                                                         // vtable +0x68
+    page->Link();
     page->SetLocation(UIPoint(0, 0), false);
     return new CuiHueObject(*page);
 }

@@ -1,4 +1,4 @@
-// GameObjectTypeNames.h -- the game object type name tables of sharedGame's GameObjectTypes as the original client builds them (the first-use initialiser).
+// GameObjectTypeNames.h -- the game object type name tables of sharedGame's GameObjectTypes as the 0.0.119.798 client builds them (the first-use initialiser).
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_GAMEOBJECTTYPENAMES_H
 #define SWG_CLIENT_CUIGAME_HOSTS_GAMEOBJECTTYPENAMES_H
 

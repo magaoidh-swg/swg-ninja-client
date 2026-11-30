@@ -1,4 +1,4 @@
-// WorldReplay.cpp -- see WorldReplay.h
+// see WorldReplay.h
 #include "WorldReplay.h"
 #include "ClientRegionManager.h"
 #include "LocalizationManager.h"
@@ -14,10 +14,12 @@
 
 #include "Appearance.h"
 #include "AppearanceTemplateList.h"
+#include "Bloom.h"   // --bloom-ab
 #include "RuntimeProbe.h"
 #include "SharedObjectTemplate.h"
 #include "CellProperty.h"
 #include "Clock.h"
+#include "HighFrameRate.h"
 #include "NoRenderAppearance.h"
 #include "CoreDiag.h"
 #include "DebugHeapCheck.h"
@@ -77,10 +79,12 @@
 #include "TreeFile.h"
 #include "Vector.h"
 #include "WalkReplay.h"
+#include "WorldReplayStutter.h"
 #include "TextureRendererList.h"
 #include "World.h"
 #include "WorldSnapshot.h"
 #include "WorldSnapshotReaderWriter.h"
+#include "WorldReplaySoak.h"
 #include "clientGraphics/Graphics.h"
 #include "clientGraphics/ShaderPrimitiveSorter.h"
 
@@ -200,7 +204,7 @@ namespace
         return added && removed;
     }
 
-    // the player's slotted container (SwgCuiInventory::performActivate reads the "inventory" slot)
+    // the player's slotted container (live2 fixes 3: SwgCuiInventory::performActivate reads the "inventory" slot)
 
     std::string describeObject(const ClientObject *object)
     {
@@ -266,9 +270,9 @@ namespace
         std::fseek(f, idLength, SEEK_CUR);
         const int bytes = bpp / 8;
         std::vector<unsigned char> raw(static_cast<size_t>(width) * height * bytes);
-        const size_t got = std::fread(raw.data(), 1, raw.size(), f);
+        const size_t bytesRead = std::fread(raw.data(), 1, raw.size(), f);
         std::fclose(f);
-        if (got != raw.size())
+        if (bytesRead != raw.size())
             return false;
         image.width = width;
         image.height = height;
@@ -669,7 +673,7 @@ namespace
             report.defaultAppearanceFallbacks.push_back(it->first + " x" + std::to_string(it->second));
     }
 
-    // ---- the terrain half of the report (the appearance replaced the statistics of the former stand-in) ----
+    // ---- the terrain half of the report ----
     const ClientProceduralTerrainAppearance *terrainAppearance(const TerrainObject &terrain)
     {
         return dynamic_cast<const ClientProceduralTerrainAppearance *>(terrain.getAppearance());
@@ -932,12 +936,12 @@ namespace
         st.captureRequest = 0;
     }
 
-    // ---- the scene change probe ----
+    // ---- the scene change probe -------------------------------------------------------------------------------------------------------------------
     // A planet change while a scene runs (a shuttle, a ticket): the server sends CmdStartScene, the client leaves its GroundScene (GameNetwork::startScene), builds the
     // scene of the new planet and the object stream of the new planet follows.  The probe sends the captured CmdStartScene again through MessageDispatch (so GameNetwork's listener
     // and the application's leave / create hooks run exactly as in the live client) and then routes the captured object stream through the production GameMessageRouter.
 
-    // ---- the crowd (SWG_REPLAY_CROWD=<copies>) ----
+    // ---- the crowd (SWG_REPLAY_CROWD=<copies>) -----------------------------------------------------------------------------------------------------
     // A long session in a city leaves far more objects in the world than one capture holds.  The capture's object stream (creates, baselines, deltas, end of baselines,
     // containment) is fed <copies> more times with every object id moved by copy * 10^12 (the container ids too; the player's own objects and anything put into the
     // player stay out), so the world holds copies of the capture's real creatures, wearables, buildings, cells and items.  No original counterpart: a load for the
@@ -1136,7 +1140,7 @@ namespace
         sc.newSceneIsGameScene = changed != nullptr;
         if (!changed)
             return fail("CmdStartScene did not make a new ground scene the game's scene");
-        sc.loadingPageUp = CuiLoadingManager::getFullscreenLoadingEnabled();       // the new scene (GroundScene::init) put the loading page up
+        sc.loadingPageUp = CuiLoadingManager::getFullscreenLoadingEnabled();       // the new scene (GroundScene::init(1)) put the loading page up
         scene = changed;
         state.scene = changed;
         sc.oldSceneGone = countGroundScenesOnTheIoWinStack() == 1;
@@ -1221,7 +1225,8 @@ namespace
             if (const ClientProceduralTerrainAppearance *const appearance = terrainAppearance(*terrain))
                 sc.terrainChunksAfter = appearance->getNumberOfChunks();
         Object *const newPlayer = changed->getPlayer();
-        sc.newPlayer = newPlayer != nullptr && newPlayer != firstPlayer;
+        // a new player object can be allocated at the address of the first scene's (deleted) one: once the watcher says that one is gone, any player is a new one
+        sc.newPlayer = newPlayer != nullptr && (newPlayer != firstPlayer || oldPlayer.getPointer() == nullptr);
         sc.newPlayerInWorld = newPlayer && newPlayer->isInWorld();
         if (newPlayer)
         {
@@ -1276,7 +1281,7 @@ namespace
         return true;
     }
 
-    // the single player probe (SWG_TEST_OFFLINE_SCENE)
+    // ---- the single player probe (SWG_TEST_OFFLINE_SCENE) ----------------------------------------------------------------------------------------
 
     // frames until the scene is ready (+0xa3 down) and the terrain refined a little; false when the frame budget ran out or the game's scene changed under it
     bool runUntilReady(GroundScene *scene, int maxFrames, int &frames, WorldReplayReport &report)
@@ -1744,7 +1749,7 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
     // The object store is deliberately never destroyed: the process ends right after the replay and tearing the world down object by object (containers delete
     // their contents, GroundSceneMessages deletes what it created) is not part of what is verified here.
     GroundSceneMessages &messages = *new GroundSceneMessages;
-    // the scene loads snapshot/<scene>.ws itself (GroundScene::init -> loadWorldSnapshot)
+    // the scene loads snapshot/<scene>.ws itself (in GroundScene::init)
     GroundScene *scene = new GroundScene(report.terrainFile.c_str(), NetworkId(sceneTransitionProbe ? INT64_C(9876543212300) : start.objectId), start.templateName.c_str(), Vector(start.x, start.y, start.z), files,
                                          start.disableWorldSnapshot, static_cast<float>(start.timeSeconds));
     if (!scene->isValid())
@@ -1912,10 +1917,21 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
     int loaderSettleFrames = 0;
     // a --walk run goes on a fixed frame time from its first frame (WalkReplay.h): the state the walk starts from (the creatures' animation phase, the
     // chase camera) then no longer depends on how long the frames of the shots took
-    const float maxFrameTimeBeforeWalkRun = options.walk ? WalkReplay::beginFixedFrameTime() : 0.0f;
+    // SWG_REPLAY_FIXED_STEP=1 (test harness) gives every world replay the same frame lock (WalkReplay::fixedStepRequested)
+    // SWG_REPLAY_NO_PARTICLES=1 (test only, by hand): the particle emitters' draw calls are suppressed for the whole run (as --particle-ab's last frame does; an --*-ab
+    // triplet turns them on again after its third frame)
+    if (const char *const noParticles = std::getenv("SWG_REPLAY_NO_PARTICLES"))
+        if (noParticles[0] == '1')
+            ParticleManager::setSkipDrawForTesting(true);
+    // under SWG_REPLAY_FIXED_STEP=1 the world snapshot makes the objects of a frame in network id order, not in the order of the nodes' addresses
+    // (WorldSnapshot::setStableCreateOrderForTesting): that order decided which object drew which numbers of the shared random generator
+    if (WalkReplay::fixedStepRequested())
+        WorldSnapshot::setStableCreateOrderForTesting(true);
+    const bool fixedStep = options.walk || WalkReplay::fixedStepRequested();
+    const float maxFrameTimeBeforeWalkRun = fixedStep ? WalkReplay::beginFixedFrameTime() : 0.0f;
     for (; frame < options.maxFrames && stage != Done && !Game::isDone(); ++frame)
     {
-        if (options.walk)
+        if (fixedStep)
             WalkReplay::waitForFixedFrame();
         if (stage == Shot1)
         {
@@ -1950,12 +1966,12 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
                     scene->getOverheadMap()->toggle();                       // the map is drawn over the world from now on
                 stage = Settling;
                 settle = options.settleFrames;
-                // test harness: when the loading ends the terrain's reference changes from the player to the replay's free camera (GroundScene
+                // test harness: when the loading ends the terrain's reference changes from the player to the replay's free camera (GroundScene::
                 // setTerrainReferences: the camera once the scene is no longer loading and the camera is not the chase camera).  The level of detail runs
                 // again only when the camera moves or its last pass was incomplete.  With the original's worker thread the pass of the last loading frame
-                // is complete, and the replay's camera does not move, so the terrain under a camera placed away from the player would keep the loading's detail
-                // (terrain_wiring_replay_render: no chunk after the loading in 600 frames).  The live client's chase camera keeps the player as the reference.  One
-                // forced pass (the flag purgeChunks sets) starts the refinement around the camera; the inline pump hid this because its loading ended unsettled.
+                // is complete, and the replay's camera does not move, so the terrain under a camera placed away from the player would keep the loading's detail.
+                // The live client's chase camera keeps the player as the reference.  One forced pass (the flag purgeChunks sets) starts the refinement
+                // around the camera.
                 if (TerrainObject *const loadedTerrain = TerrainObject::getInstance())
                     if (ClientProceduralTerrainAppearance *const appearance = const_cast<ClientProceduralTerrainAppearance *>(terrainAppearance(*loadedTerrain)))
                         appearance->getLevelOfDetail().setForceUpdate(true);
@@ -1988,23 +2004,29 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
             }
             break;
         case Shot1:
-            if (options.shadowAb || options.particleAb)
+            if (options.shadowAb || options.particleAb || options.bloomAb)
             {
                 // the same camera, three consecutive frames: shadows as set, the same again (the noise of the frame to frame animation / particles), shadows off
+                // (--bloom-ab: the bloom as the machine options set it, again, then off)
                 const bool shadowsWere = ShadowManager::getEnabled();
+                const bool bloomWas = Bloom::getEnabled();
+                bool bloomActiveOn = false;
                 // shadow-ab: the frame time of the nine A/B frames is capped at 1 ms (Clock::setMinFrameRate, the engine's own maxFrameTime clamp in
-                // Clock::update), so the characters' idle animation between the captures no longer scales with the wall-clock frame time.  Under a loaded
-                // machine (the full ctest -j8 suite) the frames took long enough for the legs of the two NPCs to move by many pixels between "_ab_on" and "_ab_off"
-                // (six frames apart), which buried the few hundred pixels of the blob shadows at their feet.
+                // Clock::update), so the characters' idle animation between the captures does not scale with the wall-clock frame time.  On a loaded
+                // machine the frames otherwise take long enough for the legs of the NPCs to move by many pixels between "_ab_on" and "_ab_off" (six frames apart),
+                // which buries the few hundred pixels of the blob shadows at their feet.
                 // The shadows themselves do not depend on the frame time; the previous cap is restored after the triplet.
                 const float maxFrameTimeWas = Clock::getMaxFrameTime();
-                if (options.shadowAb)
+                if (options.shadowAb || options.bloomAb)
                     Clock::setMinFrameRate(1000.0f);
                 for (int ab = 0; ab < 3 && !Game::isDone(); ++ab)
                 {
                     if (ab == 2)
                     {
-                        if (options.particleAb)
+                        bloomActiveOn = Bloom::isActive();
+                        if (options.bloomAb)
+                            Bloom::setEnabled(false);   // the next Bloom::preSceneRender disables it: the two settle frames below run without it
+                        else if (options.particleAb)
                             ParticleManager::setSkipDrawForTesting(true);
                         else
                             ShadowManager::setEnabled(false);
@@ -2023,9 +2045,15 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
                     if (state.abShotDone == 6 + ab && state.walkShotOk)
                         report.abTaken = (ab == 2);
                 }
+                if (options.bloomAb)
+                {
+                    Log::write("WorldReplay: --bloom-ab: the bloom option %d, active in the two 'on' frames %d, in the 'off' frame %d (Bloom::isActive)", bloomWas ? 1 : 0,
+                               bloomActiveOn ? 1 : 0, Bloom::isActive() ? 1 : 0);
+                    Bloom::setEnabled(bloomWas);
+                }
                 ShadowManager::setEnabled(shadowsWere);
                 ParticleManager::setSkipDrawForTesting(false);
-                if (options.shadowAb)
+                if (options.shadowAb || options.bloomAb)
                     Clock::setMinFrameRate(maxFrameTimeWas >= FLT_MAX ? 0.0f : 1.0f / maxFrameTimeWas);
             }
             stage = options.secondShot ? Rotating : Done;
@@ -2078,7 +2106,7 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
     if (options.walk && stage == Done)
     {
         WalkReplay walk(*scene, report.walk);
-        const int walkLimit = frame + 30000;   // a generous limit that does not assume a frame rate; the walk's phases end on game time (WalkReplay kMaxPhaseFrames)
+        const int walkLimit = frame + 30000;   // a generous bound: the walk's phases end on game time (WalkReplay kMaxPhaseFrames)
         for (; frame < walkLimit && !walk.isDone() && !Game::isDone(); ++frame)
         {
             walk.beforeFrame();
@@ -2096,21 +2124,37 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
             report.walk.failure = "the walk did not finish within its frame budget";
         Log::write("WorldReplay: walk ended after %d frames: %s", frame, report.walk.failure.empty() ? "ok" : report.walk.failure.c_str());
     }
-    if (options.walk)
+    if (fixedStep)
         WalkReplay::endFixedFrameTime(maxFrameTimeBeforeWalkRun);
     // the scripted input phase (no original counterpart)
+    // The scripts (CuiInputScript, CuiTargetScript) count their steps in frames of the game.  While HighFrameRate emulates the original's
+    // 30 frames a second (an automated run draws without a limit), the per-frame systems the steps wait for -- the UI clock (the HUD's hover pick, the radial menu's
+    // hold, the effectors), the chase camera's smoothing, the network pump -- advance once per frame of the original's pacing, not once per drawn frame, so a step
+    // of N drawn frames could be over before the camera had settled or the UI had updated once.  The
+    // script is therefore asked once per frame of the original's pacing (HighFrameRate::originalFrameEnded after the drawn frame) and the drawn frames between run
+    // the game alone: a step of N frames is N frames of the game, as on the v1.0 path, where every drawn frame is one (and nothing here changes).
     if (options.scriptedInput && stage == Done)
     {
-        const int scriptLimit = frame + 6000;
-        for (int scriptFrame = 0; frame < scriptLimit && !Game::isDone(); ++frame, ++scriptFrame)
+        const bool paced = HighFrameRate::isActive();
+        const int scriptLimit = 6000;
+        const int frameLimit = frame + (paced ? scriptLimit * 200 : scriptLimit);   // paced: a bound on the drawn frames too (200 a frame of the original's pacing)
+        int scriptFrame = 0;
+        bool scriptDue = true;
+        for (; scriptFrame < scriptLimit && frame < frameLimit && !Game::isDone(); ++frame)
         {
-            if (!options.scriptedInput(scriptFrame, *scene))
-                break;
+            if (scriptDue)
+            {
+                if (!options.scriptedInput(scriptFrame, *scene))
+                    break;
+                ++scriptFrame;
+            }
             ShaderPrimitiveSorter::resetNumberOfAdds();
             Game::runGameLoopOnce(false, nullptr, 0, 0);
             ++report.framesRun;
+            scriptDue = !paced || HighFrameRate::originalFrameEnded();
         }
-        Log::write("WorldReplay: the scripted input ended after %d frames", frame);
+        Log::write("WorldReplay: the scripted input ended after %d frames (%d script frames%s)", frame, scriptFrame,
+                   paced ? ", one per frame of the original's 30 frames a second pacing" : "");
     }
     // the crowd of SWG_REPLAY_CROWD (see feedCrowd), then a few frames for the copies to settle (end of baselines, containment, the alter of the new objects)
     if (stage == Done)
@@ -2130,7 +2174,15 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
                        World::getNumberOfObjectsInAllLists(), static_cast<int>(messages.realObjectCount()));
         }
     }
-    // hold-seconds, the scene keeps running for that much game time after the shots (no original counterpart: the original client simply keeps running).  The HUD
+    // the stutter replay (SWG_W33_04_STUTTER=1, WorldReplayStutter.h): windows, chat, a crowd, new creature types and buildings, a ride; the long
+    // frames of each phase are counted (no original counterpart: a test drive of the real per frame paths)
+    if (stage == Done && WorldReplayStutter::isEnabled())
+    {
+        std::string stutterFailure;
+        if (!WorldReplayStutter::run(*scene, connection, start.objectId, base, report.framesRun, stutterFailure))
+            report.failure = "the stutter replay failed: " + stutterFailure;
+    }
+    // --hold-seconds, the scene keeps running for that much game time after the shots (no original counterpart: the original client simply keeps running).  The HUD
     // keeps updating meanwhile; the radar, for one, makes a new texture every 3 seconds (SwgCuiGroundRadar::update), so a hold of more than 3 seconds gives a
     // texture of the loaded terrain whatever the loading took.  At most 30000 frames.
     if (options.holdSeconds > 0.0f && stage == Done)
@@ -2183,6 +2235,29 @@ bool runWorldReplay(const WorldReplayOptions &options, const TreeFile &files, Wo
     {
         if (!runSceneChangeProbe(state, scene, connection, start, options, base))
             report.failure = "the scene change probe failed: " + report.sceneChange.failure;
+        // the long session soak (SWG_W31_05_SOAK=<cycles>, WorldReplaySoak.h): windows, chat and a scene change, over and over, with a census after each cycle
+        const int soakCycles = WorldReplaySoak::getCycles();
+        if (soakCycles > 0 && report.failure.empty() && scene)
+        {
+            WorldReplayOptions repeat = options;
+            repeat.afterSceneChange = nullptr;             // the flow probe ran in the first change
+            WorldReplaySoak::recordCycle(WorldReplaySoak::census("start", 0));
+            for (int cycle = 1; cycle <= soakCycles && !Game::isDone(); ++cycle)
+            {
+                WorldReplaySoak::exerciseUi(*scene, cycle);
+                report.sceneChange.clear();
+                if (!runSceneChangeProbe(state, scene, connection, start, repeat, base))
+                {
+                    WorldReplaySoak::recordFailure("cycle " + std::to_string(cycle) + ": the scene change failed: " + report.sceneChange.failure);
+                    report.failure = "the soak's scene change failed: " + report.sceneChange.failure;
+                    break;
+                }
+                char label[32];
+                std::snprintf(label, sizeof(label), "cycle%d", cycle);
+                WorldReplaySoak::recordCycle(WorldReplaySoak::census(label, cycle));
+            }
+            Log::write("soak ended: %s", report.failure.empty() ? "ok" : report.failure.c_str());
+        }
     }
     // the single player scene and the offline teleports of the Locations dialog (no original counterpart: the probe only drives the real path)
     if (stage == Done && std::getenv("SWG_TEST_OFFLINE_SCENE"))
@@ -2452,6 +2527,13 @@ bool writeWorldReplayReport(const std::string &path, const WorldReplayOptions &o
         std::fprintf(f, "flowsRan=%d\nflowsOk=%d\n", s.flowsRan ? 1 : 0, s.flowsOk ? 1 : 0);
         for (size_t i = 0; i < s.flowLines.size(); ++i)
             std::fprintf(f, "flow[%d]=%s\n", static_cast<int>(i), s.flowLines[i].c_str());
+        if (WorldReplaySoak::getCycles() > 0)
+        {
+            std::vector<std::string> soak;
+            WorldReplaySoak::appendReport(soak);
+            for (size_t i = 0; i < soak.size(); ++i)
+                std::fprintf(f, "%s\n", soak[i].c_str());
+        }
         std::fprintf(f, "sceneChangeFrames=%d\nsceneChangeMessagesFed=%d\nsceneChangeTerrainChunks=%d\nsceneChangeObjectsRendered=%d\n", s.framesToReady, s.messagesFed, s.terrainChunksAfter,
                      s.objectsRenderedAfter);
         std::fprintf(f, "sceneChangePlayer=%.3f %.3f %.3f\nsceneChangeShot=%s\nsceneChangeCoverage=%.5f\nsceneChangeColors=%d\n", s.playerX, s.playerY, s.playerZ, s.shot.c_str(), s.coverage,
@@ -2484,6 +2566,14 @@ bool writeWorldReplayReport(const std::string &path, const WorldReplayOptions &o
         std::fprintf(f, "offlineOtherTarget=%.4f %.4f\nofflineOtherEnd=%.4f %.4f\nofflineOtherFrames=%d\nofflineOtherTerrainChunks=%d\n", o.otherTargetX, o.otherTargetZ, o.otherEndX,
                      o.otherEndZ, o.otherFramesToReady, o.otherTerrainChunks);
         std::fprintf(f, "offlineOtherShot=%s\nofflineOtherCoverage=%.5f\nofflineOtherColors=%d\n", o.otherShot.c_str(), o.otherCoverage, o.otherColors);
+    }
+    // the stutter replay (SWG_W33_04_STUTTER, WorldReplayStutter.h)
+    if (WorldReplayStutter::isEnabled())
+    {
+        std::vector<std::string> stutter;
+        WorldReplayStutter::appendReport(stutter);
+        for (size_t i = 0; i < stutter.size(); ++i)
+            std::fprintf(f, "%s\n", stutter[i].c_str());
     }
     std::fclose(f);
     return true;

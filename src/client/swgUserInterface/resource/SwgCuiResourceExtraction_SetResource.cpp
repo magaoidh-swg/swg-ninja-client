@@ -37,12 +37,12 @@ SwgCuiResourceExtraction_SetResource::SwgCuiResourceExtraction_SetResource(UIPag
     getCodeDataObject(TUIButton, m_buttonCancel, "buttonCancel", false);
 
     m_resourceTableModel = new TableModel(*this);
-    m_resourceTableModel->Attach(nullptr);                                            // vtable +0x10
+    m_resourceTableModel->Attach(nullptr);
     m_resourceTableModel->SetName("SetResourceTableModel");
-    getPage().AddChild(m_resourceTableModel);                                         // vtable +0x40 on the mediator's page
+    getPage().AddChild(m_resourceTableModel);
     m_table->SetTableModel(m_resourceTableModel);
     m_resourceTableModel->updateTableColumnSizes(*m_table);
-    m_table->SetCellHeight(0x30);
+    m_table->SetCellHeight(48);
     m_resourceTableModel->fireDataChanged();
     m_resourceTableModel->fireColumnsChanged();
 
@@ -55,7 +55,7 @@ SwgCuiResourceExtraction_SetResource::~SwgCuiResourceExtraction_SetResource()
     delete m_hopperContents;
     m_hopperContents = nullptr;
     if (m_resourceTableModel)
-        m_resourceTableModel->Detach(nullptr);                                        // vtable +0x14
+        m_resourceTableModel->Detach(nullptr);
     m_resourceTableModel = nullptr;
     m_buttonOk = nullptr;
     m_buttonCancel = nullptr;
@@ -149,7 +149,7 @@ void SwgCuiResourceExtraction_SetResource::clearResources()
     for (std::vector<UIWidget *>::iterator it = m_resourceIcons.begin(); it != m_resourceIcons.end(); ++it)
     {
         if (*it)
-            (*it)->Detach(nullptr);                                                   // vtable +0x14
+            (*it)->Detach(nullptr);
     }
     m_resourceIcons.clear();
     m_efficiencies.clear();
@@ -171,7 +171,7 @@ void SwgCuiResourceExtraction_SetResource::addResource(const NetworkId &id, cons
             viewer->widget().SetDragable(false);
             viewer->widget().SetContextCapable(false, false);
             viewer->setRotateSpeed(0.0f);
-            viewer->widget().Attach(nullptr);                                         // vtable +0x10
+            viewer->widget().Attach(nullptr);
             icon = &viewer->widget();
         }
     }

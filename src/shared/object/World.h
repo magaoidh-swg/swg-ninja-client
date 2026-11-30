@@ -76,8 +76,8 @@ public:
     static void beginFrame();
     static void endFrame();
 
-    // reconstruction diagnostics, no original counterpart: what the last remove spent on deleting the objects of its lists, per C++ class (the slowest
-    // classes first, at most 8).  The scene teardown logs it (a scene change once stalled for 30 s).
+    // Reconstruction diagnostics (no original counterpart): what the last remove() spent on deleting the objects of its lists, per C++ class (the slowest
+    // classes first, at most 8).  The scene teardown logs it.
     struct RemoveStatistics
     {
         struct ClassTime

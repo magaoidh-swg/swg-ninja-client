@@ -1,4 +1,4 @@
-// AbstractFile.cpp -- see AbstractFile.h..
+// AbstractFile.cpp -- see AbstractFile.h.
 #include "AbstractFile.h"
 #include <cstring>
 #include <new>
@@ -67,8 +67,8 @@ int StdioFile::length() const
 int StdioFile::tell() const { return m_file ? static_cast<int>(ftell(m_file)) : 0; }
 
 // clears the write flag, then fseek with SEEK_SET/SEEK_CUR/SEEK_END; true when fseek returned 0.  An unknown
-// seek type does not call fseek and returns TRUE (eax is still 0 from `xor eax, eax` at when jumps to
-// the `sete`).
+// seek type does not call fseek and returns TRUE (jumps straight to the result computation, where the
+// result register still holds the 0 written).
 bool StdioFile::seek(SeekType seekType, int offset)
 {
     m_lastWrite = false;

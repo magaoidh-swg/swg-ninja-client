@@ -20,7 +20,7 @@ namespace MessageDispatch
 
     namespace
     {
-        std::atomic<long> s_liveEmitters(0);   // diagnostics; atomic
+        std::atomic<long> s_liveEmitters(0);   // diagnostics, not in the original
     }
 
     long Emitter::getLiveCount() { return s_liveEmitters.load(std::memory_order_relaxed); }

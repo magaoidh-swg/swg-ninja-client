@@ -125,11 +125,11 @@ namespace
         CHECK(apps.size() == 3 && apps[0] == "appearance/a.apt" && apps[1] == "appearance/h.apt" && apps[2] == "appearance/i.apt");
         CHECK_EQ(cdftest::fetched("fetchSnd").size(), static_cast<size_t>(1));
 
-        // getAllChildObjects: every transform child whose object template name (+0x28) is not empty, appended to the caller's vector (no clear)
+        // every transform child whose object template name (+0x28) is not empty, appended to the caller's vector (no clear)
         std::vector<std::string> childObjects(1, "pre");
         cdf->getAllChildObjects(childObjects);
         CHECK(childObjects.size() == 3 && childObjects[0] == "pre" && childObjects[1] == "object/o.iff" && childObjects[2] == "object/wing.iff");
-        // getAllChildAppearances: the transform children's appearance names (+0x34), then the hardpoint children's (+0x00); empty names are skipped
+        // the transform children's appearance names (+0x34), then the hardpoint children's (+0x00); empty names are skipped
         std::vector<std::string> childAppearances(1, "pre");
         cdf->getAllChildAppearances(childAppearances);
         CHECK(childAppearances.size() == 3 && childAppearances[0] == "pre" && childAppearances[1] == "appearance/a.apt" && childAppearances[2] == "appearance/h.apt");
@@ -390,7 +390,7 @@ namespace
             const VehicleGroundEffectData &g = *(*cdf->getVehicleGroundEffectsData())[0];
             CHECK(g.m_isWaterEffect && g.m_soundTemplateName == "sound/g.snd" && g.m_hardpointName == "gnd_hp" && g.m_appearanceTemplate != nullptr);
         }
-        CHECK(cdf->getContrailDataVector() != nullptr && cdf->getContrailDataVector()->size() == 2);        // the 0001 contrail is Warned about and stays an empty entry (0x606a..: it is pushed either way)
+        CHECK(cdf->getContrailDataVector() != nullptr && cdf->getContrailDataVector()->size() == 2);        // the 0001 contrail is Warned about and stays an empty entry (it is pushed either way)
         if (cdf->getContrailDataVector() && cdf->getContrailDataVector()->size() == 2)
             CHECK((*cdf->getContrailDataVector())[0]->m_name == "trail" && (*cdf->getContrailDataVector())[0]->m_width == 2.0f && (*cdf->getContrailDataVector())[1]->m_name.empty());
         CHECK_EQ(cdf->getGlowDataVector().size(), static_cast<size_t>(1));

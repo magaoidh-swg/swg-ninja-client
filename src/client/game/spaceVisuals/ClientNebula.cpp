@@ -1,5 +1,5 @@
-// ClientNebula.cpp -- see ClientNebula.h.  The floating point expressions keep the operation order of the original; every operation rounds to a float (the retail
-// x87 precision control is 24 bits), which plain float arithmetic does.  Integer random values converted by fild are scaled through double (exact) before the float rounding.
+// ClientNebula.cpp -- the floating point expressions keep the operand order of the original client; every operation rounds to a float (the retail
+// x87 precision control is 24 bits), which plain float arithmetic does.  Integer random values, which the x87 converts exactly, are scaled through double (exact) before the float rounding.
 #include "ClientNebula.h"
 
 #include "AppearanceTemplateList.h"
@@ -32,16 +32,16 @@ namespace
     bool s_flagsInstalled = false;
 
     const float cs_oneOverTwoToThe31 = 4.656613e-10f;   // 2^-31 exactly
-    const float cs_twoPi = 3.1415927f + 3.1415927f;     // written by the static initialiser (fadd st(0), st(0) of the float)
+    const float cs_twoPi = 3.1415927f + 3.1415927f;     // written by the static initialiser (the float at added to itself)
 
-    // fild r ; fmul scale ; fmul 2^-31 : the integer is exact on the x87 stack, the first product rounds once to 24 bits (SpaceVisualsX87.h), the power of two
+    // (r * scale) * 2^-31: the integer is exact on the x87 stack, the first product rounds once to 24 bits (SpaceVisualsX87.h), the power of two
     // scale is exact
     inline float scaledRandom(int32_t r, float scale)
     {
         return static_cast<float>(static_cast<double>(SpaceVisualsX87::multiplyIntByFloat(r, scale)) * static_cast<double>(cs_oneOverTwoToThe31));
     }
 
-    // fild r ; fmul 2^-31 ; fstp float
+    // r * 2^-31, stored as a float
     inline float unitRandom(int32_t r)
     {
         return static_cast<float>(static_cast<double>(r) * static_cast<double>(cs_oneOverTwoToThe31));
@@ -236,7 +236,7 @@ void ClientNebula::populate()
     const float radius = sphere.getRadius();
     const Vector &center = sphere.getCenter();
 
-    // clamp(1, ftol((globalDensity * density) * density), 100)
+    // clamp(1, (globalDensity * density) * density truncated to an integer, 100)
     const float quadCountValue = (SpaceVisualsExternals::hooks().getGlobalNebulaDensity() * density) * density;
     int numQuads = static_cast<int>(quadCountValue);
     if (numQuads < 1)
@@ -278,7 +278,7 @@ void ClientNebula::populate()
         Vector vectorToNebulaCenter(center.x - quadCenter.x, center.y - quadCenter.y, center.z - quadCenter.z);
         vectorToNebulaCenter.approximateNormalize();
 
-        // fild r; fmul 2^-31; fcomp facingThreshold: the product is rounded to 24 bits on the x87 stack before the compare
+        // r * 2^-31 against the facing threshold: the product is rounded to 24 bits on the x87 stack before the compare
         const float facingDraw = unitRandom(Random::random());
         if (facingDraw < facingThreshold)
         {

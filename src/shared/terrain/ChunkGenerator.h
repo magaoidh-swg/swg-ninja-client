@@ -43,19 +43,19 @@ public:
 
     // TerrainGenerator::generateChunk. The structure's maps must be allocated (numberOfPoles x numberOfPoles). The group pointers
     // (+0x48..+0x5c) are not used: the groups are the Terrain's.
-    void generateChunk(GeneratorChunkData &cd) const;
+    void generateChunk(GeneratorChunkData &chunkData) const;
 
-    // Applies ONE affector of the file's layer tree to pole (x, z) of `cd` exactly as Layer::affect does for an active affector
+    // Applies ONE affector of the file's layer tree to pole (x, z) of `chunkData` exactly as Layer::affect does for an active affector
     // `amount` is fuzzy * previous amount. Used by the differential tests to compare single affector virtuals against the original.
     // Returns false when `affector` is not part of the generator's terrain.
-    bool affectPole(const Affector &affector, float worldX, float worldZ, int x, int z, float amount, GeneratorChunkData &cd) const;
+    bool affectPole(const Affector &affector, float worldX, float worldZ, int x, int z, float amount, GeneratorChunkData &chunkData) const;
 
-    // Evaluates ONE filter of the file's layer tree at pole (x, z) of `cd` as the filter's isWithin virtual (vtable +0x14, called by
+    // Evaluates ONE filter of the file's layer tree at pole (x, z) of `chunkData` as the filter's isWithin virtual (called by
     // Layer::affect) does, before the feather function: the raw register result at the generator's precision. Differential tests
     // only. Returns false when `filter` is not part of the generator's terrain.
-    bool filterPole(const Filter &filter, float worldX, float worldZ, int x, int z, GeneratorChunkData &cd, double *result) const;
+    bool filterPole(const Filter &filter, float worldX, float worldZ, int x, int z, GeneratorChunkData &chunkData, double *result) const;
 
-    // run time layers (the terrain modification layers of the objects, ProceduralTerrainAppearance::addLayer / removeLayer / prepareGenerator) -
+    // ---- run time layers (the terrain modification layers of the objects, ProceduralTerrainAppearance::addLayer / removeLayer / prepareGenerator) -------------------------
     // TerrainGenerator::addLayer: the layer is appended to the layer array (after the file's own layers).  It is the caller's object and has to stay alive until removeLayer.
     // A layer that was added but not prepared yet takes no part in generateChunk: its active counts (Layer +0x40 .. +0x4c, made by Layer::prepare) are still zero and
     // Layer::affect returns at once -- which is why the first generateHeight_expensive of ClientObjectTerrainModificationNotification::updateTerrain sees the ground
@@ -89,7 +89,7 @@ public:
 
     // File names of ramp / bitmap images that could not be loaded.
     const std::vector<std::string> &missingAssets() const;
-    // Number of affector/filter kinds met in active layers that are not implemented (logged as UNIMPLEMENTED); 0 = complete for this file.
+    // Names of the affector / filter kinds met in active layers that the generator does not implement.  Every kind is implemented, so the list is always empty.
     const std::vector<std::string> &unimplemented() const;
 
     struct Impl;      // implementation detail (public so the per-precision templates in the .cpp can name it)

@@ -1,4 +1,4 @@
-// SharedVehicleObjectTemplate.cpp -- generated from the object template specification; see SharedVehicleObjectTemplate.h.
+// SharedVehicleObjectTemplate.cpp -- generated code (see SharedVehicleObjectTemplate.h).
 #include "SharedVehicleObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

@@ -1,10 +1,10 @@
 // GameDataLocalization.h -- the seam between the sharedGame data managers and the localization system.
 //
 // The original resolves a StringId (table, name) to a Unicode::String through LocalizationManager (SetupSharedGame::install
-// builds it, then localize on the StringId made from (table, name)). That system is
-// a separate package (src/shared/localization). Managers that need a localized text (GameLanguageManager
-// at install time) call GameDataLocalization::localize(); until a localizer is registered that call logs UNIMPLEMENTED and yields
-// an empty string -- it never invents text.
+// builds it; localize takes the StringId made from (table, name)). That system lives in
+// another library. Managers that need a localized text (GameLanguageManager at install time) call GameDataLocalization::localize();
+// SetupSharedGame::install registers the StringId based localizer when it installs LocalizationManager. Until a localizer is
+// registered that call logs UNIMPLEMENTED and yields an empty string -- it never invents text.
 #ifndef SWG_SHARED_GAME_DATA_GAMEDATALOCALIZATION_H
 #define SWG_SHARED_GAME_DATA_GAMEDATALOCALIZATION_H
 

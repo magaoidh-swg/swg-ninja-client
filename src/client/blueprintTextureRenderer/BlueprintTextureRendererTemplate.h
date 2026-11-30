@@ -10,6 +10,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class BlueprintSharedTextureRenderer;
 class Camera;
@@ -111,8 +112,6 @@ private:
     mutable SharedTextureRendererMap *m_sharedTextureRendererMap; // +0x3c
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(BlueprintTextureRendererTemplate) == 0x40, "BlueprintTextureRendererTemplate is 0x40 bytes (operator new 0x40)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(BlueprintTextureRendererTemplate) == 0x40, "BlueprintTextureRendererTemplate is 0x40 bytes (operator new 0x40)");
 
 #endif

@@ -6,6 +6,7 @@
 #include "CreatureObject.h"
 #include "CuiIconManagerObjectProperties.h"
 #include "CuiSkillManager.h"
+#include "CuiTextUtils.h"
 #include "DraftSchematicInfo.h"
 #include "ExamineText.h"
 #include "GameMessageEnvelope.h"
@@ -32,13 +33,7 @@ namespace
     const char *const cs_badgesResponseMessage = "BadgesResponseMessage";
 
     // replaces the text by the empty string (SetLocalText when the text is pre-localized, SetText otherwise)
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 }
 
 SwgCuiInventoryInfo::SwgCuiInventoryInfo(UIPage &page, bool alterObjects)
@@ -64,10 +59,10 @@ SwgCuiInventoryInfo::SwgCuiInventoryInfo(UIPage &page, bool alterObjects)
     UIWidget *viewerWidget = nullptr;
     getCodeDataObject(TUIWidget, viewerWidget, "viewer", true);
     if (viewerWidget)
-        m_viewer = dynamic_cast<ExamineHost::ObjectViewer *>(viewerWidget);                        // __RTDynamicCast to CuiWidget3dObjectListViewer
+        m_viewer = dynamic_cast<ExamineHost::ObjectViewer *>(viewerWidget);                        // the original casts to CuiWidget3dObjectListViewer
 
     getCodeDataObject(TUIComposite, m_content, "content", false);
-    m_content->SetScrollSizes(UISize(100, 100), UISize(0x12, 0x12));
+    m_content->SetScrollSizes(UISize(100, 100), UISize(18, 18));
     getCodeDataObject(TUIText, m_label, "label", false);
     getCodeDataObject(TUIText, m_textAttribs, "textAttribs", false);
     getCodeDataObject(TUIText, m_textDesc, "textDesc", false);
@@ -77,7 +72,7 @@ SwgCuiInventoryInfo::SwgCuiInventoryInfo(UIPage &page, bool alterObjects)
     if (m_viewer)
     {
         m_viewer->setCameraLodBias(2.0f);
-        m_defaultCameraPitch = m_viewer->getCameraPitch();                                         // +0x128
+        m_defaultCameraPitch = m_viewer->getCameraPitch();
         m_viewer->widget().SetLocalTooltip(ExamineText::Ids::viewerTooltip().localize());
         m_viewer->setAutoZoomOutOnly(false);
         m_viewer->setCameraZoomInWhileTurn(false);
@@ -129,7 +124,7 @@ void SwgCuiInventoryInfo::update(float)                                         
     Object *const object = m_object->getPointer();
     if (!object)
         return;
-    ClientObject *const clientObject = object->asClientObject();                                   // vtable +0x44
+    ClientObject *const clientObject = object->asClientObject();
     if (clientObject && m_properties->updateAndCompareFromObject(*clientObject))
         setObject(clientObject, true);
 }
@@ -147,7 +142,7 @@ void SwgCuiInventoryInfo::performActivate()
 
 void SwgCuiInventoryInfo::performDeactivate()
 {
-    disconnectFromMessage(cs_badgesResponseMessage);                                               // first, then: the reverse of performActivate
+    disconnectFromMessage(cs_badgesResponseMessage);                                               // badges first, then guild, the reverse of performActivate
     disconnectFromMessage(cs_guildResponseMessage);
     m_callback->disconnect(*this, &SwgCuiInventoryInfo::onBiographyRetrieved, static_cast<ExamineMessages::BiographyRetrieved *>(nullptr));
     m_callback->disconnect(*this, &SwgCuiInventoryInfo::onAttributesChanged, static_cast<ObjectAttributeManager::Messages::AttributesChanged *>(nullptr));
@@ -168,7 +163,7 @@ void SwgCuiInventoryInfo::disconnectFromSelection(CuiContainerSelectionChanged::
 
 void SwgCuiInventoryInfo::setObject(Object *object, bool requestUpdate)
 {
-    CreatureObject *const creature = dynamic_cast<CreatureObject *>(object);                      // __RTDynamicCast Object -> CreatureObject
+    CreatureObject *const creature = dynamic_cast<CreatureObject *>(object);
     if (creature && creature->getPlayerObject())
     {
         setPlayerCreature(creature);
@@ -180,7 +175,7 @@ void SwgCuiInventoryInfo::setObject(Object *object, bool requestUpdate)
     {
         if (requestUpdate && object->getNetworkId() != NetworkId::cms_invalid)
             ObjectAttributeManager::requestUpdate(object->getNetworkId(), false);
-        clientObject = object->asClientObject();                                                   // vtable +0x44
+        clientObject = object->asClientObject();
     }
 
     const bool changed = object != m_object->getPointer();
@@ -213,7 +208,7 @@ void SwgCuiInventoryInfo::setObject(Object *object, bool requestUpdate)
             // an object that is no ClientObject: the debug text (the name of the object, its debug info)
             Unicode::String debugText;
             ExamineHost::host().formatDebugInfo(*object, debugText);
-            m_label->SetLocalText(UIUnicode::narrowToWide(object->getDebugName() ? object->getDebugName() : ""));      // the debug name is Object +0x18 (the original has no null guard)
+            m_label->SetLocalText(UIUnicode::narrowToWide(object->getDebugName() ? object->getDebugName() : ""));      // the original has no null guard
             m_textAttribs->SetLocalText(debugText);
             clearText(*m_textDesc);
         }
@@ -241,7 +236,7 @@ void SwgCuiInventoryInfo::setObject(Object *object, bool requestUpdate)
         ClientWaypointObject *const waypoint = dynamic_cast<ClientWaypointObject *>(clientObject);
         if (waypoint)
         {
-            const StringId &description = waypoint->getDescription();                             // +0x3a4
+            const StringId &description = waypoint->getDescription();
             if (description.isValid())
             {
                 desc = description.localize();
@@ -256,7 +251,7 @@ void SwgCuiInventoryInfo::setObject(Object *object, bool requestUpdate)
         }
     }
 
-    m_content->Pack();                                                                             // UIComposite vtable +0xec
+    m_content->Pack();
     if (m_autoEnableContent)
         m_content->SetEnabled(object != nullptr);
 }
@@ -278,7 +273,7 @@ void SwgCuiInventoryInfo::setPlayerCreature(Object *creatureObject)
     {
         ExamineHost::host().requestBiography(*player);
         ExamineHost::host().requestBadges(*player);
-        if (!CuiSkillManager::localizeSkillTitle(player->getTitle(), m_title))                     // on PlayerObject +0x4fc (the title string)
+        if (!CuiSkillManager::localizeSkillTitle(player->getTitle(), m_title))                     // on the player's title string
             m_title = ExamineText::Ids::noTitle().localize();
         ExamineHost::host().sendGuildRequest(creatureObject->getNetworkId());
     }

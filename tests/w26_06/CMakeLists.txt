@@ -1,4 +1,4 @@
-# tests: the start location window.  Select with: ctest -R ^w26_06_
+# Tests of the start location window.  Select with: ctest -R ^w26_06_
 #   w26_06_start_location_test  the controller messages 0x1fc / 0x1fd (StartingLocationsReceived / StartingLocationSelectionResult) through PlayerMessageBindings: the page
 #                               "AvatarLocation2" opens with the locations (unpacked from Core3-format bytes) and the ground HUD is hidden, the selection sends newbieSelectStartingLocation, the server's answer reaches the page
 if(TARGET swg_client_player_message_bindings AND TARGET swg_client_swgcui_creation AND TARGET swg_client_swgcui_core)

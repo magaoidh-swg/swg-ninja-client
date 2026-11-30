@@ -1,6 +1,6 @@
 # swg_client_cui_dialogs -- the generic dialogs and the NPC conversation menu of the client:
 #   CuiBackdrop, CuiColorPicker, CuiKeypad, CuiHueObject, CuiTransfer, CuiTransition, CuiInputBox /
-#   CuiSetName, CuiNotepad, CuiMoney, CuiConversationMenu, their 169 StringIds and the
+#   CuiSetName, CuiNotepad, CuiMoney, CuiConversationMenu, the 169 StringIds and the
 #   mediator factory registrations.
 #
 # Integration (top level): add_subdirectory(src/client/cuiGame/dialogs) after src/client/cuiGame/managers, cuiGame/overlays, swgUserInterface/hud and game/object;

@@ -1,4 +1,4 @@
-// ParticleEmitter.cpp -- lifecycle, looping, alter and particle creation of the emitter.  See ParticleEmitter.h; the
+// ParticleEmitter.cpp -- lifecycle, looping, alter and particle creation of the emitter (see ParticleEmitter.h); the
 // per particle update and the quad orientation are in ParticleEmitterUpdate.cpp.
 #include "ParticleEmitter.h"
 
@@ -33,7 +33,7 @@ namespace
 
     void createMemoryBlockManager()
     {
-        // the original element size 0x364; never smaller than this class (a Debug build's std members are larger)
+        // the original element size 0x364; never smaller than the reconstructed class (a Debug build's std members are larger)
         s_memoryBlockManager = new MemoryBlockManager("ParticleEmitter memoryBlockManager", true, static_cast<int>(std::max<size_t>(sizeof(ParticleEmitter), 0x364)), 0, 0, 0);
     }
 
@@ -43,11 +43,23 @@ namespace
     {
         float a = std::fabs(dx), b = std::fabs(dy), c = std::fabs(dz);
         float low = a, mid = b;
-        if (b < a) { low = b; mid = a; }
+        if (b < a)
+        {
+            low = b;
+            mid = a;
+        }
         float high = c;
-        if (c < low) { high = low; low = c; }
+        if (c < low)
+        {
+            high = low;
+            low = c;
+        }
         float top = high;
-        if (high < mid) { top = mid; mid = high; }
+        if (high < mid)
+        {
+            top = mid;
+            mid = high;
+        }
         return low * 0.25f + mid * 0.34375f + top;
     }
 
@@ -57,13 +69,25 @@ namespace
         const Vector &mn = box.getMin();
         const Vector &mx = box.getMax();
         float x = mn.x, y = mn.y, z = mn.z;
-        if (mn.x <= point.x) { x = mx.x; if (point.x <= mx.x) x = point.x; }
-        if (mn.y <= point.y) { y = mx.y; if (point.y <= mx.y) y = point.y; }
-        if (mn.z <= point.z) { z = mx.z; if (point.z <= mx.z) z = point.z; }
+        if (mn.x <= point.x)
+        {
+            x = mx.x;
+            if (point.x <= mx.x) x = point.x;
+        }
+        if (mn.y <= point.y)
+        {
+            y = mx.y;
+            if (point.y <= mx.y) y = point.y;
+        }
+        if (mn.z <= point.z)
+        {
+            z = mx.z;
+            if (point.z <= mx.z) z = point.z;
+        }
         return Vector(x, y, z);
     }
 
-    // the transform of a transform: out = T * v + translation, summed like the inlined code of the original (z first for the rows of the world transform)
+    // the transform of a transform: out = T * v + translation, summed like the inlined code (z first for the rows of the world transform)
     Vector rotateTranslateInline(const Transform &t, float x, float y, float z)
     {
         // x' = x*m00 + z*m02 + y*m01 + m03 ; y' = z*m12 + y*m11 + x*m10 + m13 ; z' = z*m22 + y*m21 + x*m20 + m23
@@ -112,7 +136,7 @@ namespace
 }
 
 // MemoryBlockManager("ParticleEmitter::LocalShaderPrimitive memoryBlockManager", shared, element size 0x38, 0, 0, 0), then the exit chain entry
-// "ParticleEmitter::LocalShaderPrimitive::remove" (priority 0, not always).  This class is never smaller than the pool element.
+// "ParticleEmitter::LocalShaderPrimitive::remove" (priority 0, not always).  The reconstructed class is never smaller than the pool element.
 void ParticleEmitter::LocalShaderPrimitive::install()
 {
     s_localShaderPrimitiveManager = new MemoryBlockManager("ParticleEmitter::LocalShaderPrimitive memoryBlockManager", true, static_cast<int>(std::max<size_t>(sizeof(LocalShaderPrimitive), 0x38)), 0, 0, 0);
@@ -177,7 +201,7 @@ ParticleEmitter::ParticleEmitter(const ParticleEmitterDescription &particleEmitt
 , m_averageParticlePosition(Vector::zero)
 , m_averageParticleVelocity(Vector::zero)
 {
-    // m_particleAttachments only exists when the particle carries attachment descriptions (the size test of is a (end - begin) / 0x24 != 0)
+    // m_particleAttachments only exists when the particle carries attachment descriptions (the size test is a (end - begin) / 0x24 != 0)
     if (!m_particleEmitterDescription->m_particleDescription->getParticleAttachmentDescriptions().empty())
         m_particleAttachments = new ParticleAttachments;
 

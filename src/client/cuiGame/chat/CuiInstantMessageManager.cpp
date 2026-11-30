@@ -31,8 +31,7 @@ const Unicode::String CuiInstantMessageManager::ms_cmdReply = Unicode::narrowToW
 
 namespace
 {
-    typedef CuiInstantMessageManager CIMM;
-    typedef CIMM::MessageElement MessageElement;
+    typedef CuiInstantMessageManager::MessageElement MessageElement;
 
     // one entry of the sent tells waiting for the answer of the chat server (std::map node of 0x4C bytes).  Implicit members of the image
     // ~MessageInfo; the MessageInfo / ChatAvatarId copy constructors (map value pair).
@@ -69,8 +68,8 @@ namespace
 
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CIMM::Messages::MessageReceived::Payload &, CIMM::Messages::MessageReceived> s_messageReceived;
-        MessageDispatch::Transceiver<const CIMM::Messages::MessageFailed::Payload &, CIMM::Messages::MessageFailed> s_messageFailed;
+        MessageDispatch::Transceiver<const CuiInstantMessageManager::Messages::MessageReceived::Payload &, CuiInstantMessageManager::Messages::MessageReceived> s_messageReceived;
+        MessageDispatch::Transceiver<const CuiInstantMessageManager::Messages::MessageFailed::Payload &, CuiInstantMessageManager::Messages::MessageFailed> s_messageFailed;
     }
 
     namespace MessageNames
@@ -118,11 +117,11 @@ namespace
             return false;
         }
         const Unicode::String oob;
-        CIMM::sendMessageToCharacter(elem.avatarId, message, oob, true);
+        CuiInstantMessageManager::sendMessageToCharacter(elem.avatarId, message, oob, true);
         return true;
     }
 
-    // the Listener (vtable, receiveMessage) -
+    // the Listener (receiveMessage)
     class Listener : public MessageDispatch::Receiver
     {
     public:
@@ -143,7 +142,7 @@ namespace
             {
                 Archive::ReadIterator ri = envelope->getReadIterator();
                 const ChatInstantMessageToClient msg(ri);
-                CIMM::receiveMessage(msg.getFrom(), msg.getMessage());
+                CuiInstantMessageManager::receiveMessage(msg.getFrom(), msg.getMessage());
                 return;
             }
             if (!message.isType(MessageNames::ChatOnSendInstantMessage))
@@ -166,13 +165,13 @@ namespace
             {
                 const MessageInfo &info = it->second;
                 const unsigned int chatResult = msg.getResult();
-                if (chatResult == CIMM::CR_destAvatarDoesntExist)
+                if (chatResult == CuiInstantMessageManager::CR_destAvatarDoesntExist)
                     result = host.prosify(info.avatarId, CuiStringIdsInstantMessage::im_recipient_offline_prose());
-                else if (chatResult == CIMM::CR_ignored)
+                else if (chatResult == CuiInstantMessageManager::CR_ignored)
                     result = host.prosify(info.avatarId, CuiStringIdsInstantMessage::im_recipient_ignored_prose());
-                else if (chatResult == CIMM::CR_noPrivileges)
+                else if (chatResult == CuiInstantMessageManager::CR_noPrivileges)
                     result = host.prosify(info.avatarId, CuiStringIdsInstantMessage::im_failed_insufficient_privs_prose());
-                else if (chatResult == CIMM::CR_success)
+                else if (chatResult == CuiInstantMessageManager::CR_success)
                 {
                     if (info.wasReply)
                         result = host.prosify(info.avatarId, info.message, CuiStringIdsInstantMessage::im_success_reply_prose());

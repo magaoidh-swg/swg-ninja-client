@@ -1,8 +1,8 @@
 // w10i_03_mediators_unit_test.cpp -- the registrations of SwgCuiMediatorFactorySetup::install.
-// Every registration whose screen class exists is bound (90 of them); the four that stay pending are the ones whose class is not part of the repository:
-// IMEInput, DebugInfoPage, BugSubmission and VehicleProto (debug / feature stub pages).  Registering a name before its class exists would hand the factory a
-// constructor that cannot build the screen, so the install keeps logging them as UNIMPLEMENTED.  SwgCuiNews and the IME indicators are registered by SwgCuiMiscSetup.
-// When one of the pending classes is added this list changes and this test says so.
+// Every registration whose screen class exists is bound; the 4 that stay pending are the ones whose screen class is not part of this code base:
+// SwgCuiIMEInput, SwgCuiDebugInfoPage, CuiBugSubmissionPage and CuiVehicleProto (debug / feature stub pages with long helper chains).  Registering a name
+// before its class exists would hand the factory a constructor that cannot build the screen, so the install keeps logging them as UNIMPLEMENTED.
+// When one of the four gets its class this list changes and this test says so.
 #include "TestHarness.h"
 #include "CuiCoreTestSupport.h"
 
@@ -35,13 +35,13 @@ namespace
 
         // HudSpace, WS_ShipTargetInfo and WS_ShipSelfInfo have their classes, SwgCuiHudSpace / CuiShipTargetInfo / CuiShipSelfInfo
         // WS_SpaceConversation, WS_SpaceAssignPlayerFormation and WS_SpaceGroupLaunch have theirs
-        const char *const space[] = { "WS_IMEIndicatorSpace" };   // has its class and is registered: not in the expected set below
+        const char *const space[] = { "WS_IMEIndicatorSpace" };
         const char *const withoutClass[] = { "IMEInput", "DebugInfoPage", "BugSubmission", "VehicleProto" };
         std::set<std::string> expected;
         (void)space;        // WS_IMEIndicatorSpace has its class (SwgCuiIMEIndicatorSpace) and is registered by SwgCuiMiscSetup
         for (size_t i = 0; i < sizeof(withoutClass) / sizeof(withoutClass[0]); ++i)
             expected.insert(withoutClass[i]);
-        CHECK_EQ(static_cast<int>(expected.size()), 4);                             // every other screen has its class
+        CHECK_EQ(static_cast<int>(expected.size()), 4);
 
         const std::vector<std::string> pending = getPendingNames();
         const std::set<std::string> actual(pending.begin(), pending.end());

@@ -11,15 +11,15 @@
 //                              CuiPersistentMessageManager  HeaderReceived
 //                              SwgCuiChatWindow::TabEditor  ChangeCompleted
 //                              MatchMakingManager  MatchFoundResultString, QuickMatchFoundResultString
-//                              PlayerCreatureController CharacterMatchRetrieved (the reconstruction's tag: SwgCuiCommunityMessages::CharacterMatchRetrieved)
+//                              PlayerCreatureController CharacterMatchRetrieved (the tag here: SwgCuiCommunityMessages::CharacterMatchRetrieved)
 //                              CommunityManager  ShowFriendListMessage, ShowIgnoreListMessage, FriendOnlineStatusChanged
 //                            Not here: the combat spam / system messages (GroundHudBindings), the socials (cuiGame/hosts SocialChatBinding), the console
 //                            output (the window's own library), Game::Messages::ChatStartInput / DebugPrintUi and PlayerObject::Messages::WhoStatusMessage (their tags
 //                            are the chat library's, SwgCuiChatMessages.h, and the windows connect them themselves).  The sender of the last one is PlayerObject's match
-//                            making callback: install binds PlayerObject::hooks.whoStatusMessage to SwgCuiChatMessages::emitWhoStatusMessage.
+//                            making callback: install() binds PlayerObject::hooks().whoStatusMessage to SwgCuiChatMessages::emitWhoStatusMessage.
 //   findChatRoomId / getPlanetRoomId / getGroupRoomId / getGuildRoomId  CuiChatRoomManager
 //   setChatRoomParserRoom  SwgCuiCommandParserChatRoom::setCurrentChatRoom
-//   openTabEditor  the TabEditor (find / createInto / addMediator, activate, focus, setTab)
+//   openTabEditor  the window's TabEditor part (find / createInto / addMediator, activate, focus, setTab)
 //   readDragInfo  CuiDragInfo
 //   performAction  CuiActionManager::performAction (SwgCuiChatRoomsHost)
 //   createAuxParser  CuiCommandTableParser (and CuiCommandTableParser::Host: Game::getPlayer / getPlayerObject, ConfigClientGame)

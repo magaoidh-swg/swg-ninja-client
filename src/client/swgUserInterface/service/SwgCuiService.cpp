@@ -29,12 +29,10 @@
 
 namespace
 {
-    typedef CustomerServiceManager CSM;
-
     // the ticket the comment window works on
     unsigned int s_commentTicketId = 0;
 
-    // "%d" of (_snprintf into a 256 byte buffer) widened
+    // "%d" (_snprintf into a 256 byte buffer) widened
     Unicode::String numberText(int value)
     {
         char buffer[256];
@@ -53,8 +51,8 @@ namespace
     // the ticket of the list with this id (the entries are 0x40 bytes in the original), or null
     const NetCsTicket *findTicket(unsigned int ticketId)
     {
-        const CSM::TicketList &tickets = CSM::getTicketList();
-        for (CSM::TicketList::const_iterator it = tickets.begin(); it != tickets.end(); ++it)
+        const CustomerServiceManager::TicketList &tickets = CustomerServiceManager::getTicketList();
+        for (CustomerServiceManager::TicketList::const_iterator it = tickets.begin(); it != tickets.end(); ++it)
             if (it->ticketId == ticketId)
                 return &*it;
         return nullptr;
@@ -144,7 +142,7 @@ SwgCuiService *SwgCuiService::create(UIPage &root)
 
 void SwgCuiService::performActivate()
 {
-    OnTabbedPaneChanged(m_tabs);                                          // vtable +0x58 of the UIEventCallback: the page of the active tab starts
+    OnTabbedPaneChanged(m_tabs);                                          // the page of the active tab starts
     CuiManager::requestPointer(true);
     if (!CustomerServiceManager::isConnected())
         CustomerServiceManager::requestConnection();
@@ -217,7 +215,7 @@ SwgCuiService::TicketList::AddComment::AddComment(UIPage &page)
   m_textTicketNumber(nullptr)
 {
     // the receiver with the member thunk (Callback::connect)
-    m_callback->connect(*this, &AddComment::onTicketsResponse, static_cast<CSM::Messages::RequestTicketsResponse *>(nullptr));
+    m_callback->connect(*this, &AddComment::onTicketsResponse, static_cast<CustomerServiceManager::Messages::RequestTicketsResponse *>(nullptr));
     setState(MS_closeable);
     setState(MS_closeDeactivates);
 
@@ -257,12 +255,12 @@ void SwgCuiService::TicketList::AddComment::OnButtonPressed(UIWidget *context)
 {
     if (context == m_buttonAdd)
     {
-        const Unicode::String &comment = m_textComments->GetLocalText();  // +0x114
+        const Unicode::String &comment = m_textComments->GetLocalText();
         if (comment.empty())
             return;
         Unicode::String playerName;
         std::string name;
-        if (SwgCuiServiceHost::get().getPlayerName(playerName))           // vtable +0x40
+        if (SwgCuiServiceHost::get().getPlayerName(playerName))
             name = Unicode::wideToNarrow(playerName);
         const NetCsTicket *const ticket = findTicket(s_commentTicketId);
         if (ticket)
@@ -272,7 +270,7 @@ void SwgCuiService::TicketList::AddComment::OnButtonPressed(UIWidget *context)
             Unicode::String text;
             if (!ticket->closed)
             {
-                CSM::requestAppendTicketComment(s_commentTicketId, name, comment);
+                CustomerServiceManager::requestAppendTicketComment(s_commentTicketId, name, comment);
                 text = processed(CuiStringIdsCustomerService::comment_add_submitted(), variables);
             }
             else
@@ -310,7 +308,7 @@ void SwgCuiService::TicketList::AddComment::onTicketsResponse(const bool &)
 void SwgCuiService::TicketList::AddComment::onTicketClosedBoxClosed(const CuiMessageBox &box)
 {
     if (box.getCompletedButtonType() == CuiMessageBox::GBT_Yes || box.getCompletedButtonType() == CuiMessageBox::GBT_Ok)
-        OnButtonPressed(m_buttonCancel);                                  // vtable +0x2c of the UIEventCallback, with the cancel button
+        OnButtonPressed(m_buttonCancel);
 }
 
 // =====================================================================================================================================================================
@@ -330,8 +328,8 @@ SwgCuiService::TicketList::TicketList(UIPage &page, SwgCuiService *service)
   m_details()
 {
     // the tickets receiver (thunk -> fillTable) and the comments receiver
-    m_callback->connect(*this, &TicketList::onTicketsResponse, static_cast<CSM::Messages::RequestTicketsResponse *>(nullptr));
-    m_callback->connect(*this, &TicketList::onCommentsResponse, static_cast<CSM::Messages::RequestTicketCommentsResponse *>(nullptr));
+    m_callback->connect(*this, &TicketList::onTicketsResponse, static_cast<CustomerServiceManager::Messages::RequestTicketsResponse *>(nullptr));
+    m_callback->connect(*this, &TicketList::onCommentsResponse, static_cast<CustomerServiceManager::Messages::RequestTicketCommentsResponse *>(nullptr));
 
     getCodeDataObject(TUIButton, m_buttonDelete, "buttonDelete", false);
     registerMediatorObject(*m_buttonDelete, true);
@@ -342,7 +340,7 @@ SwgCuiService::TicketList::TicketList(UIPage &page, SwgCuiService *service)
     getCodeDataObject(TUIText, m_textDetails, "textDetails", false);
     registerMediatorObject(*m_textDetails, true);
     ServiceUiUtil::clearText(*m_textDetails);
-    m_textDetails->SetMaxLength(0xc800);
+    m_textDetails->SetMaxLength(51200);
     if (UITableModelDefault *const model = tableModel(m_table))
         model->ClearTable();
     m_buttonEdit->SetEnabled(false);
@@ -372,7 +370,7 @@ void SwgCuiService::TicketList::performActivate()
 void SwgCuiService::TicketList::showDefaultDetails()
 {
     Unicode::String text;
-    if (CSM::getTicketList().empty())
+    if (CustomerServiceManager::getTicketList().empty())
         text += CuiStringIdsCustomerService::ticket_none().localize();
     else
         text += CuiStringIdsCustomerService::ticket_click().localize();
@@ -390,12 +388,12 @@ void SwgCuiService::TicketList::fillTable()
 {
     m_table->SelectRow(-1);
     m_buttonDelete->SetEnabled(false);
-    const CSM::TicketList &tickets = CSM::getTicketList();
+    const CustomerServiceManager::TicketList &tickets = CustomerServiceManager::getTicketList();
     bool found = false;
     if (UITableModelDefault *const model = tableModel(m_table))
     {
         model->ClearTable();
-        for (CSM::TicketList::const_iterator it = tickets.begin(); it != tickets.end(); ++it)
+        for (CustomerServiceManager::TicketList::const_iterator it = tickets.begin(); it != tickets.end(); ++it)
         {
             const NetCsTicket &ticket = *it;
             if (ticket.ticketId == m_currentTicketId)
@@ -418,7 +416,7 @@ void SwgCuiService::TicketList::fillTable()
                         text = numberText(static_cast<int>(ticket.ticketId));
                     break;
                 case 1:
-                    // takes the 2005 32-bit time_t: only the low dword of the 64-bit date (+0x30) is pushed
+                    // takes the 2005 32-bit time_t: only the low 32 bits of the 64-bit date are passed
                     CuiUtils::FormatDate(text, static_cast<time_t>(static_cast<int32_t>(static_cast<uint32_t>(ticket.modifiedDate))));
                     break;
                 case 2:
@@ -428,8 +426,8 @@ void SwgCuiService::TicketList::fillTable()
                 {
                     Unicode::String category;
                     Unicode::String subCategory;
-                    CSM::getCategoryText(static_cast<int>(ticket.categoryId), category);
-                    CSM::getSubCategoryText(static_cast<int>(ticket.categoryId), static_cast<int>(ticket.subCategoryId), subCategory);
+                    CustomerServiceManager::getCategoryText(static_cast<int>(ticket.categoryId), category);
+                    CustomerServiceManager::getSubCategoryText(static_cast<int>(ticket.categoryId), static_cast<int>(ticket.subCategoryId), subCategory);
                     text = category;
                     text += Unicode::narrowToWide("->");
                     text += subCategory;
@@ -468,7 +466,7 @@ bool SwgCuiService::TicketList::OnMessage(UIWidget *context, const UIMessage &ms
         return true;
     const int row = m_table->GetLastSelectedRow();
     UITableModel *const model = m_table->GetTableModel();
-    const CSM::TicketList &tickets = CSM::getTicketList();
+    const CustomerServiceManager::TicketList &tickets = CustomerServiceManager::getTicketList();
     if (!model || row < 0 || row >= m_table->GetRowCount() || row >= static_cast<int>(tickets.size()))
         return true;
     const NetCsTicket &ticket = tickets[static_cast<size_t>(model->GetLogicalDataRowIndex(row))];
@@ -483,20 +481,20 @@ bool SwgCuiService::TicketList::OnMessage(UIWidget *context, const UIMessage &ms
     m_textDetails->SetLocalText(m_details);
     m_buttonEdit->SetEnabled(!ticket.closed);
     m_buttonDelete->SetEnabled(true);
-    CSM::requestTicketComments(ticket.ticketId);
+    CustomerServiceManager::requestTicketComments(ticket.ticketId);
     return false;
 }
 
 void SwgCuiService::TicketList::onCommentsResponse(const bool &success)
 {
-    const CSM::TicketCommentsList &comments = CSM::getTicketCommentsList();
+    const CustomerServiceManager::TicketCommentsList &comments = CustomerServiceManager::getTicketCommentsList();
     if (comments.empty())
         return;
     ServiceUiUtil::clearText(*m_textDetails);
     ServiceUiUtil::appendLocalText(*m_textDetails, m_details);
     if (!success)
         return;
-    for (CSM::TicketCommentsList::const_iterator it = comments.begin(); it != comments.end(); ++it)
+    for (CustomerServiceManager::TicketCommentsList::const_iterator it = comments.begin(); it != comments.end(); ++it)
     {
         ServiceUiUtil::appendLocalText(*m_textDetails, newline());
         ServiceUiUtil::appendLocalText(*m_textDetails, newline());
@@ -527,7 +525,7 @@ void SwgCuiService::TicketList::OnButtonPressed(UIWidget *context)
                 break;
             }
         }
-        const CSM::TicketList &tickets = CSM::getTicketList();
+        const CustomerServiceManager::TicketList &tickets = CustomerServiceManager::getTicketList();
         if (model && m_selectedRow >= 0 && m_selectedRow < static_cast<int>(tickets.size()))
         {
             const NetCsTicket &ticket = tickets[static_cast<size_t>(model->GetLogicalDataRowIndex(m_selectedRow))];
@@ -552,9 +550,9 @@ void SwgCuiService::TicketList::onDeleteConfirmed(const CuiMessageBox &box)
     if (box.getCompletedButtonType() != CuiMessageBox::GBT_Yes && box.getCompletedButtonType() != CuiMessageBox::GBT_Ok)
         return;
     UITableModel *const model = m_table->GetTableModel();
-    const CSM::TicketList &tickets = CSM::getTicketList();
+    const CustomerServiceManager::TicketList &tickets = CustomerServiceManager::getTicketList();
     if (model && m_selectedRow >= 0 && m_selectedRow < static_cast<int>(tickets.size()))
-        CSM::requestTicketCancellation(tickets[static_cast<size_t>(model->GetLogicalDataRowIndex(m_selectedRow))].ticketId, true);
+        CustomerServiceManager::requestTicketCancellation(tickets[static_cast<size_t>(model->GetLogicalDataRowIndex(m_selectedRow))].ticketId, true);
 }
 
 // =====================================================================================================================================================================
@@ -572,7 +570,7 @@ SwgCuiService::KnownIssues::KnownIssues(UIPage &page, SwgCuiService *service)
     getCodeDataObject(TUIText, m_listBoxText, "listBoxText", false);
     registerMediatorObject(*m_listBoxText, true);
     ServiceUiUtil::clearText(*m_listBoxText);
-    m_listBoxText->SetMaxLength(0xc800);
+    m_listBoxText->SetMaxLength(51200);
 }
 
 SwgCuiService::KnownIssues::~KnownIssues()
@@ -655,7 +653,7 @@ SwgCuiService::KnowledgeBase::KnowledgeBase(UIPage &page, SwgCuiService *service
     registerMediatorObject(*m_textArticleSummary, true);
     ServiceUiUtil::clearText(*m_textArticleSummary);
     m_textArticleSummary->SetEditable(false);
-    m_textArticleSummary->SetMaxLength(0xc800);
+    m_textArticleSummary->SetMaxLength(51200);
     getCodeDataObject(TUIText, m_textArticleTitle, "textArticleTitle", false);
     registerMediatorObject(*m_textArticleTitle, true);
     m_textArticleTitle->SetEditable(false);
@@ -664,7 +662,7 @@ SwgCuiService::KnowledgeBase::KnowledgeBase(UIPage &page, SwgCuiService *service
     m_buttonDidNotHelp->SetEnabled(false);
     getCodeDataObject(TUIPage, m_disablePanel, "disablePanel", false);
     registerMediatorObject(*m_disablePanel, true);
-    m_disablePanel->SetVisible(true);                                     // vtable +0xb4
+    m_disablePanel->SetVisible(true);
     getCodeDataObject(TUIPage, m_textBoxComposite, "textBoxComposite", false);
     registerMediatorObject(*m_textBoxComposite, true);
     resetArticle();
@@ -753,7 +751,7 @@ void SwgCuiService::KnowledgeBase::searchByArticleNumber()
         return;
     disableInputs();
     m_textArticleSummary->SetLocalText(CuiStringIdsCustomerService::know_article_retrieve().localize());
-    m_textBoxComposite->Pack();                                           // vtable +0xec
+    m_textBoxComposite->Pack();
     m_lastSearchSeconds = SwgCuiServiceHost::get().getSystemSeconds();
     resetArticle();
     m_lastQuery = m_textBoxArticleSearchNumber->GetLocalText();
@@ -866,7 +864,7 @@ bool SwgCuiService::KnowledgeBase::OnMessage(UIWidget *context, const UIMessage 
     if (row >= m_tableArticle->GetRowCount() || row < 0 || row >= static_cast<int>(m_results.size()))
         return true;
     const NetCsSearchResult &entry = m_results[static_cast<size_t>(row)];
-    m_lastQuery = Unicode::narrowToWide(entry.id);                        // into +0xbc
+    m_lastQuery = Unicode::narrowToWide(entry.id);
 
     CuiStringVariablesData variables;
     variables.targetName = CuiStringIdsCustomerService::know_no_article_selected().localize();

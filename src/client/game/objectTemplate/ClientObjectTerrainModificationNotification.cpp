@@ -6,6 +6,7 @@
 #include "Fatal.h"
 #include "Object.h"
 #include "Vector.h"
+#include "X87Instructions.h"   // fpatan as an ml64 routine
 
 #include <set>
 #include <string>
@@ -54,22 +55,14 @@ namespace
     // fpatan(frameK.x, frameK.z) = Vector::theta() of the object's z axis in world space (the x87 instruction itself: its result is not subject to the precision control)
     float thetaOfFrameK(const Transform &o2w)
     {
-        const float y = o2w.matrix[0][2];       // +8
-        const float x = o2w.matrix[2][2];       // +0x28
-        float result = 0.0f;
-        __asm
-        {
-            fld dword ptr [y]
-            fld dword ptr [x]
-            fpatan
-            fstp dword ptr [result]
-        }
-        return result;
+        const float y = o2w.matrix[0][2];
+        const float x = o2w.matrix[2][2];
+        return X87::Instr::fpatanToFloat(y, x);     // the x87 fpatan instruction, stored as a float
     }
 
     void *layerOf(Object &object)
     {
-        ClientObject *const clientObject = object.asClientObject();      // vtable +0x44
+        ClientObject *const clientObject = object.asClientObject();
         return clientObject ? clientObject->getLayer() : nullptr;
     }
 }
@@ -101,7 +94,7 @@ ClientObjectTerrainModificationNotification::~ClientObjectTerrainModificationNot
 void ClientObjectTerrainModificationNotification::addToWorld(Object &object) const
 {
     ++s_numberOfInstances;
-    // the original dereferences unconditionally; a scene whose terrain is gone (ClientWorld::remove deletes the world's objects after the terrain object
+    // The original dereferences unconditionally; a scene whose terrain is gone (ClientWorld::remove deletes the world's objects after the terrain object
     // went, GroundScene::~GroundScene clears the pointer first) has nothing to modify
     if (!s_terrainAppearance)
         return;

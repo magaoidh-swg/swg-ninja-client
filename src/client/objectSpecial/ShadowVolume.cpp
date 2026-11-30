@@ -35,10 +35,18 @@
 #include "clientGraphics/StaticVertexBuffer.h"
 #include "clientGraphics/SystemVertexBuffer.h"
 #include "clientGraphics/VertexBufferFormat.h"
+#include "clientGraphics/VertexBufferDescriptor.h"
+#include "clientGraphics/BatchShadowStatistics.h"
+#include "ClientImprovements.h"                     // [ClientImprovements] cachedShadowVolumes
+#include "ConfigFile.h"
+#include "Log.h"
+#include "OptionManager.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 #include <set>
+#include <unordered_map>
 
 namespace
 {
@@ -115,30 +123,30 @@ namespace
         s_edgeBuffers.clear();
     }
 
-    void destroyShadowPrimitive(ShadowVolume::ShadowPrimitive *p)
+    void destroyShadowPrimitive(ShadowVolume::ShadowPrimitive *primitive)
     {
-        delete[] reinterpret_cast<unsigned char *>(p->compactVertexArray);
-        p->compactVertexArray = nullptr;
-        p->compactVertexCount = 0;
-        delete[] reinterpret_cast<unsigned char *>(p->compactIndexArray);
-        p->compactIndexArray = nullptr;
-        delete[] reinterpret_cast<unsigned char *>(p->compactIndexArrayToIndexArrayMap);
-        p->compactIndexArrayToIndexArrayMap = nullptr;
-        p->compactIndexCount = 0;
-        delete[] reinterpret_cast<unsigned char *>(p->compactFaceNormalArray);
-        p->compactFaceNormalArray = nullptr;
-        delete[] reinterpret_cast<unsigned char *>(p->compactFaceDotTestArray);
-        p->compactFaceDotTestArray = nullptr;
-        p->compactFaceCount = 0;
-        delete[] reinterpret_cast<unsigned char *>(p->compactEdgeArray);
-        p->compactEdgeArray = nullptr;
-        p->compactEdgeCount = 0;
-        delete p->shadowVertexBuffer;
-        p->shadowVertexBuffer = nullptr;
-        delete p->shadowFrontIndexBuffer;
-        p->shadowFrontIndexBuffer = nullptr;
-        delete p->shadowBackIndexBuffer;
-        p->shadowBackIndexBuffer = nullptr;
+        delete[] reinterpret_cast<unsigned char *>(primitive->compactVertexArray);
+        primitive->compactVertexArray = nullptr;
+        primitive->compactVertexCount = 0;
+        delete[] reinterpret_cast<unsigned char *>(primitive->compactIndexArray);
+        primitive->compactIndexArray = nullptr;
+        delete[] reinterpret_cast<unsigned char *>(primitive->compactIndexArrayToIndexArrayMap);
+        primitive->compactIndexArrayToIndexArrayMap = nullptr;
+        primitive->compactIndexCount = 0;
+        delete[] reinterpret_cast<unsigned char *>(primitive->compactFaceNormalArray);
+        primitive->compactFaceNormalArray = nullptr;
+        delete[] reinterpret_cast<unsigned char *>(primitive->compactFaceDotTestArray);
+        primitive->compactFaceDotTestArray = nullptr;
+        primitive->compactFaceCount = 0;
+        delete[] reinterpret_cast<unsigned char *>(primitive->compactEdgeArray);
+        primitive->compactEdgeArray = nullptr;
+        primitive->compactEdgeCount = 0;
+        delete primitive->shadowVertexBuffer;
+        primitive->shadowVertexBuffer = nullptr;
+        delete primitive->shadowFrontIndexBuffer;
+        primitive->shadowFrontIndexBuffer = nullptr;
+        delete primitive->shadowBackIndexBuffer;
+        primitive->shadowBackIndexBuffer = nullptr;
     }
 
     // copies the first `count` vertices of a system vertex buffer into a fresh dynamic vertex buffer and makes it current
@@ -162,6 +170,188 @@ namespace
         dynamicIndexBuffer.copyIndices(0, systemIndexBuffer->beginReadOnly(), 0, count);
         dynamicIndexBuffer.unlock();
         Graphics::setIndexBuffer(dynamicIndexBuffer);
+    }
+
+    // ---- improvement (new code, no counterpart in the original): cached shadow volumes -----------------------------------------------------------------------
+    //
+    // The face test is t(d) = 0 <= rd(rd(rd(nz*dz) + rd(ny*dy)) + rd(nx*dx)) with the x87 rounding of the precision control.  Each of its five operations
+    // rounds with a relative error of at most u = 2^-24 (the retail 24 bit precision; 2^-53 at 53 bit) plus, for results below the normal float range, an absolute
+    // error of at most 2^-150, so the computed value c(d) is within gamma * S(d) + eps of the exact n.d, where S(d) = |nx dx| + |ny dy| + |nz dz| <= N * max|d|,
+    // N = |nx| + |ny| + |nz|, gamma = 3u / (1 - 3u) < 2e-7 and eps <= 5 * 2^-150.  For a new direction d', |n.d' - n.d| <= N * max|d' - d|.  So when
+    //     |c(d)| > N * (max|d' - d| + gamma * (max|d| + max|d'|)) + 2 eps
+    // c(d') has the sign of c(d) and the face keeps its side.  The cache stores per face the margin |c(d)| / N (rounded down) for a reference direction d, and per call
+    // tests only the faces whose margin is not above T = max|d' - d| + gamma * (max|d| + max|d'|) + 2 eps / N (N >= 1e-30, else the face is always tested): exactly the
+    // original expression, so every face test equals the original's.  The faces that can come into question while T stays below cs_nearLimit are listed once; beyond it
+    // every face is tested again and the reference moves to the new direction.
+    bool s_cacheConfigured = false;                  // [ClientImprovements] enabled && cachedShadowVolumes
+    bool s_cacheActive = false;                      // the state the caches were made in (the A/B measurement switches it; a switch forgets every cache)
+    const double cs_gamma = 2.0e-7;
+    const double cs_tiny = 1.0e-14;                  // >= 2 eps / 1e-30 (eps <= 5 * 2^-150 = 3.5e-45)
+    const double cs_minimumNormalSum = 1.0e-30;
+    const double cs_nearLimit = 1.0 / 64.0;          // about 0.9 degrees of light movement before every face is tested again
+    const double cs_marginRoundDown = 1.0 - 1.0e-6;  // covers the rounding of |c| * (1 / N) and of the stored float
+
+    struct PrimitiveCache
+    {
+        bool                 valid = false;          // the face data below belong to the primitive's current face normals
+        Vector               lastDirection;          // the direction of the previous extrusion (its face tests are in compactFaceDotTestArray)
+        Vector               referenceDirection;     // the direction the margins were computed for
+        double               referenceMaximum = 0.0; // max |component| of it
+        std::vector<float>   inverseNormalSum;       // per face 1 / N, 0 when N is below cs_minimumNormalSum or not finite (always tested)
+        std::vector<float>   margin;                 // per face |c(reference)| / N rounded down, -1 = always tested
+        std::vector<uint8_t> referenceLit;           // per face the test at the reference direction
+        std::vector<int>     nearFaces;              // the faces whose margin is not above cs_nearLimit
+        bool                 edgesValid = false;     // edgeVertices / edgeIndices and the cap lists were made from the face tests in compactFaceDotTestArray
+        Vector               edgeDirection;          // the direction whose far point edgeVertices hold
+        std::vector<Vector>  edgeVertices;           // (v0, v1, far point) per silhouette edge, as written into the edge buffer
+        std::vector<Index>   edgeIndices;
+    };
+
+    struct VolumeCache
+    {
+        std::vector<PrimitiveCache> primitives;      // by the index in the volume's primitive list
+    };
+
+    std::unordered_map<const ShadowVolume *, VolumeCache> s_volumeCaches;
+    ShadowVolume::CacheStatistics s_cacheStatistics = {0, 0, 0, 0, 0, 0, 0, 0};
+
+    bool sameBits(const Vector &a, const Vector &b) { return std::memcmp(&a, &b, sizeof(Vector)) == 0; }
+
+    double maximumComponent(const Vector &v)
+    {
+        const double x = std::fabs(static_cast<double>(v.x)), y = std::fabs(static_cast<double>(v.y)), z = std::fabs(static_cast<double>(v.z));
+        return x > y ? (x > z ? x : z) : (y > z ? y : z);
+    }
+
+    // the improvement for this call: the configuration, and the window of the A/B measurement (SWG_W34_03_ALTERNATE); a change forgets every cache
+    bool cacheActive()
+    {
+        bool active = s_cacheConfigured;
+        if (active && BatchShadowStatistics::alternatePhase() == 0)
+            active = false;
+        if (active != s_cacheActive)
+        {
+            s_volumeCaches.clear();
+            s_cacheActive = active;
+        }
+        return active;
+    }
+
+    // the face test (the original expression; also the uncached path's)
+    inline bool faceLit(const Vector &n, const Vector &directionToLight_o, const X87::Rounder &rd)
+    {
+        using SpecialSupport::d;
+        const double dot = rd(rd(rd(d(n.z) * directionToLight_o.z) + rd(d(n.y) * directionToLight_o.y)) + rd(d(n.x) * directionToLight_o.x));
+        return 0.0 <= dot;
+    }
+
+    // stores a face test the way the original does (bool), reports whether the stored byte changed (the array starts uninitialised: compared as bytes)
+    inline bool storeFaceTest(ShadowVolume::ShadowPrimitive &primitive, int face, bool lit)
+    {
+        uint8_t &stored = reinterpret_cast<uint8_t *>(primitive.compactFaceDotTestArray)[face];
+        const uint8_t value = lit ? 1u : 0u;
+        if (stored == value)
+            return false;
+        stored = value;
+        return true;
+    }
+
+    // every face tested at `direction`, which becomes the reference of the margins; true when a stored test changed
+    bool testAllFaces(ShadowVolume::ShadowPrimitive &primitive, PrimitiveCache &primitiveCache, const Vector &direction, const X87::Rounder &rd)
+    {
+        using SpecialSupport::d;
+        const int faces = primitive.compactFaceCount;
+        if (!primitiveCache.valid)
+        {
+            primitiveCache.inverseNormalSum.resize(static_cast<size_t>(faces));
+            for (int face = 0; face < faces; ++face)
+            {
+                const Vector &n = primitive.compactFaceNormalArray[face];
+                const double sum = std::fabs(d(n.x)) + std::fabs(d(n.y)) + std::fabs(d(n.z));
+                primitiveCache.inverseNormalSum[static_cast<size_t>(face)] = (sum >= cs_minimumNormalSum && sum <= 1.0e30) ? static_cast<float>(1.0 / sum) : 0.0f;
+            }
+            primitiveCache.margin.resize(static_cast<size_t>(faces));
+            primitiveCache.referenceLit.resize(static_cast<size_t>(faces));
+        }
+        primitiveCache.nearFaces.clear();
+        bool changed = false;
+        for (int face = 0; face < faces; ++face)
+        {
+            const Vector &n = primitive.compactFaceNormalArray[face];
+            const double dot = rd(rd(rd(d(n.z) * direction.z) + rd(d(n.y) * direction.y)) + rd(d(n.x) * direction.x));
+            const bool lit = 0.0 <= dot;
+            changed |= storeFaceTest(primitive, face, lit);
+            primitiveCache.referenceLit[static_cast<size_t>(face)] = lit ? 1u : 0u;
+            const float inverse = primitiveCache.inverseNormalSum[static_cast<size_t>(face)];
+            float margin = -1.0f;
+            if (inverse > 0.0f)
+            {
+                const double m = std::fabs(dot) * static_cast<double>(inverse) * cs_marginRoundDown;
+                if (m < 1.0e30)                                          // a NaN or an overflow stays -1: always tested
+                    margin = static_cast<float>(m);
+            }
+            primitiveCache.margin[static_cast<size_t>(face)] = margin;
+            if (!(static_cast<double>(margin) > cs_nearLimit))
+                primitiveCache.nearFaces.push_back(face);
+        }
+        s_cacheStatistics.faceTests += static_cast<unsigned>(faces);
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowFaceTests, static_cast<unsigned>(faces));
+        primitiveCache.referenceDirection = direction;
+        primitiveCache.referenceMaximum = maximumComponent(direction);
+        primitiveCache.valid = true;
+        ++s_cacheStatistics.allFaces;
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowAllFaces);
+        return changed;
+    }
+
+    // the face tests of `direction` in compactFaceDotTestArray, testing as few faces as the bound allows; true when a stored test changed
+    bool updateFaceTests(ShadowVolume::ShadowPrimitive &primitive, PrimitiveCache &primitiveCache, const Vector &direction, const X87::Rounder &rd)
+    {
+        if (primitiveCache.valid && sameBits(direction, primitiveCache.lastDirection))
+        {
+            ++s_cacheStatistics.sameDirection;
+            BatchShadowStatistics::add(BatchShadowStatistics::C_shadowSameDirection);
+            return false;
+        }
+        if (!primitiveCache.valid)
+            return testAllFaces(primitive, primitiveCache, direction, rd);
+        const Vector &r = primitiveCache.referenceDirection;
+        const double dx = std::fabs(static_cast<double>(direction.x) - r.x);
+        const double dy = std::fabs(static_cast<double>(direction.y) - r.y);
+        const double dz = std::fabs(static_cast<double>(direction.z) - r.z);
+        const double delta = (dx > dy ? (dx > dz ? dx : dz) : (dy > dz ? dy : dz)) * (1.0 + 1.0e-12);
+        const double threshold = delta + cs_gamma * (maximumComponent(direction) + primitiveCache.referenceMaximum) + cs_tiny;
+        if (!(threshold <= cs_nearLimit))                               // moved too far (or not finite): every face, a new reference
+            return testAllFaces(primitive, primitiveCache, direction, rd);
+        bool changed = false;
+        unsigned tests = 0;
+        for (size_t i = 0; i < primitiveCache.nearFaces.size(); ++i)
+        {
+            const int face = primitiveCache.nearFaces[i];
+            bool lit;
+            if (static_cast<double>(primitiveCache.margin[static_cast<size_t>(face)]) > threshold)
+                lit = primitiveCache.referenceLit[static_cast<size_t>(face)] != 0;    // proven to be on the reference's side
+            else
+            {
+                lit = faceLit(primitive.compactFaceNormalArray[face], direction, rd);
+                ++tests;
+            }
+            changed |= storeFaceTest(primitive, face, lit);
+        }
+        s_cacheStatistics.faceTests += tests;
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowFaceTests, tests);
+        ++s_cacheStatistics.nearFaces;
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowNearFaces);
+        return changed;
+    }
+
+    // the far point (the volume is extruded to one point)
+    Vector farPointOf(const Vector &directionToLight_o, float extrudeDistance)
+    {
+        const float far3 = directionToLight_o.z * extrudeDistance;
+        const float far2 = directionToLight_o.y * extrudeDistance;
+        const float far1 = directionToLight_o.x * extrudeDistance;
+        return Vector(-far1, -far2, -far3);
     }
 }
 
@@ -262,7 +452,7 @@ void ShadowVolume::LocalShaderPrimitiveRenderCapsTwoSided::draw() const
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // ProxyLocalShaderPrimitive
 
-void ProxyLocalShaderPrimitive::install() { s_proxyPool.install("ProxyLocalShaderPrimitive::ms_memoryBlockManager", 0x1c, false, 0x100, 1, 0); }
+void ProxyLocalShaderPrimitive::install() { s_proxyPool.install("ProxyLocalShaderPrimitive::ms_memoryBlockManager", memoryBlockElementSize<ProxyLocalShaderPrimitive>(0x1c), false, 0x100, 1, 0); }
 void ProxyLocalShaderPrimitive::remove() { s_proxyPool.remove(); }
 void *ProxyLocalShaderPrimitive::operator new(size_t) { return s_proxyPool.allocate("ProxyLocalShaderPrimitive"); }
 void *ProxyLocalShaderPrimitive::operator new(size_t, void *place) { return place; }
@@ -310,7 +500,7 @@ Transform ProxyLocalShaderPrimitive::computeFarCapTransform() const
 
 void ProxyLocalShaderPrimitive::prepareToDraw() const
 {
-    const Vector &scale = (m_shadowVolume.getPrimitiveType() == ShadowVolume::PT_static) ? m_appearance.getScale() : Vector::xyz111;   // Appearance slot 19
+    const Vector &scale = (m_shadowVolume.getPrimitiveType() == ShadowVolume::PT_static) ? m_appearance.getScale() : Vector::xyz111;
     if (m_mode == M_extrude)
     {
         Graphics::setObjectToWorldTransformAndScale(m_appearance.getTransform_w(), scale);
@@ -329,7 +519,7 @@ void ShadowVolume::install()
 {
     ProxyLocalShaderPrimitive::install();
     s_installed = true;
-    s_permanentlyDisabled = ClientObjectHost::get().memoryManagerGetLimit() < 0x177;               // MemoryManager::getLimit
+    s_permanentlyDisabled = ClientObjectHost::get().memoryManagerGetLimit() < 375;               // MemoryManager::getLimit
     DebugFlags::registerFlag(s_permanentlyDisabled, "ClientObject", "permanentlyDisableShadowVolumes");
     if (s_permanentlyDisabled)
     {
@@ -364,13 +554,22 @@ void ShadowVolume::install()
     s_edgeBuffers.push_back(createEdgeBuffer());
 
     s_crashText[0] = 0;
-    ObjectExternals::hooks().crashReportAddStaticText(s_crashText);
+    ObjectExternals::hooks().crashReportAddDynamicText(s_crashText);
     ExitChain::add(&ShadowVolume::remove, "ShadowVolume", 0, false);
+
+    configureCache(OptionManager::getConfigFile());                                                // improvement: the process-wide ConfigFile
 }
 
 void ShadowVolume::remove()
 {
     CrashReportInformation::removeDynamicText(s_crashText);
+    if (s_cacheConfigured && s_cacheStatistics.primitives > 0)                                       // improvement: the cache statistics
+        Log::write("cached shadow volumes at exit: %u primitive extrusions (%u same direction, %u near faces only, %u all faces, %u cap / edge rebuilds), "
+                   "%u face tests (%.1f per extrusion), %u uncached volumes, %u animating positions kept", s_cacheStatistics.primitives, s_cacheStatistics.sameDirection,
+                   s_cacheStatistics.nearFaces, s_cacheStatistics.allFaces, s_cacheStatistics.edgesRebuilt, s_cacheStatistics.faceTests,
+                   static_cast<double>(s_cacheStatistics.faceTests) / static_cast<double>(s_cacheStatistics.primitives), s_cacheStatistics.uncached,
+                   s_cacheStatistics.animatingKept);
+    s_volumeCaches.clear();
     destroyEdgeBuffers();
     if (s_shaderIncrement)
     {
@@ -474,7 +673,33 @@ void ShadowVolume::resetForTesting()
     s_twoSided = false;
     s_shaderScreenAlpha = s_shaderTwoSided = s_shaderDecrement = s_shaderIncrement = nullptr;
     s_proxyListExists = false;
+    s_volumeCaches.clear();                                                                        // the cache statistics count on
 }
+
+// ---- improvement (no original counterpart): cached shadow volumes --------------------------------------------------------------------------------------------------
+
+void ShadowVolume::configureCache(const ConfigFile *config)
+{
+    const bool improvements = config ? ClientImprovements::isEnabled(*config) : true;
+    s_cacheConfigured = config ? ClientImprovements::isOn(*config, "cachedShadowVolumes") : true;
+    s_volumeCaches.clear();
+    s_cacheActive = false;
+    BatchShadowStatistics::setConfigured(-1, s_cacheConfigured ? 1 : 0);
+    Log::write("cached shadow volumes %s%s", s_cacheConfigured ? "on" : "off",
+               s_cacheConfigured ? "" : (improvements ? " ([ClientImprovements] cachedShadowVolumes=0)" : " ([ClientImprovements] enabled=0)"));
+}
+
+void ShadowVolume::setCacheEnabledForTesting(bool enabled)
+{
+    s_cacheConfigured = enabled;
+    s_volumeCaches.clear();
+    s_cacheActive = false;
+}
+
+bool ShadowVolume::isCacheEnabled() { return s_cacheConfigured; }
+void ShadowVolume::extrudeShadowVolumeUncachedForTesting(const Vector &directionToLight_o) const { extrudeShadowVolumeUncached(directionToLight_o); }
+ShadowVolume::CacheStatistics ShadowVolume::getCacheStatistics() { return s_cacheStatistics; }
+int ShadowVolume::getNumberOfCachedVolumes() { return static_cast<int>(s_volumeCaches.size()); }
 
 // darkens the pixels the volumes left in the stencil buffer: one viewport sized quad with the screen alpha shader (the stencil test is part of the shader)
 void ShadowVolume::renderShadowAlpha(const Camera *camera)
@@ -515,6 +740,9 @@ void ShadowVolume::renderShadowAlpha(const Camera *camera)
         vertexBuffer.unlock();
         Graphics::setStaticShader(s_shaderScreenAlpha->prepareToView(), 0);
         Graphics::setVertexBuffer(vertexBuffer);
+        // new code, no counterpart in the original: the plugin's marker of this quad, its colour and rectangle (ShadowAlphaApi.h; the plugin arms the
+        // draw only with [ClientImprovements] shadowSoftness above 0, another plugin is not called)
+        Graphics::shadowAlpha(packed.getArgb(), x0, y0, width, height);
         Graphics::drawTriangleFan();
         ++s_drawStatistics.screenAlphaDrawn;
     }
@@ -591,11 +819,13 @@ ShadowVolume::ShadowVolume(ShaderType shaderType, PrimitiveType primitiveType, c
 
 ShadowVolume::~ShadowVolume()
 {
+    if (!s_volumeCaches.empty())
+        s_volumeCaches.erase(this);                                                    // improvement: the volume's cache goes with it
     for (size_t i = 0; i < m_shadowPrimitiveList->size(); ++i)
     {
-        ShadowPrimitive *const p = (*m_shadowPrimitiveList)[i];
-        destroyShadowPrimitive(p);
-        delete p;
+        ShadowPrimitive *const primitive = (*m_shadowPrimitiveList)[i];
+        destroyShadowPrimitive(primitive);
+        delete primitive;
         (*m_shadowPrimitiveList)[i] = nullptr;
     }
     m_shadowPrimitiveList->clear();
@@ -619,15 +849,15 @@ int ShadowVolume::getMemorySize() const
         return 0xf0;
     for (size_t i = 0; i < m_shadowPrimitiveList->size(); ++i)
     {
-        const ShadowPrimitive *const p = (*m_shadowPrimitiveList)[i];
+        const ShadowPrimitive *const primitive = (*m_shadowPrimitiveList)[i];
         int size = 0;
-        if (p->compactIndexCount != 0)
+        if (primitive->compactIndexCount != 0)
         {
-            const int vertexBytes = p->shadowVertexBuffer ? p->shadowVertexBuffer->getVertexSize() * p->shadowVertexBuffer->getNumberOfVertices() : 0;
-            const int frontBytes = p->shadowFrontIndexBuffer ? p->shadowFrontIndexBuffer->getNumberOfIndices() * 2 : 0;
-            const int backBytes = p->shadowBackIndexBuffer ? p->shadowBackIndexBuffer->getNumberOfIndices() * 2 : 0;
-            size = backBytes + p->compactFaceCount +
-                   (p->compactEdgeCount * 5 + (p->compactVertexCount + p->compactFaceCount) * 3 + p->compactIndexCount) * 4 + 0x68 + vertexBytes + frontBytes;
+            const int vertexBytes = primitive->shadowVertexBuffer ? primitive->shadowVertexBuffer->getVertexSize() * primitive->shadowVertexBuffer->getNumberOfVertices() : 0;
+            const int frontBytes = primitive->shadowFrontIndexBuffer ? primitive->shadowFrontIndexBuffer->getNumberOfIndices() * 2 : 0;
+            const int backBytes = primitive->shadowBackIndexBuffer ? primitive->shadowBackIndexBuffer->getNumberOfIndices() * 2 : 0;
+            size = backBytes + primitive->compactFaceCount +
+                   (primitive->compactEdgeCount * 5 + (primitive->compactVertexCount + primitive->compactFaceCount) * 3 + primitive->compactIndexCount) * 4 + 0x68 + vertexBytes + frontBytes;
         }
         total += size;
     }
@@ -654,29 +884,30 @@ void ShadowVolume::addPrimitive(const VertexBufferReadIterator &vertexBufferRead
 {
     using SpecialSupport::d;
     using SpecialSupport::f;
+    const BatchShadowStatistics::Scope timer(BatchShadowStatistics::T_shadowAdd);       // measurement only (one test without SWG_W34_03_STATS)
     if (numberOfVertices == 0 && numberOfIndices == 0)
         return;
 
     // static primitives add a primitive each call, an animating shadow volume has exactly one primitive that is refreshed
     if (m_primitiveType == PT_static || (m_primitiveType == PT_animating && m_shadowPrimitiveList->empty()))
         m_shadowPrimitiveList->push_back(new ShadowPrimitive);
-    ShadowPrimitive &p = *m_shadowPrimitiveList->back();
+    ShadowPrimitive &primitive = *m_shadowPrimitiveList->back();
 
-    if (!p.compactVertexArray)
+    if (!primitive.compactVertexArray)
     {
-        p.compactVertexArray = reinterpret_cast<Vector *>(new unsigned char[static_cast<size_t>(numberOfVertices) * sizeof(Vector)]);
-        std::memset(p.compactVertexArray, 0, static_cast<size_t>(numberOfVertices) * sizeof(Vector));
-        p.compactVertexCount = 0;
+        primitive.compactVertexArray = reinterpret_cast<Vector *>(new unsigned char[static_cast<size_t>(numberOfVertices) * sizeof(Vector)]);
+        std::memset(primitive.compactVertexArray, 0, static_cast<size_t>(numberOfVertices) * sizeof(Vector));
+        primitive.compactVertexCount = 0;
     }
-    if (!p.compactIndexArray)
+    if (!primitive.compactIndexArray)
     {
-        p.compactIndexArray = reinterpret_cast<Index *>(new unsigned char[static_cast<size_t>(numberOfIndices) * 2]);
-        p.compactIndexCount = 0;
+        primitive.compactIndexArray = reinterpret_cast<Index *>(new unsigned char[static_cast<size_t>(numberOfIndices) * 2]);
+        primitive.compactIndexCount = 0;
     }
-    if (!p.compactEdgeArray)
+    if (!primitive.compactEdgeArray)
     {
-        p.compactEdgeArray = reinterpret_cast<Edge *>(new unsigned char[static_cast<size_t>(numberOfIndices) * sizeof(Edge)]);
-        p.compactEdgeCount = 0;
+        primitive.compactEdgeArray = reinterpret_cast<Edge *>(new unsigned char[static_cast<size_t>(numberOfIndices) * sizeof(Edge)]);
+        primitive.compactEdgeCount = 0;
     }
 
     if (m_primitiveType == PT_static)
@@ -684,103 +915,129 @@ void ShadowVolume::addPrimitive(const VertexBufferReadIterator &vertexBufferRead
         for (int i = 0; i < numberOfIndices; ++i)
         {
             const VertexBufferReadIterator vertex = vertexBufferReadIterator + indexArray[i];
-            p.compactIndexArray[p.compactIndexCount] = findOrAdd(p.compactVertexArray, p.compactVertexCount, vertex.getPosition());
-            ++p.compactIndexCount;
+            primitive.compactIndexArray[primitive.compactIndexCount] = findOrAdd(primitive.compactVertexArray, primitive.compactVertexCount, vertex.getPosition());
+            ++primitive.compactIndexCount;
         }
     }
-    else if (m_primitiveType == PT_animating && !p.compactIndexArrayToIndexArrayMap)
+    else if (m_primitiveType == PT_animating && !primitive.compactIndexArrayToIndexArrayMap)
     {
-        p.compactIndexArrayToIndexArrayMap = reinterpret_cast<Index *>(new unsigned char[static_cast<size_t>(numberOfIndices) * 2]);
+        primitive.compactIndexArrayToIndexArrayMap = reinterpret_cast<Index *>(new unsigned char[static_cast<size_t>(numberOfIndices) * 2]);
         for (int i = 0; i < numberOfIndices; ++i)
         {
             const VertexBufferReadIterator vertex = vertexBufferReadIterator + indexArray[i];
-            const Index compact = findOrAdd(p.compactVertexArray, p.compactVertexCount, vertex.getPosition());
-            p.compactIndexArray[p.compactIndexCount] = compact;
-            ++p.compactIndexCount;
-            p.compactIndexArrayToIndexArrayMap[compact] = indexArray[i];
+            const Index compact = findOrAdd(primitive.compactVertexArray, primitive.compactVertexCount, vertex.getPosition());
+            primitive.compactIndexArray[primitive.compactIndexCount] = compact;
+            ++primitive.compactIndexCount;
+            primitive.compactIndexArrayToIndexArrayMap[compact] = indexArray[i];
         }
     }
 
     // a mesh with more than 0x10000 / 6 compact indices is dropped
-    if (p.compactIndexCount * 6 > 0x10000)
+    if (primitive.compactIndexCount * 6 > 0x10000)
     {
-        delete[] reinterpret_cast<unsigned char *>(p.compactVertexArray);
-        p.compactVertexArray = nullptr;
-        p.compactVertexCount = 0;
-        delete[] reinterpret_cast<unsigned char *>(p.compactIndexArray);
-        p.compactIndexArray = nullptr;
-        p.compactIndexCount = 0;
-        delete[] reinterpret_cast<unsigned char *>(p.compactEdgeArray);
-        p.compactEdgeArray = nullptr;
-        p.compactEdgeCount = 0;
-        delete[] reinterpret_cast<unsigned char *>(p.compactIndexArrayToIndexArrayMap);
-        p.compactIndexArrayToIndexArrayMap = nullptr;
+        if (!s_volumeCaches.empty())
+            s_volumeCaches.erase(this);                                                // the cached face tests no longer belong to this geometry
+        delete[] reinterpret_cast<unsigned char *>(primitive.compactVertexArray);
+        primitive.compactVertexArray = nullptr;
+        primitive.compactVertexCount = 0;
+        delete[] reinterpret_cast<unsigned char *>(primitive.compactIndexArray);
+        primitive.compactIndexArray = nullptr;
+        primitive.compactIndexCount = 0;
+        delete[] reinterpret_cast<unsigned char *>(primitive.compactEdgeArray);
+        primitive.compactEdgeArray = nullptr;
+        primitive.compactEdgeCount = 0;
+        delete[] reinterpret_cast<unsigned char *>(primitive.compactIndexArrayToIndexArrayMap);
+        primitive.compactIndexArrayToIndexArrayMap = nullptr;
         return;
     }
 
-    p.compactFaceCount = p.compactIndexCount / 3;
-    if (!p.compactFaceNormalArray)
+    primitive.compactFaceCount = primitive.compactIndexCount / 3;
+    if (!primitive.compactFaceNormalArray)
     {
-        p.compactFaceNormalArray = reinterpret_cast<Vector *>(new unsigned char[static_cast<size_t>(p.compactFaceCount) * sizeof(Vector)]);
-        std::memset(p.compactFaceNormalArray, 0, static_cast<size_t>(p.compactFaceCount) * sizeof(Vector));
+        primitive.compactFaceNormalArray = reinterpret_cast<Vector *>(new unsigned char[static_cast<size_t>(primitive.compactFaceCount) * sizeof(Vector)]);
+        std::memset(primitive.compactFaceNormalArray, 0, static_cast<size_t>(primitive.compactFaceCount) * sizeof(Vector));
     }
-    if (!p.compactFaceDotTestArray)
-        p.compactFaceDotTestArray = reinterpret_cast<bool *>(new unsigned char[static_cast<size_t>(p.compactFaceCount)]);
+    if (!primitive.compactFaceDotTestArray)
+        primitive.compactFaceDotTestArray = reinterpret_cast<bool *>(new unsigned char[static_cast<size_t>(primitive.compactFaceCount)]);
+
+    // Improvement ([ClientImprovements] cachedShadowVolumes): an animating primitive built before whose vertices are the positions it holds (the skinning
+    // skipped this frame: every other frame skinning, SM_noSkinning) would get the same positions, shadow vertex buffer and face normals again: kept as they are.
+    // Any other call makes new face normals, so the volume's cached face tests are forgotten.
+    if (m_primitiveType == PT_animating)
+    {
+        if (primitive.computedEdgeConnectivity && s_cacheConfigured && BatchShadowStatistics::alternatePhase() != 0)
+        {
+            bool same = true;
+            for (int i = 0; i < primitive.compactVertexCount && same; ++i)
+            {
+                const VertexBufferReadIterator vertex = vertexBufferReadIterator + primitive.compactIndexArrayToIndexArrayMap[i];
+                same = std::memcmp(&primitive.compactVertexArray[i], &vertex.getPosition(), sizeof(Vector)) == 0;
+            }
+            if (same)
+            {
+                ++s_cacheStatistics.animatingKept;
+                BatchShadowStatistics::add(BatchShadowStatistics::C_shadowAnimatingKept);
+                return;
+            }
+        }
+        if (!s_volumeCaches.empty())
+            s_volumeCaches.erase(this);
+    }
 
     // animating: the compact positions follow the current vertex data
     if (m_primitiveType == PT_animating)
     {
-        for (int i = 0; i < p.compactVertexCount; ++i)
+        for (int i = 0; i < primitive.compactVertexCount; ++i)
         {
-            const VertexBufferReadIterator vertex = vertexBufferReadIterator + p.compactIndexArrayToIndexArrayMap[i];
-            p.compactVertexArray[i] = vertex.getPosition();
+            const VertexBufferReadIterator vertex = vertexBufferReadIterator + primitive.compactIndexArrayToIndexArrayMap[i];
+            primitive.compactVertexArray[i] = vertex.getPosition();
         }
     }
 
     // the position only vertex buffer the caps are drawn from
-    if ((m_primitiveType == PT_static && !p.shadowVertexBuffer) || m_primitiveType == PT_animating)
+    if ((m_primitiveType == PT_static && !primitive.shadowVertexBuffer) || m_primitiveType == PT_animating)
     {
-        if (!p.shadowVertexBuffer)
-            p.shadowVertexBuffer = new SystemVertexBuffer(positionOnlyFormat(), p.compactVertexCount);
-        VertexBufferReadWriteIterator v = p.shadowVertexBuffer->begin();
-        for (int i = 0; i < p.compactVertexCount; ++i, ++v)
-            v.setPosition(p.compactVertexArray[i]);
+        if (!primitive.shadowVertexBuffer)
+            primitive.shadowVertexBuffer = new SystemVertexBuffer(positionOnlyFormat(), primitive.compactVertexCount);
+        VertexBufferReadWriteIterator v = primitive.shadowVertexBuffer->begin();
+        for (int i = 0; i < primitive.compactVertexCount; ++i, ++v)
+            v.setPosition(primitive.compactVertexArray[i]);
     }
 
-    if (!p.shadowFrontIndexBuffer)
-        p.shadowFrontIndexBuffer = new SystemIndexBuffer(p.compactIndexCount);
-    if (!p.shadowBackIndexBuffer)
-        p.shadowBackIndexBuffer = new SystemIndexBuffer(p.compactIndexCount);
+    if (!primitive.shadowFrontIndexBuffer)
+        primitive.shadowFrontIndexBuffer = new SystemIndexBuffer(primitive.compactIndexCount);
+    if (!primitive.shadowBackIndexBuffer)
+        primitive.shadowBackIndexBuffer = new SystemIndexBuffer(primitive.compactIndexCount);
 
     // edge connectivity (once)
-    if (!p.computedEdgeConnectivity)
+    if (!primitive.computedEdgeConnectivity)
     {
-        for (int face = 0; face < p.compactFaceCount; ++face)
+        for (int face = 0; face < primitive.compactFaceCount; ++face)
         {
-            const int a = p.compactIndexArray[face * 3];
-            const int b = p.compactIndexArray[face * 3 + 1];
-            const int c = p.compactIndexArray[face * 3 + 2];
-            addEdge(p.compactEdgeArray, p.compactEdgeCount, a, b, face);
-            addEdge(p.compactEdgeArray, p.compactEdgeCount, b, c, face);
-            addEdge(p.compactEdgeArray, p.compactEdgeCount, c, a, face);
+            const int a = primitive.compactIndexArray[face * 3];
+            const int b = primitive.compactIndexArray[face * 3 + 1];
+            const int c = primitive.compactIndexArray[face * 3 + 2];
+            addEdge(primitive.compactEdgeArray, primitive.compactEdgeCount, a, b, face);
+            addEdge(primitive.compactEdgeArray, primitive.compactEdgeCount, b, c, face);
+            addEdge(primitive.compactEdgeArray, primitive.compactEdgeCount, c, a, face);
         }
-        p.computedEdgeConnectivity = true;
+        primitive.computedEdgeConnectivity = true;
     }
 
     // face normals (not normalised): n = (a - c) x (b - a) evaluated with the register rounding
     const X87::Rounder rd;
-    for (int face = 0; face < p.compactFaceCount; ++face)
+    for (int face = 0; face < primitive.compactFaceCount; ++face)
     {
-        const Vector &a = p.compactVertexArray[p.compactIndexArray[face * 3]];
-        const Vector &b = p.compactVertexArray[p.compactIndexArray[face * 3 + 1]];
-        const Vector &c = p.compactVertexArray[p.compactIndexArray[face * 3 + 2]];
+        const Vector &a = primitive.compactVertexArray[primitive.compactIndexArray[face * 3]];
+        const Vector &b = primitive.compactVertexArray[primitive.compactIndexArray[face * 3 + 1]];
+        const Vector &c = primitive.compactVertexArray[primitive.compactIndexArray[face * 3 + 2]];
         const float acx = f(rd(d(a.x) - c.x));
         const float acy = f(rd(d(a.y) - c.y));
         const double acz = rd(d(a.z) - c.z);
         const double bax = rd(d(b.x) - a.x);
         const double bay = rd(d(b.y) - a.y);
         const double baz = rd(d(b.z) - a.z);
-        Vector &n = p.compactFaceNormalArray[face];
+        Vector &n = primitive.compactFaceNormalArray[face];
         n.x = f(rd(rd(d(acy) * baz) - rd(acz * bay)));
         n.y = f(rd(rd(acz * bax) - rd(baz * d(acx))));
         n.z = f(rd(rd(d(acx) * bay) - rd(d(acy) * bax)));
@@ -802,7 +1059,7 @@ void ShadowVolume::render(const Object *object, const Appearance *appearance) co
         const Object *const root2 = object->getRootParent();
         if (!root2->isInWorld())
         {
-            const ContainedByProperty *const containedBy = object->getContainedByProperty();   // Object slot 8
+            const ContainedByProperty *const containedBy = object->getContainedByProperty();
             if (!containedBy)
             {
                 inWorldCell = true;
@@ -820,7 +1077,7 @@ void ShadowVolume::render(const Object *object, const Appearance *appearance) co
         }
     }
 
-    const Sphere *const sphere = appearance->getSphere();                            // Appearance slot 2
+    const Sphere *const sphere = appearance->getSphere();
     const Transform &transform = appearance->getTransform_w();
     const Vector position_w(transform.matrix[0][3], transform.matrix[1][3], transform.matrix[2][3]);
     if (!ShadowManager::volumetricShouldRender(ShaderPrimitiveSorter::getCurrentCamera(), position_w, sphere->getRadius()))
@@ -849,7 +1106,17 @@ void ShadowVolume::render(const Object *object, const Appearance *appearance) co
 }
 
 // classify the faces against the light, split the compact indices into the lit / unlit cap lists and extrude the silhouette edges to the far point
+// (improvement: with [ClientImprovements] cachedShadowVolumes the cached path below gives the same results; with the key off this is the original code)
 void ShadowVolume::extrudeShadowVolume(const Vector &directionToLight_o) const
+{
+    const BatchShadowStatistics::Scope timer(BatchShadowStatistics::T_shadowExtrude);   // measurement only (one test without SWG_W34_03_STATS)
+    if (cacheActive() && extrudeShadowVolumeCached(directionToLight_o))
+        return;
+    extrudeShadowVolumeUncached(directionToLight_o);
+}
+
+// the body (the path with the cachedShadowVolumes key off, and of a volume the cache sends back)
+void ShadowVolume::extrudeShadowVolumeUncached(const Vector &directionToLight_o) const
 {
     using SpecialSupport::d;
     using SpecialSupport::f;
@@ -859,33 +1126,36 @@ void ShadowVolume::extrudeShadowVolume(const Vector &directionToLight_o) const
     const X87::Rounder rd;
     for (size_t primitiveIndex = 0; primitiveIndex < m_shadowPrimitiveList->size(); ++primitiveIndex)
     {
-        ShadowPrimitive &p = *(*m_shadowPrimitiveList)[primitiveIndex];
-        if (p.compactIndexCount == 0)
+        ShadowPrimitive &primitive = *(*m_shadowPrimitiveList)[primitiveIndex];
+        if (primitive.compactIndexCount == 0)
             continue;
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowPrimitives);
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowUncached);
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowFaceTests, static_cast<unsigned>(primitive.compactFaceCount));
 
         // which faces look towards the light: dot >= 0 with the sum (nz*dz + ny*dy) + nx*dx
-        for (int face = 0; face < p.compactFaceCount; ++face)
+        for (int face = 0; face < primitive.compactFaceCount; ++face)
         {
-            const Vector &n = p.compactFaceNormalArray[face];
+            const Vector &n = primitive.compactFaceNormalArray[face];
             const double dot = rd(rd(rd(d(n.z) * directionToLight_o.z) + rd(d(n.y) * directionToLight_o.y)) + rd(d(n.x) * directionToLight_o.x));
-            p.compactFaceDotTestArray[face] = 0.0 <= dot;
+            primitive.compactFaceDotTestArray[face] = 0.0 <= dot;
         }
 
         // the cap index lists
-        Index *front = p.shadowFrontIndexBuffer->begin();
-        Index *back = p.shadowBackIndexBuffer->begin();
-        p.shadowFrontIndexCount = 0;
-        p.shadowBackIndexCount = 0;
-        for (int face = 0; face < p.compactFaceCount; ++face)
+        Index *front = primitive.shadowFrontIndexBuffer->begin();
+        Index *back = primitive.shadowBackIndexBuffer->begin();
+        primitive.shadowFrontIndexCount = 0;
+        primitive.shadowBackIndexCount = 0;
+        for (int face = 0; face < primitive.compactFaceCount; ++face)
         {
-            const Index *const triangle = p.compactIndexArray + face * 3;
-            if (!p.compactFaceDotTestArray[face])
+            const Index *const triangle = primitive.compactIndexArray + face * 3;
+            if (!primitive.compactFaceDotTestArray[face])
             {
                 back[0] = triangle[0];
                 back[1] = triangle[1];
                 back[2] = triangle[2];
                 back += 3;
-                p.shadowBackIndexCount += 3;
+                primitive.shadowBackIndexCount += 3;
             }
             else
             {
@@ -893,7 +1163,7 @@ void ShadowVolume::extrudeShadowVolume(const Vector &directionToLight_o) const
                 front[1] = triangle[1];
                 front[2] = triangle[2];
                 front += 3;
-                p.shadowFrontIndexCount += 3;
+                primitive.shadowFrontIndexCount += 3;
             }
         }
 
@@ -915,11 +1185,11 @@ void ShadowVolume::extrudeShadowVolume(const Vector &directionToLight_o) const
         const Vector farPoint(-far1, -far2, -far3);
 
         int triangleCounter = 0;
-        for (int edgeIndex = 0; edgeIndex < p.compactEdgeCount; ++edgeIndex)
+        for (int edgeIndex = 0; edgeIndex < primitive.compactEdgeCount; ++edgeIndex)
         {
-            const Edge &edge = p.compactEdgeArray[edgeIndex];
-            const bool face0Lit = p.compactFaceDotTestArray[edge.face[0]];
-            const bool silhouette = (edge.numberOfFaces == 1 && face0Lit) || (edge.numberOfFaces == 2 && face0Lit != p.compactFaceDotTestArray[edge.face[1]]);
+            const Edge &edge = primitive.compactEdgeArray[edgeIndex];
+            const bool face0Lit = primitive.compactFaceDotTestArray[edge.face[0]];
+            const bool silhouette = (edge.numberOfFaces == 1 && face0Lit) || (edge.numberOfFaces == 2 && face0Lit != primitive.compactFaceDotTestArray[edge.face[1]]);
             if (!silhouette)
                 continue;
 
@@ -928,20 +1198,20 @@ void ShadowVolume::extrudeShadowVolume(const Vector &directionToLight_o) const
             if (edge.numberOfFaces == 2)
             {
                 const int litFace = face0Lit ? edge.face[0] : edge.face[1];
-                const Index *const triangle = p.compactIndexArray + litFace * 3;
+                const Index *const triangle = primitive.compactIndexArray + litFace * 3;
                 for (int corner = 0; corner < 3; ++corner)
                 {
                     if (static_cast<int>(triangle[corner]) == edge.v0)
                     {
-                        if (static_cast<int>(p.compactIndexArray[(corner + 2) % 3 + litFace * 3]) == edge.v1)
+                        if (static_cast<int>(primitive.compactIndexArray[(corner + 2) % 3 + litFace * 3]) == edge.v1)
                             reversed = true;
                         break;
                     }
                 }
             }
 
-            const Vector v0 = p.compactVertexArray[edge.v0];
-            const Vector v1 = p.compactVertexArray[edge.v1];
+            const Vector v0 = primitive.compactVertexArray[edge.v0];
+            const Vector v1 = primitive.compactVertexArray[edge.v1];
 
             if (s_maximumVertexBufferSize <= s_edgeBuffers[entryIndex].vertexCount)
             {
@@ -983,6 +1253,174 @@ void ShadowVolume::extrudeShadowVolume(const Vector &directionToLight_o) const
     }
 }
 
+// Improvement (no original counterpart): extrudeShadowVolume with the cache of every primitive (see the namespace above).  The face tests come from
+// updateFaceTests (equal to the original's); when none changed, the cap lists in the primitive's index buffers are already the ones the original would write and the
+// silhouette triangles are the recorded ones with this direction's far point; otherwise the cap lists and the triangles are made as the original makes them (and
+// recorded).  The edge buffers of the pool are taken in the original's order.  A primitive whose silhouette could fill an edge buffer (the original then overwrites
+// pool records, a sequence the cache does not replay) sends the whole volume to the original code: false, before anything was changed.
+bool ShadowVolume::extrudeShadowVolumeCached(const Vector &directionToLight_o) const
+{
+    for (size_t primitiveIndex = 0; primitiveIndex < m_shadowPrimitiveList->size(); ++primitiveIndex)
+    {
+        const ShadowPrimitive &primitive = *(*m_shadowPrimitiveList)[primitiveIndex];
+        if (primitive.compactIndexCount != 0 && primitive.compactEdgeCount > s_maximumVertexBufferSize / 3)
+        {
+            s_volumeCaches.erase(this);                      // the original code writes the face tests and cap lists
+            s_cacheStatistics.uncached += 1;
+            return false;
+        }
+    }
+
+    std::snprintf(s_crashText, sizeof(s_crashText), "ShadowVolume: %s\n", m_debugName ? m_debugName : "");
+    s_numberOfEdgeBuffersUsed = 0;
+    const X87::Rounder rd;
+
+    VolumeCache &cache = s_volumeCaches[this];
+    if (cache.primitives.size() != m_shadowPrimitiveList->size())
+        cache.primitives.resize(m_shadowPrimitiveList->size());
+
+    for (size_t primitiveIndex = 0; primitiveIndex < m_shadowPrimitiveList->size(); ++primitiveIndex)
+    {
+        ShadowPrimitive &primitive = *(*m_shadowPrimitiveList)[primitiveIndex];
+        if (primitive.compactIndexCount == 0)
+            continue;
+        PrimitiveCache &primitiveCache = cache.primitives[primitiveIndex];
+        ++s_cacheStatistics.primitives;
+        BatchShadowStatistics::add(BatchShadowStatistics::C_shadowPrimitives);
+
+        const bool changed = updateFaceTests(primitive, primitiveCache, directionToLight_o, rd);
+        primitiveCache.lastDirection = directionToLight_o;
+
+        // the next edge buffer of the pool (as the original)
+        if (static_cast<int>(s_edgeBuffers.size()) <= s_numberOfEdgeBuffersUsed)
+            s_edgeBuffers.push_back(createEdgeBuffer());
+        EdgeBuffer &entry = s_edgeBuffers[static_cast<size_t>(s_numberOfEdgeBuffersUsed)];
+        ++s_numberOfEdgeBuffersUsed;
+
+        if (changed || !primitiveCache.edgesValid)
+        {
+            // the cap index lists (the original's loop)
+            Index *front = primitive.shadowFrontIndexBuffer->begin();
+            Index *back = primitive.shadowBackIndexBuffer->begin();
+            primitive.shadowFrontIndexCount = 0;
+            primitive.shadowBackIndexCount = 0;
+            for (int face = 0; face < primitive.compactFaceCount; ++face)
+            {
+                const Index *const triangle = primitive.compactIndexArray + face * 3;
+                if (!primitive.compactFaceDotTestArray[face])
+                {
+                    back[0] = triangle[0];
+                    back[1] = triangle[1];
+                    back[2] = triangle[2];
+                    back += 3;
+                    primitive.shadowBackIndexCount += 3;
+                }
+                else
+                {
+                    front[0] = triangle[0];
+                    front[1] = triangle[1];
+                    front[2] = triangle[2];
+                    front += 3;
+                    primitive.shadowFrontIndexCount += 3;
+                }
+            }
+
+            // the silhouette triangles (the original's loop; no edge buffer can fill up here), recorded
+            const Vector farPoint = farPointOf(directionToLight_o, cms_extrudeDistance);
+            primitiveCache.edgeVertices.clear();
+            primitiveCache.edgeIndices.clear();
+            VertexBufferReadWriteIterator vertexIterator = entry.vertexBuffer->begin();
+            Index *indexData = entry.indexBuffer->begin();
+            int triangleCounter = 0;
+            for (int edgeIndex = 0; edgeIndex < primitive.compactEdgeCount; ++edgeIndex)
+            {
+                const Edge &edge = primitive.compactEdgeArray[edgeIndex];
+                const bool face0Lit = primitive.compactFaceDotTestArray[edge.face[0]];
+                const bool silhouette = (edge.numberOfFaces == 1 && face0Lit) || (edge.numberOfFaces == 2 && face0Lit != primitive.compactFaceDotTestArray[edge.face[1]]);
+                if (!silhouette)
+                    continue;
+                bool reversed = false;
+                if (edge.numberOfFaces == 2)
+                {
+                    const int litFace = face0Lit ? edge.face[0] : edge.face[1];
+                    const Index *const triangle = primitive.compactIndexArray + litFace * 3;
+                    for (int corner = 0; corner < 3; ++corner)
+                    {
+                        if (static_cast<int>(triangle[corner]) == edge.v0)
+                        {
+                            if (static_cast<int>(primitive.compactIndexArray[(corner + 2) % 3 + litFace * 3]) == edge.v1)
+                                reversed = true;
+                            break;
+                        }
+                    }
+                }
+                const Vector v0 = primitive.compactVertexArray[edge.v0];
+                const Vector v1 = primitive.compactVertexArray[edge.v1];
+                vertexIterator.setPosition(v0);
+                ++vertexIterator;
+                vertexIterator.setPosition(v1);
+                ++vertexIterator;
+                vertexIterator.setPosition(farPoint);
+                ++vertexIterator;
+                primitiveCache.edgeVertices.push_back(v0);
+                primitiveCache.edgeVertices.push_back(v1);
+                primitiveCache.edgeVertices.push_back(farPoint);
+
+                const Index base = static_cast<Index>(static_cast<short>(triangleCounter) * 3);
+                indexData[0] = base;
+                if (!reversed)
+                {
+                    indexData[1] = static_cast<Index>(base + 2);
+                    indexData[2] = static_cast<Index>(base + 1);
+                }
+                else
+                {
+                    indexData[1] = static_cast<Index>(base + 1);
+                    indexData[2] = static_cast<Index>(base + 2);
+                }
+                primitiveCache.edgeIndices.insert(primitiveCache.edgeIndices.end(), indexData, indexData + 3);
+                indexData += 3;
+                ++triangleCounter;
+            }
+            entry.vertexCount = 3 * triangleCounter;
+            entry.indexCount = 3 * triangleCounter;
+            primitiveCache.edgesValid = true;
+            primitiveCache.edgeDirection = directionToLight_o;
+            ++s_cacheStatistics.edgesRebuilt;
+            BatchShadowStatistics::add(BatchShadowStatistics::C_shadowEdgesRebuilt);
+        }
+        else
+        {
+            // the same faces lit: the cap lists stay; the recorded triangles with this direction's far point
+            const int count = static_cast<int>(primitiveCache.edgeVertices.size());
+            if (!sameBits(directionToLight_o, primitiveCache.edgeDirection))
+            {
+                const Vector farPoint = farPointOf(directionToLight_o, cms_extrudeDistance);
+                for (int i = 2; i < count; i += 3)
+                    primitiveCache.edgeVertices[static_cast<size_t>(i)] = farPoint;
+                primitiveCache.edgeDirection = directionToLight_o;
+            }
+            VertexBufferReadWriteIterator vertexIterator = entry.vertexBuffer->begin();
+            const VertexBufferDescriptor &descriptor = *vertexIterator.getDescriptor();
+            if (descriptor.vertexSize == static_cast<int>(sizeof(Vector)) && descriptor.offsetPosition == 0)
+            {
+                if (count != 0)
+                    std::memcpy(vertexIterator.rawData(), primitiveCache.edgeVertices.data(), static_cast<size_t>(count) * sizeof(Vector));
+            }
+            else
+            {
+                for (int i = 0; i < count; ++i, ++vertexIterator)
+                    vertexIterator.setPosition(primitiveCache.edgeVertices[static_cast<size_t>(i)]);
+            }
+            if (count != 0)
+                std::memcpy(entry.indexBuffer->begin(), primitiveCache.edgeIndices.data(), static_cast<size_t>(count) * sizeof(Index));
+            entry.vertexCount = count;
+            entry.indexCount = count;
+        }
+    }
+    return true;
+}
+
 // draws every extruded edge buffer built by extrudeShadowVolume this frame
 void ShadowVolume::renderShadowVolumeEdges()
 {
@@ -1002,23 +1440,23 @@ void ShadowVolume::renderShadowVolumeCaps(CapMode capMode) const
 {
     for (size_t i = 0; i < m_shadowPrimitiveList->size(); ++i)
     {
-        const ShadowPrimitive &p = *(*m_shadowPrimitiveList)[i];
+        const ShadowPrimitive &primitive = *(*m_shadowPrimitiveList)[i];
         if (capMode == CM_front)
         {
-            if (p.shadowFrontIndexCount != 0)
+            if (primitive.shadowFrontIndexCount != 0)
             {
-                setVertexBufferFromSystem(p.shadowVertexBuffer, p.shadowVertexBuffer->getNumberOfVertices());
-                setIndexBufferFromSystem(p.shadowFrontIndexBuffer, p.shadowFrontIndexBuffer->getNumberOfIndices());
-                Graphics::drawIndexedTriangleList(0, 0, p.shadowVertexBuffer->getNumberOfVertices(), 0, p.shadowFrontIndexCount / 3);
+                setVertexBufferFromSystem(primitive.shadowVertexBuffer, primitive.shadowVertexBuffer->getNumberOfVertices());
+                setIndexBufferFromSystem(primitive.shadowFrontIndexBuffer, primitive.shadowFrontIndexBuffer->getNumberOfIndices());
+                Graphics::drawIndexedTriangleList(0, 0, primitive.shadowVertexBuffer->getNumberOfVertices(), 0, primitive.shadowFrontIndexCount / 3);
             }
         }
         else if (capMode == CM_back)
         {
-            if (p.shadowBackIndexCount != 0)
+            if (primitive.shadowBackIndexCount != 0)
             {
-                setVertexBufferFromSystem(p.shadowVertexBuffer, p.shadowVertexBuffer->getNumberOfVertices());
-                setIndexBufferFromSystem(p.shadowBackIndexBuffer, p.shadowBackIndexBuffer->getNumberOfIndices());
-                Graphics::drawIndexedTriangleList(0, 0, p.shadowVertexBuffer->getNumberOfVertices(), 0, p.shadowBackIndexCount / 3);
+                setVertexBufferFromSystem(primitive.shadowVertexBuffer, primitive.shadowVertexBuffer->getNumberOfVertices());
+                setIndexBufferFromSystem(primitive.shadowBackIndexBuffer, primitive.shadowBackIndexBuffer->getNumberOfIndices());
+                Graphics::drawIndexedTriangleList(0, 0, primitive.shadowVertexBuffer->getNumberOfVertices(), 0, primitive.shadowBackIndexCount / 3);
             }
         }
     }

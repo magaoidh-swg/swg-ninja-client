@@ -4,8 +4,8 @@
 // Original layout: CuiMediator 0x84 | +0x84 UIEventCallback | +0x88 UINotification (UI clock listener) | +0x8c screenshotname | +0x90 text | +0x94 pie | +0x98 backbutton |
 //   +0x9c screenshot | +0xa0 textprogress.
 //
-// the loading screens audit: the "pie" is the typed CodeData lookup of a UIPie (with type 0x28, Fatal when the object is missing or is not a pie) and
-// update gives it the loading percent (UIPie::SetValue); the UI library has UIPie since 339f47b7.
+// The "pie" is the typed CodeData lookup of a UIPie (with type 0x28, Fatal when the object is missing or is not a pie) and
+// update gives it the loading percent (UIPie::SetValue).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUILOADINGSPACE_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUILOADINGSPACE_H
 

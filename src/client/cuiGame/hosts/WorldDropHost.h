@@ -1,9 +1,9 @@
 // WorldDropHost.h -- the drag and drop onto the world.  SwgCuiHud (swgUserInterface/hud) does not link the drag info / drag manager library, so the two
 // routines of the original HUD that read the CuiDragInfo it keeps at +0x1a8 are bound here into SwgCuiHudServices:
-//   the DragOver test              a game object may be dropped on the hovered object when CuiDragManager::isDropOk (empty slot name) agrees; a command or
+//   the DragOver test  a game object may be dropped on the hovered object when CuiDragManager::isDropOk (empty slot name) agrees; a command or
 //                                  macro drag info with a command value whose command string starts with "/ui action chatTab "
 //                                  may be dropped anywhere
-//   the drop                       the game object onto the hovered object (CuiDragManager::handleDrop, empty slot name); with a window manager, the chat tab into a
+//   the drop  the game object onto the hovered object (CuiDragManager::handleDrop, empty slot name); with a window manager, the chat tab into a
 //                                  new chat window at the drop point (SwgCuiChatWindow: not implemented, reported UNIMPLEMENTED); then the drag
 //                                  info is cleared
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_WORLDDROPHOST_H

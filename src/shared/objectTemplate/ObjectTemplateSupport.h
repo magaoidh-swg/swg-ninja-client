@@ -1,18 +1,20 @@
 // ObjectTemplateSupport.h -- one-file adapters used by the object template system.
-// Notes:
-//   * CrcString normalisation (applied by PersistentCrcString / TemporaryCrcString::set when the "normalize" flag is
-//     true): back slashes become '/', runs of
+//
+// NOTES
+//   * CrcString normalisation (called from PersistentCrcString /
+//     TemporaryCrcString::set when the "normalize" flag is true): back slashes become '/', runs of
 //     slashes collapse to one, a leading slash and any '.' that directly follows a slash (or starts the string) are
 //     dropped, every other character is lower-cased (tolower).
 //   * CRC: MSB-first CRC-32, poly 0x04C11DB7, init 0xFFFFFFFF, final xor; NULL -> 0.
 //     Implemented by Crc::calculate(const char*) in swg_shared_foundation.
-//   * Names and CRCs are std::string + uint32_t behind this single header.  The normalise/CRC bodies delegate to the
+//   * Interim contract: names and CRCs stay std::string + uint32_t behind
+//     this single header. The normalise/CRC bodies delegate to the
 //     sharedFoundation CrcString (swg_shared_foundation_core); the value types (CrcStringValue in place of
-//     ConstCharCrcString) are interim ones.
-//   * FileOpener: the original reads files through the global TreeFile; the TreeFile here is an object, so the
-//     owner of the VFS registers an opener here (tests/objectTemplate registers one).
-//   * UNIMPLEMENTED registry: every behaviour that is intentionally not implemented in this library is reported through
-//     Warning("UNIMPLEMENTED: ...") (sharedFoundation) and is recorded here so tests and tools can list them.
+//     ConstCharCrcString) are still the interim ones.
+//   * FileOpener: the original reads files through the global TreeFile; the recon TreeFile is an object, so the
+//     owner of the VFS registers an opener here (see tests/objectTemplate for the InstallVfs based one).
+//   * UNIMPLEMENTED registry: every behaviour that is intentionally not reconstructed in this library is reported through
+//     Warning("UNIMPLEMENTED: ...") (sharedFoundation) and is recorded here so tests/tools can list them.
 #ifndef SWG_SHARED_OBJECTTEMPLATE_SUPPORT_H
 #define SWG_SHARED_OBJECTTEMPLATE_SUPPORT_H
 

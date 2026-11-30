@@ -1,4 +1,6 @@
-// ClientStaticRadialFloraManager.h -- ClientStaticRadialFloraManager (StaticRadialNode, StaticFloraNode)
+// ClientStaticRadialFloraManager (StaticRadialNode, StaticFloraNode)
+// ClientStaticRadialFloraManager.h
+//
 #ifndef SWG_CLIENT_FLORA_CLIENTSTATICRADIALFLORAMANAGER_H
 #define SWG_CLIENT_FLORA_CLIENTSTATICRADIALFLORAMANAGER_H
 

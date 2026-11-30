@@ -71,13 +71,13 @@ namespace
 
     std::string keyFor(const char *prefix, int a)                // "%s_%d"
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), "%s_%d", prefix, a);
         return buffer;
     }
     std::string keyFor(const char *prefix, int a, int b)         // "%s_%d_%d"
     {
-        char buffer[0x80];
+        char buffer[128];
         std::snprintf(buffer, sizeof(buffer), "%s_%d_%d", prefix, a, b);
         return buffer;
     }
@@ -188,7 +188,7 @@ SwgCuiToolbar::SwgCuiToolbar(UIPage &page, bool spaceScene)
     if (m_effectorUseChild)
         m_effectorUseChild->Attach(nullptr);
     if (m_effectorUse)
-        getPage().AddChild(m_effectorUse);                                                // vtable +0x40 of the page
+        getPage().AddChild(m_effectorUse);
     if (m_effectorUseChild)
     {
         getPage().AddChild(m_effectorUseChild);
@@ -216,7 +216,7 @@ SwgCuiToolbar::SwgCuiToolbar(UIPage &page, bool spaceScene)
 
     m_sampleItemPage->Attach(nullptr);
     m_sampleSeparatorWidget->Attach(nullptr);
-    m_sampleItemPage->SetVisible(false);                                                  // only the item page is hidden (vtable +0xb4 on +0xbc)
+    m_sampleItemPage->SetVisible(false);                                                  // only the item page is hidden
 
     setupTabData();
     m_textPane->SetPreLocalized(true);
@@ -286,9 +286,9 @@ SwgCuiToolbar *SwgCuiToolbar::getActiveToolbar(bool spaceScene)
 void SwgCuiToolbar::performActivate()
 {
     updateKeyBindings();
-    m_lastSize = UIPoint::zero;                                                           // 34 (UIPoint::zero: stores 0 there; one is)
+    m_lastSize = UIPoint::zero;
     setIsUpdating(true);
-    // the callback (repopulateSlots) on ClientMacroManager's Changed and Reset transceivers: a macro that was created
+    // the callback (repopulateSlots) on ClientMacroManager's Changed and Reset transceivers: a macro that was created,
     // modified or erased updates the slots that show it
     m_callback->connect(*this, &SwgCuiToolbar::onMacrosChangedReset, static_cast<ClientMacroManager::Messages::Changed *>(nullptr));
     m_callback->connect(*this, &SwgCuiToolbar::onMacrosChangedReset, static_cast<ClientMacroManager::Messages::Reset *>(nullptr));
@@ -363,7 +363,7 @@ int SwgCuiToolbar::discoverToolbarSlot(UIWidget *widget) const
 // sprintf("%d", slot) names the child
 UIWidget *SwgCuiToolbar::getToolbarItemWidget(int slot) const
 {
-    char name[0x40];
+    char name[64];
     std::snprintf(name, sizeof(name), "%d", slot);
     return dynamic_cast<UIWidget *>(m_volumePage->GetChild(name));
 }
@@ -494,7 +494,7 @@ UIWidget *SwgCuiToolbar::createToolbarWidget(const CuiDragInfo &item)
     {
         if (UIImageStyle *const iconStyle = CuiIconManager::findIconImageStyle(item))
         {
-            UIButton *const button = dynamic_cast<UIButton *>(m_sampleItemButton->DuplicateObject());     // vtable +0x6c
+            UIButton *const button = dynamic_cast<UIButton *>(m_sampleItemButton->DuplicateObject());
             if (button)
             {
                 button->SetAutoPressByDrag(false);
@@ -536,7 +536,7 @@ UIWidget *SwgCuiToolbar::createToolbarWidget(const CuiDragInfo &item)
                         widget->SetBackgroundOpacity(0.0f);
                         widget->RemoveProperty(CuiIconManager::Properties::ModifyBackgroundOpacity);
                     }
-                    widget->Link();                                                       // vtable +0x68
+                    widget->Link();
                     widget->SetParent(nullptr);
                 }
             }
@@ -577,7 +577,7 @@ void SwgCuiToolbar::populateSlot(int slot)
     if (!widget)
     {
         widget = dynamic_cast<UIWidget *>(m_sampleItemPage->DuplicateObject());
-        widget->CopyPropertiesFrom(*slotWidget);                                          // vtable +0x3c
+        widget->CopyPropertiesFrom(*slotWidget);
     }
     widget->SetVisible(true);
     widget->SetEnabled(true);
@@ -586,24 +586,24 @@ void SwgCuiToolbar::populateSlot(int slot)
     widget->SetProperty(UILowerString("DragAccepts"), wide("GameObject,Command,Macro"));
     widget->SetAbsorbsInput(true);
     widget->SetContextCapable(true, true);
-    widget->SetOpacityRelativeMin(1.0f);                                                  // +0x20
+    widget->SetOpacityRelativeMin(1.0f);
     widget->AddCallback(static_cast<UIEventCallback *>(this));
     widget->SetLocation(UIPoint(m_iconMargin.left, m_iconMargin.top), false);
-    widget->SetSize(UISize(slotWidget->GetSize().x - m_iconMargin.left - m_iconMargin.right, slotWidget->GetSize().y - m_iconMargin.top - m_iconMargin.bottom));     // vtable +0x78
+    widget->SetSize(UISize(slotWidget->GetSize().x - m_iconMargin.left - m_iconMargin.right, slotWidget->GetSize().y - m_iconMargin.top - m_iconMargin.bottom));
     widget->SetName(slotWidget->GetName());
     slotWidget->SetVisible(false);
-    m_volumePage->Pack();                                                                 // vtable +0xec
-    m_volumePage->InsertChildBefore(widget, slotWidget);                                  // vtable +0xe8
-    slotWidget->RemoveCallback(static_cast<UIEventCallback *>(this));
-    m_volumePage->RemoveChild(slotWidget);                                                // vtable +0x44
     m_volumePage->Pack();
-    widget->Link();                                                                       // vtable +0x68
+    m_volumePage->InsertChildBefore(widget, slotWidget);
+    slotWidget->RemoveCallback(static_cast<UIEventCallback *>(this));
+    m_volumePage->RemoveChild(slotWidget);
+    m_volumePage->Pack();
+    widget->Link();
 }
 
 // the pane number text (one based: push active tab + 1 to the "%d" formatter), then every slot of the first pane
 void SwgCuiToolbar::repopulateSlots()
 {
-    char number[0x40];
+    char number[64];
     std::snprintf(number, sizeof(number), "%d", static_cast<int>(m_tabs->GetActiveTab()) + 1);
     m_textPane->SetLocalText(wide(number));
     const int count = m_toolbarItemPanes->empty() ? 0 : static_cast<int>((*m_toolbarItemPanes)[0].size());
@@ -624,7 +624,7 @@ void SwgCuiToolbar::clearWidgets()
         if (CuiIconViewer *const viewer = dynamic_cast<CuiIconViewer *>(w))
             CuiIconManager::unregisterObjectIcon(*viewer);
     }
-    m_volumePage->Clear();                                                                // vtable +0xf0
+    m_volumePage->Clear();
 }
 
 // one tab per pane, labelled with its number
@@ -634,7 +634,7 @@ void SwgCuiToolbar::setupTabData()
     const int count = static_cast<int>(m_toolbarItemPanes->size());
     for (int i = 0; i < count; ++i)
     {
-        char number[0x40];
+        char number[64];
         std::snprintf(number, sizeof(number), "%d", i);
         m_tabs->AppendTab(wide(number), nullptr);
     }
@@ -712,7 +712,7 @@ void SwgCuiToolbar::updateKeyBindings()
         UIText *const text = dynamic_cast<UIText *>(*i);
         if (!text)
             continue;
-        char command[0x40];
+        char command[64];
         std::snprintf(command, sizeof(command), "CMD_uiToolbarSlot%02d", index);
         UIString binding;
         if (!host.getKeyBindingString(command, binding))
@@ -814,7 +814,7 @@ bool SwgCuiToolbar::OnMessage(UIWidget *context, const UIMessage &msg)
                 if (!getToolbarItem(m_draggingPane, slot))
                     return false;
                 m_draggingSlot = slot;
-                m_dragCounter = UIManager::gUIManager().GetDragCounter();                 // UIManager +0xd4 (read directly, as the original)
+                m_dragCounter = UIManager::gUIManager().GetDragCounter();                 // the UIManager member is read directly, as the original does
             }
             return false;
         }
@@ -829,7 +829,7 @@ bool SwgCuiToolbar::OnMessage(UIWidget *context, const UIMessage &msg)
                 const int slot = discoverToolbarSlot(context);
                 if (slot < 0)
                     return false;
-                const int dragCounterNow = UIManager::gUIManager().GetDragCounter();      // UIManager +0xd4
+                const int dragCounterNow = UIManager::gUIManager().GetDragCounter();
                 if (m_dragCounter != dragCounterNow)
                 {
                     // dropped from outside the toolbar
@@ -837,7 +837,7 @@ bool SwgCuiToolbar::OnMessage(UIWidget *context, const UIMessage &msg)
                         return false;
                     CuiDragInfo item(*msg.DragObject);
                     setToolbarItem(static_cast<int>(m_tabs->GetActiveTab()), slot, item);
-                    saveSettings();                                                       // vtable slot 5
+                    saveSettings();
                     if (m_sendEquipToolbar)
                     {
                         m_sendEquipToolbar = false;
@@ -935,7 +935,7 @@ void SwgCuiToolbar::OnPopupMenuSelection(UIWidget *context)
         if (pane < 0)
             return;
         setToolbarItem(pane, m_popupSlot, CuiDragInfo());
-        saveSettings();                                                                   // vtable slot 5
+        saveSettings();
         return;
     }
     if (selected == cs_menuItemUse || selected == cs_menuActionPerform)
@@ -1139,12 +1139,12 @@ void SwgCuiToolbar::loadSettings()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// CommandTable::getCommand(normalizeAndCalculate(name)) is not the null command and its
-// visibleToClients (Command +0x6c) is at least 2 (the commands that go on the toolbar)
+// true when CommandTable::getCommand(normalizeAndCalculate(name)) is not the null command and its
+// visibleToClients is at least 2 (the commands that go on the toolbar)
 bool SwgCuiToolbar::isToolbarCommand(const std::string &commandName)
 {
     const Command &command = CommandTable::getCommand(CrcString::normalizeAndCalculate(commandName.c_str()));
-    return !command.isNull() && command.m_visibleToClients >= 2;                                                  // cmp [eax+0x6c], 2; jl
+    return !command.isNull() && command.m_visibleToClients >= 2;
 }
 
 // a command the character has just learned goes into the first empty slot of the current pane (unless it is on the toolbar already)
@@ -1187,7 +1187,7 @@ void SwgCuiToolbar::onCommandAdded(bool isLocalPlayer, const std::string &comman
     }
 }
 
-// a command the character lost is cleared from every slot that holds it -- unless the player's command list (CreatureObject +0x2ac, searched with
+// a command the character lost is cleared from every slot that holds it -- unless the player's command list
 // still holds the name (another skill still grants it)
 void SwgCuiToolbar::onCommandRemoved(bool isLocalPlayer, const std::string &commandName)
 {
@@ -1217,7 +1217,7 @@ void SwgCuiToolbar::onCommandRemoved(bool isLocalPlayer, const std::string &comm
 // a character that has played less than ten minutes gets all its commands on the toolbar
 void SwgCuiToolbar::onPlayerSetup(bool isLocalPlayer, bool gameFlagNotSetup, int playedTimeSeconds, const std::vector<std::string> &commands)
 {
-    if (gameFlagNotSetup)
+    if (gameFlagNotSetup)                                                                 // the Game single player flag is 0
         m_playerIsSetup = true;
     if (isLocalPlayer && !m_toolbarHasLocalSettings)
     {

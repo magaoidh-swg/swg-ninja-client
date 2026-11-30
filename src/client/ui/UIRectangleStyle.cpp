@@ -45,44 +45,44 @@ UI_RS_NAME(OpacityRelativeMin);
 
 namespace
 {
-    typedef UIRectangleStyle::PropertyName PN;
+    typedef UIRectangleStyle::PropertyName StyleProperty;
 
     // property name -> fragment slot (F_Count when the name is not a fragment)
     int fragmentIndex(const UILowerString &n)
     {
-        if (n == PN::North) return UIRectangleStyle::F_North;
-        if (n == PN::NorthEast) return UIRectangleStyle::F_NorthEast;
-        if (n == PN::NorthWest) return UIRectangleStyle::F_NorthWest;
-        if (n == PN::South) return UIRectangleStyle::F_South;
-        if (n == PN::SouthEast) return UIRectangleStyle::F_SouthEast;
-        if (n == PN::SouthWest) return UIRectangleStyle::F_SouthWest;
-        if (n == PN::East) return UIRectangleStyle::F_East;
-        if (n == PN::West) return UIRectangleStyle::F_West;
-        if (n == PN::Center) return UIRectangleStyle::F_Center;
+        if (n == StyleProperty::North) return UIRectangleStyle::F_North;
+        if (n == StyleProperty::NorthEast) return UIRectangleStyle::F_NorthEast;
+        if (n == StyleProperty::NorthWest) return UIRectangleStyle::F_NorthWest;
+        if (n == StyleProperty::South) return UIRectangleStyle::F_South;
+        if (n == StyleProperty::SouthEast) return UIRectangleStyle::F_SouthEast;
+        if (n == StyleProperty::SouthWest) return UIRectangleStyle::F_SouthWest;
+        if (n == StyleProperty::East) return UIRectangleStyle::F_East;
+        if (n == StyleProperty::West) return UIRectangleStyle::F_West;
+        if (n == StyleProperty::Center) return UIRectangleStyle::F_Center;
         return UIRectangleStyle::F_Count;
     }
 
     // property name -> stretch bit (6 when the name is none of them)
     int stretchIndex(const UILowerString &n)
     {
-        if (n == PN::NorthStretch) return 0;
-        if (n == PN::SouthStretch) return 1;
-        if (n == PN::EastStretch) return 2;
-        if (n == PN::WestStretch) return 3;
-        if (n == PN::CenterStretchH) return 4;
-        if (n == PN::CenterStretchV) return 5;
+        if (n == StyleProperty::NorthStretch) return 0;
+        if (n == StyleProperty::SouthStretch) return 1;
+        if (n == StyleProperty::EastStretch) return 2;
+        if (n == StyleProperty::WestStretch) return 3;
+        if (n == StyleProperty::CenterStretchH) return 4;
+        if (n == StyleProperty::CenterStretchV) return 5;
         return 6;
     }
 
     // property name -> shrink bit (6 when the name is none of them)
     int shrinkIndex(const UILowerString &n)
     {
-        if (n == PN::NorthShrink) return 0;
-        if (n == PN::SouthShrink) return 1;
-        if (n == PN::EastShrink) return 2;
-        if (n == PN::WestShrink) return 3;
-        if (n == PN::CenterShrinkH) return 4;
-        if (n == PN::CenterShrinkV) return 5;
+        if (n == StyleProperty::NorthShrink) return 0;
+        if (n == StyleProperty::SouthShrink) return 1;
+        if (n == StyleProperty::EastShrink) return 2;
+        if (n == StyleProperty::WestShrink) return 3;
+        if (n == StyleProperty::CenterShrinkH) return 4;
+        if (n == StyleProperty::CenterShrinkV) return 5;
         return 6;
     }
 
@@ -370,6 +370,7 @@ bool UIRectangleStyle::SetProperty(const UILowerString &name, const UIString &va
     if (name == PropertyName::OpacityRelativeMin)
         return UIUtils::ParseFloat(value, mOpacityRelativeMin);
 
+    UIPalette::TrySetProperty(*this, name, value);   // PalColor sets Color from the active palette (the result is ignored)
     return UIStyle::SetProperty(name, value);
 }
 

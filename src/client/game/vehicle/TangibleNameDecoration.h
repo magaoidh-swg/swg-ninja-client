@@ -1,5 +1,5 @@
-// TangibleNameDecoration.h -- binds ClientObjectExternals::tangibleDecorateName: the prose decoration of an object's displayed name (a destroyed or
-// disabled vehicle, a corpse).  The object library cannot link the user interface text library, so the prose formatter is reached through the hook.
+// TangibleNameDecoration.h -- binds ClientObjectExternals::tangibleDecorateName: the prose decoration of an object's displayed name.
+//
 #ifndef SWG_CLIENT_GAME_VEHICLE_TANGIBLENAMEDECORATION_H
 #define SWG_CLIENT_GAME_VEHICLE_TANGIBLENAMEDECORATION_H
 

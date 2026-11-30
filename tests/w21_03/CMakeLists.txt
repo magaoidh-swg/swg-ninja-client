@@ -1,4 +1,4 @@
-# Tests of the mission terminal and image designer remainders.  Every test name starts with "w21_03_" (ctest -R ^w21_03_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
+# Mission and image designer tests.  Every test name starts with "w21_03_" (ctest -R ^w21_03_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
 #   w21_03_core3_wire_test         the mission terminal and image designer messages as the Core3 server reads and writes them (readers / writers written from Core3's packet classes):
 #                                  ImageDesignChange / Reject read back with ImageDesignData::parse, the ImageDesignStartMessage, MissionListRequest / Accept / Abort, the accept and
 #                                  abort responses, the empty PopulateMissionBrowserMessage

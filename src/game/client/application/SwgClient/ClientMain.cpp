@@ -1,15 +1,16 @@
-// ClientMain.cpp -- WinMain of the client (output: SwgClient_r.exe). This is a NEW binary built from
+// ClientMain.cpp -- WinMain of the client (output: SwgClient_r.exe). This is a new binary built from
 // this source; it never loads or launches the original exe or its s20x_r.dll plugins.
 //
-// Startup order (the original WinMain where implemented, HYPOTHESIS otherwise): command line -> working directory -> log -> config
+// Startup order (the original WinMain's, as far as it is known): command line -> working directory -> log -> config
 // (swgemu.cfg incl. .include chain) -> SetupSharedFoundation (creates the application window through Os::installWindow; Report::install and
 // SetupSharedDebug right after it) -> file system (TRE search trees) -> SetupSharedMath -> SetupSharedUtility -> SetupSharedRandom
 // (seed time(NULL)) -> SetupSharedObject (with the CustomizationData / TrackingDynamics steps) -> SetupSharedGame / SetupSharedTerrain ->
-// SetupSharedPathfinding -> SetupClientAudio -> SetupClientGraphics (Graphics over the recon_s2NN_r.dll plugin, src/client/graphics/core)
-// -> IoWinManager / SetupClientDirectInput with the Os deactivate hook -> SetupClientObject -> SetupClientAnimation ->
+// SetupSharedPathfinding -> SetupClientAudio -> SetupClientGraphics (Graphics over the recon_s2NN_r.dll plugin, src/client/graphics/core) ->
+// IoWinManager / SetupClientDirectInput with the Os deactivate hook -> SetupClientObject -> SetupClientAnimation ->
 // SetupClientSkeletalAnimation (complete) -> SetupClientParticle -> ConfigClientGame / GameCamera / GameScene (or, in the world modes,
 // SetupClientGame) -> main loop (Os::update message pump + FPU control word, DirectInput::update, IoWinManager::processEvents, camera alter, render,
-// present).  Not implemented and logged: the per-thread setup step at the start of WinMain and SetupSharedXml.
+// present).  Not called by this program: SetupSharedThread::install (SetupSharedFoundation brings the per thread data up instead).  SetupSharedXml
+// and SetupSharedLog run at their places.
 // Teardown: the ExitChain (SetupSharedFoundation::remove) removes the installed systems in reverse order (graphics included), then
 // the window, the file system and the config go away.
 //
@@ -45,12 +46,15 @@
 #include "ClientProceduralTerrainAppearance.h"
 #include "Clock.h"
 #include "FloatingPointUnit.h"
+#include "FrameStartImprovements.h"
 #include "ProfileRoot.h"
 #include "RuntimeProbe.h"
 #include "RuntimeProbeCounters.h"
 #include "ConfigClientGame.h"
 #include "ConfigClientTextureRenderer.h"
 #include "ConfigFile.h"
+#include "ClientImprovements.h"   // SWG_CLIENT_IMPROVEMENTS and the [ClientImprovements] log line
+#include "SwgCuiCharacterSheet.h" // [ClientImprovements] fastCharacterSheet
 #include "CuiKeymap.h"
 #include "DirectInput.h"
 #include "DllExport.h"
@@ -58,6 +62,7 @@
 #include "GameCamera.h"
 #include "CameraExternals.h"
 #include "GameScene.h"
+#include "GameNetworkWireLog.h"   // test infrastructure: SWG_RECON_WIRE_LOG
 #include "GraphicsApi.h"
 #include "IffSource.h"
 #include "InputMap.h"
@@ -67,6 +72,7 @@
 #include "Os.h"
 #include "ProceduralTerrainAppearanceTemplate.h"
 #include "Audio.h"
+#include "AudioBackEnd.h"
 #include "AutomatedRunErrorReporting.h"
 #include "AudioServices.h"
 #include "BasicRangedIntCustomizationVariable.h"
@@ -92,11 +98,15 @@
 #include "SetupSharedXml.h"
 #include "WorldObjectBindings.h"
 #include "SetupSharedTerrain.h"
+#include "WalkReplay.h"
 #include "WorldReplay.h"
 #include "SpaceFlightReplay.h"
 #include "MouseCursor.h"
 #include "SetupClientObject.h"
 #include "SetupSharedFoundation.h"
+#include "HighFrameRate.h"
+#include "DpiAwareness.h"
+#include "UIManager.h"
 #include "SetupSharedObjectCore.h"
 #include "SmokeDraw.h"
 #include "DataTableManager.h"
@@ -120,7 +130,7 @@
 
 namespace
 {
-    // TreeFile::cacheFile (-> SearchCache::addCachedFile) of the client's TreeFile, for CachedFileManager::preloadSomeAssets
+    // TreeFile::cacheFile (which calls SearchCache::addCachedFile) of the client's TreeFile, for CachedFileManager::preloadSomeAssets
     const TreeFile *s_cacheTreeFile = nullptr;
     void cacheFileInTreeFile(const char *fileName)
     {
@@ -128,8 +138,8 @@ namespace
             s_cacheTreeFile->cacheFile(fileName);
     }
 
-    // NOT in the original (diagnostics): without a console the CRT's stderr goes nowhere, and many packages report "UNIMPLEMENTED: ..." / warnings there.  The
-    // stream is pointed at a pipe whose reader thread writes each line into the log (Log::write is locked), so every such report is kept.
+    // NOT in the original (diagnostics): without a console the CRT's stderr goes nowhere, and many libraries report "UNIMPLEMENTED: ..." / warnings there.  The
+    // stream is pointed at a pipe whose reader thread writes each line into the log (Log::write is locked), so every such report of a session is kept.
     void captureStderrIntoLog()
     {
         HANDLE readEnd = nullptr;
@@ -148,10 +158,10 @@ namespace
         std::thread([readEnd]() {
             char buffer[4096];
             std::string pending;
-            DWORD got = 0;
-            while (ReadFile(readEnd, buffer, sizeof(buffer), &got, nullptr) && got > 0)
+            DWORD bytesRead = 0;
+            while (ReadFile(readEnd, buffer, sizeof(buffer), &bytesRead, nullptr) && bytesRead > 0)
             {
-                pending.append(buffer, got);
+                pending.append(buffer, bytesRead);
                 size_t end;
                 while ((end = pending.find('\n')) != std::string::npos)
                 {
@@ -184,15 +194,36 @@ namespace
         return _getcwd(buf, sizeof(buf)) ? buf : "<unknown>";
     }
 
-    // WinMain after SetupClientGraphics::install: the hooks DirectInput calls back into.
-    // The screen shot hook does ++screenShotNumber; sprintf("screenShot%04d"); Graphics::screenShot(name)  (the counter is the saved [ClientGraphics]
-    // screenShotNumber option, and the name has no underscore -- the original's format string is "screenShot%04d")
+    // the --screenshot path without its ".png" extension: the name the report files of a run are derived from
+    std::string withoutPngExtension(const std::string &path)
+    {
+        std::string stem = path;
+        if (stem.size() > 4 && stem.compare(stem.size() - 4, 4, ".png") == 0)
+            stem.resize(stem.size() - 4);
+        return stem;
+    }
+
+    // WinMain after SetupClientGraphics::install: the hooks DirectInput calls back into.  The screen shot hook of the original does
+    // ++screenShotNumber; sprintf("screenShot%04d"); Graphics::screenShot(name)  (the counter is the saved [ClientGraphics] screenShotNumber option,
+    // and the name has no underscore -- the format string is "screenShot%04d")
     bool screenShotHook() { return ClientGraphicsSetup::takeScreenShot(); }
     void toggleWindowedModeHook() { Graphics::toggleWindowedMode(); }
-    void requestDebugMenuHook() {}                                          // an empty function in the retail binary
+    void requestDebugMenuHook() {}                                          // an empty function in the retail client
 
-    // Mount every [SharedFile] searchTree_<sku>_<priority> entry (HYPOTHESIS: higher priority wins; matches the
-    // tested InstallVfs behaviour in tests/assets). Paths are relative to the current directory; with a profile root (the working directory is then the
+    // New code, no counterpart in the original: what a per monitor DPI aware window keeps when it moves to a monitor of another scale (DpiAwareness::handleWindowMessage): the back
+    // buffer of a windowed device in physical pixels (1); a full screen device's window is left to the device (0); before the device exists the client area it has (-1)
+    int dpiClientSize(int &width, int &height)
+    {
+        width = Graphics::getFrameBufferMaxWidth();
+        height = Graphics::getFrameBufferMaxHeight();
+        if (width <= 0 || height <= 0)
+            return -1;
+        return Graphics::isWindowed() ? 1 : 0;
+    }
+    void dpiReport(const char *text) { Log::write("DpiAwareness: %s", text); }
+
+    // Mount every [SharedFile] searchTree_<sku>_<priority> entry (a higher priority wins; this is the
+    // InstallVfs behaviour tested in tests/assets). Paths are relative to the current directory; with a profile root (the working directory is then the
     // private copy that has no archives) a relative path is taken relative to the install directory, installDirectory.
     void mountSearchTrees(const ConfigFile &cfg, TreeFile &vfs, int &mounted, std::vector<std::string> &missing, const std::string &installDirectory)
     {
@@ -257,8 +288,8 @@ namespace
     // the automated modes (ctest / scripts): no modal dialogs; failures go to stderr and the log
     bool isAutomatedRun(const CommandLine &cl)
     {
-        // --crash-test (test only) too.  Without it the Debug CRT's assertion dialog of the invalid-parameter test (_CrtDbgReport before the
-        // invalid parameter handler) waited on the desktop until w10j_04_crash_invalid-parameter timed out
+        // --crash-test (test only) too: without it the Debug CRT's assertion dialog of the invalid-parameter test (_CrtDbgReport before the
+        // invalid parameter handler) waits on the desktop until the test times out
         return cl.smoke || !cl.worldReplay.empty() || !cl.spaceFlight.empty() || !cl.crashTest.empty();
     }
 
@@ -297,8 +328,8 @@ static int clientMain(HINSTANCE inst)
         SetEnvironmentVariableA("SWG_RECON_TEST_HEADLESS", nullptr);
     }
 
-    // a private working directory for this run (ProfileRoot.h): --profile-root <dir>; else, in the automated modes, the variable SWG_RECON_PROFILE_ROOT (a directory, or
-    // "none" for the old behaviour); else, in the automated modes of an install given with --client, a fresh directory of the temp directory that is removed again after a
+    // A private working directory for this run (ProfileRoot.h): --profile-root <dir>; else, in the automated modes, the variable SWG_RECON_PROFILE_ROOT (a directory, or
+    // "none" for no private directory); else, in the automated modes of an install given with --client, a fresh directory of the temp directory that is removed again after a
     // run that ends with exit code 0.  Created / emptied and seeded from the install directory before the log opens, because the log lives in it; a failure is reported once
     // the log is up.  An interactive launch never takes the variable from an inherited environment (like SWG_RECON_TEST_HEADLESS); the crash tests die before they use one.
     ProfileRoot::Result profile;
@@ -330,8 +361,8 @@ static int clientMain(HINSTANCE inst)
         if (!requested.empty())
         {
             profileRequested = true;
-            // an automated run's root never gets the install's (the player's) machine options unless asked for: --machine-options, else the variable
-            // SWG_RECON_MACHINE_OPTIONS, else the defaults.  An interactive run with --profile-root keeps the seed (the install's file) unless --machine-options
+            // An automated run's root never gets the install's (the player's) machine options unless asked for: --machine-options, else the variable
+            // SWG_RECON_MACHINE_OPTIONS, else the defaults.  An interactive run with --profile-root is seeded with the install's file unless --machine-options
             // says otherwise (ProfileRoot.h)
             std::string machineOptionsValue = cl.machineOptions;
             if (!cl.machineOptionsGiven && automated)
@@ -367,7 +398,7 @@ static int clientMain(HINSTANCE inst)
     }
     captureStderrIntoLog();
     Log::write("SwgClient_r (reconstruction skeleton, INCOMPLETE) starting; exe dir %s", exeDir.c_str());
-    // never crash silently.  The original installs SetUnhandledExceptionFilter(ExceptionHandler) as the first step of SetupSharedFoundation::install
+    // Never crash silently.  The original installs SetUnhandledExceptionFilter(ExceptionHandler) as the first step of SetupSharedFoundation::install
     // here it is the first step of the program, so that everything after the log is covered: the filter, std::terminate / abort / purecall / invalid
     // parameter handlers and the trace of every ExitProcess / TerminateProcess (see CrashCapture.h).  Reports go next to the log.
     {
@@ -389,7 +420,7 @@ static int clientMain(HINSTANCE inst)
     DebugHeapCheck::install(getenv("SWG_DEBUG_HEAP_CHECK"));
     // the "[perf]" run time probe (frame time, memory, address space, handles, threads, object / UI / listener counts every SWG_PERF_PROBE_SECONDS, default 60)
     RuntimeProbeCounters::install(automated);
-    // the Windows heap of the process -- a debugger that starts the client without _NO_DEBUG_HEAP=1 gives it the debug heap, which makes the
+    // the Windows heap of the process -- a debugger that starts the client without _NO_DEBUG_HEAP=1 gives it the debug heap, which makes the scene
     // teardowns and the shutdown many times slower than the original's (RuntimeHeapState.cpp)
     RuntimeProbe::logHeapState();
     if (!cmdOk) return fail(2, automated, "command line: " + cl.error);
@@ -406,6 +437,22 @@ static int clientMain(HINSTANCE inst)
         Log::write("CommandLine: --machine-options is ignored without a profile root (the working directory's %s is read)", ProfileRoot::kMachineOptionsFileName);
     for (size_t i = 0; i < cl.notes.size(); ++i) Log::write("CommandLine: %s", cl.notes[i].c_str());
     for (size_t i = 0; i < cl.unknown.size(); ++i) Log::write("CommandLine: ignoring unrecognised argument '%s'", cl.unknown[i].c_str());
+    // Test infrastructure, not in the original: SWG_RECON_WIRE_LOG=<file> records every message the client sends -- what its connections
+    // hand to Connection::send, what GameNetwork::send drops without a connection, the scripted replays' controller messages (name, size, digest;
+    // GameNetworkWireLog.h) -- for the x86 / x64 wire parity test; only in a run that cannot reach a real server
+    if (const char *wireLog = getenv("SWG_RECON_WIRE_LOG"))
+    {
+        if (wireLog[0] && (!cl.worldReplay.empty() || !cl.spaceFlight.empty() || cl.cuiSelfTestServer))
+        {
+            const std::string wirePath = ProfileRoot::absolutePath(wireLog);
+            if (GameNetworkWireLog::open(wirePath.c_str()))
+                Log::write("WireLog: the outgoing messages are recorded in %s", wirePath.c_str());
+            else
+                Log::write("WireLog: cannot create %s", wirePath.c_str());
+        }
+        else if (wireLog[0])
+            Log::write("WireLog: SWG_RECON_WIRE_LOG ignored: only an offline run records (--world-replay, --space-flight, --cui-selftest-server)");
+    }
 
     if (!cl.crashTest.empty())
     {
@@ -414,7 +461,7 @@ static int clientMain(HINSTANCE inst)
         CrashTestSwitch::trigger(cl.crashTest);      // faults on purpose (test only); does not return
     }
 
-    // Working directory: --client <dir> if given, else CWD (the original is launched from the install dir; HYPOTHESIS).
+    // Working directory: --client <dir> if given, else CWD (the original is launched from the install directory).
     if (!cl.clientDir.empty() && _chdir(cl.clientDir.c_str()) != 0)
         return fail(2, automated, "cannot change directory to --client " + cl.clientDir);
     const std::string installDirectory = currentDirectory();
@@ -433,6 +480,16 @@ static int clientMain(HINSTANCE inst)
     ConfigFile config;
     if (!config.load("swgemu.cfg"))
         return fail(3, automated, "cannot open swgemu.cfg in " + currentDirectory() + " (use --client <install dir>)");
+    // SWG_CLIENT_IMPROVEMENTS=0 / 1 sets [ClientImprovements] enabled for this run (the test suite's improvements-off pass); a -s
+    // ClientImprovements override on the command line, loaded below, still decides
+    if (const char improvementsSwitch = ClientImprovements::applyEnvironmentSwitch(config))
+        Log::write("Config override: [ClientImprovements] enabled=%c (%s)", improvementsSwitch, ClientImprovements::cms_environmentSwitch);
+    // SWG_CLIENT_FRAME_RATE_LIMIT=<n|auto> sets [ClientImprovements] frameRateLimit the same way (a test suite's frameRateLimit=30 pass)
+    {
+        const std::string frameRateLimitSwitch = ClientImprovements::applyEnvironmentValue(config, ClientImprovements::cms_frameRateLimitSwitch, "frameRateLimit");
+        if (!frameRateLimitSwitch.empty())
+            Log::write("Config override: [ClientImprovements] frameRateLimit=%s (%s)", frameRateLimitSwitch.c_str(), ClientImprovements::cms_frameRateLimitSwitch);
+    }
     for (size_t i = 0; i < cl.overrides.size(); ++i)
     {
         const CommandLine::Override &o = cl.overrides[i];
@@ -455,39 +512,84 @@ static int clientMain(HINSTANCE inst)
     }
     Log::write("Config: swgemu.cfg loaded, %u entries, %u missing includes", (unsigned)config.entries().size(), (unsigned)config.missingIncludes().size());
     for (size_t i = 0; i < config.missingIncludes().size(); ++i) Log::write("Config: missing include %s", config.missingIncludes()[i].c_str());
+    Log::write("ClientImprovements: %s", ClientImprovements::describe(config).c_str());   // what this run asks for
+    // [ClientImprovements] dpiAware (new code, not in the original) -- the process becomes per monitor DPI aware here, the earliest point where the configuration (swgemu.cfg, the
+    // test switch and the command line's -s) is known, and before the first window (Os::installWindow in SetupSharedFoundation::install below; nothing before it creates
+    // one: a message box of fail() ends the run).  Off: no call, the v1.0 process stays DPI unaware (on a scaled display Windows stretches its window).
+    const DpiAwareness::Result dpiAwareness = DpiAwareness::apply(ClientImprovements::isOn(config, "dpiAware"));
+    Log::write("DpiAwareness: %s", DpiAwareness::describe(dpiAwareness).c_str());
+    // [ClientImprovements] fastCharacterSheet (new code, not in the original): the character sheet's first opening of a session is shown once the server's
+    // answer has filled it instead of after the original's fixed 2 s wait (SwgCuiCharacterSheet::setShowOnAnswer).  Off: the v1.0 wait.
+    SwgCuiCharacterSheet::setShowOnAnswer(ClientImprovements::isOn(config, "fastCharacterSheet"));
 
     // sharedFoundation: memory block managers, CRC strings, clock, Os (FloatingPointUnit 24 bit, the application window), exit chain
     // WinMain fills the Data block with the D_game defaults, the window / class name "SwgClient", the icons and its HINSTANCE; Os::installWindow
     // then registers the class with Os::windowProc and creates the popup window.  This build has no icon resources.
-    // PROJECT DECISION (see X87Precision.h): the process runs at the precision the retail client runs at.  FloatingPointUnit::install (from
-    // Os::install) selects the 24 bit precision control and the per-frame Os::update (FloatingPointUnit::update) re-applies it, but the reconstruction's
+    // Design decision (see X87Precision.h): the process runs at the precision the retail client runs at.  FloatingPointUnit::install (from
+    // Os::install) selects the 24 bit precision control and the per-frame Os::update (FloatingPointUnit::update) re-applies it, but the foundation
     // library keeps hardware application off until the application opts in.  Every library function reads the live control word (X87::Rounder) and is bit exact
     // against the original at 24 and at 53 bits, so SWG_X87_PC53=1 only changes the precision the process runs at, not what the code models.
     const char *keepPc53 = getenv("SWG_X87_PC53");
     FloatingPointUnit::setHardwareApplyEnabled(!(keepPc53 && keepPc53[0] == '1'));
     SetupSharedFoundation::Data foundation(SetupSharedFoundation::Data::D_game);
-    // the fields WinMain sets (ClientFoundationData.h): the window name, the clock that sleeps while it waits, the frame rate limit of 30 and demo mode.  The
-    // frame rate limit is what the reconstruction had lost: without it the character selection ran at hundreds of frames a second and the preview creature's fade-in
-    // took several seconds.  Test support: an automated run keeps the unlimited frame rate it always had unless --frame-rate-limit asks for one.
+    // The fields WinMain sets (ClientFoundationData.h): the window name, the clock that sleeps while it waits, the frame rate limit of 30 and demo mode.  Without
+    // the frame rate limit the character selection runs at hundreds of frames a second and the preview creature's fade-in takes several seconds.
+    // Test support: an automated run has no frame rate limit unless --frame-rate-limit asks for one.
     ClientFoundationData::fillWinMainData(foundation);
-    if (cl.frameRateLimitGiven)
-        foundation.frameRateLimit = cl.frameRateLimitOriginal ? ClientFoundationData::kFrameRateLimit : cl.frameRateLimit;
-    else if (automated)
-        foundation.frameRateLimit = 0.0f;
+    // New code: [ClientImprovements] frameRateLimit (default the display's refresh rate, at most 144; 30 = the original) replaces WinMain's 30 for an
+    // interactive run while the improvements are on; --frame-rate-limit still decides when given and an automated run still has no limit, except that a
+    // frameRateLimit given in the section applies to an automated run too (HighFrameRate::chooseFrameRateLimit; the v1.0 path's choice is unchanged)
+    HighFrameRate::install(config);
+    const bool frameRateLimitFromSection = !cl.frameRateLimitGiven && HighFrameRate::isImprovementsEnabled() && HighFrameRate::getSettings().frameRateLimitGiven;
+    foundation.frameRateLimit = HighFrameRate::chooseFrameRateLimit(HighFrameRate::getSettings(), HighFrameRate::getDisplayRefreshRate(), cl.frameRateLimitGiven,
+                                                                    cl.frameRateLimitOriginal ? ClientFoundationData::kFrameRateLimit : cl.frameRateLimit, automated,
+                                                                    foundation.frameRateLimit);
     foundation.hInstance = inst;
-    SetupSharedFoundation::setCrashReportInformationInstall(&CrashReportInformation::install);
+    SetupSharedFoundation::setCrashReportInformationInstall(&CrashReportInformation::install);   // the step
     SetupSharedFoundation::install(foundation, &config);
+    // New code: [ClientImprovements] fastMessagePump / fastFpuControl -- Os::update's message pump and the x87 control word reads of this (the main)
+    // thread; Os and FloatingPointUnit are installed now.  Off: the v1.0 pump and hardware reads.  SWG_W34_04_STATS / _ALTERNATE / _VERIFY: the measurement
+    // (FrameStartImprovements.h)
+    FrameStartImprovements::install(FrameStartImprovements::readSettings(config));
+    Log::write("ClientImprovements: frame start: %s", FrameStartImprovements::describe().c_str());
+    // the window exists; while the process is per monitor DPI aware, WM_GETDPISCALEDSIZE / WM_DPICHANGED keep its client area in physical pixels
+    if (dpiAwareness.requested && DpiAwareness::isActive())
+    {
+        DpiAwareness::setClientSizeFunction(&dpiClientSize);
+        DpiAwareness::setReportFunction(&dpiReport);
+        Os::setDpiMessageHookFunction(&DpiAwareness::handleWindowMessage);
+    }
     Log::write("Clock: frame rate limit %.1f frames a second%s (WinMain: %.0f, the clock sleeps while it waits)", static_cast<double>(Clock::getFrameRateLimit()),
-               cl.frameRateLimitGiven ? " (--frame-rate-limit)" : (automated ? " (automated run: none)" : ""), static_cast<double>(ClientFoundationData::kFrameRateLimit));
+               cl.frameRateLimitGiven ? " (--frame-rate-limit)"
+                                      : (frameRateLimitFromSection ? " ([ClientImprovements] frameRateLimit)"
+                                                                   : (automated ? " (automated run: none)" : (HighFrameRate::isImprovementsEnabled() ? " ([ClientImprovements])" : ""))),
+               static_cast<double>(ClientFoundationData::kFrameRateLimit));
+    // the original's 30 frames a second are emulated for the UI clock, the network pump, the transform timers and the camera smoothing
+    // whenever the limit is not the original's; the improved limiter waits on a high resolution timer
+    HighFrameRate::setEffectiveFrameRateLimit(Clock::getFrameRateLimit());
+    {
+        static const UIManager::UpdatePacing s_uiPacing = { &HighFrameRate::beginOriginalPacedUpdate, &HighFrameRate::endOriginalPacedUpdate };
+        UIManager::SetUpdatePacing(HighFrameRate::isActive() ? &s_uiPacing : nullptr);
+        const HighFrameRate::Settings &improvements = HighFrameRate::getSettings();
+        Log::write("ClientImprovements: enabled=%d; high frame rate: frameRateLimit %s (display refresh %d Hz) -> limit %.1f, the original's 30 frames a second pacing "
+                   "%s; framePacing=%d (high resolution waitable timer %s)",
+                   improvements.improvementsEnabled ? 1 : 0, improvements.frameRateLimitGiven ? "given" : "the display's refresh rate (at most 144)", HighFrameRate::getDisplayRefreshRate(),
+                   static_cast<double>(Clock::getFrameRateLimit()),
+                   HighFrameRate::isActive() ? "emulated for the UI clock, the network pump, the object and game schedulers, the transform timers and the chase camera"
+                                             : "not needed (the v1.0 path)",
+                   HighFrameRate::isFramePacingActive() ? 1 : 0,
+                   // only asked when the improved limiter is on: the question creates the timer, which the key-off path never does
+                   !HighFrameRate::isFramePacingActive() ? "not used" : (Clock::isHighResolutionTimerAvailable() ? "available" : "not available: the original's wait"));
+    }
     // SetupSharedFoundation installs the ConfigFile, and DebugFlags::config reads every registered flag from it from then on (ConfigFile::isInstalled).
-    // Without it a key such as [ClientGame/SpaceTargetBracketOverlay] disable=false does nothing.
+    // DebugFlags is given the configuration here; without it a key such as [ClientGame/SpaceTargetBracketOverlay] disable=false does nothing.
     DebugFlags::setConfigFile(&config);
-    // Report::install is a step of SetupSharedFoundation::install in the original; the reconstructed foundation library does not link sharedDebug, so
+    // Report::install is a step of SetupSharedFoundation::install in the original; the foundation library here does not link sharedDebug, so
     // it runs here.  SetupSharedLog::install (later in WinMain) binds the Report callbacks to the LogManager when [SharedLog] asks for it; until
     // then (and otherwise) the log callback goes to this program's log.
     Report::install();
     Report::bindLogCallback(&reportToLog);
-    // The original WinMain starts with a per-thread setup step (not implemented here: the thread data the exit chain needs) and SetupSharedDebug::install
+    // WinMain starts with SetupSharedThread::install (the thread data the exit chain needs; this program does not call it) and SetupSharedDebug::install
     // (Profiler, ProfilerTimer, PerformanceTimer, CallStackCollector).  Their exit chain entries need the PerThreadData that SetupSharedFoundation installs in this
     // build, so SetupSharedDebug runs right after it.
     SetupSharedDebug::install();
@@ -523,17 +625,17 @@ static int clientMain(HINSTANCE inst)
     CachedFileManager::setCacheFileFunction(&cacheFileInTreeFile);
     SetupClientGame::installFileAccess(vfs);   // the object template / appearance template file access (before SetupSharedObject: the crc string table is read there)
     // the terrain generator's images (colour ramps, bitmap families) come from this TreeFile, as the original's TerrainGenerator::load reads them through the global
-    // one (Image::load).  Without it every ramp affector left the colour maps white (the HUD radar, which draws them, was a flat white disc) and the bitmap filters
-    // masked nothing.
+    // one (Image::load).  Without it every ramp affector leaves the colour maps white (the HUD radar, which draws them, is a flat white disc) and the bitmap filters
+    // mask nothing.
     ProceduralTerrainAppearanceTemplate::setImageFileReader([&vfs](const std::string &name, std::vector<uint8_t> &bytes) { return vfs.open(name, bytes); });
     struct TerrainImageReaderBinding
     {
         ~TerrainImageReaderBinding() { ProceduralTerrainAppearanceTemplate::setImageFileReader(swg::terrain::TerrainFileReader()); }   // never outlives vfs
     } terrainImageReaderBinding;
     (void)terrainImageReaderBinding;
-    // SetupSharedUtility, in order: ConfigSharedUtility, CurrentUser/LocalMachine option managers, DataTableManager::install(true),
-    // WorldSnapshotReaderWriter::Node, Callback, CachedFileManager(allowFileCaching = 1: WinMain sets Data byte 0), then two steps that
-    // are not implemented.
+    // in order: ConfigSharedUtility, CurrentUser/LocalMachine option managers, DataTableManager::install(true)
+    // WorldSnapshotReaderWriter::Node, Callback, CachedFileManager(allowFileCaching = 1: WinMain sets Data byte 0), then PooledString and
+    // LocationManager (installed right below).
     SetupSharedUtilityServices::install(config, true, &installDataTableManager);
     PooledString::install();
     LocationManager::install();
@@ -542,9 +644,11 @@ static int clientMain(HINSTANCE inst)
                IffSource::exists(ProfileRoot::kMachineOptionsFileName) ? "read" : "not found (every machine option keeps its default)", currentDirectory().c_str());
 
     // sharedRandom (with the seed time(NULL), WinMain right after SetupSharedUtility)
-    SetupSharedRandom::install(config, static_cast<int32_t>(time(nullptr)));
+    // test harness only, no original counterpart: SWG_REPLAY_FIXED_STEP=1 seeds it with a constant, so the particle emitters draw the same numbers in every process;
+    // unset, the seed is the original's time(NULL)
+    SetupSharedRandom::install(config, WalkReplay::fixedStepRequested() ? 20261115 : static_cast<int32_t>(time(nullptr)));
 
-    // sharedLog (procId "SwgClient", flushOnWrite true; WinMain right after sharedRandom; sharedLog's file class is the one AbstractFile):
+    // sharedLog (procId "SwgClient", flushOnWrite true; WinMain right after sharedRandom; sharedLog's file class is sharedFile's AbstractFile):
     // ConfigSharedLog / LogManager / FileLogObserver / NetLogObserver, and the Report log / warning / fatal callbacks when the [SharedLog] keys ask for them (the callback above
     // stays the default otherwise).
     SetupSharedLog::install(&config, std::string("SwgClient"), true);
@@ -557,17 +661,17 @@ static int clientMain(HINSTANCE inst)
         objectData.useTimedTemplates = true;                       // Data +0x14
         objectData.ensureDefaultAppearanceExists = true;           // Data +0x15: the original Data constructor sets it; AppearanceTemplateList::install then Fatals unless appearance/defaultappearance.apt exists
         // Data +0x1c: the original Data constructor leaves objectsAlterChildrenAndContents true and WinMain does not change it, so Object::alter
-        // alters the children and Container::alter the contained items; the contained objects' ClientObject::alter is what runs handleContainerChange
+        // alters the children and Container::alter the contained items; the contained objects' ClientObject::alter is what runs handleContainerChange,
         // i.e. CreatureObject::addedToContainer -> SkeletalAppearance2::wear.  (SetupSharedObjectCore::Data defaults it to false, which the older tests rely on.)
         objectData.objectsAlterChildrenAndContents = true;
-        objectData.installCustomizationData = &installCustomizationData;    // the customization data installers run at their place in the install order
+        objectData.installCustomizationData = &installCustomizationData;    // the CustomizationData steps, at their place in the install
         objectData.installTrackingDynamics = &TrackingDynamics::install;
         SetupSharedObjectCore::install(objectData, config);
         ObjectExternals::installSharedObjectHooks();               // binds the Object seams (world cell, containers, network ids, alter scheduler) to the classes that exist
         Log::write("SharedObject: installed (Object, CellProperty world cell, AlterScheduler, appearance templates, CustomizationData, TrackingDynamics pool)");
     }
 
-    // sharedGame (Data, setUseGameScheduler(1), setUseMountValidScaleRangeTable(1)) and sharedTerrain
+    // sharedGame (SetupSharedGame::Data with the game scheduler and the mount valid scale range table on) and sharedTerrain
     {
         SetupSharedGame::Data gameData;
         gameData.setUseGameScheduler(true);
@@ -579,8 +683,8 @@ static int clientMain(HINSTANCE inst)
         Log::write("SharedGame / SharedTerrain: installed (see the UNIMPLEMENTED lines for the parts of the install lists that are not reconstructed)");
     }
 
-    // WinMain after SetupSharedTerrain: SetupSharedXml (not reconstructed), SetupSharedPathfinding
-    // SetupSharedXml::install.  libxml2 is not vendored (class b): the install runs without a backend and XmlTreeDocumentList::fetch reports the missing
+    // WinMain after SetupSharedTerrain: SetupSharedXml, SetupSharedPathfinding
+    // SetupSharedXml::install: libxml2 is not part of this build, so the install runs without a backend and XmlTreeDocumentList::fetch reports the missing
     // parser (UNIMPLEMENTED) when a document is first requested.
     SetupSharedXml::install(nullptr);
     SetupSharedPathfinding::install(config);
@@ -591,9 +695,10 @@ static int clientMain(HINSTANCE inst)
     SoundTemplate::setMemoryLimit(MemoryManager::getLimit());     // SoundTemplate::addSample's limit gate reads
     AudioServices::setFileSystem(&audioFiles);
     AudioOptions::setConfigFile(&config);
-    // the original links MSS32.DLL by import (the loader binds it before WinMain); the reconstruction binds it here, before Audio::install reads
+    // The original links MSS32.DLL by import (the loader binds it before WinMain); this client binds it here, before Audio::install reads
     // [ClientAudio] disableMiles.  A missing DLL / export leaves the Miles table empty: Audio::install then reports it and disables audio (a client without sound).
-    if (!config.getKeyBool("ClientAudio", "disableMiles", 0, false))
+    // AudioBackEnd::bind makes that binding ([ClientAudio] audioBackEnd: miles -- the x86 default, through Miles::loadLibrary -- or the Miles
+    // replacement of src/client/audio/backend, the only back end on x64); nothing is bound when disableMiles is set.
     {
         char exePath[MAX_PATH] = {};
         std::string milesPath = "Mss32.dll";
@@ -608,11 +713,10 @@ static int clientMain(HINSTANCE inst)
                     milesPath = candidate;
             }
         }
-        const char *missingExport = nullptr;
-        if (Miles::loadLibrary(milesPath.c_str(), &missingExport))
-            Log::write("ClientAudio: Miles bound from %s", milesPath.c_str());
-        else
-            Log::write("ClientAudio: Miles not available (%s%s%s): audio will be disabled", milesPath.c_str(), missingExport ? ", missing export " : "", missingExport ? missingExport : "");
+        std::string audioLog;
+        AudioBackEnd::bind(config, milesPath, &audioLog);
+        if (!audioLog.empty() && !config.getKeyBool("ClientAudio", "disableMiles", 0, false))
+            Log::write("%s", audioLog.c_str());
     }
     SetupClientAudio::install();
     Log::write("ClientAudio: installed (Audio::isEnabled %d; [ClientAudio] disableMiles decides whether Miles starts)", Audio::isEnabled() ? 1 : 0);
@@ -669,6 +773,8 @@ static int clientMain(HINSTANCE inst)
                    Graphics::getFrameBufferMaxWidth(), Graphics::getFrameBufferMaxHeight(), Graphics::isWindowed() ? 1 : 0,
                    (shaderCapability >> 8) & 0xff, shaderCapability & 0xff, Graphics::getVideoMemoryInMegabytes(),
                    Graphics::requiresVertexAndPixelShaders() ? "required" : "optional", impl, unimpl, GL_API_SLOT_COUNT);
+        // how many screen pixels the window covers (queries only, with dpiAware on or off)
+        Log::write("Display: %s", DpiAwareness::describeWindow(hwnd, Graphics::getFrameBufferMaxWidth(), Graphics::getFrameBufferMaxHeight()).c_str());
     }
 
     // the Direct3D plugin and the libraries behind it are loaded now: keep the crash filter and trace theirs too
@@ -697,7 +803,7 @@ static int clientMain(HINSTANCE inst)
         // configuration, the static-world appearance templates (DTLA / CMPA / MESH) registered with AppearanceTemplateList and the special
         // appearances, TimerObject / HardpointObject and the shadow system of src/client/objectSpecial at their places; the SPI_GETMOUSE read is the hook below; GameCamera::install through Data::installGameCamera.
         {
-            // the limit gates of the object library (ShadowVolume::install < 0x177, DetailAppearanceTemplate < 0x119) read MemoryManager::getLimit
+            // the limit gates of the object library (ShadowVolume::install below 375 MB, DetailAppearanceTemplate below 281 MB) read MemoryManager::getLimit
             ClientObjectHost objectHost = ClientObjectHost::get();
             objectHost.memoryManagerGetLimit = &MemoryManager::getLimit;
             ClientObjectHost::set(objectHost);
@@ -712,8 +818,8 @@ static int clientMain(HINSTANCE inst)
         Log::write("ClientObject: installed (DetailAppearance(Template), ComponentAppearanceTemplate, MeshAppearance(Template), Timer / Hardpoint objects, "
                    "Sprite / Beam / Marker / Trail / Ribbon appearances, ShadowManager / ShadowVolume / ShadowBlobManager)");
 
-        // WinMain after SetupClientObject: SetupClientAnimation, SetupClientSkeletalAnimation (Data
-        // allowLod0Skipping, stitched skin not inherited), SetupClientTextureRenderer, SetupClientTerrain (SetupClientGame runs the reconstructed
+        // WinMain after SetupClientObject: SetupClientAnimation, SetupClientSkeletalAnimation (Data:
+        // allowLod0Skipping, stitched skin not inherited), SetupClientTextureRenderer, SetupClientTerrain (SetupClientGame runs the
         // terrain statics, world modes), SetupClientParticle
         SetupClientAnimation::install(&config, &vfs);                       // the playback script framework; .pst files through the TreeFile
         {
@@ -724,11 +830,11 @@ static int clientMain(HINSTANCE inst)
             Log::write("ClientSkeletalAnimation: SoftwareBlendSkeletalShaderPrimitive multi-stream vertex buffers %d, SSE skinning %d",
                        SoftwareBlendSkeletalShaderPrimitive::getUseMultiStreamVertexBuffers() ? 1 : 0, SoftwareBlendSkeletalShaderPrimitive::getUseSse() ? 1 : 0);
         }
-        bindBlueprintTextureRenderer();                                     // the two installer hooks SetupClientTextureRenderer::install calls
-        ConfigClientTextureRenderer::setConfigSource(&config);              // the ConfigFile the argument-less ConfigClientTextureRenderer::install reads
+        bindBlueprintTextureRenderer();                                     // the two hooks SetupClientTextureRenderer::install calls
+        ConfigClientTextureRenderer::setConfigSource(&config);              // the ConfigFile that ConfigClientTextureRenderer reads
         SetupClientTextureRenderer::install();
         Log::write("ClientTextureRenderer: installed (texture baking %s)", ConfigClientTextureRenderer::getDisableTextureBaking() ? "disabled" : "enabled");
-        // the skeletal mesh templates reach TextureRendererList / TextureRendererShaderPrimitive (the original calls them
+        // the skeletal mesh templates and reach TextureRendererList / TextureRendererShaderPrimitive (the original calls them
         // directly; this client binds the mesh package's MeshAssetServices once both sides are installed)
         SoftwareBlendSkeletalShaderPrimitive::bindTextureRenderers();
         SetupClientParticle::install(&config);
@@ -750,8 +856,8 @@ static int clientMain(HINSTANCE inst)
             Game::setSubscriptionFeatureBits(static_cast<uint32_t>(config.getKeyInt("Station", "subscriptionFeatures", 0, 0)));
             Log::write("ClientMain: game feature bits 0x%x, subscription feature bits 0x%x", featureBits, Game::getSubscriptionFeatureBits());
         }
-        // TangibleObject's callback manager seams on the CuiPreferences callback have one production owner,
-        // the ChatPrefsHooks (ClientScreenHosts::installAll in CuiRuntime::install)
+        // TangibleObject's callback manager seams on the CuiPreferences callback have one production owner
+        // ChatPrefsHooks (ClientScreenHosts::installAll in CuiRuntime::install)
         if (cl.cui)
         {
             // the CUI replaces the debug scene; SetupClientGame installs the object / world systems the character-select -> world path needs
@@ -808,24 +914,23 @@ static int clientMain(HINSTANCE inst)
         // inline pump, not the original).  SWG_TERRAIN_INLINE_PUMP=1 asks the same of any world replay (a test that needs the chunks at fixed frames).
         {
             const char *const inlinePump = getenv("SWG_TERRAIN_INLINE_PUMP");
-            if (cl.walk || (inlinePump && inlinePump[0] == '1'))
+            if (cl.walk || (inlinePump && inlinePump[0] == '1') || WalkReplay::fixedStepRequested())   // SWG_REPLAY_FIXED_STEP=1 too
             {
                 ClientProceduralTerrainAppearance::setCreateAppearanceOptions(ClientProceduralTerrainAppearance::Options());
                 Log::write("WorldReplay: the terrain chunks are built in the frame (at most %d per alter: the inline pump of the %s, not the original's worker thread)",
-                           ClientProceduralTerrainAppearance::Options().maximumChunksPerPump, cl.walk ? "walk replay's fixed frames" : "SWG_TERRAIN_INLINE_PUMP run");
+                           ClientProceduralTerrainAppearance::Options().maximumChunksPerPump, cl.walk ? "walk replay's fixed frames" : "SWG_TERRAIN_INLINE_PUMP / SWG_REPLAY_FIXED_STEP run");
             }
         }
         options.shadowAb = cl.shadowAb;
         options.particleAb = cl.particleAb;
+        options.bloomAb = cl.bloomAb;
         if (cl.cui)
         {
             // the CUI (CuiManager with the HUD) runs inside the replayed Game loop: the replay is the scene, the HUD is built by the scene change message
             options.afterGameInstall = &CuiRuntime::prepareWorldReplay;
             options.uiUpdate = &CuiRuntime::uiUpdate;
             // what the live ground HUD looks like when the shots are taken (the headless check reads it): <screenshot>.hud.txt
-            s_hudReportPath = cl.screenshot;
-            if (s_hudReportPath.size() > 4 && s_hudReportPath.compare(s_hudReportPath.size() - 4, 4, ".png") == 0)
-                s_hudReportPath.resize(s_hudReportPath.size() - 4);
+            s_hudReportPath = withoutPngExtension(cl.screenshot);
             s_hudReportPath += ".hud.txt";
             options.beforeTeardown = &writeHudReport;
             options.afterSceneChange = &FlowProbe::run;         // only used by SWG_TEST_SCENE_CHANGE runs (WorldReplay.cpp runSceneChangeProbe)
@@ -854,9 +959,7 @@ static int clientMain(HINSTANCE inst)
         options.cameraYawDegrees = cl.cameraYawDegrees;
         WorldReplayReport report;
         const bool ok = runWorldReplay(options, vfs, report);
-        std::string reportPath = cl.screenshot;
-        if (reportPath.size() > 4 && reportPath.compare(reportPath.size() - 4, 4, ".png") == 0)
-            reportPath.resize(reportPath.size() - 4);
+        std::string reportPath = withoutPngExtension(cl.screenshot);
         reportPath += ".report.txt";
         writeWorldReplayReport(reportPath, options, report);
         Log::write("World replay: %s%s%s (report %s)", ok ? "OK" : "FAILED", ok ? "" : ": ", report.failure.c_str(), reportPath.c_str());
@@ -866,7 +969,7 @@ static int clientMain(HINSTANCE inst)
             CuiRuntime::shutdown();                 // CuiManager::remove and the managers' listeners, before the static destructors run
     }
 
-    // the offline space flight (see SpaceFlightReplay.h)
+    // ---- the offline space flight (see SpaceFlightReplay.h) ----
     if (graphicsUp && exitCode == 0 && spaceFlight)
     {
         SpaceFlightOptions options;
@@ -889,9 +992,7 @@ static int clientMain(HINSTANCE inst)
         }
         SpaceFlightReport report;
         const bool ok = runSpaceFlight(options, vfs, report);
-        std::string reportPath = cl.screenshot;
-        if (reportPath.size() > 4 && reportPath.compare(reportPath.size() - 4, 4, ".png") == 0)
-            reportPath.resize(reportPath.size() - 4);
+        std::string reportPath = withoutPngExtension(cl.screenshot);
         reportPath += ".report.txt";
         writeSpaceFlightReport(reportPath, options, report);
         Log::write("Space flight: %s%s%s (report %s)", ok ? "OK" : "FAILED", ok ? "" : ": ", report.failure.c_str(), reportPath.c_str());
@@ -925,7 +1026,7 @@ static int clientMain(HINSTANCE inst)
         Log::write("Main loop: start%s", cl.smoke ? " (smoke)" : "");
         while (Os::update() && !Os::wasQuitRequested())
         {
-            // ours: s207_r.dll (and libraries loaded later) replace the unhandled exception filter; a crash after the login would then leave no report
+            // ours: s207_r.dll (and libraries loaded later) replace the unhandled exception filter; without this call a crash after the login leaves no report
             CrashCapture::reassertFilter();
             if (!cl.noInput)
                 DirectInput::update();
@@ -982,8 +1083,8 @@ static int clientMain(HINSTANCE inst)
             }
             if (smokeDraw && framesPresented == 2)      // the third frame: read the back buffer before it is presented
             {
-                // the scratch screenshot is this run's own file: in the profile root, else in the temp directory under the process id (two smoke runs that start together used to write,
-                // read and delete the same %TEMP%\swgclient_smoke_shot.tga)
+                // the scratch screenshot is this run's own file: in the profile root, else in the temp directory under the process id (two smoke runs that start together would
+                // otherwise write, read and delete the same file of the temp directory)
                 std::string scratch;
                 if (!ProfileRoot::activeRoot().empty())
                     scratch = ProfileRoot::activeRoot() + "\\swgclient_smoke_shot";
@@ -1002,7 +1103,11 @@ static int clientMain(HINSTANCE inst)
                 smokeVerified = true;
             }
             if (Graphics::present()) ++framesPresented;   // false = device lost/reset: the plugin already handled it, skip the frame
-            if (cl.smoke && (int)framesPresented >= cl.smokeFrames) { Log::write("Main loop: smoke frame budget reached"); break; }
+            if (cl.smoke && (int)framesPresented >= cl.smokeFrames)
+            {
+                Log::write("Main loop: smoke frame budget reached");
+                break;
+            }
         }
         Log::write("Main loop: end after %lu frames presented (quit requested by the window: %d)", framesPresented, Os::wasQuitRequested() ? 1 : 0);
         if (smokeDraw && !smokeVerified && exitCode == 0)        // the loop ended before the read-back frame: the draw was never checked
@@ -1016,6 +1121,13 @@ static int clientMain(HINSTANCE inst)
             if (!forward)
                 exitCode = fail(7, automated, "smoke input: the scripted key press did not move the free camera forward");
         }
+    }
+
+    // SWG_W34_04_VERIFY=1 only: what the self-checks of the fast message pump and the x87 shadow found over the run
+    {
+        const std::string frameStartVerify = FrameStartImprovements::verifySummary();
+        if (!frameStartVerify.empty())
+            Log::write("verify: %s", frameStartVerify.c_str());
     }
 
     // ---- ordered teardown: scene -> input -> exit chain (graphics, textures, option managers, ...) -> file system -> config ----
@@ -1042,7 +1154,7 @@ static int clientMain(HINSTANCE inst)
     return exitCode;
 }
 
-// every way out of WinMain is logged (the log file is appended to directly, so this also works after Log::remove)
+// Every way out of WinMain is logged (the log file is appended to directly, so this also works after Log::remove)
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int)
 {
     // the function the entry point calls: the MemoryManager limit from SWGCLIENT_MEMORY_SIZE_MB, else from the physical memory, then
@@ -1050,6 +1162,6 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE, LPSTR, int)
     ClientMemoryLimit::install();
     const int code = clientMain(inst);
     CrashCapture::noteExit("WinMain returns", code);
-    ProfileRoot::finishRun(code);          // an automatic profile root goes after a successful run, once nothing writes the log any more
+    ProfileRoot::finishRun(code);          // an automatic profile root is removed after a successful run, once nothing writes the log any more
     return code;
 }

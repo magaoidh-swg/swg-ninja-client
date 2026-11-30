@@ -18,9 +18,10 @@
 #include <algorithm>
 #include <cstring>
 #include <vector>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// the AbstractFile subset Texture::load needs: read(void*, n) (vtable +0x14) and seek(SeekCurrent, n) (vtable +0x10)
+// the AbstractFile subset Texture::load needs: read(void*, n) and seek(SeekCurrent, n)
 class TextureFileReader
 {
 public:
@@ -94,40 +95,40 @@ namespace
         uint32_t caps4;              // +0x74
         uint32_t reserved2;          // +0x78
     };
-    static_assert(sizeof(DdsHeader) == 0x7c, "DDS header is 0x7c bytes");
+    SWG_PORTABLE_LAYOUT(sizeof(DdsHeader) == 0x7c, "DDS header is 0x7c bytes");
 
-    const TextureFormat cs_invalidFormat = static_cast<TextureFormat>(0x10);   // marker used by the exe for "no match"
+    const TextureFormat cs_invalidFormat = static_cast<TextureFormat>(16);     // marker used by the exe for "no match"
 
-    // The pixel-format decision of (everything between the header read and label).
+    // The pixel-format decision (everything after the header read).
     // Returns cs_invalidFormat when the format is not supported; `blockCompressed` mirrors the exe's local flag (set for DXT fourccs).
-    TextureFormat decideSourceFormat(const DdsHeader &h, bool &blockCompressed)
+    TextureFormat decideSourceFormat(const DdsHeader &header, bool &blockCompressed)
     {
         blockCompressed = false;
-        const uint32_t f = h.pfFlags;
-        if (f & 4)                                              // DDPF_FOURCC
+        const uint32_t pixelFormatFlags = header.pfFlags;
+        if (pixelFormatFlags & 4)                               // DDPF_FOURCC
         {
-            if (h.pfFourCC == cs_fourccPnm1)
+            if (header.pfFourCC == cs_fourccPnm1)
                 return TF_P_8;
             blockCompressed = true;
-            if (h.pfFourCC == cs_fourccDxt1) return TF_DXT1;
-            if (h.pfFourCC == cs_fourccDxt2) return TF_DXT2;
-            if (h.pfFourCC == cs_fourccDxt3) return TF_DXT3;
-            if (h.pfFourCC == cs_fourccDxt4) return TF_DXT4;
-            if (h.pfFourCC == cs_fourccDxt5) return TF_DXT5;
-            return cs_invalidFormat;   // exe: falls through to with index 0x10 (undefined); see file header
+            if (header.pfFourCC == cs_fourccDxt1) return TF_DXT1;
+            if (header.pfFourCC == cs_fourccDxt2) return TF_DXT2;
+            if (header.pfFourCC == cs_fourccDxt3) return TF_DXT3;
+            if (header.pfFourCC == cs_fourccDxt4) return TF_DXT4;
+            if (header.pfFourCC == cs_fourccDxt5) return TF_DXT5;
+            return cs_invalidFormat;   // exe: falls through with index 16 (undefined); see file header
         }
 
         // The exe also tests bits 0x80/0x100 of the flags in some branches, but every one of those tests sits behind a
         // `(flags & 0x7ff) == 0x4x` comparison that already excludes those bits: they are dead and omitted.
-        const uint32_t masked = f & 0x7ff;
-        const uint32_t R = h.pfRMask, G = h.pfGMask, B = h.pfBMask, A = h.pfAMask;
-        switch (h.pfBitCount)
+        const uint32_t masked = pixelFormatFlags & 0x7ff;
+        const uint32_t R = header.pfRMask, G = header.pfGMask, B = header.pfBMask, A = header.pfAMask;
+        switch (header.pfBitCount)
         {
-            case 0x20:
+            case 32:
                 if (masked == 0x41 && R == 0xff0000 && G == 0xff00 && B == 0xff && A == 0xff000000u)
                     return TF_ARGB_8888;
                 return cs_invalidFormat;
-            case 0x10:
+            case 16:
                 if (masked == 0x41)
                 {
                     if (R == 0x7c00 && G == 0x3e0 && B == 0x1f && A == 0x8000)
@@ -138,16 +139,16 @@ namespace
                 if (masked == 0x40 && R == 0xf800 && G == 0x7e0 && B == 0x1f)
                     return TF_RGB_565;
                 return cs_invalidFormat;
-            case 0x18:
+            case 24:
                 if (masked == 0x40 && R == 0xff0000 && G == 0xff00 && B == 0xff)
                     return TF_RGB_888;
                 return cs_invalidFormat;
             case 8:
-                // The first test (R==0, G==0xc0, B==0x16 -> index 5) is what the machine code says; it
+                // The first test (R==0, G==0xc0, B==0x16 -> index 5) is what the original does; it
                 // matches no real asset and is kept verbatim.
                 if (masked == 0x40 && R == 0 && G == 0xc0 && B == 0x16)
                     return TF_RGB_565;
-                // with (flags & 0x7ff) == 1 bit 0x40 is clear, so the exe takes the path that never
+                // With (flags & 0x7ff) == 1, bit 0x40 is clear, so the exe takes the path that never
                 // looks at the R/G/B masks; only the alpha mask (DDPF_ALPHAPIXELS is set) has to be 0xff.
                 if (masked == 1 && A == 0xff)
                     return TF_A_8;
@@ -166,13 +167,13 @@ void Texture::install()
 {
     ms_installed = true;
     ExitChain::add(&Texture::remove, "Texture::remove()", 0, false);
-    ms_memoryBlockManager = new MemoryBlockManager("Texture::ms_memoryBlockManager", true, 0x30, 0, 0, 0);
+    ms_memoryBlockManager = new MemoryBlockManager("Texture::ms_memoryBlockManager", true, memoryBlockElementSize<Texture>(0x30), 0, 0, 0);
 
     ms_discardHighestMipMapLevels = ConfigClientGraphics::getDiscardHighestMipMapLevels();
-    if (Graphics::getVideoMemoryInMegabytes() < 0x28)
+    if (Graphics::getVideoMemoryInMegabytes() < 40)
         ms_discardHighestMipMapLevels = 1;
     ms_discardHighestNormalMipMapLevels = ConfigClientGraphics::getDiscardHighestNormalMipMapLevels();
-    if (Graphics::getVideoMemoryInMegabytes() < 0x28)
+    if (Graphics::getVideoMemoryInMegabytes() < 40)
         ms_discardHighestNormalMipMapLevels = 1;
 
     std::memset(ms_runtimeFormatCount, 0, sizeof(ms_runtimeFormatCount));
@@ -283,16 +284,16 @@ Texture::~Texture()
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-void Texture::fetch() const { m_referenceCount.fetch_add(1); }
+void Texture::fetch() const { m_referenceCount.fetch_add(1); }                                 // atomic here, see release
 
-// --count; if (count < 1) { TextureList::removeFromList(this); delete this }.  Deviation (see Texture.h): a named texture's decrement and
+// count; if (count < 1) { TextureList::removeFromList(this); delete this }.  Deliberate deviation (see Texture.h): a named texture's decrement and
 // removeFromList happen under TextureList's critical section (TextureList::releaseReference); an unnamed one is in no list, its decrement is atomic.  The deletion stays
 // outside the section, after the removal, as in the original.
 void Texture::release() const
 {
     bool last;
     if (m_crcString.isEmpty())
-        last = m_referenceCount.fetch_sub(1) - 1 < 1;                                          // cmp eax, 1; jge (still referenced)
+        last = m_referenceCount.fetch_sub(1) - 1 < 1;                                          // still referenced while the count stays >= 1
     else
         last = TextureList::releaseReference(*this);
     if (last)
@@ -363,7 +364,7 @@ void Texture::loadSurface(TextureFormat format, CubeFace face, TextureFileReader
 
         if (level < numberOfHighestMipmapLevelsToDiscard || level >= levelsToLoad)
         {
-            file.seekCurrent(fileRows * filePitch);                                            // vtable +0x10 (1, bytes)
+            file.seekCurrent(fileRows * filePitch);
         }
         else
         {
@@ -379,7 +380,7 @@ void Texture::loadSurface(TextureFormat format, CubeFace face, TextureFileReader
             uint8_t *destination = static_cast<uint8_t *>(lockData.getPixelData());
             for (int row = 0; row < rows; ++row)
             {
-                file.read(destination, filePitch);                                             // vtable +0x14
+                file.read(destination, filePitch);
                 destination += surfacePitch;
             }
             unlock(lockData);

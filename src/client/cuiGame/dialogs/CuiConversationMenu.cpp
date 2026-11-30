@@ -57,19 +57,19 @@ CuiConversationMenu::CuiConversationMenu(UIPage &page)
     if (!text || !frame || !buttons)
         Fatal("CuiConversationMenu: the page does not contain %s, %s and %s", cs_pathText, cs_pathFrame, cs_pathButtons);
 
-    m_text = dynamic_cast<UIText *>(text->DuplicateObject());                           // vtable +0x6c
+    m_text = dynamic_cast<UIText *>(text->DuplicateObject());
     m_frame = dynamic_cast<UIPage *>(frame->DuplicateObject());
     m_buttons = dynamic_cast<UIPopupMenu *>(buttons->DuplicateObject());
     m_buttons->SetPopupButtonBehavior(false);
-    page.InsertChildAfter(m_text, nullptr);                                             // vtable +0xe8
+    page.InsertChildAfter(m_text, nullptr);
     page.InsertChildAfter(m_frame, nullptr);
     page.InsertChildAfter(m_buttons, nullptr);
-    m_text->Link();                                                                     // vtable +0x68
+    m_text->Link();
     m_frame->Link();
     m_buttons->Link();
-    m_buttons->SetSelectable(true);                                                     // vtable +0xac
+    m_buttons->SetSelectable(true);
     m_buttons->AddCallback(this);
-    m_text->Attach(nullptr);                                                            // vtable +0x10
+    m_text->Attach(nullptr);
     m_frame->Attach(nullptr);
     m_buttons->Attach(nullptr);
     setActive(false);
@@ -83,7 +83,7 @@ CuiConversationMenu::~CuiConversationMenu()
 {
     UIClock::gUIClock().StopListening(this);
     m_buttons->RemoveCallback(this);
-    m_text->Detach(nullptr);                                                            // vtable +0x14
+    m_text->Detach(nullptr);
     m_frame->Detach(nullptr);
     m_buttons->Detach(nullptr);
     m_text = nullptr;
@@ -109,7 +109,7 @@ void CuiConversationMenu::OnPopupMenuSelection(UIWidget *context)
         return;
     if (!context->IsA(TUIPopupMenu))
         return;
-    const long selected = static_cast<UIPopupMenu *>(context)->GetSelectedIndex();     // +0x14c
+    const long selected = static_cast<UIPopupMenu *>(context)->GetSelectedIndex();
     if (selected < 0)
         return;
     if (static_cast<size_t>(selected) >= CuiConversationManager::getResponses().size())
@@ -125,8 +125,8 @@ void CuiConversationMenu::setPresented(bool on)
     const bool frameVisible = m_frame->IsVisible();
     const bool newlyShown = on && !frameVisible;
     const bool newlyHidden = !on && frameVisible;
-    m_text->SetVisible(m_canSeeTarget && on);                                           // vtable +0xb4 (0xc)
-    m_frame->SetVisible(on);                                                            // (8)
+    m_text->SetVisible(m_canSeeTarget && on);
+    m_frame->SetVisible(on);
     m_buttons->SetVisible(m_canSeeTarget && on);                                        // (0x10)
     if (newlyShown)
     {
@@ -152,7 +152,7 @@ void CuiConversationMenu::rebuildButtons()
     for (size_t i = 0; i < responses.size(); ++i)
         m_buttons->AddItem(CuiDialogsUtil::itoa10(static_cast<int>(i)), responses[i]);
     m_buttons->AddItem(std::string("-1"), CuiStringIdsUi::convo_stop_conversing().localize());   // "-1", StringId ui:convo_stop_conversing (this TU's copy, initialiser)
-    m_buttons->Link();                                                                  // vtable +0x68
+    m_buttons->Link();
     m_buttons->SetFocus();
 }
 
@@ -194,7 +194,7 @@ bool CuiConversationMenu::updatePosition(const void *camera)
     if (height < 0)
         height = -height;
     const int width = (height * 2) / 3;
-    m_frame->SetSize(UISize(width, height));                                            // vtable +0x78
+    m_frame->SetSize(UISize(width, height));
     const int frameX = px - m_frame->GetWidth() / 2;
     const int frameY = py;
     m_frame->SetLocation(UIPoint(frameX, frameY), false);

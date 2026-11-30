@@ -38,7 +38,7 @@ public:
     int getJournalMissionCount() const { return m_journalMissionCount; }
 
 protected:
-    // vtable slots 9 / 10: they set and clear MS_updating; without it the mail / inventory / journal effectors never run
+    // vtable slots 9 / 10: without them the bar never sets MS_updating and its mail / inventory / journal effectors never run
     virtual void performActivate();
     virtual void performDeactivate();
 

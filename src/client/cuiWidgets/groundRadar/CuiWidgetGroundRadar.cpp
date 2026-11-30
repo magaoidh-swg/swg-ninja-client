@@ -21,7 +21,7 @@ const UILowerString CuiWidgetGroundRadar::PropertyName::TextStyle("TextStyle"); 
 namespace
 {
     // The size of the radar texture (RadarShaderInfo +4: constructor stores 0x80)
-    const int kRadarTextureSize = 0x80;
+    const int kRadarTextureSize = 128;
     // the radius the terrain renderer is asked for is 1.1 * range: `fmul dword ptr`, a FLOAT operand (0x3f8ccccd = 1.10000002f).
     // The double 1.1 gives a different radius for about a quarter of the integer ranges (3, 6, 7, 9, 12, ...).
     const float kRequestedRangeFactor = 1.1f;
@@ -69,10 +69,10 @@ void CuiWidgetGroundRadar::RadarShaderInfo::updateUVs()
     const float v0 = static_cast<float>(r(r(static_cast<double>(tz) + range) * inverse));
     const float u1 = static_cast<float>(r(r(static_cast<double>(tx) + range) * inverse));
     const float v2 = static_cast<float>(r(r(static_cast<double>(tz) - range) * inverse));
-    m_quadUVs[0] = UIFloatPoint(u0, v0);             // +28 +2c
-    m_quadUVs[1] = UIFloatPoint(u1, v0);             // +30 +34
-    m_quadUVs[2] = UIFloatPoint(u1, v2);             // +38 +3c
-    m_quadUVs[3] = UIFloatPoint(u0, v2);             // +40 +44
+    m_quadUVs[0] = UIFloatPoint(u0, v0);
+    m_quadUVs[1] = UIFloatPoint(u1, v0);
+    m_quadUVs[2] = UIFloatPoint(u1, v2);
+    m_quadUVs[3] = UIFloatPoint(u0, v2);
 }
 
 bool CuiWidgetGroundRadar::RadarShaderInfo::update(const Vector &center, float range, ClientProceduralTerrainAppearance *appearance, bool force, bool clip,
@@ -112,7 +112,7 @@ bool CuiWidgetGroundRadar::RadarShaderInfo::update(const Vector &center, float r
     for (size_t i = 0; i < label.size() && i < 31; ++i)
         m_rangeString.push_back(static_cast<UIChar>(static_cast<unsigned char>(label[i])));
 
-    const float requestedRange = static_cast<float>(r(rangeD * static_cast<double>(kRequestedRangeFactor)));     // fld range ; fmul dword 1.1f ; fstp dword
+    const float requestedRange = static_cast<float>(r(rangeD * static_cast<double>(kRequestedRangeFactor)));     // range * 1.1f, stored as a float
     CuiWidgetGroundRadarHost::RadarMapResult result;
     if (appearance)
     {
@@ -123,7 +123,7 @@ bool CuiWidgetGroundRadar::RadarShaderInfo::update(const Vector &center, float r
             CuiWidgetGroundRadarHost::generateRadarMap(*appearance, center, requestedRange, m_shaderSize, result, clip, clearColor, drawTerrain);
     }
     {
-        static int s_reports = 0;                                // diagnostic (not in the original), the first 3 new textures
+        static int s_reports = 0;                                // diagnostic (not in the original): logs the first 3 new textures
         if (s_reports < 3)
         {
             ++s_reports;
@@ -163,7 +163,7 @@ CuiWidgetGroundRadar::CuiWidgetGroundRadar()
 
 CuiWidgetGroundRadar::~CuiWidgetGroundRadar()
 {
-    m_textStyle = nullptr;                                             // *(this + 0x104) = 0
+    m_textStyle = nullptr;
 }
 
 const char *CuiWidgetGroundRadar::GetTypeName() const
@@ -171,7 +171,7 @@ const char *CuiWidgetGroundRadar::GetTypeName() const
     return TypeName;
 }
 
-UIBaseObject *CuiWidgetGroundRadar::Clone() const
+UIBaseObject *CuiWidgetGroundRadar::Clone() const                      // the loader's factory has the same body
 {
     return new CuiWidgetGroundRadar;
 }
@@ -216,9 +216,9 @@ void CuiWidgetGroundRadar::setAngle(float angle, bool force)
     m_angle = angle;
 
     const X87::Rounder r;
-    const int halfWidth = GetSize().x / 2;                            // cdq / sub / sar: the truncating halves
+    const int halfWidth = GetSize().x / 2;                            // the truncating halves
     const int halfHeight = GetSize().y / 2;
-    const int radius = halfHeight < halfWidth ? halfHeight : halfWidth;    // [ebp-4] (height / 2) when it is the smaller, else width / 2
+    const int radius = halfHeight < halfWidth ? halfHeight : halfWidth;    // the smaller of the two halves
     const double m = radius;
 
     // fcos / fsin of the negated angle, each stored as a float (fstp dword [ebp+8] / [ebp+0xc])
@@ -228,7 +228,7 @@ void CuiWidgetGroundRadar::setAngle(float angle, bool force)
     const int rc = UIFtol(r(static_cast<double>(c) * m));             // __ftol of the x87 product
     const int rs = UIFtol(r(static_cast<double>(s) * m));
 
-    // Nx = Ey = -Sx = -Wy = r sin(-a)  and  Ny = Wx = -Sy = -Ex = -r cos(-a)  (the integer table +148 .. +164)
+    // Nx = Ey = -Sx = -Wy = r sin(-a)  and  Ny = Wx = -Sy = -Ex = -r cos(-a)  (the integer compass table)
     m_compassPoints[CP_N] = UIPoint(rs, -rc);
     m_compassPoints[CP_E] = UIPoint(rc, rs);
     m_compassPoints[CP_S] = UIPoint(-rs, rc);
@@ -238,12 +238,12 @@ void CuiWidgetGroundRadar::setAngle(float angle, bool force)
     const double negM = -m;
     const double mc = r(negM * static_cast<double>(c));
     const double ms = r(negM * static_cast<double>(s));
-    const float x = static_cast<float>(r(mc - ms));                   // +168 (and +174)
-    const float y = static_cast<float>(r(ms + mc));                   // +16c (and +180)
-    m_quadPoints[0] = UIFloatPoint(x, y);                             // +168 +16c
-    m_quadPoints[1] = UIFloatPoint(-y, x);                            // +170 +174
-    m_quadPoints[2] = UIFloatPoint(-x, -y);                           // +178 +17c
-    m_quadPoints[3] = UIFloatPoint(y, -x);                            // +180 +184
+    const float x = static_cast<float>(r(mc - ms));
+    const float y = static_cast<float>(r(ms + mc));
+    m_quadPoints[0] = UIFloatPoint(x, y);
+    m_quadPoints[1] = UIFloatPoint(-y, x);
+    m_quadPoints[2] = UIFloatPoint(-x, -y);
+    m_quadPoints[3] = UIFloatPoint(y, -x);
 }
 
 double CuiWidgetGroundRadar::getPixelsToWorldRatio() const
@@ -252,7 +252,7 @@ double CuiWidgetGroundRadar::getPixelsToWorldRatio() const
         return 0.0;
     const X87::Rounder r;
     const double twice = r(static_cast<double>(m_radarShaderInfo.m_range) + static_cast<double>(m_radarShaderInfo.m_range));
-    return r(static_cast<double>(GetSize().x) / twice);               // fild width ; fld range ; fadd st0, st0 ; fdivp
+    return r(static_cast<double>(GetSize().x) / twice);               // width / (range + range)
 }
 
 bool CuiWidgetGroundRadar::updateRadarShader(const Vector &center, float range, ClientProceduralTerrainAppearance *appearance, bool force)
@@ -261,10 +261,10 @@ bool CuiWidgetGroundRadar::updateRadarShader(const Vector &center, float range, 
     {
         // a disabled radar that already cleared its texture only follows the center (the fast path)
         const X87::Rounder r;
-        m_radarShaderInfo.m_origin.x = static_cast<float>(r(static_cast<double>(center.x) - static_cast<double>(range)));    // +194
-        m_radarShaderInfo.m_origin.z = static_cast<float>(r(static_cast<double>(center.z) - static_cast<double>(range)));    // +19c
-        m_radarShaderInfo.m_center = center;                          // +1a4 .. +1ac
-        m_radarShaderInfo.m_range = range;                            // +190
+        m_radarShaderInfo.m_origin.x = static_cast<float>(r(static_cast<double>(center.x) - static_cast<double>(range)));
+        m_radarShaderInfo.m_origin.z = static_cast<float>(r(static_cast<double>(center.z) - static_cast<double>(range)));
+        m_radarShaderInfo.m_center = center;
+        m_radarShaderInfo.m_range = range;
         return false;
     }
 
@@ -285,7 +285,7 @@ bool CuiWidgetGroundRadar::updateRadarShader(const Vector &center, float range, 
 
     if (HasAttribute(BF_Enabled))
     {
-        m_shaderIsCleared = false;                                    // +1e0
+        m_shaderIsCleared = false;
         return m_radarShaderInfo.update(center, range, appearance, force, m_clipToCircle, color, true);
     }
     if (!m_shaderIsCleared)
@@ -301,7 +301,7 @@ bool CuiWidgetGroundRadar::updateRadarShader(const Vector &center, float range, 
 
 void CuiWidgetGroundRadar::computeQuadVertices(const UIPoint &worldLocation, QuadVertices &out) const
 {
-    // the centre is world x + width / 2, world y + height / 2 (integers); each corner is float(centre) + quadPoints[i]
+    // the widget's centre in whole pixels (world location + half the size); each corner is float(centre) + quadPoints[i]
     const int centerX = worldLocation.x + GetSize().x / 2;
     const int centerY = worldLocation.y + GetSize().y / 2;
     for (int i = 0; i < 4; ++i)
@@ -348,7 +348,7 @@ void CuiWidgetGroundRadar::Render(UICanvas &) const
     {
         quad.x[i] = vertices.x[i];
         quad.y[i] = vertices.y[i];
-        quad.u0[i] = m_radarShaderInfo.m_quadUVs[i].x;                // +0x1b0 + 8 i
+        quad.u0[i] = m_radarShaderInfo.m_quadUVs[i].x;
         quad.v0[i] = m_radarShaderInfo.m_quadUVs[i].y;
     }
     // texture coordinate set 1: the whole mask texture (static: (0,0) (1,0) (1,1) (0,1))

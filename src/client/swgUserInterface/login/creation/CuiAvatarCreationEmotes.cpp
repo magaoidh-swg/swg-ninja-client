@@ -76,15 +76,21 @@ bool CuiAvatarCreationEmotes::EmoteData::findRandomEmote(std::string &result, bo
         const int random = s_draw ? s_draw() : static_cast<int>(Random::random());
         const auto found = map.upper_bound(random % (maximum + 1));
         if (found == map.end()) return false;
-        if (skipLastResult && found->second == lastEmote) { skipLastResult = false; continue; }
+        if (skipLastResult && found->second == lastEmote)
+        {
+            skipLastResult = false;
+            continue;
+        }
         lastEmote = result = found->second;
         return true;
     }
 }
 void CuiAvatarCreationEmotes::install()
 {
-    registerEmoteGroup("reject", true); registerEmoteGroup("accept", true);
-    registerEmoteGroup("idle_face", true); registerEmoteGroup("idle_body", true);
+    registerEmoteGroup("reject", true);
+    registerEmoteGroup("accept", true);
+    registerEmoteGroup("idle_face", true);
+    registerEmoteGroup("idle_body", true);
 }
 void CuiAvatarCreationEmotes::remove() { s_groups.clear(); }
 void CuiAvatarCreationEmotes::setRandomForTesting(int (*draw)()) { s_draw = draw; }
@@ -99,7 +105,8 @@ void CuiAvatarCreationEmotes::registerEmoteGroup(const std::string &group, bool 
     {
         Warning("Unable to find emote group for '%s'", group.c_str());
         auto &missing = s_groups[group];
-        missing.defaultWeights.clear(); missing.emotes.clear();
+        missing.defaultWeights.clear();
+        missing.emotes.clear();
     }
 }
 bool CuiAvatarCreationEmotes::findRandomEmote(const std::string &group, const std::string &profession, std::string &emote)

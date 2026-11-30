@@ -24,7 +24,7 @@ namespace
 
     void playEffect(const ClientEffectTemplate *effectTemplate, const Vector &position_w)
     {
-        // createClientEffect(world cell, position, up = (0,1,0)); execute (vtable +4); delete (vtable +0 with 1)
+        // createClientEffect(world cell, position, up = (0,1,0)); execute; delete
         ClientEffect *const clientEffect = effectTemplate->createClientEffect(CellProperty::getWorldCellProperty(), position_w, Vector::unitY);
         if (clientEffect)
         {

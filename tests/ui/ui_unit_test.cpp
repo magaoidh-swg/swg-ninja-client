@@ -1,4 +1,5 @@
-// ui_unit_test -- behaviour of the UI library core with hand-derived expectations (no client install needed).
+// ui_unit_test -- behaviour of the UI library core with hand-derived expectations.
+// These tests pin the documented semantics so that a regression is caught.
 #include "TestHarness.h"
 
 #include "UIBaseObject.h"
@@ -30,7 +31,7 @@ namespace
     std::string N(const UIString &s);
     void testScriptEngineAbsentByDefault()
     {
-        // Original UIManager::UIManager starts with no script engine;
+        // Original UIManager::UIManager starts with no script engine
         // ExecuteScript is a no-op until one is installed.
         UIManager &manager = UIManager::gUIManager();
         UIPage *page = new UIPage;

@@ -4,6 +4,7 @@
 
 #include <cstdint>
 #include <string>
+#include "LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class NetworkId
 {
@@ -28,6 +29,6 @@ private:
     NetworkIdType m_value;
 };
 
-static_assert(sizeof(NetworkId) == 8, "NetworkId is 8 bytes (stores two dwords)");
+SWG_ORIGINAL_LAYOUT(sizeof(NetworkId) == 8, "NetworkId is 8 bytes (stores two dwords)");
 
 #endif

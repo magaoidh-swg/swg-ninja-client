@@ -41,7 +41,12 @@ struct ShaderImplementationPassStage
 {
     int version = 0;
     uint8_t colorOperation = 0;
-    struct Arg { uint8_t argument = 0; bool complement = false; bool alphaReplicate = false; };
+    struct Arg
+    {
+        uint8_t argument = 0;
+        bool complement = false;
+        bool alphaReplicate = false;
+    };
     Arg colorArg[3];
     uint8_t alphaOperation = 0;
     Arg alphaArg[3];                  // alphaReplicate unused
@@ -53,7 +58,12 @@ struct ShaderImplementationPassStage
 
 struct ShaderImplementationPassPixelShader
 {
-    struct TextureSampler { int textureIndex = 0; Tag textureTag = 0; int version = 2; };
+    struct TextureSampler
+    {
+        int textureIndex = 0;
+        Tag textureTag = 0;
+        int version = 2;
+    };
     std::string programName;          // pixel_program/*.psh
     std::vector<TextureSampler> samplers;
 };
@@ -64,12 +74,17 @@ struct ShaderImplementationPass
     int  declaredStages = 0;
     uint8_t shadeMode = 0, fogMode = 0;
     bool ditherEnable = false, heat = false;
-    bool zEnable = true, zWrite = true;  uint8_t zCompare = 0;
-    bool alphaBlendEnable = false;  uint8_t alphaBlendOperation = 0, alphaBlendSource = 0, alphaBlendDestination = 0;
-    bool alphaTestEnable = false;   Tag alphaTestReferenceValueTag = 0;  uint8_t alphaTestFunction = 0;
+    bool zEnable = true, zWrite = true;
+    uint8_t zCompare = 0;
+    bool alphaBlendEnable = false;
+    uint8_t alphaBlendOperation = 0, alphaBlendSource = 0, alphaBlendDestination = 0;
+    bool alphaTestEnable = false;
+    Tag alphaTestReferenceValueTag = 0;
+    uint8_t alphaTestFunction = 0;
     uint8_t writeEnable = 0;
     Tag textureFactorTag = 0, textureFactorTag2 = 0, textureScrollTag = 0;
-    bool stencilEnable = false, stencilTwoSidedMode = false;  Tag stencilReferenceValueTag = 0;
+    bool stencilEnable = false, stencilTwoSidedMode = false;
+    Tag stencilReferenceValueTag = 0;
     uint8_t stencilCompareFunction = 0, stencilPassOperation = 0, stencilZFailOperation = 0, stencilFailOperation = 0;
     uint8_t stencilCcwCompareFunction = 0, stencilCcwPassOperation = 0, stencilCcwZFailOperation = 0, stencilCcwFailOperation = 0;
     uint32_t stencilWriteMask = 0, stencilMask = 0;
@@ -147,10 +162,25 @@ struct ShaderTemplate
 
     // CSHD (base in `base`), SWTS (base in `base`, textures in `switchTextures`), SWSH (children)
     ShaderTemplateRef base;
-    struct CustomizationVariable { std::string op; std::string name; bool isPrivate = true; std::string palette; int32_t defaultIndex = 0; Tag tag = 0; };
+    struct CustomizationVariable
+    {
+        std::string op;
+        std::string name;
+        bool isPrivate = true;
+        std::string palette;
+        int32_t defaultIndex = 0;
+        Tag tag = 0;
+    };
     std::vector<CustomizationVariable> variables;        // MATR AMCL/DFCL/EMCL (tag = material) + TFAC PAL (tag = texture factor)
     std::vector<std::string> customTextures;             // TXTR DATA
-    struct TextureOperation { Tag tag = 0; int16_t baseIndex = 0, count = 0; std::string variableName; bool isPrivate = false; int16_t defaultIndex = 0; };
+    struct TextureOperation
+    {
+        Tag tag = 0;
+        int16_t baseIndex = 0, count = 0;
+        std::string variableName;
+        bool isPrivate = false;
+        int16_t defaultIndex = 0;
+    };
     std::vector<TextureOperation> textureOperations;     // TXTR CUST TX1D
     SwitcherData switcher;                               // SWSH, SWTS
     std::vector<ShaderTemplateRef> children;             // SWSH

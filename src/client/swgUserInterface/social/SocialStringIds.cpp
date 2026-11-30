@@ -1,4 +1,4 @@
-// SocialStringIds.cpp -- see SocialStringIds.h (GENERATED).
+// SocialStringIds.cpp -- generated code (see SocialStringIds.h).
 #include "SocialStringIds.h"
 
 namespace SocialStringIds

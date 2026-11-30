@@ -55,7 +55,7 @@ namespace Archive
         source.advance(len);
     }
 
-    // Unicode::String (= std::u16string since, see Unicode.h)
+    // Unicode::String (= std::u16string, see Unicode.h)
     // Archive::put(ByteStream &, const Unicode::String &): u32 character count, then count * 2 raw bytes (UTF-16LE).
     //            callers: AutoVariable<Unicode::String>::pack.
     inline void put(ByteStream &target, const std::u16string &source)
@@ -73,9 +73,11 @@ namespace Archive
     {
         uint32_t count = 0;
         get(source, count);
-        const size_t bytes = static_cast<size_t>(count) * sizeof(char16_t);
-        if (bytes > source.getSize())
+        // The count is compared with the units left, not the byte size: count * 2 would wrap in the 32-bit size_t of x86 for count >= 2^31, pass the
+        // check and end in std::length_error from assign().  Malformed input only; valid messages are not affected.
+        if (count > source.getSize() / sizeof(char16_t))
             throw ReadException("Archive::get(Unicode::String) - length exceeds stream");
+        const size_t bytes = static_cast<size_t>(count) * sizeof(char16_t);
         target.assign(count, 0);
         if (count)
             std::memcpy(&target[0], source.getBuffer(), bytes);

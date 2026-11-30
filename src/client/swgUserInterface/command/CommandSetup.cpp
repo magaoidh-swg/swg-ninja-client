@@ -53,7 +53,7 @@ namespace
         InputScheme::onSchemeChangeConfirmed(static_cast<int>(box.getCompletedButtonType()));
     }
 
-    // the confirmation box of a scheme change: StringId("client", "input_scheme_confirm_reset_prose") with the scheme's display name as the source
+    // asks before a scheme change: StringId("client", "input_scheme_confirm_reset_prose") with the scheme's display name as the source
     void confirmSchemeChange(const std::string &schemeName)
     {
         Unicode::String text;

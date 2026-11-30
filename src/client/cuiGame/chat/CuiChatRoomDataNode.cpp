@@ -70,10 +70,10 @@ namespace
         std::sort(av.begin(), av.end());
     }
 
-    // std::sort(children, NodeSortComparator) (the comparison is std::string operator< on lowerName; called from
+    // std::sort(children, NodeSortComparator) (the comparison is, std::string operator< on lowerName; the call of
     // the constructor).  STLport's introsort: up to 16 children an insertion sort, above that the median of three partition, so children whose lower
-    // names are equal ("Foo" and "foo") keep the order of this algorithm only.  StlportSort::sort (the original's algorithm)
-    // is used instead of std::stable_sort, which ordered such children differently above 16 children.
+    // names are equal ("Foo" and "foo") keep the order of this algorithm only.  StlportSort::sort is the original's algorithm
+    // std::stable_sort orders such children differently above 16 children.
     void sortChildren(CuiChatRoomDataNode::NodeVector &children)
     {
         if (children.empty())

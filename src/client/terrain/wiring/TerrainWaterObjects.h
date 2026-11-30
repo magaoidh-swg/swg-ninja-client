@@ -1,4 +1,6 @@
+// ClientProceduralTerrainAppearance water object creation; river quads see below
 // TerrainWaterObjects.h -- the water objects of a terrain file: one water primitive per local water table of the generator's boundaries and rivers.
+//
 #ifndef SWG_CLIENT_TERRAIN_WIRING_TERRAINWATEROBJECTS_H
 #define SWG_CLIENT_TERRAIN_WIRING_TERRAINWATEROBJECTS_H
 
@@ -21,7 +23,7 @@ namespace TerrainWaterObjects
         int riverQuads;         // river water quads added to the local manager
     };
 
-    // `waterList` is the list at +0x1c8 (global rectangles are appended), `local` the manager at +0x1cc.
+    // `waterList` is the appearance's list of water managers (global rectangles are appended), `local` its local water manager.
     Result create(const TerrainAppearance &appearance, const ProceduralTerrainAppearanceTemplate &appearanceTemplate, ClientLocalWaterManager &local,
                   std::vector<WaterManager *> &waterList);
 }

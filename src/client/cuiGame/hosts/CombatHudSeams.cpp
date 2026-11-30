@@ -21,6 +21,7 @@
 #include "FlyTextHost.h"
 #include "ExamineText.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "GroundScene.h"
 #include "NetworkIdManager.h"
 #include "NetworkScene.h"
@@ -50,7 +51,7 @@ namespace
         uint32_t word;
         float value;
     };
-    float f(uint32_t word)
+    float floatFromBits(uint32_t word)
     {
         FloatWord w;
         w.word = word;
@@ -94,13 +95,14 @@ namespace
 
     bool isRangedWeaponType(int type)
     {
-        return type == 0x20002 || type == 0x2000a || type == 0x2000c || type == 0x2000b;
+        return type == GameObjectTypes::GOT_weapon_ranged_misc || type == GameObjectTypes::GOT_weapon_ranged_pistol ||
+               type == GameObjectTypes::GOT_weapon_ranged_rifle || type == GameObjectTypes::GOT_weapon_ranged_carbine;
     }
 
     // speed against walk speed: running = above the walk speed, moving = above zero
     void movement(const CreatureObject &creature, const ClientController &controller, bool &running, bool &moving)
     {
-        const float speed = controller.getTransformSendSpeed();   // vtable slot 12 (+0x30)
+        const float speed = controller.getTransformSendSpeed();
         const double walk = creature.getWalkSpeedExact(false);
         running = !(static_cast<double>(speed) <= walk);
         moving = !(speed <= 0.0f);
@@ -136,10 +138,26 @@ namespace
 void CombatHudSeams::setCameraForTest(const Camera *camera) { s_testCamera = camera; }
 
 // ---- the tables ---------------------------------------------------------------------------------------------------------------------------------------
-const float CombatHudSeams::kShooterRanged[9] = { f(0x00000000), f(0xbd75c28f), f(0xbe4ccccd), f(0xbe99999a), f(0x3e19999a), f(0x00000000), f(0x3e99999a), f(0xbdcccccd), f(0xbdcccccd) };
-const float CombatHudSeams::kShooterOther[9] = { f(0x00000000), f(0xbe4ccccd), f(0xbf000000), f(0xbe19999a), f(0x3dcccccd), f(0x00000000), f(0xbe99999a), f(0xbecccccd), f(0xbdcccccd) };
-const float CombatHudSeams::kTargetRanged[9] = { f(0x3dcccccd), f(0xbd4ccccd), f(0xbd4ccccd), f(0xbe19999a), f(0x3d4ccccd), f(0x00000000), f(0xbe19999a), f(0xbd4ccccd), f(0x3dcccccd) };
-const float CombatHudSeams::kTargetOther[9] = { f(0x00000000), f(0x3d4ccccd), f(0x3d4ccccd), f(0x3dcccccd), f(0x3dcccccd), f(0x00000000), f(0x3e99999a), f(0x3ee66666), f(0x3ecccccd) };
+const float CombatHudSeams::kShooterRanged[9] = {
+    floatFromBits(0x00000000), floatFromBits(0xbd75c28f), floatFromBits(0xbe4ccccd),
+    floatFromBits(0xbe99999a), floatFromBits(0x3e19999a), floatFromBits(0x00000000),
+    floatFromBits(0x3e99999a), floatFromBits(0xbdcccccd), floatFromBits(0xbdcccccd)
+};
+const float CombatHudSeams::kShooterOther[9] = {
+    floatFromBits(0x00000000), floatFromBits(0xbe4ccccd), floatFromBits(0xbf000000),
+    floatFromBits(0xbe19999a), floatFromBits(0x3dcccccd), floatFromBits(0x00000000),
+    floatFromBits(0xbe99999a), floatFromBits(0xbecccccd), floatFromBits(0xbdcccccd)
+};
+const float CombatHudSeams::kTargetRanged[9] = {
+    floatFromBits(0x3dcccccd), floatFromBits(0xbd4ccccd), floatFromBits(0xbd4ccccd),
+    floatFromBits(0xbe19999a), floatFromBits(0x3d4ccccd), floatFromBits(0x00000000),
+    floatFromBits(0xbe19999a), floatFromBits(0xbd4ccccd), floatFromBits(0x3dcccccd)
+};
+const float CombatHudSeams::kTargetOther[9] = {
+    floatFromBits(0x00000000), floatFromBits(0x3d4ccccd), floatFromBits(0x3d4ccccd),
+    floatFromBits(0x3dcccccd), floatFromBits(0x3dcccccd), floatFromBits(0x00000000),
+    floatFromBits(0x3e99999a), floatFromBits(0x3ee66666), floatFromBits(0x3ecccccd)
+};
 
 namespace
 {
@@ -351,7 +369,7 @@ void CombatHudSeams::install()
                 const ClientWaypointObject *const waypoint = waypoints[i];
                 CombatHud::WaypointInfo info;
                 info.present = true;
-                const ClientWaypointObject *const world = waypoint->getWorldObject();                                  // +0x394
+                const ClientWaypointObject *const world = waypoint->getWorldObject();
                 info.hasPlanetRecord = world != nullptr;
                 // on the appearance (+0x28) of the world object: the arrow object was drawn this frame
                 info.planetIsWorld = world && world->getAppearance() && world->getAppearance()->getRenderedThisFrame();
@@ -387,7 +405,7 @@ void CombatHudSeams::install()
         {
             if (Object *const player = Game::getPlayer())
                 if (Appearance *const appearance = player->getAppearance())    // player +0x28
-                    if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()))   // vtable +0x78
+                    if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()))
                     {
                         s_uiMesh = skeletal;
                         s_uiMeshWas = skeletal->getShowMesh();

@@ -1,5 +1,5 @@
-// w8_21_command_parser_test -- SwgCuiCommandParserDefault and CuiChatParserStrategy with expectations derived from the behaviour of the
-// original client: the sub command table (the 33 rows the static initialiser builds), the alias table (set / replace / remove / save / load / execute and
+// w8_21_command_parser_test -- SwgCuiCommandParserDefault and CuiChatParserStrategy with expectations derived from the
+// behaviour of the original: the sub command table (the 33 rows the static initialiser builds), the alias table (set / replace / remove / save / load / execute and
 // the recursion guard), the "help" / "history" / "version" / "resize" / "unalias" / "alias" output texts and the strategy's routing of "/command" lines.
 #include "CuiChatParserStrategy.h"
 #include "Fatal.h"
@@ -275,13 +275,13 @@ int main()
         CHECK(missing.text.find("nosuchcommand") != std::string::npos);
     }
 
-    // emoticons: the 2005 branch prints the header only, with or without a filter
+    // emoticons: this version of the client prints the header only, with or without a filter
     {
         CHECK_STR(run(*parser, "emoticons").text.c_str(), "--- Emoticon Types: ---\n");
         CHECK_STR(run(*parser, "emoticons sm").text.c_str(), "--- Emoticon Types: ---\n");
     }
 
-    // createMail: nothing is sent without a player creature; the subjects count up across calls -
+    // createMail: nothing is sent without a player creature; the subjects count up across calls
     {
         int sent = 0;
         bool havePlayer = false;

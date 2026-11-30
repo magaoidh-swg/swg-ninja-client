@@ -2,10 +2,11 @@
 // DllExportShaderStandIns.cpp -- exports Material::Material / ~Material, StaticShader::containsPrecalculatedVertexLighting and the
 // destructors of ShaderImplementationGraphicsData, ShaderImplementationPassPixelShaderProgramGraphicsData,
 // ShaderImplementationPassVertexShaderGraphicsData and StaticShaderGraphicsData under their original MSVC-mangled names, for programs that
-// host a graphics plugin WITHOUT the engine (test hosts).  SwgClient_r.exe exports the real swg_client_shader
+// host a graphics plugin WITHOUT the engine.  SwgClient_r.exe exports the real swg_client_shader
 // members instead (SwgClient/EngineExports.cpp).
 // Like DllExportAbi.cpp, this file must not include project headers other than sharedFoundation (the classes collide with project names).
 #include "DllExportBridge.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 #define SWG_EXPORT __declspec(dllexport)
 #define UNIMPLEMENTED(text) DllExportBridge::fatal("UNIMPLEMENTED DllExport " text)
@@ -38,7 +39,7 @@ private:
     float m_specular[4];       // +0x30
     float m_specularPower;     // +0x40
 };
-static_assert(sizeof(Material) == 0x44, "Material is 0x44 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(Material) == 0x44, "Material is 0x44 bytes");
 
 // The *GraphicsData classes are the engine-side abstract bases of the plugin's data classes; their destructors are empty.
 #define GRAPHICS_DATA_DTOR(cls) \

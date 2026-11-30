@@ -1,4 +1,4 @@
-# swg_client_blueprint_texture_renderer: the .trt blueprint texture renderers
+# swg_client_blueprint_texture_renderer -- the .trt blueprint texture renderers:
 # BlueprintTextureRendererTemplate ('BTRT', with its camera setups, render commands, prepare conditions / operations and variable factories),
 # BlueprintSharedTextureRenderer, BlueprintTextureRenderer, BlueprintTextureRendererCamera and ConfigClientTextureRenderer.
 # Integrate from src/client/CMakeLists.txt after textureRenderer:

@@ -1,11 +1,13 @@
 // UIVolumePage.h -- the grid page of the UI library: lays its visible widget children out left to right in fixed size cells (CellSize / CellPadding), wrapping at
 // the page width, with an optional fixed cell count, vertical alignment and single / multiple selection of the children.
 //
-// The class belongs to the UI library, not to the HUD toolbar: the toolbar (volumePage, volumeKeyBindings) and the buff window (VolumePage) bind to it, so the
-// grid page lives here (src/client/swgUserInterface/toolbar/widgets); the toolbar sources only use the public interface below.
-// In the original, Pack is at vtable slot 59, InsertChildBefore at slot 58, InsertChildAfter at slot 57 and Clear at slot 60.  Pack has neither a widthToAdd /
-// scrollSizeX arithmetic nor a DoNotPackChildren early-out.  ProcessMessage handles the cell under a mouse press (FindCell), the arrow key navigation
-// (GetLastSelectedIndex, FindChildCell, FindCell(index)), the control / shift selection rules, EnsureChildVisible and the button-drag selection
+// THIS CLASS BELONGS TO THE UI LIBRARY, NOT TO THE HUD TOOLBAR LIBRARY: the UI library has no UIVolumePage,
+// but the toolbar (volumePage, volumeKeyBindings) and the buff window (VolumePage) bind to it, so a working grid page is provided here
+// (src/client/swgUserInterface/toolbar/widgets) until the UI library gets one.  If UIVolumePage is added to src/client/ui, delete this directory's
+// copy (the toolbar sources only use the public interface below).
+// Virtual slot order of the original: InsertChildAfter 57, InsertChildBefore 58, Pack 59, Clear 60.
+// ProcessMessage handles the cell under a mouse press (FindCell), the arrow key navigation (GetLastSelectedIndex,
+// FindChildCell, FindCell(index)), the control / shift selection rules, EnsureChildVisible and the button-drag selection
 // (flag +0x170, MouseMove).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TOOLBAR_WIDGETS_UIVOLUMEPAGE_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TOOLBAR_WIDGETS_UIVOLUMEPAGE_H
@@ -88,7 +90,7 @@ public:
     void SetSelection(UIWidget *child, bool clearPreviousSelections = true);
     void SetMultiSelection(bool b);
     bool GetMultiSelection() const { return mMultiSelection; }
-    bool GetDoMultiSelection() const { return mDoMultiSelection; }             // 0x15d (review): true inside the callback of a shift click's added cell
+    bool GetDoMultiSelection() const { return mDoMultiSelection; }             // +0x15d: true inside the callback of a shift click's added cell
     bool GetCellForceDragable() const { return mCellForceDragable; }
     VerticalAlignment GetCellAlignmentVertical() const { return mCellAlignmentVertical; }
     HorizontalAlignment GetCellAlignmentHorizontal() const { return mCellAlignmentHorizontal; }

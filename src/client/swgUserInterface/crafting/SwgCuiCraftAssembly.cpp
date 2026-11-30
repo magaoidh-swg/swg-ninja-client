@@ -20,6 +20,7 @@
 #include "DraftSchematicManager.h"
 #include "Fatal.h"
 #include "FactoryObject.h"
+#include "GameObjectTypes.h"
 #include "InventoryHost.h"
 #include "LocalizationManager.h"
 #include "ManufactureSchematicObject.h"
@@ -56,9 +57,6 @@ const char *const SwgCuiCraftAssembly::BaseName = "SwgCuiCraftAssembly";
 
 namespace
 {
-    const int kGotMiscContainer = 0x2005;           // SharedObjectTemplate::GOT_misc_container
-    const int kGotMiscContainerWearable = 0x2015;   // GOT_misc_container_wearable
-
     CuiIconViewer *iconViewer(UIWidget *widget) { return dynamic_cast<CuiIconViewer *>(widget); }
     const CuiIconViewer *iconViewer(const UIWidget *widget) { return dynamic_cast<const CuiIconViewer *>(widget); }
     CraftObjectViewer *craftViewer(UIWidget *widget) { return dynamic_cast<CraftObjectViewer *>(widget); }
@@ -168,17 +166,17 @@ public:
     // with the filter box checked an object is shown when it fits a slot (or, for a container, when it holds something that does)
     virtual bool showObject(const ClientObject &obj) const
     {
-        if (!m_assembly->m_checkFilter->IsChecked())   // byte at +0x108 of the checkbox
+        if (!m_assembly->m_checkFilter->IsChecked())
             return true;
 
         const int type = obj.getGameObjectType();
-        if (type == kGotMiscContainer || type == kGotMiscContainerWearable)
+        if (type == GameObjectTypes::GOT_misc_container || type == GameObjectTypes::GOT_misc_container_wearable)
         {
             // show a container if it contains anything we can use
-            const Container *const c = SwgCuiContainerInterface::getContainer(obj);
-            if (c)
+            const Container *const container = SwgCuiContainerInterface::getContainer(obj);
+            if (container)
             {
-                for (ContainerConstIterator i = c->begin(); i != c->end(); ++i)
+                for (ContainerConstIterator i = container->begin(); i != container->end(); ++i)
                 {
                     const CachedNetworkId item(*i);
                     const ClientObject *const contained = dynamic_cast<const ClientObject *>(item.getObject());
@@ -345,7 +343,7 @@ SwgCuiCraftAssembly::SwgCuiCraftAssembly(UIPage &page)
     getCodeDataObject(TUIVolumePage, m_volumeSlots, "volumeSlots", false);
 
     {
-        const UIBaseObject::UIObjectList &olist = m_volumeSlots->GetChildrenRef();
+        const UIBaseObject::UIObjectList &slotChildren = m_volumeSlots->GetChildrenRef();
         m_viewerSlots->reserve(10);
         m_textSlots->reserve(10);
         m_textLoadingSlots->reserve(10);
@@ -357,16 +355,16 @@ SwgCuiCraftAssembly::SwgCuiCraftAssembly(UIPage &page)
         static const UILowerString prop_textLoading("textLoading");
         static const UILowerString prop_qualityBar("qualityBar");
 
-        for (UIBaseObject::UIObjectList::const_iterator it = olist.begin(); it != olist.end(); ++it)
+        for (UIBaseObject::UIObjectList::const_iterator it = slotChildren.begin(); it != slotChildren.end(); ++it)
         {
-            UIPage *const p = dynamic_cast<UIPage *>(*it);
-            if (!p)
+            UIPage *const slotPage = dynamic_cast<UIPage *>(*it);
+            if (!slotPage)
                 continue;
 
-            const UIData *const slotCodeData = dynamic_cast<UIData *>(p->GetChild("CodeData"));
+            const UIData *const slotCodeData = dynamic_cast<UIData *>(slotPage->GetChild("CodeData"));
             if (!slotCodeData)
             {
-                Warning("SwgCuiCraftAssembly slot page [%s] has no CodeData", p->GetName().c_str());
+                Warning("SwgCuiCraftAssembly slot page [%s] has no CodeData", slotPage->GetName().c_str());
                 continue;
             }
 
@@ -376,24 +374,24 @@ SwgCuiCraftAssembly::SwgCuiCraftAssembly(UIPage &page)
             slotCodeData->GetPropertyNarrow(prop_textLoading, path_textLoading);
             slotCodeData->GetPropertyNarrow(prop_qualityBar, path_qualityBar);
 
-            UIWidget *const viewer = dynamic_cast<UIWidget *>(p->GetObjectFromPath(path_viewer.c_str(), TUIWidget));
-            UIText *const text = dynamic_cast<UIText *>(p->GetObjectFromPath(path_text.c_str(), TUIText));
-            UIText *const textLoading = dynamic_cast<UIText *>(p->GetObjectFromPath(path_textLoading.c_str(), TUIText));
-            UIPage *const qualityBar = dynamic_cast<UIPage *>(p->GetObjectFromPath(path_qualityBar.c_str(), TUIPage));
+            UIWidget *const viewer = dynamic_cast<UIWidget *>(slotPage->GetObjectFromPath(path_viewer.c_str(), TUIWidget));
+            UIText *const text = dynamic_cast<UIText *>(slotPage->GetObjectFromPath(path_text.c_str(), TUIText));
+            UIText *const textLoading = dynamic_cast<UIText *>(slotPage->GetObjectFromPath(path_textLoading.c_str(), TUIText));
+            UIPage *const qualityBar = dynamic_cast<UIPage *>(slotPage->GetObjectFromPath(path_qualityBar.c_str(), TUIPage));
 
             if (!viewer || !text || !textLoading)
             {
-                Warning("SwgCuiCraftAssembly slot page [%s] is missing a viewer, text or textLoading widget", p->GetName().c_str());
+                Warning("SwgCuiCraftAssembly slot page [%s] is missing a viewer, text or textLoading widget", slotPage->GetName().c_str());
                 continue;
             }
 
             m_colorOptionalFilled = m_colorRequiredFilled = viewer->GetBackgroundTint();
 
-            if (CuiIconViewer *const iv = iconViewer(viewer))
+            if (CuiIconViewer *const iconView = iconViewer(viewer))
             {
-                iv->setCameraLookAtCenter(true);
-                iv->setPaused(false);
-                iv->setCameraForceTarget(true);
+                iconView->setCameraLookAtCenter(true);
+                iconView->setPaused(false);
+                iconView->setCameraForceTarget(true);
             }
             else
                 noViewer();
@@ -545,8 +543,8 @@ void SwgCuiCraftAssembly::performActivate()
     ClientObject *const proto = host.getSchematicPrototype();
 
     {
-        const std::vector<DraftSlot> &sv = host.getSlots();
-        const int numSlots = static_cast<int>(sv.size());
+        const std::vector<DraftSlot> &slots = host.getSlots();
+        const int numSlots = static_cast<int>(slots.size());
 
         if (numSlots > m_maxNumSlots)
             Warning("Draft Schematic for [%s] specifies %d slots. %d is the current max",
@@ -571,7 +569,7 @@ void SwgCuiCraftAssembly::performActivate()
             }
 
             if (valid)
-                viewer->SetName(sv[static_cast<size_t>(i)].name.getDebugString());
+                viewer->SetName(slots[static_cast<size_t>(i)].name.getDebugString());
 
             text->SetVisible(valid);
             text->SetName(viewer->GetName());
@@ -583,19 +581,19 @@ void SwgCuiCraftAssembly::performActivate()
 
     if (proto && proto->getAppearance())
     {
-        if (CuiIconViewer *const iv = iconViewer(m_viewer))
+        if (CuiIconViewer *const iconView = iconViewer(m_viewer))
         {
-            iv->setAlterObjects(false);
-            iv->addObject(*proto);
-            iv->setRotateSpeed(1.0f);
-            iv->setCameraForceTarget(true);
+            iconView->setAlterObjects(false);
+            iconView->addObject(*proto);
+            iconView->setRotateSpeed(1.0f);
+            iconView->setCameraForceTarget(true);
         }
         else
             noViewer();
-        if (CraftObjectViewer *const cv = craftViewer(m_viewer))
-            cv->recomputeZoom();
-        if (CuiIconViewer *const iv = iconViewer(m_viewer))
-            iv->setCameraForceTarget(false);
+        if (CraftObjectViewer *const craftView = craftViewer(m_viewer))
+            craftView->recomputeZoom();
+        if (CuiIconViewer *const iconView = iconViewer(m_viewer))
+            iconView->setCameraForceTarget(false);
     }
 
     if (m_hopperInfo)
@@ -634,7 +632,7 @@ void SwgCuiCraftAssembly::performActivate()
     m_containerHopper->setContainerObject(hopperInput, std::string());
 
     m_tabs->SetActiveTab(0);
-    OnTabbedPaneChanged(m_tabs);      // vtable +0x58
+    OnTabbedPaneChanged(m_tabs);
 
     m_containerProviderInventory->setContentDirty(true);
     m_containerProviderHopper->setContentDirty(true);
@@ -660,8 +658,8 @@ void SwgCuiCraftAssembly::performActivate()
     m_callback->connect(m_containerInventory->getTransceiverSelection(), *this, &SwgCuiCraftAssembly::onSelectionChanged);
     m_callback->connect(m_containerHopper->getTransceiverSelection(), *this, &SwgCuiCraftAssembly::onSelectionChanged);
 
-    if (CuiIconViewer *const iv = iconViewer(m_viewer))
-        iv->setPaused(false);
+    if (CuiIconViewer *const iconView = iconViewer(m_viewer))
+        iconView->setPaused(false);
 
     checkSizes();
 }
@@ -670,8 +668,8 @@ void SwgCuiCraftAssembly::performDeactivate()
 {
     CuiManager::requestPointer(false);
 
-    if (CuiIconViewer *const iv = iconViewer(m_viewer))
-        iv->setPaused(true);
+    if (CuiIconViewer *const iconView = iconViewer(m_viewer))
+        iconView->setPaused(true);
 
     m_callback->disconnect(*this, &SwgCuiCraftAssembly::onStageChange, static_cast<CraftMessages::StageChange *>(nullptr));
     m_callback->disconnect(*this, &SwgCuiCraftAssembly::onComplexityChange, static_cast<ClientObject::Messages::ComplexityChange *>(nullptr));
@@ -704,8 +702,8 @@ void SwgCuiCraftAssembly::performDeactivate()
 
     if (ClientObject *const proto = CraftingHost::get().getSchematicPrototype())
     {
-        if (CraftObjectViewer *const cv = craftViewer(m_viewer))
-            cv->removeObject(*proto);
+        if (CraftObjectViewer *const craftView = craftViewer(m_viewer))
+            craftView->removeObject(*proto);
     }
 }
 
@@ -943,7 +941,7 @@ bool SwgCuiCraftAssembly::overrideDoubleClick(const UIWidget &viewerWidget)
 
     // a container is opened instead
     const int type = obj->getGameObjectType();
-    if (type == kGotMiscContainer || type == kGotMiscContainerWearable)
+    if (type == GameObjectTypes::GOT_misc_container || type == GameObjectTypes::GOT_misc_container_wearable)
     {
         m_containerInventory->setContainerObject(obj, std::string());
         return true;
@@ -1014,7 +1012,7 @@ void SwgCuiCraftAssembly::hoverSlot(UIWidget *slotViewer)
     }
 }
 
-// three random numbers (y, x, z order) scaled by 0.02 / 2^31.  Each one is "fild; fmul dword; fstp dword": the integer is
+// three random numbers (y, x, z order) scaled by 0.02 / 2^31.  For each one the integer is
 // loaded exactly (not rounded to a float first), multiplied by the float constant 9.3132255e-12f in the x87 register (a double under the project's 53-bit
 // precision convention) and rounded to float once on the store.
 Vector SwgCuiCraftAssembly::findSlotPosition_o(int)
@@ -1032,7 +1030,7 @@ void SwgCuiCraftAssembly::onComplexityChange(const ClientObject &target)
     if (static_cast<const Object *>(&target) == static_cast<const Object *>(CraftingHost::get().getManufactureSchematic()))
     {
         Unicode::String str;
-        if (UIUtils::FormatLong(str, static_cast<long>(target.getComplexity())))   // __ftol of the float
+        if (UIUtils::FormatLong(str, static_cast<long>(target.getComplexity())))   // the float truncated
             m_textComplexity->SetLocalText(str);
     }
 }
@@ -1088,8 +1086,8 @@ void SwgCuiCraftAssembly::resetSlots()
 {
     CraftingHost &host = CraftingHost::get();
 
-    const std::vector<DraftSlot> &sv = host.getSlots();
-    const int numSlots = (std::min)(m_maxNumSlots, static_cast<int>(sv.size()));
+    const std::vector<DraftSlot> &slots = host.getSlots();
+    const int numSlots = (std::min)(m_maxNumSlots, static_cast<int>(slots.size()));
 
     ManufactureSchematicObject *const manf = host.getManufactureSchematic();
     if (!manf)
@@ -1124,7 +1122,7 @@ void SwgCuiCraftAssembly::resetSlots()
         UIText *const textLoading = (*m_textLoadingSlots)[static_cast<size_t>(i)];
         UIImage *const icon = (*m_iconSlots)[static_cast<size_t>(i)];
 
-        const DraftSlot &slot = sv[static_cast<size_t>(i)];
+        const DraftSlot &slot = slots[static_cast<size_t>(i)];
 
         viewer->SetEnabled(true);
         viewer->SetActivated(true);
@@ -1273,11 +1271,11 @@ void SwgCuiCraftAssembly::updateIconState(const ClientObject *selectedObj, bool,
     if (!manf)
         return;
 
-    const std::vector<DraftSlot> &sv = host.getSlots();
-    const int numSlots = (std::min)(m_maxNumSlots, static_cast<int>(sv.size()));
+    const std::vector<DraftSlot> &slots = host.getSlots();
+    const int numSlots = (std::min)(m_maxNumSlots, static_cast<int>(slots.size()));
     for (int i = 0; i < numSlots; ++i)
     {
-        const DraftSlot &slot = sv[static_cast<size_t>(i)];
+        const DraftSlot &slot = slots[static_cast<size_t>(i)];
         UIWidget *const viewer = (*m_viewerSlots)[static_cast<size_t>(i)];
 
         Crafting::IngredientSlot ingredient;
@@ -1401,9 +1399,9 @@ bool SwgCuiCraftAssembly::objectCanGoInSlot(const ClientObject &obj, int slotNum
     // resource partially filled
     if (isdata.ingredientType == Crafting::IT_resourceClass || isdata.ingredientType == Crafting::IT_resourceType)
     {
-        const ResourceContainerObject *const rco = dynamic_cast<const ResourceContainerObject *>(&obj);
-        if (rco)
-            return simpleIngredient->ingredient == rco->getResourceType() && rco->getQuantity() != 0;
+        const ResourceContainerObject *const resourceContainer = dynamic_cast<const ResourceContainerObject *>(&obj);
+        if (resourceContainer)
+            return simpleIngredient->ingredient == resourceContainer->getResourceType() && resourceContainer->getQuantity() != 0;
         return false;
     }
 
@@ -1413,9 +1411,9 @@ bool SwgCuiCraftAssembly::objectCanGoInSlot(const ClientObject &obj, int slotNum
         const FactoryObject *const factoryObject = dynamic_cast<const FactoryObject *>(&obj);
         if (factoryObject)
         {
-            const ObjectTemplate *const ot = factoryObject->getContainedObjectTemplate();
-            if (ot)
-                return ot->derivesFrom(Unicode::wideToNarrow(option.ingredient));
+            const ObjectTemplate *const containedTemplate = factoryObject->getContainedObjectTemplate();
+            if (containedTemplate)
+                return containedTemplate->derivesFrom(Unicode::wideToNarrow(option.ingredient));
             return false;
         }
         return CraftSlotMatch::objectDerivesFromTemplate(obj, Unicode::wideToNarrow(option.ingredient));
@@ -1516,11 +1514,11 @@ void SwgCuiCraftAssembly::checkSizes()
         m_currentDraftSchematic = current;
 
         UISize scrollExtent(0, 0);
-        m_volumeSlots->GetScrollExtent(scrollExtent);   // vtable +0x8C
+        m_volumeSlots->GetScrollExtent(scrollExtent);
         const UISize volumeSize = m_volumeSlots->GetSize();
 
         if (volumeSize.y < scrollExtent.y)
-            getPage().SetHeight(getPage().GetHeight() + (scrollExtent.y - volumeSize.y));   // vtable +0x80
+            getPage().SetHeight(getPage().GetHeight() + (scrollExtent.y - volumeSize.y));
     }
 }
 
@@ -1528,18 +1526,18 @@ void SwgCuiCraftAssembly::updateSchematicText()
 {
     clearText(*m_textDesc);
 
-    const DraftSchematicInfo *const dsi = DraftSchematicManager::findDraftSchematic(CraftingHost::get().getCurrentDraftSchematicCrc());
-    if (dsi)
+    const DraftSchematicInfo *const schematicInfo = DraftSchematicManager::findDraftSchematic(CraftingHost::get().getCurrentDraftSchematicCrc());
+    if (schematicInfo)
     {
-        ClientObject *const ds = dsi->getClientObject();   // when not created yet
-        if (ds)
+        ClientObject *const schematicObject = schematicInfo->getClientObject();   // when not created yet
+        if (schematicObject)
         {
             Unicode::String header, desc, attribs;
 
             ClientObject *const containerObject = getActiveContainer()->getLastSelection();
             ResourceContainerObject *const resourceObject = dynamic_cast<ResourceContainerObject *>(containerObject);
 
-            if (CraftingHost::get().formatDraftDescription(*ds, header, desc, attribs, resourceObject))
+            if (CraftingHost::get().formatDraftDescription(*schematicObject, header, desc, attribs, resourceObject))
             {
                 Unicode::String str = header;
                 str.push_back('\n');
@@ -1563,11 +1561,11 @@ void SwgCuiCraftAssembly::updateQualityBar(int i)
     if (!qualityBarParent)
         return;
 
-    const UIBaseObject::UIObjectList &olist = qualityBarParent->GetChildrenRef();
-    if (olist.empty())
+    const UIBaseObject::UIObjectList &barChildren = qualityBarParent->GetChildrenRef();
+    if (barChildren.empty())
         return;
 
-    UIWidget *const qualityBar = dynamic_cast<UIWidget *>(olist.front());
+    UIWidget *const qualityBar = dynamic_cast<UIWidget *>(barChildren.front());
     if (!qualityBar)
         return;
 
@@ -1612,10 +1610,10 @@ void SwgCuiCraftAssembly::updateQualityBar(int i)
 
     if (foundResource)
     {
-        const DraftSchematicInfo *const dsi = DraftSchematicManager::findDraftSchematic(host.getCurrentDraftSchematicCrc());
-        if (dsi)
+        const DraftSchematicInfo *const schematicInfo = DraftSchematicManager::findDraftSchematic(host.getCurrentDraftSchematicCrc());
+        if (schematicInfo)
         {
-            const float quality = host.calculateResourceMatch(*dsi, resourceTypeId);
+            const float quality = host.calculateResourceMatch(*schematicInfo, resourceTypeId);
             qualityBar->SetVisible(true);
 
             const long usableHeight = qualityBarParent->GetHeight();
@@ -1627,7 +1625,7 @@ void SwgCuiCraftAssembly::updateQualityBar(int i)
             else
                 qualityBar->SetColor(m_iconColorValid);            // green
 
-            // "fild height; fmul dword quality; call __ftol": the product stays in the x87 register (a double under the project's 53-bit precision convention,
+            // height * quality, truncated: the product stays in the x87 register (a double under the project's 53-bit precision convention,
             // see src/shared/objectDynamics/X87Math.h) and is not rounded to float before the truncation: height 100, quality 0.29f gives 28, not 29
             const long desiredHeight = static_cast<long>(static_cast<double>(usableHeight) * static_cast<double>(quality));
             qualityBar->SetHeight(desiredHeight);

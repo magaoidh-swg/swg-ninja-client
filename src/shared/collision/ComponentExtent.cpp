@@ -4,6 +4,7 @@
 #include "CollisionIff.h"
 #include "ExtentList.h"
 #include "Intersect3d.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -11,7 +12,7 @@ namespace
     const Tag TAG_0000 = TAG_STR("0000");
 }
 
-static_assert(sizeof(ComponentExtent) == 0x38, "ComponentExtent is 0x38 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ComponentExtent) == 0x38, "ComponentExtent is 0x38 bytes");
 
 void ComponentExtent::install()
 {

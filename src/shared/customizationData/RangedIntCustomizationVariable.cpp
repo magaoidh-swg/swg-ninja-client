@@ -5,9 +5,10 @@
 #include "Ftol.h"
 
 // x87 precision: the retail client runs the FPU at 24 bit precision (FloatingPointUnit::install: cw = (cw & 0xf0ff) | 0x3f, restored every
-// frame by FloatingPointUnit::update), so the fmul / fdiv of round to float.  The reconstruction (SSE2 code) models
+// frame by FloatingPointUnit::update), so the fmul of setNormalizedFloatValue and the fdiv of getNormalizedFloatValue round to float.  The reconstruction (SSE2 code) models
 // that with one rounding to float of a product / quotient evaluated in double (exact product for |range| < 2^29; a double quotient of two
-// float-representable operands rounds to the same float as the 24 bit fdiv).
+// float-representable operands rounds to the same float as the 24 bit fdiv); the original code of both functions, run at
+// PC_24, gives the same results.
 
 RangedIntCustomizationVariable::RangedIntCustomizationVariable()
     : CustomizationVariable(),
@@ -112,7 +113,7 @@ void RangedIntCustomizationVariable::setNormalizedFloatValue(float value)
     getRange(low, high);
     const int range = high - low;
     const float product = static_cast<float>(static_cast<double>(range) * static_cast<double>(value));
-    const int scaled = static_cast<int>(static_cast<uint32_t>(SharedMath::ftolLow32(static_cast<double>(product))) + static_cast<uint32_t>(low));   // add eax, ebx (wraps)
+    const int scaled = static_cast<int>(static_cast<uint32_t>(SharedMath::ftolLow32(static_cast<double>(product))) + static_cast<uint32_t>(low));   // the 32-bit addition wraps, as in the original
     const int top = high - 1;
     setValue(top < scaled ? top : scaled);
 }

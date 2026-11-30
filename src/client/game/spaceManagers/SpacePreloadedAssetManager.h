@@ -18,6 +18,7 @@ public:
     static int getNumberOfAssetsLoaded();
     static bool isLoaded();
     static int getFetchedAssetCount();             // assets that currently hold a template
+    static const char *getAssetName(int index);    // new code, no counterpart in the original: the (normalised) file name of an asset, for the read-ahead; null out of range
     static void remove();
 };
 

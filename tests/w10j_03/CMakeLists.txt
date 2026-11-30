@@ -1,5 +1,6 @@
-# HUD live data tests (ctest -R w10j_03_).
-#   w10j_03_player_callbacks_test  PlayerObject::setPlayerSpecificCallbacks and the command / experience / variable change callbacks it installs (hand-derived, no assets)
+# Player object callback tests (ctest regex w10j_03_).
+#   w10j_03_player_callbacks_test  PlayerObject::setPlayerSpecificCallbacks and the command / experience / variable change callbacks it installs (hand-derived
+#                                   expectations, no assets)
 # As part of the top-level build: add_subdirectory(tests/w10j_03) (after tests/screenHosts).
 get_filename_component(SWG_W10J03_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

@@ -13,7 +13,7 @@ void SwgCuiChatMessages::emitChatStartInput(const Unicode::String &text) { once<
 
 void SwgCuiChatMessages::emitDebugPrintUi(const Unicode::String &text) { once<DebugPrintUiTransceiver>().emitMessage(text); }
 
-// the narrow text is widened, then emitted like the wide text
+// the narrow text is widened, then emitted as above
 void SwgCuiChatMessages::emitDebugPrintUi(const char *narrowText)
 {
     emitDebugPrintUi(Unicode::narrowToWide(narrowText ? narrowText : ""));

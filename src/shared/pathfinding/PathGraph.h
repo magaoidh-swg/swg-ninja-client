@@ -7,6 +7,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class DebugShapeRenderer;
 class PathEdge;
@@ -55,6 +56,6 @@ protected:
     mutable bool m_searchLock;
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(PathGraph) == 0x10, "PathGraph layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(PathGraph) == 0x10, "PathGraph layout recovered");
 
 #endif

@@ -2,7 +2,12 @@
 #include "CuiInputScript.h"
 
 #include "ControllerWireBridge.h"
+#include "GameNetworkWireLog.h"   // test infrastructure: the outgoing message stream of an offline run
 #include "ClientStructureFootprintObject.h"
+#include "Clock.h"
+#include "IoWin.h"
+#include "Appearance.h"
+#include "Sphere.h"
 #include "CuiActionManager.h"
 #include "CuiIoWin.h"
 #include "CuiManager.h"
@@ -49,6 +54,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <set>
 #include <string>
@@ -64,8 +70,8 @@ namespace
     // test infrastructure: an access violation inside the scripted run names its call stack (<report>.crash.txt) instead of ending the run silently
     LONG WINAPI crashFilter(EXCEPTION_POINTERS *info)
     {
-        FILE *const f = std::fopen((s_reportPath + ".crash.txt").c_str(), "w");
-        if (!f)
+        FILE *const crashFile = std::fopen((s_reportPath + ".crash.txt").c_str(), "w");
+        if (!crashFile)
             return EXCEPTION_EXECUTE_HANDLER;
         // dbghelp is shared with the sampling profiler's thread (DbgHelpLock): no further sample, wait (bounded) for the walk in flight; the process ends
         // after this filter, so the lock is kept
@@ -74,18 +80,19 @@ namespace
         HANDLE process = GetCurrentProcess();
         SymSetOptions(SYMOPT_LOAD_LINES | SYMOPT_UNDNAME | SYMOPT_DEFERRED_LOADS);
         SymInitialize(process, nullptr, TRUE);
-        std::fprintf(f, "exception %08lx at %p\n", info->ExceptionRecord->ExceptionCode, info->ExceptionRecord->ExceptionAddress);
+        std::fprintf(crashFile, "exception %08lx at %p\n", info->ExceptionRecord->ExceptionCode, info->ExceptionRecord->ExceptionAddress);
         STACKFRAME64 frame = {};
         CONTEXT *context = info->ContextRecord;
-        frame.AddrPC.Offset = context->Eip;
+        frame.AddrPC.Offset = context->Rip;
         frame.AddrPC.Mode = AddrModeFlat;
-        frame.AddrFrame.Offset = context->Ebp;
+        frame.AddrFrame.Offset = context->Rbp;
         frame.AddrFrame.Mode = AddrModeFlat;
-        frame.AddrStack.Offset = context->Esp;
+        frame.AddrStack.Offset = context->Rsp;
         frame.AddrStack.Mode = AddrModeFlat;
+        const DWORD machine = IMAGE_FILE_MACHINE_AMD64;
         for (int i = 0; i < 40; ++i)
         {
-            if (!StackWalk64(IMAGE_FILE_MACHINE_I386, process, GetCurrentThread(), &frame, context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
+            if (!StackWalk64(machine, process, GetCurrentThread(), &frame, context, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
                 break;
             char buffer[sizeof(SYMBOL_INFO) + 256] = {};
             SYMBOL_INFO *symbol = reinterpret_cast<SYMBOL_INFO *>(buffer);
@@ -93,11 +100,11 @@ namespace
             symbol->MaxNameLen = 255;
             DWORD64 displacement = 0;
             if (SymFromAddr(process, frame.AddrPC.Offset, &displacement, symbol))
-                std::fprintf(f, "  #%d %s +0x%llx\n", i, symbol->Name, static_cast<unsigned long long>(displacement));
+                std::fprintf(crashFile, "  #%d %s +0x%llx\n", i, symbol->Name, static_cast<unsigned long long>(displacement));
             else
-                std::fprintf(f, "  #%d 0x%llx\n", i, static_cast<unsigned long long>(frame.AddrPC.Offset));
+                std::fprintf(crashFile, "  #%d 0x%llx\n", i, static_cast<unsigned long long>(frame.AddrPC.Offset));
         }
-        std::fclose(f);
+        std::fclose(crashFile);
         return EXCEPTION_EXECUTE_HANDLER;
     }
 
@@ -109,8 +116,10 @@ namespace
     uint32_t s_lastCommandHash = 0;
     std::u16string s_lastCommandParams;
 
-    void sink(const ObjControllerMessage &message, bool)
+    void sink(const ObjControllerMessage &message, bool reliable)
     {
+        if (GameNetworkWireLog::enabled())   // the message the production sink hands to GameNetwork::send (the replay has no connection)
+            GameNetworkWireLog::record(GameNetworkWireLog::D_none, message.pack(), reliable);
         if (message.getMessageId() == ControllerMessageId::DataTransform || message.getMessageId() == ControllerMessageId::DataTransformWithParent)
             ++s_dataTransforms;
         else if (message.getMessageId() == ControllerMessageId::CommandQueueEnqueue)
@@ -231,17 +240,67 @@ namespace
         s_state.startEnqueues = s_commandEnqueues;
     }
 
+    // ---- steps that wait on the client's state ---------------------------------------------------------------------------------------------------------------
+    // The player walks by game time (each frame moves it by its speed times the frame time), so a step of a fixed number of frames walks it a distance that
+    // follows the frame rate, and a longer walk can end against an obstacle of the street.  So a walk holds its key
+    // until the client shows the walk (the distance, and the DataTransform where the check asks for one), a pause before a walk waits until the player is at rest,
+    // and the negative check (W typed into the modal chat line) holds its key at least as long in game time as the walk before it needed.
+    typedef bool (*Until)(GroundScene &scene);
+    const float kWalkDistance = 1.0f;           // a walk ends once the player is this far from where it started (the checks ask for more than 0.2 m)
+    const int kRestFrames = 3;                  // frames without horizontal movement that make "at rest" ...
+    const float kRestSeconds = 0.25f;           // ... and the least game time without it (a per-frame test alone follows the frame rate: at several hundred frames a
+                                                //     second a player still slowing down moves less than kRestEpsilon in one frame)
+    const float kRestEpsilon = 0.001f;          // movement from the position where the player last came to rest, not from the previous frame
+    const float kUntilMaxSeconds = 15.0f;       // a wait gives up after this much game time ...
+    const int kUntilMaxFrames = 1500;           // ... or after this many frames; the step's check then decides
+    const float kNegativeHoldSeconds = 1.0f;    // the least game time W is held in the modal chat line
+
+    int s_restFrames = 0;
+    float s_restX = 0.0f, s_restZ = 0.0f;
+    float s_restSinceSeconds = 0.0f;            // Game::getElapsedTime() when the player last moved kRestEpsilon or more from (s_restX, s_restZ)
+    float s_stepStartSeconds = 0.0f;            // Game::getElapsedTime() when the current step began
+    float s_lastWalkSeconds = 0.0f;             // the game time the last walk needed until the client showed it
+
+    // once a frame: how many frames, and since when, the player has not moved (horizontally) from where it came to rest
+    void trackRest(GroundScene &scene)
+    {
+        const Vector p = scene.getPlayer()->getPosition_w();
+        if (std::fabs(p.x - s_restX) < kRestEpsilon && std::fabs(p.z - s_restZ) < kRestEpsilon)
+            ++s_restFrames;
+        else
+        {
+            s_restFrames = 0;
+            s_restX = p.x;
+            s_restZ = p.z;
+            s_restSinceSeconds = Game::getElapsedTime();
+        }
+    }
+
+    bool walked(GroundScene &scene) { return horizontalDistance(scene) >= kWalkDistance && s_dataTransforms - s_state.startTransforms >= 1; }
+    bool walkedInChat(GroundScene &scene) { return horizontalDistance(scene) >= kWalkDistance; }
+    bool atRest(GroundScene &) { return s_restFrames >= kRestFrames && Game::getElapsedTime() - s_restSinceSeconds >= kRestSeconds; }
+    bool heldAsLongAsAWalk(GroundScene &)
+    {
+        const float held = Game::getElapsedTime() - s_stepStartSeconds;
+        return held >= kNegativeHoldSeconds && held >= s_lastWalkSeconds;
+    }
+
     typedef void (*Action)(GroundScene &scene);
 
     struct Step
     {
         const char *name;
-        int frames;
+        int frames;              // the frames of the step; with `until` the least number of frames
         Action begin;
         Action end;
+        Until until;             // nullptr, or the client state the step waits for once its frames are over (kUntilMaxSeconds / kUntilMaxFrames at most)
     };
 
-    void beginHoldUp(GroundScene &scene) { markStart(scene); keyDown(kKeyUp, 0); }
+    void beginHoldUp(GroundScene &scene)
+    {
+        markStart(scene);
+        keyDown(kKeyUp, 0);
+    }
     void endHoldUp(GroundScene &) { keyUp(kKeyUp); }
     void endArrowsMove(GroundScene &scene)
     {
@@ -275,7 +334,11 @@ namespace
         check("arrowWalksWhileTyping", horizontalDistance(scene) > 0.2f && chatInputHasFocus(), detail);
     }
 
-    void beginEnter(GroundScene &scene) { markStart(scene); keyDown(kKeyEnter, 13); }
+    void beginEnter(GroundScene &scene)
+    {
+        markStart(scene);
+        keyDown(kKeyEnter, 13);
+    }
     void beginEnterUp(GroundScene &) { keyUp(kKeyEnter); }
     void endEnterSends(GroundScene &)
     {
@@ -312,14 +375,14 @@ namespace
         check("escapeLeavesChat", !chatInputHasFocus() && !chatPageEnabled(), detail);
     }
 
-    // Shift + Escape in the world (nothing focused): the input map binds it to CMD_uiGameMenuActivate = "/ui action gameMenuActivate" (the shift state is
-    // explained below): the game menu opens over the hidden HUD and the client keeps running
+    // Shift + Escape in the world (nothing focused): the input map binds it to CMD_uiGameMenuActivate = "/ui action gameMenuActivate" (the shift state:
+    // see below): the game menu opens over the hidden HUD and the client keeps running
     CuiMediator *gameMenu() { return CuiMediatorFactory::get("GameMenu", false); }
     CuiMediator *groundHud() { return CuiMediatorFactory::get("HudGround", false); }
-    // the game menu key of the default ("swg") scheme is SHIFT + Escape.  input/groundinputmap_swg.iff binds key 1 to CMD_untarget
+    // The game menu key of the default ("swg") scheme is SHIFT + Escape.  input/groundinputmap_swg.iff binds key 1 to CMD_untarget
     // ("/ui action untarget") in shift state 0 and to CMD_uiGameMenuActivate in shift state 4, which the left / right shift keys (42 / 54) select
-    // (the map entries are "MAP 0 0 ... key 1 CMD_untarget", "MAP 4 1 ... key 1 CMD_uiGameMenuActivate", "SHIFT key 42 4").  The script
-    // pressed Escape alone, which the original routes to untarget, so the menu never opened.  The script now records both bindings of the live map and presses
+    // (a dump of the map reads: "MAP 0 0 ... key 1 CMD_untarget", "MAP 4 1 ... key 1 CMD_uiGameMenuActivate", "SHIFT key 42 4").  Escape alone
+    // is routed to untarget by the original and does not open the menu.  The script records both bindings of the live map and presses
     // Shift + Escape: the key -> input map -> CM_clientCommandParser -> "/ui action gameMenuActivate" -> SwgCuiHudAction chain of the original.
     const int kKeyLeftShift = 42;
     std::string escapeBinding(GroundScene &scene, int shiftState)
@@ -424,7 +487,11 @@ namespace
         const bool ok = InputScheme::resetFromType("mmo", true);
         record("mmoScheme applied=%d held=%p", ok ? 1 : 0, static_cast<void *>(InputScheme::getGroundInputMap()));
     }
-    void beginHoldW(GroundScene &scene) { markStart(scene); keyDown(kKeyW, 'w'); }
+    void beginHoldW(GroundScene &scene)
+    {
+        markStart(scene);
+        keyDown(kKeyW, 'w');
+    }
     void endHoldW(GroundScene &) { keyUp(kKeyW); }
     void endWasdMoves(GroundScene &scene)
     {
@@ -534,7 +601,7 @@ namespace
         record("swgScheme applied=%d", ok ? 1 : 0);
     }
 
-    // placing a structure live
+    // ---- placing a structure live -----------------------------------------------------------------------------------------------------------------------------
     // The server's EnterStructurePlacementModeMessage (Core3 sends it when a deed is used: opcode 0xE8A54DC1, the deed's id, the template path) is emitted exactly as
     // ClientGameNetworkConnection::onReceive does (the packed bytes as a Message<ByteStream> through an Emitter); the HUD window manager opens the
     // "StructurePlacement" window and gives it the deed.  Then the user's mouse and keys: the cursor aims the placement camera, Page Down rotates, a left click places
@@ -673,8 +740,6 @@ namespace
         check("placementRotates", window && camera && window->getRotationType() == RT_90 && camera->getRotation() == RT_90 && std::fabs(heading - 1.5707964f) < 0.01f, detail);
     }
 
-    // a left click: placed when the real LotManager lets the footprint stand on the lot under the camera (the placeStructure command), refused otherwise
-
     // the cursor over a grid of screen positions (3 x 4): the lots under it differ, and the real LotManager answers for each; the click goes to the first position that accepts the footprint
     // at the chosen rotation (the world the replay starts in is a city: the lot under the middle of the screen may be refused)
     const int kProbeCount = 12;
@@ -739,6 +804,7 @@ namespace
             moveCursorTo(s_probeBestX, s_probeBestY);
     }
 
+    // a left click: placed when the real LotManager lets the footprint stand on the lot under the camera (the placeStructure command), refused otherwise
     void beginPlacementClick(GroundScene &scene)
     {
         s_placementBeforeEnqueues = s_commandEnqueues;
@@ -795,17 +861,17 @@ namespace
 
     const Step s_steps[] = {
         { "settle", 20, nullptr, nullptr },
-        { "arrowsMove", 60, beginHoldUp, endHoldUp },
+        { "arrowsMove", 2, beginHoldUp, endHoldUp, walked },
         { "arrowsMoveCheck", 2, nullptr, endArrowsMove },
-        { "settleAfterArrows", 60, nullptr, nullptr },
+        { "settleAfterArrows", 60, nullptr, nullptr, atRest },
         { "typeWasd", 8, beginTypeWasd, endTypeWasd },
-        { "arrowInChat", 60, beginHoldUp, endArrowInChat },
-        { "arrowInChatUp", 60, endHoldUp, nullptr },
+        { "arrowInChat", 2, beginHoldUp, endArrowInChat, walkedInChat },
+        { "arrowInChatUp", 60, endHoldUp, nullptr, atRest },
         { "enterDown", 3, beginEnter, beginEnterUp },
         { "enterUp", 8, nullptr, endEnterSends },
-        { "walkAfterEnter", 90, beginHoldUp, endHoldUp },
+        { "walkAfterEnter", 2, beginHoldUp, endHoldUp, walked },
         { "walkAfterEnterCheck", 2, nullptr, endWalkAfterEnter },
-        { "settleAfterWalk", 60, nullptr, nullptr },
+        { "settleAfterWalk", 60, nullptr, nullptr, atRest },
         { "startChatRoute", 6, beginStartChatRoute, endStartChatRoute },
         { "escapeDown", 3, beginEscape, beginEscapeUp },
         { "escapeUp", 4, nullptr, nullptr },
@@ -833,18 +899,18 @@ namespace
         { "windowKeys", 1, nullptr, endWindowKeys },
         { "mouseLook", 10, beginMouseLook, endMouseLook },
         { "mmoScheme", 4, beginMmoScheme, nullptr },
-        { "mmoW", 60, beginHoldW, endHoldW },
+        { "mmoW", 2, beginHoldW, endHoldW, walked },
         { "mmoWCheck", 2, nullptr, endWasdMoves },
-        { "mmoSettle", 60, nullptr, nullptr },
+        { "mmoSettle", 60, nullptr, nullptr, atRest },
         { "mmoEnterDown", 3, beginEnter, debugState },
         { "mmoEnterHeld", 2, nullptr, beginEnterUp },
         { "mmoEnterUp", 8, nullptr, endMmoEnterStartsChat },
         { "mmoType", 8, beginTypeHi, endTypeHi },
-        { "mmoWInChat", 40, beginHoldW, endWInChat },
+        { "mmoWInChat", 40, beginHoldW, endWInChat, heldAsLongAsAWalk },
         { "mmoWInChatUp", 6, endHoldW, nullptr },
         { "mmoEnter2Down", 3, beginEnter, beginEnterUp },
         { "mmoEnter2Up", 8, nullptr, endMmoEnterSends },
-        { "mmoWAfterChat", 90, beginHoldW, endHoldW },
+        { "mmoWAfterChat", 2, beginHoldW, endHoldW, walked },
         { "mmoWAfterChatCheck", 2, nullptr, endMmoWAfterChat },
         { "swgScheme", 4, beginSwgScheme, nullptr },
         { "placementEnter", 12, beginPlacementEnter, endPlacementEnter },
@@ -873,6 +939,72 @@ namespace
     int s_step = 0;
     int s_stepFrame = 0;
     ScriptSettle::Gate s_settle;      // the "settle" step also waits for the asynchronous loader to be idle (ScriptSettle.h)
+
+    // SWG_INPUT_SCRIPT_TRACE=1 (test diagnostics, off by default) records one "trace" line a frame (the frame time, the game time, the player's position, the
+    // keyboard state of the UI, the focus, the IoWin stack, the ground input map's queued messages and held buttons) and, when a wait gives up, the objects near the player
+    bool traceOn()
+    {
+        static const char *const value = std::getenv("SWG_INPUT_SCRIPT_TRACE");
+        return value && value[0] == '1';
+    }
+
+    void traceObjectsNearPlayer(GroundScene &scene)
+    {
+        const Vector p = scene.getPlayer()->getPosition_w();
+        int shown = 0;
+        for (int list = WOL_Tangible; list <= WOL_TangibleNotTargetable && shown < 20; ++list)
+            for (int i = 0; i < World::getNumberOfObjects(list) && shown < 20; ++i)
+            {
+                const Object *const o = World::getConstObject(list, i);
+                if (!o || o == scene.getPlayer())
+                    continue;
+                const Vector q = o->getPosition_w();
+                const float distance = std::sqrt((q.x - p.x) * (q.x - p.x) + (q.z - p.z) * (q.z - p.z));
+                const Appearance *const appearance = o->getAppearance();
+                const Sphere *const sphere = appearance ? appearance->getSphere() : nullptr;
+                const float radius = sphere ? sphere->getRadius() : 0.0f;
+                if (distance - radius > 3.0f)
+                    continue;
+                ++shown;
+                record("near list=%d distance=%.2f radius=%.2f pos=(%.2f,%.2f,%.2f) template=%s appearance=%s", list, distance, radius, q.x, q.y, q.z,
+                       o->getObjectTemplateName() ? o->getObjectTemplateName() : "-",
+                       appearance && appearance->getAppearanceTemplateName() ? appearance->getAppearanceTemplateName() : "-");
+            }
+    }
+
+    void traceFrame(GroundScene &scene)
+    {
+        std::string stack;
+        for (const IoWin *w = IoWinManager::top; w; w = w->getNext())
+            stack += std::string(w->getDebugName() ? w->getDebugName() : "?") + ">";
+        std::string held, queued;
+        int count = -1;
+        if (InputMap *const map = scene.getGroundInputMap())
+        {
+            std::vector<std::string> lines;
+            map->getRepeatDebug(lines);
+            for (size_t i = 0; i < lines.size(); ++i)
+                if (!lines[i].empty() && lines[i][0] == 'B')
+                    held += "[" + lines[i] + "]";
+            if (const MessageQueue *const queue = map->getMessageQueue())
+            {
+                count = queue->getNumberOfMessages();
+                for (int i = 0; i < count && i < 8; ++i)
+                {
+                    int message = 0;
+                    float value = 0.0f;
+                    queue->getMessage(i, &message, &value);
+                    char text[32];
+                    std::snprintf(text, sizeof(text), "%d:%.2f,", message, value);
+                    queued += text;
+                }
+            }
+        }
+        CuiIoWin *const io = CuiManager::getIoWin();
+        const Vector p = scene.getPlayer()->getPosition_w();
+        record("trace %s f=%d dt=%.4f game=%.3f pos=(%.3f,%.3f) kb=%d focus=%s stack=%s queue=%d{%s} held=%s", s_steps[s_step].name, s_stepFrame, Clock::frameTime(),
+               Game::getElapsedTime(), p.x, p.z, io && io->getKeyboardInputActive() ? 1 : 0, focusPath().c_str(), stack.c_str(), count, queued.c_str(), held.c_str());
+    }
 }
 
 void CuiInputScript::setReportPath(const std::string &path) { s_reportPath = path; }
@@ -887,6 +1019,9 @@ bool CuiInputScript::frame(int frame, GroundScene &scene)
         s_step = 0;
         s_stepFrame = 0;
         s_settle.reset();
+        s_restFrames = 0;
+        s_restSinceSeconds = Game::getElapsedTime();
+        s_lastWalkSeconds = 0.0f;
         std::string wBound = "<none>";
         if (InputMap *const map = scene.getGroundInputMap())
         {
@@ -908,7 +1043,12 @@ bool CuiInputScript::frame(int frame, GroundScene &scene)
         flush();
         return false;
     }
+    trackRest(scene);
+    if (traceOn())
+        traceFrame(scene);
     const Step &step = s_steps[s_step];
+    if (s_stepFrame == 0)
+        s_stepStartSeconds = Game::getElapsedTime();
     if (s_stepFrame == 0 && step.begin)
         step.begin(scene);
     ++s_stepFrame;
@@ -916,6 +1056,19 @@ bool CuiInputScript::frame(int frame, GroundScene &scene)
     {
         if (s_step == 0 && !s_settle.mayLeave())
             return true;                                    // the frames of the settle step are over, the loader is not: one more frame
+        if (step.until)
+        {
+            // the step waits for the client's state (a walk shown, the player at rest, W held as long as a walk needed), within a bound
+            const float waited = Game::getElapsedTime() - s_stepStartSeconds;
+            const bool reached = step.until(scene);
+            if (!reached && waited < kUntilMaxSeconds && s_stepFrame < kUntilMaxFrames)
+                return true;
+            if (reached && (step.until == &walked || step.until == &walkedInChat))
+                s_lastWalkSeconds = waited;
+            record("wait.%s frames=%d seconds=%.3f reached=%d", step.name, s_stepFrame, static_cast<double>(waited), reached ? 1 : 0);
+            if (!reached && traceOn())
+                traceObjectsNearPlayer(scene);
+        }
         if (step.end)
             step.end(scene);
         ++s_step;

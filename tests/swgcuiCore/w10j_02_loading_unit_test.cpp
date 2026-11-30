@@ -243,7 +243,7 @@ namespace
         SwgCuiManager::install();
         MessageDispatch::Emitter emitter;
 
-        // the scene change with a scene: deactivateAll only reaches created mediators and there is no Backdrop call of its own: a never created backdrop stays uncreated
+        // The scene change with a scene: deactivateAll only reaches created mediators and there is no Backdrop call of its own: a never created backdrop stays uncreated
         CHECK(CuiMediatorFactory::get("Backdrop", false) == nullptr);
         g_events.clear();
         emitMessage(emitter, "Game::SCENE_CHANGED");

@@ -72,8 +72,8 @@ SwgCuiAvatarCreation::SwgCuiAvatarCreation(UIPage &page)
 {
     getCodeDataObject(TUIWidget, m_objectViewer, "ViewerWidget", false);
     m_objectViewer->SetLocalTooltip(SwgCuiLoginUtil::uiTextUI("tooltip_viewer_3d_controls"));
-    m_objectViewer->SetPropertyFloat(kPropDefaultViewerPitch, chost().viewerGetCameraPitch ? chost().viewerGetCameraPitch(m_objectViewer) : 0.0f);       // viewer +0x128
-    m_objectViewer->SetPropertyFloat(kPropDefaultViewerYaw, chost().viewerGetCameraYaw ? chost().viewerGetCameraYaw(m_objectViewer) : 0.0f);             // viewer +0x124
+    m_objectViewer->SetPropertyFloat(kPropDefaultViewerPitch, chost().viewerGetCameraPitch ? chost().viewerGetCameraPitch(m_objectViewer) : 0.0f);
+    m_objectViewer->SetPropertyFloat(kPropDefaultViewerYaw, chost().viewerGetCameraYaw ? chost().viewerGetCameraYaw(m_objectViewer) : 0.0f);
 
     getCodeDataObject(TUIText, m_infoText, "textInfo", false);
     getCodeDataObject(TUIText, m_avatarNameText, "textName", false);
@@ -116,7 +116,7 @@ SwgCuiAvatarCreation::SwgCuiAvatarCreation(UIPage &page)
             else
                 SwgCuiCreationHost::unimplemented("SpeciesRestrictions::canCreateCharacter (SwgCuiCustomizationHost::Services::canCreateCharacter)");
             if (!allowed)
-                ds->RemoveChild(entry);                                              // vtable +0x44
+                ds->RemoveChild(entry);
         }
     }
 }
@@ -137,7 +137,7 @@ void SwgCuiAvatarCreation::destroyAvatars()
 {
     for (AvatarMap::iterator it = m_avatarMap.begin(); it != m_avatarMap.end(); ++it)
         if (it->second && host().destroyCreature)
-            host().destroyCreature(it->second);                                      // deleting destructor (vtable +0)
+            host().destroyCreature(it->second);
     m_avatarMap.clear();
 }
 
@@ -313,7 +313,7 @@ void *SwgCuiAvatarCreation::createPlayerModel(const std::string &templateName)
     if (chost().attachCreatureController)
         chost().attachCreatureController(creature);                                // new CreatureController, setController
     if (chost().endBaselines)
-        chost().endBaselines(creature);                                             // vtable +0x7c
+        chost().endBaselines(creature);
 
     // preload all the detail levels of the appearance
     if (chost().preloadDetailLevels)
@@ -344,7 +344,7 @@ void SwgCuiAvatarCreation::updateAvatarSelection()
     }
 
     UIString selectionName;
-    selectedData->GetProperty(UILowerString("LocalText"), selectionName);            // vtable +0x34
+    selectedData->GetProperty(UILowerString("LocalText"), selectionName);
 
     std::string templateName;
     selectedData->GetPropertyNarrow(m_gender == G_Male ? kPropMale : kPropFemale, templateName);
@@ -371,7 +371,7 @@ void SwgCuiAvatarCreation::updateAvatarSelection()
     }
 
     if (host().resetRotateTranslate)
-        host().resetRotateTranslate(m_avatar);                                       // vtable +0x58
+        host().resetRotateTranslate(m_avatar);
 
     void *const pedestal = SwgCuiAvatarCreationHelper::getPedestal();
     if (!pedestal)

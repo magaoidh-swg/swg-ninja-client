@@ -1,6 +1,7 @@
 // ShipObjectExternals.h -- the seams between the ship object classes (ShipObject, ShipObjectAttachments, ShipObjectEffects, ShipObjectDestruction,
-// DynamicDebrisObject) and the neighbouring packages that are NOT part of this package (ship controllers and cameras, space managers, the
+// DynamicDebrisObject) and the neighbouring libraries that are NOT part of this one (the ship controllers and cameras, the space managers, the
 // user interface, ClientDataFile, the particle / mesh splitting layer, the audio and command queue facades).
+//
 #ifndef SWG_CLIENT_GAME_SHIP_SHIPOBJECTEXTERNALS_H
 #define SWG_CLIENT_GAME_SHIP_SHIPOBJECTEXTERNALS_H
 
@@ -26,14 +27,14 @@ class TangibleObject;
 namespace ShipObjectExternals
 {
     // Every pointer is ALWAYS non-null: ShipObjectExternals.cpp installs a default that logs "UNIMPLEMENTED: <what>" once and returns the most
-    // conservative result (false / 0 / -1 / no controller).  The owning package replaces it with the real function; tests install instrumented fakes.
+    // conservative result (false / 0 / -1 / no controller).  The owning library replaces it with the real function; tests install instrumented fakes.
     struct Hooks
     {
-        // ship controllers (ShipController / RemoteShipController / PlayerShipController)
+        // ---- ship controllers (ShipController / RemoteShipController / PlayerShipController: src/client/game/spaceControl) ----------------------------
         Controller *(*createRemoteShipController)(ShipObject &ship);                            // RemoteShipController ctor (operator new 0x84)
         Controller *(*createPlayerShipController)(ShipObject &ship);                            // PlayerShipController ctor (operator new 0xe0)
         Controller *(*createPlayerShipTurretController)(Object &turret);                        // PlayerShipTurretController ctor (operator new 0x1c)
-        float (*controllerGetCurrentSpeed)(const Controller &controller);                       // ShipController vtable +0x30
+        float (*controllerGetCurrentSpeed)(const Controller &controller);                       // ShipController::getCurrentSpeed
         bool (*controllerGetVelocity_p)(const Controller &controller, Vector &velocity);
         bool (*controllerGetServerPredictedTransform_o2w)(const Controller &controller, Transform &transform);
         bool (*controllerGetServerTransform_p)(const Controller &controller, Transform &transform);              // RemoteShipController server transform
@@ -41,7 +42,7 @@ namespace ShipObjectExternals
         void (*controllerSetLookAtTargetSlot)(Controller &controller, int slot);
         void (*controllerEnterByHyperspace)(Controller &controller);
         void (*controllerLeaveByHyperspace)(Controller &controller);
-        void (*controllerSetAuthoritative)(Controller &controller, bool authoritative);         // Controller vtable +0x1c
+        void (*controllerSetAuthoritative)(Controller &controller, bool authoritative);         // Controller::setAuthoritative
         bool (*controllerIsRemoteShipController)(const Controller &controller);                 // dynamic_cast<RemoteShipController *>
         bool (*controllerIsShipController)(const Controller &controller);                       // dynamic_cast<ShipController *>
         bool (*controllerIsPlayerShipController)(const Controller &controller);                 // dynamic_cast<PlayerShipController *>
@@ -85,7 +86,7 @@ namespace ShipObjectExternals
         void (*addRenderWorldNotifications)(Object &object);                                    // RenderWorld::addObjectNotifications
         void (*shipWeaponBarrelFired)(Object &weaponObject);                                    // ShipWeaponBarrelDynamics recoil over the object tree
 
-        // ---- missiles (MissileManager) ------------------------------------------------------------------------------------------------------------
+        // missiles (MissileManager ..) -
         float (*missileGetAcquisitionTime)(int missileTypeId);
         float (*missileGetAcquisitionAngleDegrees)(int missileTypeId);
         float (*missileGetTimeToLive)(int missileTypeId);
@@ -98,7 +99,7 @@ namespace ShipObjectExternals
         int (*getShipDestroyDetailBias)();                                                      // CuiPreferences detail bias
         int (*getCapshipDestroyDetailBias)();                                                   // CuiPreferences::getCapshipDestroyDetailBias (read by
                                                                                                 // ShipObjectDestruction's cut; default 1, the preference's default)
-        // Creates a ShipObjectDestruction (0xf0 bytes) with the ship and the severity: the timed destruction sequence of a ship with a
+        // ShipObjectDestruction (created with the ship and the severity): the timed destruction sequence of a ship with a
         // destruction sequence in its client data file.  Returns true when a sequence was started (it cuts the ship itself).
         bool (*startDestructionSequence)(ShipObject &ship, float severity);
         // DynamicMeshAppearance splitting of one object along the planes into DynamicDebrisObject pieces; true when split

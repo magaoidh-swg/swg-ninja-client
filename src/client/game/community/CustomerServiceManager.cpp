@@ -1,4 +1,4 @@
-// CustomerServiceManager.cpp -- see CustomerServiceManager.h for the statics of the original and the Host seams.
+// CustomerServiceManager.cpp -- see CustomerServiceManager.h for the Host seams.
 #include "CustomerServiceManager.h"
 
 #include "CuiStringIdsCustomerService.h"
@@ -12,6 +12,7 @@
 #include "UnicodeUtils.h"
 
 #include <cmath>
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 #include <cstdarg>
 #include <cstdio>
 #include <cstdlib>
@@ -21,11 +22,9 @@
 
 namespace
 {
-    typedef CustomerServiceManager CSM;
+    CustomerServiceManager::Host *s_host = nullptr;
 
-    CSM::Host *s_host = nullptr;
-
-    CSM::Host &host()
+    CustomerServiceManager::Host &host()
     {
         if (!s_host)
         {
@@ -37,9 +36,9 @@ namespace
 
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CSM::Messages::RequestTicketsResponse::Response &, CSM::Messages::RequestTicketsResponse> requestTicketsResponse;
-        MessageDispatch::Transceiver<const CSM::Messages::RequestTicketCommentsResponse::Response &, CSM::Messages::RequestTicketCommentsResponse> requestTicketCommentsResponse;
-        MessageDispatch::Transceiver<const CSM::Messages::RequestTicketCategoriesResponse::Response &, CSM::Messages::RequestTicketCategoriesResponse> requestTicketCategoriesResponse;
+        MessageDispatch::Transceiver<const CustomerServiceManager::Messages::RequestTicketsResponse::Response &, CustomerServiceManager::Messages::RequestTicketsResponse> requestTicketsResponse;
+        MessageDispatch::Transceiver<const CustomerServiceManager::Messages::RequestTicketCommentsResponse::Response &, CustomerServiceManager::Messages::RequestTicketCommentsResponse> requestTicketCommentsResponse;
+        MessageDispatch::Transceiver<const CustomerServiceManager::Messages::RequestTicketCategoriesResponse::Response &, CustomerServiceManager::Messages::RequestTicketCategoriesResponse> requestTicketCategoriesResponse;
     }
 
     // the file statics of the original
@@ -48,11 +47,11 @@ namespace
     float s_connectionRequestTimer = 0.0f;
     const float s_connectionRequestTimeoutTime = 10.0f * 60.0f;   // 600.0f
     int s_maximumNumberOfCustomerServiceTicketsAllowed = 1;
-    CSM::TicketCategoryList s_ticketCategoryList;
-    CSM::TicketCategoryList s_serviceCategoryList;
-    CSM::TicketCategoryList s_bugCategoryList;
-    CSM::TicketList s_ticketList;
-    CSM::TicketCommentsList s_ticketCommentsList;
+    CustomerServiceManager::TicketCategoryList s_ticketCategoryList;
+    CustomerServiceManager::TicketCategoryList s_serviceCategoryList;
+    CustomerServiceManager::TicketCategoryList s_bugCategoryList;
+    CustomerServiceManager::TicketList s_ticketList;
+    CustomerServiceManager::TicketCommentsList s_ticketCommentsList;
 
     const bool s_true = true;
 
@@ -82,7 +81,7 @@ namespace
     }
 
     // the categories of the requested type(s), sorted by name, each with its (sorted) sub categories of the type
-    CSM::TicketCategoryList buildTicketCategoryList(bool isBugType, bool isServiceType)
+    CustomerServiceManager::TicketCategoryList buildTicketCategoryList(bool isBugType, bool isServiceType)
     {
         typedef std::map<Unicode::String, CustomerServiceCategory> SortedSubCategory;
         typedef std::map<Unicode::String, std::pair<CustomerServiceCategory, SortedSubCategory> > SortedCategory;
@@ -90,7 +89,7 @@ namespace
         SortedCategory sortedCategory;
         SortedSubCategory sortedSubCategory;
 
-        for (CSM::TicketCategoryList::const_iterator it = s_ticketCategoryList.begin(); it != s_ticketCategoryList.end(); ++it)
+        for (CustomerServiceManager::TicketCategoryList::const_iterator it = s_ticketCategoryList.begin(); it != s_ticketCategoryList.end(); ++it)
         {
             const CustomerServiceCategory &category = *it;
 
@@ -100,7 +99,7 @@ namespace
 
                 // See which of the sub categories are of the wanted type(s)
                 sortedSubCategory.clear();
-                for (CSM::TicketCategoryList::const_iterator sub = category.m_subCategories.begin(); sub != category.m_subCategories.end(); ++sub)
+                for (CustomerServiceManager::TicketCategoryList::const_iterator sub = category.m_subCategories.begin(); sub != category.m_subCategories.end(); ++sub)
                 {
                     CustomerServiceCategory newSubCategory(sub->m_categoryName, sub->m_categoryId, false, false);
 
@@ -123,7 +122,7 @@ namespace
         }
 
         // Put the sorted categories back into a vector
-        CSM::TicketCategoryList result;
+        CustomerServiceManager::TicketCategoryList result;
         for (SortedCategory::const_iterator it = sortedCategory.begin(); it != sortedCategory.end(); ++it)
         {
             CustomerServiceCategory customerServiceCategory;
@@ -144,24 +143,9 @@ namespace
     {
         const float pi = 3.1415927f;
         const float oneEighty = 180.0f;
-#if defined(_M_IX86) && defined(_MSC_VER)
-        unsigned short controlWord = 0;
-        unsigned short truncateWord = 0;
-        __int64 truncated = 0;
-        __asm {
-            fld dword ptr [x]
-            fld dword ptr [z]
-            fpatan
-            fdiv dword ptr [pi]
-            fmul dword ptr [oneEighty]
-            fnstcw word ptr [controlWord]
-            mov ax, word ptr [controlWord]
-            or ax, 0x0C00
-            mov word ptr [truncateWord], ax
-            fldcw word ptr [truncateWord]
-            fistp qword ptr [truncated]
-            fldcw word ptr [controlWord]
-        }
+#if defined(_M_X64) && defined(_MSC_VER)
+        const float operands[4] = {x, z, pi, oneEighty};
+        const __int64 truncated = X87Client::headingTruncated(operands);   // the same instructions as an ml64 routine
         return static_cast<int>(static_cast<unsigned int>(static_cast<unsigned __int64>(truncated) & 0xffffffffu));
 #else
         const double v = std::atan2(static_cast<double>(x), static_cast<double>(z)) / pi * oneEighty;
@@ -169,7 +153,7 @@ namespace
 #endif
     }
 
-    // _snprintf(buffer, 0x200, ...) + buffer[0x1FF] = 0, appended to the result
+    // _snprintf(buffer, 512, ...) + buffer[511] = 0, appended to the result
     void appendFormatted(std::string &result, const char *format, ...)
     {
         char buf[512];
@@ -316,7 +300,7 @@ void CustomerServiceManager::requestTicketCategoriesResponse(const TicketCategor
 void CustomerServiceManager::ticketChangeResponseMessage(unsigned int ticketId)
 {
     char buf[256];
-    std::snprintf(buf, 0x100, "Customer service ticket %i has been modified.", static_cast<int>(ticketId));
+    std::snprintf(buf, 256, "Customer service ticket %i has been modified.", static_cast<int>(ticketId));
     buf[255] = '\0';
     host().sendPrelocalizedChat(Unicode::narrowToWide(std::string(buf)));
 }
@@ -563,7 +547,7 @@ std::string CustomerServiceManager::getPlayerInformation()
         appendFormatted(result, "Character: %s (%s %s)\n", playerName.c_str(), speciesString.c_str(), genderString);
 
         appendFormatted(result, "Game Version: %s\n", info.gameVersion.c_str());
-        appendFormatted(result, "Date/Time: %s", Unicode::wideToNarrow(info.dateTime).c_str());   // the last line has no newline
+        appendFormatted(result, "Date/Time: %s", Unicode::wideToNarrow(info.dateTime).c_str());   // no newline in the original's format string
     }
 
     return result;

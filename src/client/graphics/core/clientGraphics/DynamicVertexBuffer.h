@@ -7,8 +7,10 @@
 
 #include "clientGraphics/HardwareVertexBuffer.h"
 #include "clientGraphics/VertexBufferIterator.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
-// vtable (the same as the plugin's Direct3d9_DynamicVertexBufferData):
+// vtable (verified against the plugin's Direct3d9_DynamicVertexBufferData, s207_r.dll vtable)
 //   [0] dtor, [1] lock(n, forceDiscard), [2] unlock(n), [3] unlock(), [4] getDescriptor, [5] getNumberOfLockableDynamicVertices, [6] getSortKey.
 // The two unlock overloads have distinct names here because the order of overloaded virtuals in a vtable is compiler specific.
 class DynamicVertexBufferGraphicsData
@@ -57,10 +59,15 @@ private:
     int                              m_sortKey;        // +0x14
     uint8_t                         *m_data;           // +0x18
     int                              m_numberOfVertices;   // +0x1c
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(DynamicVertexBuffer, m_graphicsData) == EngineObjectLayout::DynamicVertexBuffer::graphicsData, "DynamicVertexBuffer: the graphics data the plugin reads");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(DynamicVertexBuffer) == 0x20, "DynamicVertexBuffer is 0x20 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(DynamicVertexBuffer) == 0x20, "DynamicVertexBuffer is 0x20 bytes (MemoryBlockManager element size)");
 
 #endif

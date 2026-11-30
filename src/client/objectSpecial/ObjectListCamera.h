@@ -1,11 +1,11 @@
 // ObjectListCamera.h -- a Camera that renders a fixed list of ObjectLists (used by the UI to draw 3d objects over a background texture, e.g. the character preview): the scene is
 // the objects themselves, the environment of the pushed cell is the camera's texture.
-//
 #ifndef SWG_CLIENT_OBJECTSPECIAL_OBJECTLISTCAMERA_H
 #define SWG_CLIENT_OBJECTSPECIAL_OBJECTLISTCAMERA_H
 
 #include "Watcher.h"
 #include "clientGraphics/Camera.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 class ObjectList;
@@ -43,8 +43,6 @@ private:
     Texture              *m_texture;                      // +0x20c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ObjectListCamera) == 0x210, "ObjectListCamera is 0x210 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ObjectListCamera) == 0x210, "ObjectListCamera is 0x210 bytes");
 
 #endif

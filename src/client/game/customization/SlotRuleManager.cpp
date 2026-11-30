@@ -22,8 +22,10 @@ namespace
     const Tag TAG_BIND = TAG_STR("BIND");
     const Tag TAG_INFO = TAG_STR("INFO");
 
-    std::vector<SlotRuleManager::Rule *> s_rules;   // 01913da0 / 01913da4
+    std::vector<SlotRuleManager::Rule *> s_rules;
     bool s_installed;
+
+    const size_t cs_maxNameLength = 254;
 
     std::string tagText(Tag tag)
     {
@@ -45,8 +47,10 @@ namespace
             iff.enterChunk(TAG_INFO);
             std::string slotName = iff.read_string();
             std::string variableName = iff.read_string();
-            if (slotName.size() > 254) slotName.resize(254);
-            if (variableName.size() > 254) variableName.resize(254);
+            if (slotName.size() > cs_maxNameLength)
+                slotName.resize(cs_maxNameLength);
+            if (variableName.size() > cs_maxNameLength)
+                variableName.resize(cs_maxNameLength);
             const SlotId slotId = SlotIdManager::findSlotId(CrcName(slotName));
             if (slotId == SlotId::invalid)
                 Fatal("SlotRuleManager: initialization file specified non-existing slot name [%s].", slotName.c_str());

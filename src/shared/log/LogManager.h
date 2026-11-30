@@ -24,11 +24,11 @@ public:
     static void setArgs(std::string const &channel);
     static void log(char const *format, ...);
 
-    static void observeLogMessage(LogMessage const &msg);
+    static void observeLogMessage(LogMessage const &message);
     static void addObserver(LogObserver *observer);                             // the manager takes ownership
     static void removeObserver(LogObserver const *observer);
-    static void registerObserverType(std::string const &name, LogObserverCreateFunc func);
-    static bool setupObserver(std::string const &desc);
+    static void registerObserverType(std::string const &typeName, LogObserverCreateFunc factory);
+    static bool setupObserver(std::string const &description);
     static bool getFlushOnWrite();
 
     // reconstruction-only

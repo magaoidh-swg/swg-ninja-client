@@ -17,7 +17,7 @@ inline const CustomizableShaderTemplate &CustomizableShader::getCustomizableShad
     return *static_cast<const CustomizableShaderTemplate *>(&getShaderTemplate());
 }
 
-Shader *CustomizableShader::convertToModifiableShader() const { return const_cast<CustomizableShader *>(this); }     // mov eax, ecx
+Shader *CustomizableShader::convertToModifiableShader() const { return const_cast<CustomizableShader *>(this); }
 bool CustomizableShader::obeysCustomizationData() const { return true; }
 
 void CustomizableShader::setCustomizationData(CustomizationData *customizationData)

@@ -32,9 +32,9 @@ namespace CuiRadialMenuInternal
         return facts;
     }
 
-    inline int add(CuiMenuInfoHelper &helper, Cui::MenuInfoTypes::Type type, int got, bool serverNotify = false)
+    inline int add(CuiMenuInfoHelper &helper, Cui::MenuInfoTypes::Type type, int gameObjectType, bool serverNotify = false)
     {
-        return helper.addRootMenu(type, got, serverNotify);
+        return helper.addRootMenu(type, gameObjectType, serverNotify);
     }
 }
 

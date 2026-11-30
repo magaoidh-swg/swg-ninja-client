@@ -70,11 +70,11 @@ namespace
                 if (asset)
                 {
                     if (kind == PreloadedAssetManager::K_appearanceTemplate)
-                        host.preloadAssets(kind, asset, true);              // vtable +0x0c
+                        host.preloadAssets(kind, asset, true);              // preloadAssets
                     else if (kind == PreloadedAssetManager::K_appearanceTemplateLight)
-                        host.preloadAssets(kind, asset, false);             // vtable +0x10
+                        host.preloadAssets(kind, asset, false);             // preloadAssetsLight
                     else if (kind == PreloadedAssetManager::K_objectTemplate)
-                        host.preloadAssets(kind, asset, true);              // vtable +0x0c
+                        host.preloadAssets(kind, asset, true);              // preloadAssets
                     list.push_back(asset);
                 }
             }

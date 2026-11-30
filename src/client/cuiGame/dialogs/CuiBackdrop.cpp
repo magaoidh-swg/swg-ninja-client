@@ -74,8 +74,8 @@ CuiBackdrop::CuiBackdrop(UIPage &page)
   m_backdrops(nullptr)
 {
     m_renderer = new SceneRenderer;
-    page.AddChild(m_renderer);                                      // vtable +0x40
-    m_renderer->SetSize(page.GetSize());                            // vtable +0x78 with CuiMediator page +0x34
+    page.AddChild(m_renderer);
+    m_renderer->SetSize(page.GetSize());
     m_renderer->SetLocation(0, 0, false);
     m_renderer->SetPropertyNarrow(UIWidget::PropertyName::PackSize, "1,1");
     ms_instance = this;
@@ -112,7 +112,7 @@ CuiBackdrop::~CuiBackdrop()
 void CuiBackdrop::performActivate()
 {
     m_renderer->SetEnabled(true);
-    m_renderer->SetVisible(true);                                   // vtable +0xb4
+    m_renderer->SetVisible(true);
 }
 
 void CuiBackdrop::performDeactivate()

@@ -77,7 +77,7 @@ public:
     static bool getAutoInviteReject();
     static void setAutoInviteReject(bool b);
     // not CuiPreferences functions: the [ClientGame] values install read, i.e. what the ConfigClientGame accessors of autoInviteReject / shipAutolevelDefault
-    // return in the original; the options panes use them as the default getters of their check boxes (ConfigClientGame here has no such keys)
+    // return in the original; the options panes use them as the default getters of their check boxes (the reconstructed ConfigClientGame has no such keys)
     static bool getAutoInviteRejectDefault();
     static bool getShipAutolevelDefault();
     static bool getShowSystemMessages();

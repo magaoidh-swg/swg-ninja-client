@@ -19,7 +19,7 @@ namespace
     double r(double v) { X87::Rounder rounder; return rounder(v); }
 
     // the compiler emitted copy of Transform::rotate_l2p the debris code calls: x' = (m02*z + m01*y) + x*m00, y' = (m12*z + m10*x) + m11*y
-    // z' = (m22*z + m20*x) + m21*y, every product and sum rounded to the precision control, every lane stored to a float
+    // z' = (m22*z + m20*x) + m21*y, every product and sum rounded to the precision control, every component stored to a float
     Vector rotateL2P_4361f0(const Transform &t, const Vector &v)
     {
         const Transform::matrix_t &m = t.getMatrix();
@@ -44,15 +44,24 @@ namespace
 void DynamicDebrisObject::install() {}
 void DynamicDebrisObject::remove() {}
 
-bool DynamicDebrisObject::getShowTangibleExtent() { registerFlags(); return s_showTangibleExtent; }
-bool DynamicDebrisObject::getShowFallTowardFrame() { registerFlags(); return s_showFallTowardFrame; }
+bool DynamicDebrisObject::getShowTangibleExtent()
+{
+    registerFlags();
+    return s_showTangibleExtent;
+}
+
+bool DynamicDebrisObject::getShowFallTowardFrame()
+{
+    registerFlags();
+    return s_showFallTowardFrame;
+}
 
 DynamicDebrisObject::DynamicDebrisObject() :
     Object(),
     m_velocity(0.0f, 0.0f, 0.0f),
     m_spinRates(0.0f, 0.0f, 0.0f),
     m_fallTowardFrame(0.0f, 0.0f, 0.0f),   // Vector::zero (static initialiser stores 0, 0, 0)
-    m_flag(true),
+    m_insidePlayerShipBox(true),
     m_lifetime(10.0f),
     m_fallTowardObject(),
     m_infiniteLifetime(false)
@@ -89,7 +98,7 @@ float DynamicDebrisObject::alter(float elapsedTime)
         const float dx = static_cast<float>(r(sx * dt));
         const float dy = static_cast<float>(r(sy * dt));
         const float dz = static_cast<float>(r(static_cast<double>(sz) * dt));
-        move_p(rotateL2P_4361f0(getTransform_o2p(), Vector(dx, dy, dz)));               // rotated with the object-to-parent transform
+        move_p(rotateL2P_4361f0(getTransform_o2p(), Vector(dx, dy, dz)));               // rotated by the object-to-parent transform
 
         // spin about the center of the extent: yaw / pitch / roll, then move back so the center stays in place
         const AxialBox extent = getTangibleExtent();

@@ -1,6 +1,6 @@
 // sky_render_unit_test -- behaviour tests of the drawable sky (src/client/environment/sky) that need no client install.
 //
-// The expected values are derived independently of the implementation (arithmetic on the documented behaviour).
+// The expected values are derived independently of the implementation (arithmetic on the documented behaviour):
 //   * WeatherManager: scaled wind velocity, normalisation, the callback list (including the original's reversed std::find, which only ever
 //     lets the first function in)
 //   * SkyBoxAppearance's no-render debug flag
@@ -75,7 +75,7 @@ namespace
         CHECK_NEAR(g_lastVelocity.x, 4.0, 1e-6);
 
         // the original's std::find(end, begin, f) never finds a function once storage exists, but it only inserts while the vector has never had storage: a second function
-        // is NOT added (the quirk is kept, see WeatherManager.h)
+        // is NOT added (the quirk of the original is kept, see WeatherManager.h)
         g_secondCount = 0;
         WeatherManager::addWeatherChangedFunction(&secondWeatherChanged);
         CHECK(WeatherManager::getNumberOfFunctions() == 1);
@@ -128,7 +128,7 @@ namespace
         CHECK(environment.createPlanetAppearance != nullptr && environment.createPlanetAppearance != environmentBefore.createPlanetAppearance);
         CHECK(environment.fetchShader == environmentBefore.fetchShader);
 
-        // setGradientSkyTime only accepts a GradientSkyAppearance (the original tests the type through RTTI): anything else is refused
+        // setGradientSkyTime only accepts a GradientSkyAppearance (the RTTI test in front of GradientSkyAppearance::setTime): anything else is refused
         CHECK(!ground.setGradientSkyTime(nullptr, 0.5f));
 
         // the wind speed hook is WeatherManager::setWindScale

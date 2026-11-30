@@ -1,10 +1,10 @@
-// w13_04_core3_wire_test -- the harvester messages exactly as the Core3 server writes them, run through the client.  No client install is needed; the encoders below are
-// written from Core3's packet classes and not from the code under test (HarvesterObjectMessage7.h, InstallationObjectDeltaMessage7.h, DeltaMessage.h, HopperList.h, HarvesterResourceDataMessage.h,
-// ResourceHarvesterActivatePageMessage.h, PermissionListCreateMessage.h, EmptyHopperCallback.h):
+// w13_04_core3_wire_test -- the harvester messages exactly as the Core3 server writes them, run through the client.  No client install is needed; the encoders
+// below are written from Core3's packet classes and not from the client's own message classes (HarvesterObjectMessage7.h, InstallationObjectDeltaMessage7.h,
+// DeltaMessage.h, HopperList.h, HarvesterResourceDataMessage.h, ResourceHarvesterActivatePageMessage.h, PermissionListCreateMessage.h, EmptyHopperCallback.h):
 //   * the installation's synchronized ui (package 7 baseline and delta) updates the operating state, the selected resource pool, the extraction rates, the hopper and the
 //     condition, and emits the transceiver messages the harvester window listens to (ClientInstallationSynchronizedUi);
-//   * with StructureInstall::installStructures an InstallationObject has its synchronized ui; without the install it does not and reports "the installation has no
-//     synchronized ui";
+//   * with StructureInstall::installStructures an InstallationObject has its synchronized ui; without the install it does not and says so
+//     ("InstallationSynchronizedUi: the installation has no synchronized ui");
 //   * the controller message 0xEA (MessageQueueHarvesterResourceData) decodes Core3's list and CuiResourceManager keeps the pool info;
 //   * the controller message 0xED the client sends for "empty hopper" (MessageQueueResourceEmptyHopper) is parsed by EmptyHopperCallback::parse;
 //   * ResourceHarvesterActivatePageMessage and PermissionListCreateMessage unpack Core3's bytes.

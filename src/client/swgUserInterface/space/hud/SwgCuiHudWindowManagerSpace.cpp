@@ -16,12 +16,12 @@
 
 namespace
 {
-    SpaceHud::Host &h() { return SpaceHud::host(); }
+    SpaceHud::Host &hudHost() { return SpaceHud::host(); }
 
     const char *const cs_radar = "radar";
     const char *const cs_all = "all";
 
-    // the HUD's CodeData page `name`; Fatal "Unable to find CodeData object '%s' from '%s'" when it is missing or is not a page
+    // the HUD's CodeData page `name`; Fatal "Unable to find CodeData object '%s' from '%s'" when it is missing or not a UIPage (type 0x19)
     UIPage &findPage(CuiMediator &hud, const char *name)
     {
         UIBaseObject *const object = hud.getCodeDataObject(hud.getCodeData(), TUIPage, name, true);
@@ -32,7 +32,7 @@ namespace
 
     CuiMediator *createOther(const char *kind, UIPage &page)
     {
-        CuiMediator *const mediator = h().createHudMediator(kind, page);
+        CuiMediator *const mediator = hudHost().createHudMediator(kind, page);
         if (!mediator)
             SpaceHud::unimplemented((std::string("SwgCuiHudWindowManagerSpace: the ") + kind + " mediator belongs to another library (SpaceHud::Host::createHudMediator answered null)").c_str());
         return mediator;
@@ -49,7 +49,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
   m_allTargets(nullptr),
   m_group(nullptr)
 {
-    // "RadarPage": SwgCuiSpaceRadar (operator new(0xd4)), auto size / location, sticky, fetched, active, in the workspace
+    // "RadarPage": SwgCuiSpaceRadar, auto size / location, sticky, fetched, active, in the workspace
     UIPage &radarPage = findPage(hud, "RadarPage");
     radarPage.SetEnabled(true);
     radarPage.SetEnabled(false);
@@ -63,7 +63,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
         m_workspace->addMediator(*m_radar);
     }
 
-    // "AllTargets": SwgCuiAllTargetsSpace (operator new(0x124)), sticky, active, in the workspace (not kept, not fetched)
+    // "AllTargets": SwgCuiAllTargetsSpace, sticky, active, in the workspace (not kept, not fetched)
     UIPage &allTargetsPage = findPage(hud, "AllTargets");
     allTargetsPage.SetEnabled(false);
     m_allTargets = createOther("SwgCuiAllTargetsSpace", allTargetsPage);
@@ -74,7 +74,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
         m_workspace->addMediator(*m_allTargets);
     }
 
-    // "ShipReticle": SwgCuiShipReticle (operator new(0x9c))
+    // "ShipReticle": SwgCuiShipReticle
     UIPage &reticlePage = findPage(hud, "ShipReticle");
     reticlePage.SetEnabled(true);
     m_shipReticle = new SwgCuiShipReticle(reticlePage);
@@ -83,7 +83,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
     m_shipReticle->activate();
     m_workspace->addMediator(*m_shipReticle);
 
-    // "FlyOut": SwgCuiSpaceFlyOutPage (operator new(0x98))
+    // "FlyOut": SwgCuiSpaceFlyOutPage
     UIPage &flyOutPage = findPage(hud, "FlyOut");
     flyOutPage.SetEnabled(false);
     flyOutPage.SetEnabled(true);
@@ -96,7 +96,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
         m_workspace->addMediator(*m_flyOut);
     }
 
-    // "GroupStatus": SwgCuiSpaceGroup (operator new(0xa4)), auto size / location, sticky, active, in the workspace (not kept, not fetched)
+    // "GroupStatus": SwgCuiSpaceGroup, auto size / location, sticky, active, in the workspace (not kept, not fetched)
     UIPage &groupPage = findPage(hud, "GroupStatus");
     groupPage.SetEnabled(false);
     groupPage.SetEnabled(true);
@@ -109,7 +109,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
         m_workspace->addMediator(*m_group);
     }
 
-    // "MissileCount": SwgCuiSpaceMissileCount (operator new(0x9c))
+    // "MissileCount": SwgCuiSpaceMissileCount
     UIPage &missilePage = findPage(hud, "MissileCount");
     missilePage.SetEnabled(false);
     missilePage.SetEnabled(true);
@@ -120,7 +120,7 @@ SwgCuiHudWindowManagerSpace::SwgCuiHudWindowManagerSpace(CuiMediator &hud, CuiWo
     m_workspace->addMediator(*m_missileCount);
 
     // the two debug windows (CuiPreferences::getUseSpaceDebugWindows)
-    if (h().getUseSpaceDebugWindows())
+    if (hudHost().getUseSpaceDebugWindows())
     {
         CuiMediatorFactory::activateInWorkspace("WS_ShipSelfInfo", false, true);
         CuiMediatorFactory::activateInWorkspace("WS_ShipTargetInfo", false, true);
@@ -158,10 +158,10 @@ void SwgCuiHudWindowManagerSpace::receiveMessage(const MessageDispatch::Emitter 
             {
                 if (m_radar)
                 {
-                    setElementFade(m_radar, element.getBlinkTime());            // this, +0x68, blink time
+                    setElementFade(m_radar, element.getBlinkTime());
                     if (!element.getEnable())
                     {
-                        if (m_radar->isActive())                                // +0x1c & 0x800
+                        if (m_radar->isActive())
                             m_radar->deactivate();
                     }
                     else if (!m_radar->isActive())
@@ -175,15 +175,15 @@ void SwgCuiHudWindowManagerSpace::receiveMessage(const MessageDispatch::Emitter 
 
 void SwgCuiHudWindowManagerSpace::spawnShipComponentDetail(const NetworkId &ship)
 {
-    SpaceHud::ObjectHandle const object = ship.isValid() ? h().findObject(ship) : nullptr;   // NetworkIdManager::getObjectById
-    SpaceHud::ObjectHandle const shipObject = object ? h().asShip(object) : nullptr;         // +0x44 -> +0x78
+    SpaceHud::ObjectHandle const object = ship.isValid() ? hudHost().findObject(ship) : nullptr;  // NetworkIdManager::getObjectById
+    SpaceHud::ObjectHandle const shipObject = object ? hudHost().asShip(object) : nullptr;
     if (!shipObject)
         return;
     if (!CuiMediatorFactory::findConstructor("WS_ShipComponentDetail"))
         SpaceHud::unimplemented("SwgCuiHudWindowManagerSpace::spawnShipComponentDetail: the WS_ShipComponentDetail window is not registered");
     CuiMediator *const window = CuiMediatorFactory::toggleInWorkspace("WS_ShipComponentDetail");
     if (window)
-        h().setShipComponentDetail(*window, shipObject);
+        hudHost().setShipComponentDetail(*window, shipObject);
 }
 
 void SwgCuiHudWindowManagerSpace::spawnHyperspaceMap()

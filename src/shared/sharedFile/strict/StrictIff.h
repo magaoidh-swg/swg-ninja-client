@@ -1,4 +1,4 @@
-// StrictIff.h -- the one strict IFF reader of the project (consolidation of CollisionIff, SkelIff and ApprIff).
+// StrictIff.h -- the one strict IFF reader of the project (the implementation behind CollisionIff, SkelIff and ApprIff).
 //
 //
 //   * enterForm / enterChunk            required block: an absent or different one is a violation (the optional variants return false instead)

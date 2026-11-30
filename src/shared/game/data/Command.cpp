@@ -46,13 +46,13 @@ const char *Command::getErrorCodeStringIdName(ErrorCode code)
 
 namespace
 {
-    // table at (22 entries)
+    // table (22 entries)
     const char *const s_locomotionNames[Command::NumberOfLocomotions] = {
         "standing", "sneaking", "walking", "running", "kneeling", "crouchSneaking", "crouchWalking", "prone", "crawling",
         "climbingStationary", "climbing", "hovering", "flying", "lyingDown", "sitting", "skillAnimating", "drivingVehicle",
         "ridingCreature", "knockedDown", "incapacitated", "dead", "blocking"
     };
-    // table at (34 entries)
+    // table (34 entries)
     const char *const s_stateNames[Command::NumberOfStates] = {
         "cover", "combat", "peace", "aiming", "alert", "berserk", "feignDeath", "combatAttitudeEvasive", "combatAttitudeNormal",
         "combatAttitudeAggressive", "tumbling", "rallied", "stunned", "blinded", "dizzy", "intimidated", "immobilized", "frozen",

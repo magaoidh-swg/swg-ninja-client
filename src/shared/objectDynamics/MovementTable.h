@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <map>
 #include <string>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MovementTable
 {
@@ -71,8 +72,6 @@ private:
     signed char m_locomotionPostures[NumberOfLocomotions];   // +8
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(MovementTable) == 0x20, "MovementTable is 0x20 bytes (vptr, map pointer, 22 locomotion postures)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MovementTable) == 0x20, "MovementTable is 0x20 bytes (vptr, map pointer, 22 locomotion postures)");
 
 #endif

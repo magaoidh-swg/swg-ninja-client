@@ -8,9 +8,17 @@
 
 namespace
 {
-    // map<int, const char *> and map<int, Unicode::String>: process wide, shared by every GuildObject
-    std::map<int, const char *> &abbrevMap() { static std::map<int, const char *> m; return m; }
-    std::map<int, Unicode::String> &abbrevUnicodeMap() { static std::map<int, Unicode::String> m; return m; }
+    // the two maps (map<int, const char *> and map<int, Unicode::String>) are process wide, shared by every GuildObject
+    std::map<int, const char *> &abbrevMap()
+    {
+        static std::map<int, const char *> m;
+        return m;
+    }
+    std::map<int, Unicode::String> &abbrevUnicodeMap()
+    {
+        static std::map<int, Unicode::String> m;
+        return m;
+    }
     const char kEmpty[] = "";
 }
 
@@ -18,11 +26,11 @@ GuildObject::GuildObject(const SharedObjectTemplate *newTemplate)
     : UniverseObject(newTemplate),
       m_abbrevs()
 {
-    addSharedVariable(m_abbrevs);                                   // +0x288
-    m_abbrevs.setOnChanged(this, &GuildObject::guildOnChanged);     // +0x2b0 = {this, guildOnChanged}
+    addSharedVariable(m_abbrevs);
+    m_abbrevs.setOnChanged(this, &GuildObject::guildOnChanged);
 }
 
-// both maps are cleared (the original walks and frees the nodes, resets the headers and the counts)
+// both maps are cleared
 GuildObject::~GuildObject()
 {
     abbrevMap().clear();

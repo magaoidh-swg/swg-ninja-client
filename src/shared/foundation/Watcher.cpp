@@ -6,14 +6,14 @@
 
 namespace
 {
-    // 60: begin/end/cap of a vector<vector*> acting as a pool; limit 0x100 retained vectors.
+    // 60: begin/end/cap of a vector<vector*> acting as a pool; limit 256 retained vectors.
     std::vector<std::vector<BaseWatcher *> *> &pool()
     {
         static std::vector<std::vector<BaseWatcher *> *> *p = new std::vector<std::vector<BaseWatcher *> *>;
         return *p;
     }
-    const size_t kPoolRetainLimit = 0x100;   // pool kept while size <= 0xff
-    const int kPoolRefill = 0x100;           // 0x100 vectors created when the pool runs dry
+    const size_t kPoolRetainLimit = 256;     // pool kept while size <= 255
+    const int kPoolRefill = 256;             // 256 vectors created when the pool runs dry
 
     std::vector<BaseWatcher *> *acquire()
     {

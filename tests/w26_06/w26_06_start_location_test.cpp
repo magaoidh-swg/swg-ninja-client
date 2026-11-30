@@ -67,7 +67,7 @@ namespace
         CuiMediator *m_mediator;
     };
 
-    // stands in for the ground HUD ("HudGround", SwgCuiHudFactory::getHudName): the callback hides it through setHudActive(false)
+    // stands in for the ground HUD ("HudGround", SwgCuiHudFactory::getHudName): hides it through setHudActive(false)
     class HudStub : public CuiMediator
     {
     public:
@@ -159,7 +159,7 @@ namespace
         // the sender emits the StartingLocationsReceived transceiver; its receiver is the HUD window manager callback, connected
         // through the toolbar host (GroundHudToolbar.cpp ContainerSink).  The window manager itself needs the whole HUD page; the sink only keeps the reference.
         ConfigFile hudConfig;
-        hudConfig.loadString("[ClientGame]\n\tdisableMovementInventoryOverload=5\n", ".", "<start location test>");
+        hudConfig.loadString("[ClientGame]\n\tdisableMovementInventoryOverload=5\n", ".", "<test>");
         GroundHudBindings::install(hudConfig);
         MessageDispatch::Callback hudCallback;
         SwgCuiHudWindowManager *const noManager = nullptr;

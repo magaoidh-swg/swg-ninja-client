@@ -26,7 +26,7 @@ namespace
     const char *const kSpacingTypeNames[3] = { "Fill", "Spread", "Constant" };
     const char *const kPaddingNames[3] = { "Internal", "External", "Both" };
 
-    // a non-empty value that is a case-insensitive prefix of `name` (the original also has open coded copies of this test in SetProperty)
+    // true for a non-empty value that is a case-insensitive prefix of `name` (the original also has open coded copies of this test in SetProperty)
     bool isPrefixOf(const UIString &value, const char *name)
     {
         size_t nameLength = 0;
@@ -350,7 +350,7 @@ UIPoint UIComposite::PackConstant(long spacing)
                 if (widget->IsA(TUIText))
                 {
                     UIText *text = static_cast<UIText *>(widget);
-                    widget->SetWidth(0x4000);
+                    widget->SetWidth(16384);
                     const UISize &extent = text->GetTextSize();
                     widget->SetWidth(text->GetMargin().right + text->GetMargin().left + extent.x);
                 }

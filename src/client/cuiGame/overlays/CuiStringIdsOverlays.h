@@ -1,4 +1,4 @@
-// CuiStringIdsOverlays.h -- StringIds of the overlay library (object text, chat bubbles, socials).
+// CuiStringIdsOverlays.h -- the StringIds of the object text, chat bubble and socials managers.
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUISTRINGIDSOVERLAYS_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUISTRINGIDSOVERLAYS_H
 

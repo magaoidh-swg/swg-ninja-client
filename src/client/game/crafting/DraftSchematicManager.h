@@ -35,7 +35,7 @@ public:
     };
     static void setHost(Host *host);
 
-    // the Changed transceiver has a second kind of receiver in the original (SwgCuiContainerProviderDraft's OwnedTransceiver, tag
+    // The Changed transceiver has a second kind of receiver in the original (SwgCuiContainerProviderDraft's OwnedTransceiver, tag
     // CraftMessages::DraftSchematicsChanged); the host above emits its own tag, so the crafting UI binding forwards through this hook (called after Host::emitChanged
     // with the same player creature pointer).  nullptr removes it.
     typedef void (*ChangedHook)(const void *playerCreature);
@@ -56,7 +56,7 @@ public:
     static const DraftSchematicInfo *findDraftSchematicForObject(const ClientObject *clientObject);
     static const DraftSchematicInfo *findDraftSchematic(const std::pair<uint32_t, uint32_t> &crc);
 
-    // MessageQueueDraftSlotsQueryResponse / MessageQueueResourceWeights payloads
+    // MessageQueueDraftSlotsQueryResponse / MessageQueueResourceWeights payloads (the caller unpacks the message classes)
     static void receiveDraftSlotsQueryResponse(const std::pair<uint32_t, uint32_t> &draftSchematicCrc, const DraftSchematicInfo::SlotVector &slots,
                                                int complexity, int manufactureSchematicVolume);
     static void receiveResourceWeights(const std::pair<uint32_t, uint32_t> &draftSchematicCrc,

@@ -1,6 +1,6 @@
 // w13_05_uitreeview_test -- UITreeView / UITreeViewStyle / UITreeView::DataNode and the UIDeformer family with hand-derived expectations.
 //
-// Hand derivation notes (all constants are those of the original):
+// Hand derivation notes (all constants are the original's):
 //   tree under the root R:  A (Expanded, children A1, A2 (Selectable false))   B (collapsed, child B1)   C (Underline, ColorIndex 1)
 //     pre-order row numbers (every node): A 0, A1 1, A2 2, B 3, B1 4, C 5.  The visible rows skip B1 (its number 4 is consumed): A 0, A1 1, A2 2, B 3, C 5.
 //     GetDataSourceContainerAtRow(row) is getNthChild(root, row + 1): the (row+1)-th container in pre-order below the root, hidden ones included: row 4 = B1, row 5 = C.

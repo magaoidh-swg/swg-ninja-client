@@ -301,7 +301,7 @@ void UIVolumePage::CopyPropertiesFrom(const UIBaseObject &rhs)
 // would pass the page width.  The cell count is maxWidth / paddedCellSize.x (no padding subtracted) and the scroll extent is the whole cell grid.
 void UIVolumePage::Pack()
 {
-    if (mPackingRecursionGuard)                                                    // +0x154: the only early-out of the 2005 Pack
+    if (mPackingRecursionGuard)                                                    // the only early-out of the 2005 Pack
         return;
 
     mWidgetCount = 0;
@@ -823,7 +823,7 @@ void UIVolumePage::Render(UICanvas &canvas) const
     }
     UIPage::Render(canvas);
 
-    if (!mCellSelectable)                                                        // +0x15f
+    if (!mCellSelectable)
         return;
     for (UIObjectList::const_iterator i = children.begin(); i != children.end(); ++i)
     {
@@ -832,14 +832,14 @@ void UIVolumePage::Render(UICanvas &canvas) const
         const UIWidget *const widget = static_cast<const UIWidget *>(*i);
         const UIPoint &location = widget->GetLocation();
         const UISize &cell = widget->GetSize();
-        // the child's rectangle must meet the scrolled view, and the child must be activated (+0x7c & 0x200)
+        // the child's rectangle must meet the scrolled view, and the child must be activated
         if (!(scroll.y <= location.y + cell.y && scroll.x <= location.x + cell.x && location.y < size.y + scroll.y && location.x < size.x + scroll.x))
             continue;
         if (!widget->HasAttribute(UIWidget::BF_Activated))
             continue;
         if (!mCellSelectionOverlay)
         {
-            // a closed yellow outline (canvas colour r, g = 0xff, b = 0 for the call), RenderLineStrip with five points (vtable +0xa4)
+            // a closed yellow outline (canvas colour r, g = 0xff, b = 0 for the call), RenderLineStrip with five points
             const float x = static_cast<float>(location.x), y = static_cast<float>(location.y);
             const float w = static_cast<float>(cell.x), h = static_cast<float>(cell.y);
             const UIFloatPoint outline[5] = { UIFloatPoint(x, y), UIFloatPoint(x, y + h), UIFloatPoint(x + w, y + h), UIFloatPoint(x + w, y), UIFloatPoint(x, y) };
@@ -855,9 +855,9 @@ void UIVolumePage::Render(UICanvas &canvas) const
         else
         {
             UISize extent(0, 0);
-            widget->GetScrollExtent(extent);                                     // vtable +0x8c
+            widget->GetScrollExtent(extent);
             canvas.PushState();
-            canvas.ModifyOpacity(mCellSelectionOverlayOpacity);                  // +0x16c times the canvas opacity, alpha byte from it
+            canvas.ModifyOpacity(mCellSelectionOverlayOpacity);                  // times the canvas opacity, alpha byte from it
             canvas.Translate(location);
             mCellSelectionOverlay->Render(UIClock::gUIClock().GetTime(), canvas, extent);
             canvas.PopState();                                                   // back
@@ -918,7 +918,7 @@ void UIVolumePage::EnsureChildVisible(const UIWidget &child)
 // row (by one cell on a single row page), left / right by one cell, the index limited to 0 .. widget count.  Control toggles the cell (a multi selection
 // keeps the others; removing the selection moves the last selected child to the last activated cell), shift adds it on a multi selection page, anything else
 // selects it alone (SetSelection); the selection callback runs and the cell is scrolled into view.  After the page's own
-// message handling a left press on a selectable page starts a drag (+0x170), mouse moves then select the cell under the pointer (clipped to the edge cells)
+// message handling a left press on a selectable page starts a drag, mouse moves then select the cell under the pointer (clipped to the edge cells)
 // until the button is released or a drag starts.
 bool UIVolumePage::ProcessMessage(const UIMessage &msg)
 {

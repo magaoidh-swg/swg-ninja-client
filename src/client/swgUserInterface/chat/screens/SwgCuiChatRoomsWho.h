@@ -51,7 +51,7 @@ public:
 
     typedef std::map<Unicode::String, uint32_t> MemberMap;
     enum MemberFlags { B_present = 1, B_invited = 2, B_moderator = 4, B_banned = 8 };
-    // just below the plan range: the short name of every avatar of the list into the map with the flag or-ed in
+    // the short name of every avatar of the list into the map with the flag or-ed in
     static void insertMembers(MemberMap &members, const CuiChatRoomDataNode::AvatarVector &av, uint32_t flag);
 
     UIButton *getButtonChatRoom() const { return m_buttonChatRoom; }

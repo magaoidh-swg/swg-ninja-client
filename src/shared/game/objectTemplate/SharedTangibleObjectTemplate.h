@@ -1,6 +1,7 @@
-// SharedTangibleObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedTangibleObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag STOT   operator new size 0x408
 //   base class: SharedObjectTemplate   highest known template version: 0009
 //   parameters (name : kind : original offset):
@@ -13,8 +14,8 @@
 //     targetable                               Bool           +0x3c8
 //     certificationsRequired                   List<String>   +0x3dc
 //     customizationVariableMapping             List<Struct>   +0x3ec
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 //   nested struct _ConstStringCustomizationVariable: tag CSCV ctor load create registerMe size 0x54
 //   nested struct _CustomizationVariableMapping: tag CVMM ctor load create registerMe size 0x54
 //   nested struct _PaletteColorCustomizationVariable: tag PCCV ctor load create registerMe size 0x6c

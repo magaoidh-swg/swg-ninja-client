@@ -20,9 +20,9 @@ const LocalizedStringTable::magic_type LocalizedStringTable::ms_MAGIC = 0xabcd;
 
 namespace
 {
-    // AbstractFile::read (slot 5, +0x14) returns the byte count.  The original loaders only test it for non-zero (`test eax, eax` after each call:
-    // in openLoadFile), so a short non-zero read passes there and leaves the rest of the destination
-    // uninitialised.  The reconstruction requires the full count instead (deterministic; identical for every well-formed .stf).
+    // AbstractFile::read (slot 5, +0x14) returns the byte count.  The original loaders only test it for non-zero (`test eax, eax` after each call,
+    // in openLoadFile for example), so a short non-zero read passes there and leaves the rest of the destination
+    // uninitialised.  This implementation requires the full count instead (deterministic; identical for every well-formed .stf).
     bool readExact(AbstractFile &file, void *destination, size_t bytes)
     {
         return file.read(destination, static_cast<int>(bytes)) == static_cast<int>(bytes);

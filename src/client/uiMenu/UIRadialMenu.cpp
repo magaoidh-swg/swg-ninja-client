@@ -32,8 +32,6 @@ const UILowerString UIRadialMenu::PropertyName::RadialCenterMargin("RadialCenter
 const UILowerString UIRadialMenu::DataPropertyName::Text("Text");
 const UILowerString UIRadialMenu::DataPropertyName::Icon("Icon");
 
-typedef UIRadialMenu::PropertyName PN;
-
 namespace
 {
     // the table: the style slot (BST) of the n-th button: N NE E SE S SW W NW, clockwise from the top
@@ -113,26 +111,26 @@ void UIRadialMenu::SetStyle(UIRadialMenuStyle *style)
 
 void UIRadialMenu::GetLinkPropertyNames(UIPropertyNameVector &out) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::PopupDataNamespace);
-    out.push_back(PN::RadialCenterPrototype);
-    out.push_back(PN::Style);
+    out.push_back(UIRadialMenu::PropertyName::DataSource);
+    out.push_back(UIRadialMenu::PropertyName::PopupDataNamespace);
+    out.push_back(UIRadialMenu::PropertyName::RadialCenterPrototype);
+    out.push_back(UIRadialMenu::PropertyName::Style);
     UIWidget::GetLinkPropertyNames(out);   // UIPage has no override of its own
 }
 
 void UIRadialMenu::GetPropertyNames(UIPropertyNameVector &out, bool forCopy) const
 {
-    out.push_back(PN::DataSource);
-    out.push_back(PN::PopupDataNamespace);
-    out.push_back(PN::RadialCenterMargin);
-    out.push_back(PN::RadialCenterPrototype);
-    out.push_back(PN::Style);
+    out.push_back(UIRadialMenu::PropertyName::DataSource);
+    out.push_back(UIRadialMenu::PropertyName::PopupDataNamespace);
+    out.push_back(UIRadialMenu::PropertyName::RadialCenterMargin);
+    out.push_back(UIRadialMenu::PropertyName::RadialCenterPrototype);
+    out.push_back(UIRadialMenu::PropertyName::Style);
     UIPage::GetPropertyNames(out, forCopy);
 }
 
 bool UIRadialMenu::SetProperty(const UILowerString &name, const UIString &value)
 {
-    if (name == PN::DataSource)
+    if (name == UIRadialMenu::PropertyName::DataSource)
     {
         UIDataSource *const source = static_cast<UIDataSource *>(GetObjectFromPath(value, TUIDataSource));
         if (source || value.empty())
@@ -141,7 +139,7 @@ bool UIRadialMenu::SetProperty(const UILowerString &name, const UIString &value)
             return true;
         }
     }
-    else if (name == PN::Style)
+    else if (name == UIRadialMenu::PropertyName::Style)
     {
         UIRadialMenuStyle *const style = static_cast<UIRadialMenuStyle *>(GetObjectFromPath(value, TUIRadialMenuStyle));
         if (style || value.empty())
@@ -150,7 +148,7 @@ bool UIRadialMenu::SetProperty(const UILowerString &name, const UIString &value)
             return true;
         }
     }
-    else if (name == PN::PopupDataNamespace)
+    else if (name == UIRadialMenu::PropertyName::PopupDataNamespace)
     {
         UINamespace *const ns = static_cast<UINamespace *>(GetObjectFromPath(value, TUINamespace));
         if (ns || value.empty())
@@ -159,7 +157,7 @@ bool UIRadialMenu::SetProperty(const UILowerString &name, const UIString &value)
             return true;
         }
     }
-    else if (name == PN::RadialCenterMargin)
+    else if (name == UIRadialMenu::PropertyName::RadialCenterMargin)
     {
         if (UIUtils::ParseRect(value, mRadialCenterMargin))
         {
@@ -168,7 +166,7 @@ bool UIRadialMenu::SetProperty(const UILowerString &name, const UIString &value)
         }
         return false;
     }
-    else if (name == PN::RadialCenterPrototype)
+    else if (name == UIRadialMenu::PropertyName::RadialCenterPrototype)
     {
         UIWidget *const widget = static_cast<UIWidget *>(GetObjectFromPath(value, TUIWidget));
         if (widget)
@@ -179,7 +177,7 @@ bool UIRadialMenu::SetProperty(const UILowerString &name, const UIString &value)
 
 bool UIRadialMenu::GetProperty(const UILowerString &name, UIString &value) const
 {
-    if (name == PN::DataSource)
+    if (name == UIRadialMenu::PropertyName::DataSource)
     {
         if (mDataSource)
         {
@@ -187,7 +185,7 @@ bool UIRadialMenu::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::Style)
+    else if (name == UIRadialMenu::PropertyName::Style)
     {
         if (mStyle)
         {
@@ -195,7 +193,7 @@ bool UIRadialMenu::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::PopupDataNamespace)
+    else if (name == UIRadialMenu::PropertyName::PopupDataNamespace)
     {
         if (mPopupDataNamespace)
         {
@@ -203,7 +201,7 @@ bool UIRadialMenu::GetProperty(const UILowerString &name, UIString &value) const
             return true;
         }
     }
-    else if (name == PN::RadialCenterMargin)
+    else if (name == UIRadialMenu::PropertyName::RadialCenterMargin)
         return UIUtils::FormatRect(value, mRadialCenterMargin);
     return UIPage::GetProperty(name, value);
 }
@@ -649,7 +647,7 @@ UIDataSourceContainer *UIRadialMenu::GetPopupDataSourceContainer(const std::stri
 
 void UIRadialMenu::SetPopupDataNamespace(UINamespace *ns)
 {
-    RemoveProperty(PN::PopupDataNamespace);
+    RemoveProperty(UIRadialMenu::PropertyName::PopupDataNamespace);
     if (ns)
         ns->Attach(this);
     if (mPopupDataNamespace)

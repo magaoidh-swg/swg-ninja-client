@@ -1,4 +1,5 @@
 // CuiStringIdsWho.h -- the StringIds of the string table "ui_who" that the object text (names over heads) uses.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUISTRINGIDSWHO_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUISTRINGIDSWHO_H
 

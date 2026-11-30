@@ -1,4 +1,4 @@
-# SOE UdpLibrary tests. Standalone:
+# UdpLibrary tests. Standalone:
 #   cmake -S tests/udpParity -B build/udpParity -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #   cmake --build build/udpParity && ctest --test-dir build/udpParity --output-on-failure
 # As part of the top-level build: add_subdirectory(src/shared/network), add_subdirectory(src/shared/network/ping) and

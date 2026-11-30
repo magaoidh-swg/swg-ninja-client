@@ -5,6 +5,7 @@
 
 #include "Appearance.h"
 #include "AppearanceTemplate.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class NoRenderAppearance : public Appearance
 {
@@ -29,9 +30,7 @@ public:
     virtual Appearance *createAppearance() const;
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(NoRenderAppearance) == 0x54, "NoRenderAppearance is 0x54 bytes");
-static_assert(sizeof(NoRenderAppearanceTemplate) == 0x20, "NoRenderAppearanceTemplate is 0x20 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(NoRenderAppearance) == 0x54, "NoRenderAppearance is 0x54 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(NoRenderAppearanceTemplate) == 0x20, "NoRenderAppearanceTemplate is 0x20 bytes");
 
 #endif

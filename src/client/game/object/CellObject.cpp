@@ -97,7 +97,7 @@ CellObject::CellObject(const SharedObjectTemplate *newTemplate)
       m_exitPortalEdges(0)
 {
     addSharedVariable(m_cellNumber);
-    setDebugName("PortalProperty cell object");            // string
+    setDebugName("PortalProperty cell object");
     hooks().renderWorldAddCellNotification(*this);         // addNotification
     addProperty(*new CellProperty(*this));                 // operator new(0x64)
 }
@@ -125,7 +125,7 @@ void CellObject::endBaselines()
     ClientObject::endBaselines();
 
     // the building this cell lives in
-    const ContainedByProperty *const containedBy = getContainedByProperty();   // vtable slot 9 (+0x24)
+    const ContainedByProperty *const containedBy = getContainedByProperty();
     NetworkId containerId;
     Object *container = 0;
     if (containedBy)

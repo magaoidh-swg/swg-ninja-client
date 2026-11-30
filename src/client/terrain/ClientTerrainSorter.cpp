@@ -34,7 +34,7 @@ void ClientTerrainSorter::clear()
 uint32_t ClientTerrainSorter::makeFormat(int passes)
 {
     uint32_t format = (static_cast<uint32_t>(passes) << 8) | 0xd;
-    unsigned shift = 0xc;
+    unsigned shift = 12;
     for (int i = 0; i < passes; ++i)
     {
         format = (1u << (shift & 0x1f)) | (~(3u << (shift & 0x1f)) & format);

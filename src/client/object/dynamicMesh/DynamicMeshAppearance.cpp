@@ -62,7 +62,7 @@ namespace
         return *reinterpret_cast<const Vector *>(vertex + descriptor.offsetPosition);
     }
 
-    // (max - min) * (1 / 2), then the length ((y*y + z*z) + x*x)
+    // half the box diagonal: (max - min) * (1 / 2), then the length ((y*y + z*z) + x*x)
     float halfDiagonal(const AxialBox &box)
     {
         const X87::Rounder r;
@@ -85,23 +85,21 @@ DynamicMeshAppearance::LocalShaderPrimitive::LocalShaderPrimitive(const DynamicM
     : ShaderPrimitive(), m_owner(&owner), m_center(0.0f, 0.0f, 0.0f), m_radius(0.0f), m_extent(), m_data(data)
 {
     m_extent.setBox(MeshSplitter::computeBox(*m_data->getVertexBuffer()));
-    m_radius = m_extent.getRadius();                                                      // BoxExtent slot 15
-    m_center = m_extent.getCenter();                                                      // BoxExtent slot 14
+    m_radius = m_extent.getRadius();
+    m_center = m_extent.getCenter();
 }
 
 DynamicMeshAppearance::LocalShaderPrimitive::~LocalShaderPrimitive()
 {
-    delete m_data;                                                                        // operator delete
+    delete m_data;
     m_data = 0;
 }
 
-// Shader slot 4
 float DynamicMeshAppearance::LocalShaderPrimitive::alter(float time)
 {
     return m_data->getShader()->alter(time);
 }
 
-// Shader slot 5
 const StaticShader &DynamicMeshAppearance::LocalShaderPrimitive::prepareToView() const
 {
     return m_data->getShader()->prepareToView();
@@ -126,7 +124,7 @@ float DynamicMeshAppearance::LocalShaderPrimitive::getDepthSquaredSortKey() cons
     return F(r(r(r(dz * dz) + r(dy * dy)) + r(D(dx) * dx)));
 }
 
-// the vertex buffer's sort key (slot 3)
+// the vertex buffer's sort key
 int DynamicMeshAppearance::LocalShaderPrimitive::getVertexBufferSortKey() const
 {
     return m_data->getVertexBuffer()->getSortKey();
@@ -156,7 +154,7 @@ bool DynamicMeshAppearance::LocalShaderPrimitive::collide(const Vector &start_o,
         return false;
     result.m_point = end_o;
     bool hit = false;
-    if (!m_data->getShader()->getShaderTemplate().isCollidable())                         // ShaderTemplate slot 5
+    if (!m_data->getShader()->getShaderTemplate().isCollidable())
         return hit;
     if (!m_extent.intersect(start_o, result.m_point))
         return hit;
@@ -212,7 +210,12 @@ bool DynamicMeshAppearance::LocalShaderPrimitive::collide(const Vector &start_o,
 
 void DynamicMeshAppearance::setDetailLevelBias(int bias) { s_detailLevelBias = bias; }
 int DynamicMeshAppearance::getDetailLevelBias() { return s_detailLevelBias; }
-bool DynamicMeshAppearance::getShowSplitEdge() { registerFlags(); return s_showSplitEdge; }
+
+bool DynamicMeshAppearance::getShowSplitEdge()
+{
+    registerFlags();
+    return s_showSplitEdge;
+}
 
 DynamicMeshAppearance::DynamicMeshAppearance(PrimitiveDataList &primitives)
     : Appearance(0),
@@ -228,8 +231,8 @@ DynamicMeshAppearance::DynamicMeshAppearance(PrimitiveDataList &primitives)
     registerFlags();
     m_localShaderPrimitives.reserve(primitives.size());
     for (PrimitiveDataList::const_iterator it = primitives.begin(); it != primitives.end(); ++it)
-        m_localShaderPrimitives.push_back(new LocalShaderPrimitive(*this, *it));        // 0x50 bytes in the original
-    primitives.clear();                                                                   // end = begin (the caller's list no longer owns them)
+        m_localShaderPrimitives.push_back(new LocalShaderPrimitive(*this, *it));
+    primitives.clear();                                                                   // the caller's list no longer owns them
     computeSphereAndBox();
     createExtentAndDpvsObject();
 }
@@ -252,7 +255,7 @@ void DynamicMeshAppearance::computeSphereAndBox()
 {
     AxialBox box;
     for (std::vector<LocalShaderPrimitive *>::const_iterator it = m_localShaderPrimitives.begin(); it != m_localShaderPrimitives.end(); ++it)
-        box.add((*it)->getExtent().getBox());                                             // the primitive's BoxExtent + 0x1c
+        box.add((*it)->getExtent().getBox());
 
     const X87::Rounder r;
     const Vector &mn = box.getMin();
@@ -273,7 +276,7 @@ void DynamicMeshAppearance::createExtentAndDpvsObject()
 {
     Extent *const extent = new Extent();
     extent->setSphere(m_sphere);
-    setExtent(ObjectExternals::hooks().extentFetch(extent));                              // slot 6 with ExtentList::fetch
+    setExtent(ObjectExternals::hooks().extentFetch(extent));                              // ExtentList::fetch
     DPVS::Model *const model = ClientObjectDpvs::createSphereModel(*getSphere());
     m_dpvsObject = ClientObjectDpvs::createObject(this, model);
     ClientObjectDpvs::release(model);
@@ -334,7 +337,7 @@ bool DynamicMeshAppearance::collide(const Vector &start_o, const Vector &end_o, 
     if (!extent || !extent->intersect(start_o, end_o))
         return false;
     for (std::vector<LocalShaderPrimitive *>::const_iterator it = m_localShaderPrimitives.begin(); it != m_localShaderPrimitives.end(); ++it)
-        if ((*it)->collide(start_o, end_o, result))                                       // LocalShaderPrimitive slot 14: the first primitive hit
+        if ((*it)->collide(start_o, end_o, result))                                       // the first primitive hit
             return true;
     return false;
 }
@@ -384,10 +387,10 @@ bool DynamicMeshAppearance::findHardpoint(const CrcString &hardpointName, Transf
 
 DynamicMeshAppearance *DynamicMeshAppearance::create(PrimitiveDataList &primitives, const MeshSplitter::EdgeList &edges, const Vector &edgeCenter)
 {
-    DynamicMeshAppearance *const appearance = new DynamicMeshAppearance(primitives);     // 0xc0 bytes in the original
+    DynamicMeshAppearance *const appearance = new DynamicMeshAppearance(primitives);
     if (s_showSplitEdge)                                                                  // the edges are kept for the debug display
         appearance->setSplitEdges(edges);
-    appearance->setSplitCenter(edgeCenter);                                               // +0xb4 .. +0xbc
+    appearance->setSplitCenter(edgeCenter);
     return appearance;
 }
 
@@ -427,7 +430,7 @@ bool DynamicMeshAppearance::splitShaderPrimitiveSet(const ShaderPrimitiveSet &sh
 bool DynamicMeshAppearance::splitMeshAppearance(const MeshAppearance &mesh, const Plane &plane, const Vector &jitter, DynamicMeshAppearance *&front,
                                                 DynamicMeshAppearance *&back)
 {
-    const ShaderPrimitiveSet *const shaderPrimitiveSet = mesh.getShaderPrimitiveSet();   // +0x54
+    const ShaderPrimitiveSet *const shaderPrimitiveSet = mesh.getShaderPrimitiveSet();
     return shaderPrimitiveSet ? splitShaderPrimitiveSet(*shaderPrimitiveSet, plane, jitter, front, back) : false;
 }
 
@@ -479,7 +482,7 @@ bool DynamicMeshAppearance::splitDetailAppearance(DetailAppearance &detail, cons
     for (; level < levels; ++level)
     {
         Appearance *const appearance = detail.getLevel(level);
-        if (appearance && appearance->isLoaded())                                         // Appearance slot 1
+        if (appearance && appearance->isLoaded())
             return splitAppearance(*appearance, plane, jitter, frontObject, backObject, front, back, minimumTrailRadius);
     }
     return false;
@@ -495,7 +498,7 @@ bool DynamicMeshAppearance::splitComponentAppearance(ComponentAppearance &compon
     for (int i = 0; i < count; ++i)
     {
         Object *const part = const_cast<Object *>(objectList->getObject(i));
-        Appearance *const partAppearance = part->getAppearance();                         // +0x28
+        Appearance *const partAppearance = part->getAppearance();
         if (!partAppearance)
             continue;
         Object *frontPart = 0;
@@ -506,7 +509,7 @@ bool DynamicMeshAppearance::splitComponentAppearance(ComponentAppearance &compon
             continue;
         if (frontAppearance)
         {
-            frontPart = new Object();                                                     // 0xa0 bytes in the original
+            frontPart = new Object();
             frontPart->setAppearance(frontAppearance);
             attachTrailingDamage(*frontPart, -plane.getNormal(), minimumTrailRadius);
         }
@@ -515,7 +518,7 @@ bool DynamicMeshAppearance::splitComponentAppearance(ComponentAppearance &compon
             if (!frontObject)
                 frontObject = new Object();
             frontObject->addChildObject_o(frontPart);
-            frontPart->setTransform_o2p(part->getTransform_o2p());                        // the 12 floats of +0x50, positionAndRotationChanged (slot 22)
+            frontPart->setTransform_o2p(part->getTransform_o2p());                        // copy + positionAndRotationChanged
         }
         if (backAppearance)
         {
@@ -543,7 +546,7 @@ bool DynamicMeshAppearance::splitAppearance(Appearance &appearance, const Plane 
         return splitDetailAppearance(*detail, plane, jitter, frontObject, backObject, front, back, minimumTrailRadius);
     if (const DynamicMeshAppearance *const dynamicMesh = dynamic_cast<const DynamicMeshAppearance *>(&appearance))
         return splitDynamicMeshAppearance(*dynamicMesh, plane, jitter, front, back);
-    if (ComponentAppearance *const component = static_cast<ComponentAppearance *>(appearance.asComponentAppearance()))   // Appearance slot 31
+    if (ComponentAppearance *const component = static_cast<ComponentAppearance *>(appearance.asComponentAppearance()))
         return splitComponentAppearance(*component, plane, jitter, frontObject, backObject, minimumTrailRadius);
     return false;
 }
@@ -558,9 +561,9 @@ bool DynamicMeshAppearance::splitAppearance(Appearance &appearance, const Plane 
 
 void DynamicMeshAppearance::attachTrailingDamage(Object &piece, const Vector &normal, float minimumRadius)
 {
-    if (minimumRadius < 0.0f)                                                             // fcomp 0; test ah, 5; jnp: below 0 (an unordered value goes on)
+    if (minimumRadius < 0.0f)                                                             // below 0 returns (an unordered value goes on)
         return;
-    Appearance *const pieceAppearance = piece.getAppearance();                            // +0x28
+    Appearance *const pieceAppearance = piece.getAppearance();
     if (!pieceAppearance)
         return;
     const float radius = halfDiagonal(piece.getTangibleExtent());
@@ -572,14 +575,14 @@ void DynamicMeshAppearance::attachTrailingDamage(Object &piece, const Vector &no
     Object *const trail = new Object();
     trail->setAppearance(particle);
 
-    // radius * 0.2 clamped to [1, 50] (fcom 1: below -> 1; fcom 50: above -> 50)
+    // radius * 0.2 clamped to [1, 50]
     const X87::Rounder r;
     float scale = F(r(D(radius) * 0.2f));
     if (scale < 1.0f)
         scale = 1.0f;
     else if (scale > 50.0f)
         scale = 50.0f;
-    particle->setScale(Vector(scale, scale, scale));                                      // Appearance slot 18
+    particle->setScale(Vector(scale, scale, scale));
     RenderWorld::addObjectNotifications(*trail);
     piece.addChildObject_o(trail);
 

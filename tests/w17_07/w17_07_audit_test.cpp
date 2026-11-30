@@ -1,8 +1,8 @@
 // w17_07_audit_test.cpp -- GameMessageAudit, the classification behind the "no receiver" diagnostic of ClientGameNetworkConnection::onReceive.
 //
-// 1. The generated tables: the crc of every row is the Crc of its name; the 35 types a login reports (ClientGameNetworkConnection.cpp, "UNIMPLEMENTED: no receiver
-//    for the game message type 0x...") all have a name -- three of them (0x7102b15f, 0xe97ab594, 0xf8c275b0) are ChatServerStatus,
-//    ChatOnGetFriendsList and ChatOnGetIgnoreList; the original's receiver table (OriginalMessageReceivers.inc) names the function that connects
+// 1. The generated tables: the crc of every row is the Crc of its name; the 35 message types of a login to a Core3 server (without a name each would be an
+//    "UNIMPLEMENTED: no receiver for the game message type 0x..." line of ClientGameNetworkConnection.cpp) all have a name, among them ChatServerStatus (0x7102b15f),
+//    ChatOnGetFriendsList (0xe97ab594) and ChatOnGetIgnoreList (0xf8c275b0); the original's receiver table (OriginalMessageReceivers.inc) names the function that connects
 //    each message the client acts on and has no row for those three and for the lag answers (ConnectionServerConnection::onReceive consumes the latter).
 // 2. classify(): a receiver on the emitter, a receiver connected through the MessageManager (what nearly every receiver of the client is, Receiver::connectToMessage),
 //    a static callback and the connection itself all consume; the same receiver on both counts once; the router's listener consumes only what the sink acts on
@@ -79,7 +79,7 @@ namespace
         CHECK_EQ(badCrc, 0);
         CHECK(GameMessageAudit::knownNameCount() >= 200);
 
-        // 35 message types taken from a client log and the names they resolve to
+        // the 35 message types of a login to a Core3 server and the names they resolve to
         struct Live
         {
             uint32_t crc;

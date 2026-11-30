@@ -1,6 +1,6 @@
 // PathGraph.cpp -- see PathGraph.h.
 // x87 note: the original runs under PC_53; the distance tests keep the differences and their squares in registers and store a float
-// only where the original does (the running minimum), so they are replayed in double here (sum order z, y, x as in the original).
+// only where the original does (the running minimum), so they are replayed in double here (sum order z, y, x as in the machine code).
 #include "PathGraph.h"
 
 #include "PathEdge.h"

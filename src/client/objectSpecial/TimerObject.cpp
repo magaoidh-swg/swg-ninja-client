@@ -13,7 +13,7 @@ namespace
 
 void TimerObject::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("TimerObject memoryBlockManager", true, 0xb0, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("TimerObject memoryBlockManager", true, memoryBlockElementSize<TimerObject>(0xb0), 0, 0, 0);
     ExitChain::add(&TimerObject::remove, "TimerObject::remove", 0, false);
 }
 

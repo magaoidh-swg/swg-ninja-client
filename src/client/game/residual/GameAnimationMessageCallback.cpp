@@ -170,7 +170,7 @@ void GameAnimationMessageCallback::animationMessageToClientEventCallback(Object 
     if (messageNameLength > cms_hardpointEventMessageNamePrefixLength && std::strncmp(cMessageName, cms_hardpointEventMessageNamePrefix, cms_hardpointEventMessageNamePrefixLength) == 0)
     {
         // hpevent_<hardpointName>_<eventName>
-        char hardpointName[0x104];
+        char hardpointName[260];
         const char *endHardpointName = nullptr;
         if (!getEmbeddedNameWithTrail(cMessageName + cms_hardpointEventMessageNamePrefixLength, hardpointName, sizeof(hardpointName), endHardpointName))
             return;
@@ -234,8 +234,8 @@ void GameAnimationMessageCallback::animationMessageToClientEventCallback(Object 
         return;
 
     // the CrcLowerString names of the two events are the static objects ("swing") and ("hit"), ConstCharCrcLowerStrings as in the original
-    // as CrcLowerStrings their text lived in MemoryBlockManager storage, which their atexit
-    // destructors freed after the exit chain had removed the managers (the same fault as ClientDataFile's footstep name in the Debug walk replay)
+    // A plain CrcLowerString would keep its text in MemoryBlockManager storage, which its atexit
+    // destructor frees after the exit chain has removed the managers
     static const ConstCharCrcLowerString swingEventName("swing");
     static const ConstCharCrcLowerString hitEventName("hit");
     s_host->playEvent(swing ? swingEventName : hitEventName, object, weapon, CrcLowerString(hardpointName));

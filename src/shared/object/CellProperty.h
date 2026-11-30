@@ -56,7 +56,7 @@ public:
     static float getMaximumValidCellSpaceCoordinate();
     static bool areAdjacent(const CellProperty *first, const CellProperty *second);
 
-    static void setPortalTransitionsEnabled(bool on);
+    static void setPortalTransitionsEnabled(bool enabled);
     static void addPortalCrossingNotification(Object &mover);
     static void removePortalCrossingNotification(Object &mover);
 
@@ -71,7 +71,7 @@ public:
     static void setPortalBarrierFactory(PolyAppearanceFactory makeBarrier);
     static void setForceFieldFactory(PolyAppearanceFactory makeField);
     static void setAccessAllowedHookFunction(AccessAllowedHookFunction callback);
-    static void addToRenderWorld(Object &thing);
+    static void addToRenderWorld(Object &object);
     static Appearance *createPortalBarrier(const std::vector<Vector> &outline, const VectorArgb &tint);
     static Appearance *createForceField(const std::vector<Vector> &outline, const VectorArgb &tint);
 
@@ -107,7 +107,7 @@ public:
     bool getDestinationCells(const Sphere &bounds, std::vector<CellProperty *> &cells) const;
     bool isAdjacentTo(const CellProperty *other) const;
 
-    void addObject_w(Object &thing);
+    void addObject_w(Object &object);
     void *getFloor() { return m_floor; }
     const void *getFloor() const { return m_floor; }
     const Extent *getCollisionExtent() const;
@@ -128,7 +128,7 @@ public:
 
     // portals and access
     int getNumberOfPortalObjects() const;
-    const PortalObjectEntry &getPortalObject(int which) const;
+    const PortalObjectEntry &getPortalObject(int index) const;
     bool getAccessAllowed() const;
     DPVS::Cell *getDpvsCell() const { return m_dpvsCell; }
 
@@ -151,7 +151,7 @@ public:
     void initialize(const PortalProperty &building, int cellIndex, bool createAppearance);
     void attach(const PortalProperty &building, PortalList *portals);
     void detach(const PortalProperty &building);
-    Portal *getPortal(int which);
+    Portal *getPortal(int portalIndex);
 
 private:
     friend class RenderWorld;               // RenderWorld::install / remove set the world cell's DPVS cell

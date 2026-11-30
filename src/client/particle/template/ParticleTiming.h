@@ -2,6 +2,7 @@
 //
 #ifndef SWG_CLIENT_PARTICLE_TEMPLATE_PARTICLETIMING_H
 #define SWG_CLIENT_PARTICLE_TEMPLATE_PARTICLETIMING_H
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 namespace ParticleIff { class Writer; }
@@ -44,6 +45,6 @@ private:
     int   m_loopCountMax;    // +0x14
 };
 
-static_assert(sizeof(ParticleTiming) == 0x18, "ParticleTiming is 0x18 bytes in the original");
+SWG_ORIGINAL_LAYOUT(sizeof(ParticleTiming) == 0x18, "ParticleTiming is 0x18 bytes in the original");
 
 #endif

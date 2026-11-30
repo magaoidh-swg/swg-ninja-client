@@ -1,7 +1,7 @@
 # Ship management screen tests; every test name starts with "w23_04_" (ctest -R ^w23_04_)
 #   w23_04_ship_unit_test          constants (the 58 StringIds, window names, ranges), the "/ship" command parser with its "WeaponGroup" sub parser, the default host, SwgCuiShipChoose and
-#                                  SwgCuiWeaponGroupAssignment on synthetic pages (the real UIComposite / UIList / UIButton / UIText widgets), the registration and the hooks
-#                                  (no client install needed)
+#                                  SwgCuiWeaponGroupAssignment on synthetic pages (the real UIComposite / UIList / UIButton / UIText widgets), the registration and the hooks;
+#                                  the expectations are derived by hand (no client install needed)
 #   w23_04_ship_host_test          the production bindings (ShipScreenHost.cpp): the parking message 0x41D as SwgCuiShipChoose::ShipParkingDataReceived, the profile path of the weapon
 #                                  groups, the [ClientGame] validateShipParkingLocation key
 # As part of the top-level build: add_subdirectory(shipManagement) in tests/CMakeLists.txt (after droidCommand).

@@ -12,7 +12,7 @@ namespace
 
 void ScheduleData::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("ScheduleData memoryBlockManager", true, 0x28, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("ScheduleData memoryBlockManager", true, memoryBlockElementSize<ScheduleData>(0x28), 0, 0, 0);
     ExitChain::add(&ScheduleData::remove, "ScheduleData::remove", 0, false);
 }
 

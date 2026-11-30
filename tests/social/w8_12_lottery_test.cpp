@@ -1,6 +1,6 @@
-// w8_12_lottery_test -- SwgCuiGroupLootLottery, its ContainerFilter and IconCallback on a real UI tree with the real SwgCuiContainerProviderDefault over a real
-// VolumeContainer.  The inventory container viewer (SwgCuiInventoryContainer) is a fake behind SocialHost.  The expected values are derived by hand from the
-// behaviour of the original client.
+// w8_12_lottery_test -- SwgCuiGroupLootLottery, its ContainerFilter and IconCallback on a real UI tree with the real
+// SwgCuiContainerProviderDefault over a real VolumeContainer.  The inventory container viewer (SwgCuiInventoryContainer) is a fake behind SocialHost.  The
+// expected values are derived by hand.
 #include "NmTestSupport.h"
 
 #include "ClientObject.h"

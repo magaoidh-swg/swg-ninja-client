@@ -1,4 +1,4 @@
-// SeesawDynamics.cpp -- see SeesawDynamics.h.  realAlter read from the assembly.
+// SeesawDynamics.cpp -- see SeesawDynamics.h.  realAlter follows the assembly.
 #include "SeesawDynamics.h"
 #include "DynamicsCommon.h"
 #include "MathCommon.h"

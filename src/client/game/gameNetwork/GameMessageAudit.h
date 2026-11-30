@@ -1,12 +1,12 @@
 // GameMessageAudit.h -- who consumes the application messages the server sends: the classification behind the "no receiver" diagnostic of
 // ClientGameNetworkConnection::onReceive.  Not in the original: the 2005 client drops a message nobody connected to
-// without a word; this client reports the messages that a receiver of the ORIGINAL would have acted on and that nothing here acts on.
+// without a word; this reconstruction reports the messages that a receiver of the ORIGINAL would have acted on and that nothing here acts on.
 //
-// Asking only the connection's own MessageDispatch::Emitter whether a receiver is registered for the message type is not enough.  Nearly every receiver
+// Asking the connection's own MessageDispatch::Emitter whether a receiver is registered for the message type is not enough.  Nearly every receiver
 // of the client (GameNetwork's Listener, CuiLoginManager, the scene's receiver, the chat / mail / customer service / auction / trade
 // listeners ...) is connected globally, through Receiver::connectToMessage -> MessageManager::addReceiver, and MessageManager::emitMessage
-// (called at the end of Emitter::emitMessage) delivers to them; the emitter's own list is nearly always empty, so ~35 handled types would be reported on
-// every login.  A message type is consumed here when any of these acts on it:
+// (called at the end of Emitter::emitMessage) delivers to them; the emitter's own list is nearly always empty.
+// A message type is consumed here when any of these acts on it:
 //   * a receiver on the connection's emitter (Receiver::connectToEmitter)
 //   * a receiver connected through the MessageManager (Receiver::connectToMessage) other than the router's listener, or a static callback (connectToMessage(name, fn)),
 //   * the router's listener (GameMessageRouter) with a sink that acts on the type (the object stream store; its parse-and-count entries do not count), while the scene

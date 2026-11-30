@@ -1,11 +1,10 @@
-# customer service / knowledge base tests; every test name starts with "w9_18_" (ctest regex):
+# Customer service / knowledge base tests; every test name starts with "w9_18_" (ctest regex)
 #   w9_18_service_unit_test     CuiKnowledgeBaseManager (tree, the rows that end a table, reload), the category archive and the customer service listener on synthetic tables and
 #                               messages; hand-derived expectations (no client install needed)
 #   w9_18_bindings_unit_test    CuiServiceBindings: the production Host of CustomerServiceManager (forwarding, config, player information) and the CuiManagerManager steps
 # As part of the top-level build: add_subdirectory(src/client/cuiGame/service) and add_subdirectory(tests/customerService).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W918_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
-
 if(NOT TARGET swg_client_cui_service)
     message(FATAL_ERROR "tests/customerService needs swg_client_cui_service (add_subdirectory(src/client/cuiGame/service) first)")
 endif()

@@ -1,17 +1,17 @@
-// SurfaceConvert.cpp -- D3DXLoadSurfaceFromSurface (D3DX_FILTER_NONE) and D3DXSaveSurfaceToFileA (BMP) of the D3DX9 copy statically linked into the
-// original s207_r.dll.
+// D3DXLoadSurfaceFromSurface (D3DX_FILTER_NONE) and D3DXSaveSurfaceToFileA (BMP) of the D3DX9 copy statically linked into s207_r.dll
+// SurfaceConvert.cpp
 //
-// The parts of D3DX that are covered:
-//   * D3DXLoadSurfaceFromSurface with its destination side (lock, convert), the surface locker (SurfaceLocker::lock / release) and the copy of a surface
-//     into another through LockRect (copyThroughLock);
-//   * the converter driver: equal formats (row copy), equal sizes (float4 per pixel), different sizes (overlap + clear), and the alpha model conversion of
-//     the float4 row (mode 4 -> mode 1 clamps);
-//   * the pixel format classes (addressing: row pitch, rectangle, dither matrix) with the per-format readers / writers of a float4 row: A8R8G8B8, X8R8G8B8,
-//     R8G8B8, A1R5G5B5, A4R4G4B4, A8;
-//   * D3DXSaveSurfaceToFile: the choice of the file format, the BMP encoder with its image header, the file open and the buffered write / flush.
-// D3DX's DebugSetMute switch around calls that may fail (d3d9 debug runtime only) is not reproduced: it has no effect on a retail runtime.
+//   * D3DXLoadSurfaceFromSurface: the destination side (lock, convert), locking a surface for D3DX (SurfaceLocker::lock,
+//     SurfaceLocker::release), copying a surface into another through LockRect (copyThroughLock)
+//   * the converter driver: equal formats (row copy), equal sizes (float4 per pixel), different sizes (overlap + clear), the alpha
+//     model conversion of the float4 row (mode 4 -> mode 1 clamps)
+//   * the pixel format class factory and the class constructor (addressing: row pitch, rectangle, dither matrix)
+//   * the per-format readers / writers of a float4 row: A8R8G8B8, X8R8G8B8, R8G8B8, A1R5G5B5, A4R4G4B4, A8
+//   * D3DXSaveSurfaceToFile: the core, picking the file format and encoding, the BMP encoder, the image header for the encoder,
+//     opening the file, the buffered write / flush
+//   D3DX's DebugSetMute switch around calls that may fail (d3d9 debug runtime only) is not reproduced: it has no effect on a retail runtime.
 //
-// What is NOT covered (the plugin never asks for it; the functions return E_NOTIMPL and the caller logs UNIMPLEMENTED):
+// What is NOT reconstructed (the plugin never asks for it; the functions return E_NOTIMPL and the caller logs UNIMPLEMENTED):
 //   * block compressed (DXT1..5) destinations and DXT -> DXT block copies (the sources are decoded below), palettised (P8) and the floating point formats other than
 //     A32B32G32R32F in the converter, the FILTER_TRIANGLE / BOX / LINEAR / POINT scalers, dither,
 //     error diffusion, colour keys, palettes, volumes, the other file formats of D3DXSaveSurfaceToFile.
@@ -30,7 +30,7 @@ namespace
     const HRESULT kNotImplemented = static_cast<HRESULT>(0x80004001L);   // E_NOTIMPL
     const HRESULT kInvalidData = static_cast<HRESULT>(0x88760B59L);   // D3DXERR_INVALIDDATA (the file could not be created)
 
-    // SurfaceLocker flags
+    // SurfaceLocker flags (the sixth parameter)
     const unsigned kLockReadOnly = 0x1;
     const unsigned kLockIndirect = 0x10000;        // go through a temporary system memory texture
     const unsigned kLockKnownContainer = 0x20000;  // skip the container query of dynamic surfaces
@@ -61,7 +61,7 @@ namespace
         return format == kFourCcDxt1 || format == kFourCcDxt2 || format == kFourCcDxt3 || format == kFourCcDxt4 || format == kFourCcDxt5;
     }
 
-    // the pixel format classes of the original that this file has as float4 readers / writers (the compressed formats only as readers)
+    // the classes of the original that this file reconstructs as float4 readers / writers (the compressed formats only as readers)
     bool writableFormat(int format)
     {
         switch (format)
@@ -167,8 +167,8 @@ namespace
 
     bool isFloat(int format) { return format == D3DFMT_A32B32G32R32F; }
 
-    // Destination mode 1, source mode 4: the writers of the integer formats clamp a floating point source to 0..1 first. The machine code
-    // (fldz / fcomp / test ah,0x41 / jne ...) sends an unordered compare the same way as "greater", so a NaN becomes 1.0.
+    // destination mode 1, source mode 4: the writers of the integer formats clamp a floating point source to 0..1 first. The original's
+    // x87 compare sends an unordered result the same way as "greater", so a NaN becomes 1.0.
     void clampToUnit(float *pixels, int count)
     {
         for (int i = 0; i < count * 4; ++i)
@@ -179,8 +179,8 @@ namespace
     }
 
     // ---- block compressed sources. D3DX decodes DXT1..DXT5 blocks into float4 with its own arithmetic (single precision, the x87 runs in 24 bit mode under Direct3D):
-    //   expand a 5:6:5 colour, the colour block (DXT1), DXT3 (explicit 4 bit alpha), DXT5 (interpolated alpha), DXT2 / DXT4 = DXT3 / DXT5 + un-premultiply,
-    //   and the row reader (decodes a row of 4x4 blocks, serves the 4 rows)
+    //   expanding a 5:6:5 colour, the colour block (DXT1), DXT3 (explicit 4 bit alpha), DXT5 (interpolated alpha),
+    //   DXT2 / DXT4 = DXT3 / DXT5 + un-premultiply, and the row reader (decodes a row of 4x4 blocks, serves the 4 rows)
     const float kOneOver63 = 0.015873017f;
 
     int dxtBlockBytes(int format) { return format == kFourCcDxt1 ? 8 : 16; }
@@ -327,7 +327,7 @@ namespace
         std::vector<float> m_cache;
     };
 
-    // writer: float4 (R, G, B, A) row -> pixels. No dither (without D3DX_FILTER_DITHER the writers read the first half of the dither matrix, 0.5 in every
+    // writer: float4 (R, G, B, A) row -> pixels. No dither (without D3DX_FILTER_DITHER the writers read the first half of the matrix, 0.5 in every
     // entry, which quantize() adds), no error diffusion.
     // The original multiplies in single precision (the Direct3D device keeps the x87 in 24 bit mode): value * max is rounded to float before the FPU "ROUND".
     void writeRow(int format, unsigned char *row, int width, const float *in)
@@ -391,7 +391,7 @@ namespace
         }
     }
 
-    // ---------------------------------------------------------------------------------------------------- a locked surface rectangle (the surface locker's descriptor)
+    // a locked surface rectangle (the descriptor the surface locker fills)
     struct LockedImage
     {
         unsigned char *bits;        // out[0]: the first pixel of the (block aligned) lock rectangle
@@ -604,10 +604,26 @@ namespace
                 if (FAILED(hr))
                     copyThroughLock(m_temporary, m_surface);
             }
-            if (m_temporary) { m_temporary->Release(); m_temporary = nullptr; }
-            if (m_texture) { m_texture->Release(); m_texture = nullptr; }
-            if (m_device) { m_device->Release(); m_device = nullptr; }
-            if (m_surface) { m_surface->Release(); m_surface = nullptr; }
+            if (m_temporary)
+            {
+                m_temporary->Release();
+                m_temporary = nullptr;
+            }
+            if (m_texture)
+            {
+                m_texture->Release();
+                m_texture = nullptr;
+            }
+            if (m_device)
+            {
+                m_device->Release();
+                m_device = nullptr;
+            }
+            if (m_surface)
+            {
+                m_surface->Release();
+                m_surface = nullptr;
+            }
         }
 
     private:
@@ -618,9 +634,21 @@ namespace
         // the failure exits of the indirect set up: release the temporary surface, the texture and the device, keep the error
         HRESULT abandon(HRESULT hr)
         {
-            if (m_temporary) { m_temporary->Release(); m_temporary = nullptr; }
-            if (m_texture) { m_texture->Release(); m_texture = nullptr; }
-            if (m_device) { m_device->Release(); m_device = nullptr; }
+            if (m_temporary)
+            {
+                m_temporary->Release();
+                m_temporary = nullptr;
+            }
+            if (m_texture)
+            {
+                m_texture->Release();
+                m_texture = nullptr;
+            }
+            if (m_device)
+            {
+                m_device->Release();
+                m_device = nullptr;
+            }
             return hr;
         }
 
@@ -644,7 +672,7 @@ namespace
             p.originX = image.left;
             p.originY = image.top;
         }
-        else                                        // the rectangle's origin is folded into the base pointer
+        else                                        // folds the rectangle's origin into the base pointer
         {
             p.bits = image.bits + image.left * bppOf(image.format) + static_cast<ptrdiff_t>(image.top) * image.pitch;
             p.originX = p.originY = 0;
@@ -661,11 +689,11 @@ namespace Direct3d9
         bool formatWritable(int d3dFormat) { return writableFormat(d3dFormat); }
         int bytesPerPixel(int d3dFormat) { return bppOf(d3dFormat); }
 
-        // D3DX's converter driver with FILTER_NONE (mode 1), no dither: equal formats, then equal sizes, then different sizes
+        // the converter driver with FILTER_NONE (mode 1), no dither: the chain equal formats -> equal sizes -> different sizes
         HRESULT convertPixels(const PixelImage &source, const PixelImage &destination)
         {
             if (!readableFormat(source.format) || !writableFormat(destination.format))
-                return kNotImplemented;                                  // the original's class factory has a class for them; this one does not
+                return kNotImplemented;                                  // the original's class factory has a class for them; ours does not
             // equal formats and sizes -> copy the rows as they are (no float4 round trip: the X byte and the alpha survive)
             if (source.format == destination.format && source.width == destination.width && source.height == destination.height)
             {
@@ -784,23 +812,23 @@ namespace Direct3d9
                 std::memset(&layout, 0, sizeof(layout));
                 switch (format)                                             // the switch of the BMP encoder
                 {
-                    case D3DFMT_R8G8B8: layout.headerSize = 0x28; layout.bitCount = 24; return true;
-                    case D3DFMT_A8R8G8B8: case D3DFMT_X8R8G8B8: layout.headerSize = 0x28; layout.bitCount = 32; return true;
-                    case D3DFMT_X1R5G5B5: layout.headerSize = 0x28; layout.bitCount = 16; return true;
+                    case D3DFMT_R8G8B8: layout.headerSize = 40; layout.bitCount = 24; return true;
+                    case D3DFMT_A8R8G8B8: case D3DFMT_X8R8G8B8: layout.headerSize = 40; layout.bitCount = 32; return true;
+                    case D3DFMT_X1R5G5B5: layout.headerSize = 40; layout.bitCount = 16; return true;
                     case D3DFMT_R5G6B5:
-                        layout.headerSize = 0x34; layout.compression = 3; layout.bitCount = 16;
+                        layout.headerSize = 52; layout.compression = 3; layout.bitCount = 16;
                         layout.masks[0] = 0xf800; layout.masks[1] = 0x7e0; layout.masks[2] = 0x1f;
                         return true;
                     case D3DFMT_A1R5G5B5:
-                        layout.headerSize = 0x38; layout.compression = 3; layout.bitCount = 16;
+                        layout.headerSize = 56; layout.compression = 3; layout.bitCount = 16;
                         layout.masks[0] = 0x7c00; layout.masks[1] = 0x3e0; layout.masks[2] = 0x1f; layout.masks[3] = 0x8000;
                         return true;
                     case D3DFMT_A4R4G4B4:
-                        layout.headerSize = 0x38; layout.compression = 3; layout.bitCount = 16;
+                        layout.headerSize = 56; layout.compression = 3; layout.bitCount = 16;
                         layout.masks[0] = 0xf00; layout.masks[1] = 0xf0; layout.masks[2] = 0xf; layout.masks[3] = 0xf000;
                         return true;
                     case D3DFMT_X4R4G4B4:
-                        layout.headerSize = 0x34; layout.compression = 3; layout.bitCount = 16;
+                        layout.headerSize = 52; layout.compression = 3; layout.bitCount = 16;
                         layout.masks[0] = 0xf00; layout.masks[1] = 0xf0; layout.masks[2] = 0xf;
                         return true;
                     default:
@@ -823,7 +851,7 @@ namespace Direct3d9
                 return hr;
             BmpLayout layout;
             if (!bmpLayoutOf(image.format, layout))
-                return kNotImplemented;                                      // D3DX converts to the closest format of its table first; that is not implemented
+                return kNotImplemented;                                      // D3DX converts to the closest format of its table first; not reconstructed
 
             const int width = image.right - image.left, height = image.bottom - image.top;
             const unsigned bytesPerPixel = layout.bitCount >> 3;
@@ -846,7 +874,7 @@ namespace Direct3d9
             put16(file, layout.bitCount);
             put32(file, layout.compression);
             put32(file, 0);                                                                          // biSizeImage
-            put32(file, 0xb12); put32(file, 0xb12);                                                  // 72 dpi
+            put32(file, 2834); put32(file, 2834);                                                    // 72 dpi
             put32(file, 0); put32(file, 0);                                                          // biClrUsed, biClrImportant
             put32(file, layout.masks[0]); put32(file, layout.masks[1]); put32(file, layout.masks[2]); put32(file, layout.masks[3]);
             file.resize(14u + layout.headerSize);

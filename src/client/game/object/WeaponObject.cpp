@@ -33,7 +33,7 @@ void WeaponObject::setRangeTable(float rangeFirst, float rangeSecond, int valueA
 using SharedMath::ftolLow32;
 bool WeaponObject::getRangeValue(float range, int &value) const
 {
-    if (range >= 0.0f && range <= m_rangeFirst)   // range >= 0 (C0 clear) and (range < first or range == first)
+    if (range >= 0.0f && range <= m_rangeFirst)
     {
         value = m_valueAtZero;
         if (m_rangeFirst == 0.0f)

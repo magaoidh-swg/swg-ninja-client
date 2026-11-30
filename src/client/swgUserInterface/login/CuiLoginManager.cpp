@@ -153,7 +153,7 @@ float CuiLoginManagerPingTracker::getScore()
     uint32_t clamped = 2000;
     if (average < 2000)
         clamped = average;
-    // The retail client runs the x87 unit at 24 bit precision (control word 0x27f, see AudioMath.h), so fld/fimul/fmul with the float constant
+    // The retail client runs the x87 unit at 24 bit precision (control word 0x27f, see AudioMath.h), so the multiplications with the float constant
     // (0.0005f) round to a float after every step: ratio * (float)(2000 - clamped) * 0.0005f
     float score = m_ratio * static_cast<float>(static_cast<int>(2000 - clamped));
     score = score * 0.0005f;
@@ -331,7 +331,7 @@ void CuiLoginManager::receiveClusterStatus(const LoginClusterStatus &message)
     if (data.empty())
         return;
     for (ClusterMap::iterator it = s_clusters.begin(); it != s_clusters.end(); ++it)
-        it->second.online = false;                                             // node +0x24
+        it->second.online = false;
     clearPingAddresses();
     for (size_t i = 0; i < data.size(); ++i)
     {
@@ -521,7 +521,7 @@ void CuiLoginManager::removeAvatar(const AvatarInfo &avatar)
         if (host().destroyAvatarCreature)
             host().destroyAvatarCreature(it->second);
         else
-            SwgCuiLoginHost::reportUnimplemented("CuiLoginManager: destroy a preview creature");
+            SwgCuiLoginHost::reportUnimplemented("CuiLoginManager: destroy a preview creature (hook not installed)");
     }
     s_avatars.erase(it);
     emit<Messages::AvatarListChanged>(true);
@@ -537,7 +537,7 @@ void *CuiLoginManager::getCreature(uint32_t clusterId, const NetworkId &id)
     }
     if (!it->second)
     {
-        // the planet of the cached file is stored into the avatar's planet field (node +0x34)
+        // the planet of the cached file is stored into the avatar's planet field
         std::string planet;
         it->second = createCreature(it->first, planet);
         const_cast<AvatarInfo &>(it->first).planet = planet;
@@ -567,9 +567,9 @@ void *CuiLoginManager::createCreature(const AvatarInfo &avatar, std::string &pla
         return nullptr;
     }
     if (host().createDefaultController)
-        host().createDefaultController(creature);                                            // vtable +0x80
+        host().createDefaultController(creature);
     if (host().endBaselines)
-        host().endBaselines(object);                                                         // vtable +0x7c
+        host().endBaselines(object);
     if (host().setCreatureName)
         host().setCreatureName(creature, avatar.name);
     if (host().preloadDetailLevels)
@@ -587,7 +587,7 @@ void *CuiLoginManager::createCreature(const AvatarInfo &avatar, std::string &pla
             host().setupLoadout(creature);
         else
             SwgCuiLoginHost::reportUnimplemented("CuiCharacterLoadoutManager::setupLoadout (hook not installed)");
-        CuiCachedAvatarManager::save(creature, std::string(), avatar.networkId, account, cluster->name);   // saved with an empty planet
+        CuiCachedAvatarManager::save(creature, std::string(), avatar.networkId, account, cluster->name);   // with an empty planet
     }
     return creature;
 }
@@ -601,7 +601,7 @@ void CuiLoginManager::destroyCreatures()
             if (host().destroyAvatarCreature)
                 host().destroyAvatarCreature(it->second);
             else
-                SwgCuiLoginHost::reportUnimplemented("CuiLoginManager: destroy a preview creature");
+                SwgCuiLoginHost::reportUnimplemented("CuiLoginManager: destroy a preview creature (hook not installed)");
         }
         it->second = nullptr;
     }
@@ -612,8 +612,8 @@ void CuiLoginManager::createSimulatedClusters()
     if (!singlePlayer() || !s_clusters.empty())
         return;
     const std::function<int()> random = host().random;
-    int a = 0;                                                                  // 0, 3, 6 ... < 45
-    for (uint32_t i = 0; a < 0x2d; ++i, a += 3)
+    int thirdOctet = 0;                                                         // of the simulated address: 0, 3, 6 ... < 45
+    for (uint32_t i = 0; thirdOctet < 45; ++i, thirdOctet += 3)
     {
         ClusterInfo c;
         c.id = i;
@@ -635,15 +635,15 @@ void CuiLoginManager::createSimulatedClusters()
             c.dontRecommend = (r % 2) == 0;
         }
         const int r1 = random ? random() : 0;
-        const int population = r1 % 0xf97 + 10;
+        const int population = r1 % 3991 + 10;
         c.populationOnline = static_cast<uint32_t>(population);
         const int r2 = random ? random() : 0;
         c.populationOnlineStatus = r2 % (population + 1) + population;
         c.unknown1c = 0;
         c.avatarCount = 0;
         const int r3 = random ? random() : 0;
-        c.setPort(static_cast<unsigned short>(r3 % 0xbf69 + 1000));
-        std::snprintf(text, sizeof(text), "%d.%d.%d.%d", static_cast<int>(i), static_cast<int>(i * 2), a, static_cast<int>(i));
+        c.setPort(static_cast<unsigned short>(r3 % 49001 + 1000));
+        std::snprintf(text, sizeof(text), "%d.%d.%d.%d", static_cast<int>(i), static_cast<int>(i * 2), thirdOctet, static_cast<int>(i));
         c.setAddress(text);
         c.setPingPort(static_cast<unsigned short>(c.getPort() + static_cast<unsigned short>(i * 3)));
         s_clusters[i] = c;

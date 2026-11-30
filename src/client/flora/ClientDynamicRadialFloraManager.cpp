@@ -1,4 +1,4 @@
-// see ClientDynamicRadialFloraManager.h.  Addresses are those.
+// see ClientDynamicRadialFloraManager.h.
 #include "ClientDynamicRadialFloraManager.h"
 
 #include "Camera.h"
@@ -8,6 +8,7 @@
 #include "FileName.h"
 #include "Graphics.h"
 #include "IndexBuffers.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "Random.h"
 #include "Shader.h"
@@ -23,12 +24,13 @@
 #include <cmath>
 #include <cstring>
 #include <string>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
     const unsigned TAG_WABV = 0x57414256;           // 'WABV' (0x57414256): flora above the water
     const unsigned TAG_WBLW = 0x57424c57;           // 'WBLW': flora below the water
-    const float kPiTimes2 = 6.2831855f;
+    // 2 pi is SharedMath::PI_TIMES_2 (the client reads its own copy of the float)
     const int kSliceSize = 500;                     // quads per primitive (the shared index buffer holds 500 * 6 indices)
 
     StaticIndexBuffer *s_indexBuffer = nullptr;
@@ -41,12 +43,13 @@ namespace
         PackedArgb col0;
         float      tc0[2];
     };
-    static_assert(sizeof(FloraVertex) == 36, "flora vertex is 36 bytes");
+    SWG_PORTABLE_LAYOUT(sizeof(FloraVertex) == 36, "flora vertex is 36 bytes");
 
     // -----------------------------------------------------------------------------------------------------------------------------
-    // The STLport (SGI) introsort over (depth, node) pairs with the comparator "depth greater than depth" (back to front):
-    // sort, __introsort_loop, __final_insertion_sort, __median,
-    // __unguarded_partition, partial_sort, sort_heap, make_heap, adjust_heap and the copies.
+    // The STLport (SGI) introsort over (depth, node) pairs with the comparator "depth greater than depth" (back to front), transcribed
+    // from sort, __introsort_loop, __final_insertion_sort, __median,
+    // __unguarded_partition, partial_sort, sort_heap, make_heap and adjust_heap
+    // copies.
     // -----------------------------------------------------------------------------------------------------------------------------
     struct Entry
     {
@@ -365,14 +368,14 @@ void ClientDynamicRadialFloraManager::FloraRenderBucket::LocalShaderPrimitive::p
     const float uvs[4][2] = { { 0.0f, 1.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f } };
 
     m_vertexBuffer.lock(m_radialNodeCount * 4);
-    VertexBufferWriteIterator v = m_vertexBuffer.begin();
-    FloraVertex *out = reinterpret_cast<FloraVertex *>(v.rawData());
+    VertexBufferWriteIterator vertexIterator = m_vertexBuffer.begin();
+    FloraVertex *out = reinterpret_cast<FloraVertex *>(vertexIterator.rawData());
 
-    Transform t;
+    Transform facingTransform;
     for (int j = 0; j < m_radialNodeCount; ++j)
     {
         const DynamicRadialNode *const radialNode = m_radialNodes[j].radialNode;
-        const Vector normal = radialNode->getNormal();                                              // node +0xc
+        const Vector normal = radialNode->getNormal();
 
         if (applyColor)
             color = radialNode->getColor().convert(1.0f);
@@ -383,44 +386,44 @@ void ClientDynamicRadialFloraManager::FloraRenderBucket::LocalShaderPrimitive::p
         if (!applyColor)
         {
             // the quad turns around its vertical axis to face the camera: yaw by atan2(x, z) of the camera in the node's frame
-            t = radialNode->transform();
-            const Vector toCamera = t.rotateTranslate_p2l(cameraPosition);
-            t.yaw_l(std::atan2(toCamera.x, toCamera.z));                                            // fpatan(x, z)
-            transform = &t;
+            facingTransform = radialNode->transform();
+            const Vector toCamera = facingTransform.rotateTranslate_p2l(cameraPosition);
+            facingTransform.yaw_l(std::atan2(toCamera.x, toCamera.z));                                            // fpatan(x, z)
+            transform = &facingTransform;
         }
-        const float (*m)[4] = transform->getMatrix();
+        const float (*matrix)[4] = transform->getMatrix();
 
         const DynamicFloraData &floraData = radialNode->getFloraData();
         const swg::terrain::RadialChild &child = *floraData.familyChildData;
-        const float width = child.width;                                                            // +0x10
-        const float height = child.height;                                                          // +0x14
+        const float width = child.width;
+        const float height = child.height;
 
         Vector sway = Vector::zero;
-        if (child.sway)                                                                             // +0x20
+        if (child.sway)
         {
             // fld dword +0x48; fadd qword (the sway angle); fmul dword period; fsin; fmul dword displacement: every add / multiply rounds to the precision control
-            const double angle = rd(rd(static_cast<double>(radialNode->getDeltaDirection()) + swayAngle) * static_cast<double>(child.period));   // +0x18
-            const float displacement = static_cast<float>(rd(std::sin(angle) * static_cast<double>(child.displacement)));                          // +0x1c
+            const double angle = rd(rd(static_cast<double>(radialNode->getDeltaDirection()) + swayAngle) * static_cast<double>(child.period));
+            const float displacement = static_cast<float>(rd(std::sin(angle) * static_cast<double>(child.displacement)));
             sway = Vector(displacement * Vector::unitX.x, displacement * Vector::unitX.y, displacement * Vector::unitX.z);
         }
 
-        const Vector offset(m[0][3], m[1][3], m[2][3]);
-        const Vector wvec(width * m[0][0], width * m[1][0], width * m[2][0]);
-        const Vector hvec(height * m[0][1], height * m[1][1], height * m[2][1]);
+        const Vector offset(matrix[0][3], matrix[1][3], matrix[2][3]);
+        const Vector wvec(width * matrix[0][0], width * matrix[1][0], width * matrix[2][0]);
+        const Vector hvec(height * matrix[0][1], height * matrix[1][1], height * matrix[2][1]);
 
-        FloraVertex q[4];
+        FloraVertex quad[4];
         for (int k = 0; k < 4; ++k)
         {
-            q[k].norm = normal;
-            q[k].col0 = packed;
-            q[k].tc0[0] = uvs[k][0];
-            q[k].tc0[1] = uvs[k][1];
+            quad[k].norm = normal;
+            quad[k].col0 = packed;
+            quad[k].tc0[0] = uvs[k][0];
+            quad[k].tc0[1] = uvs[k][1];
         }
-        q[0].pos = Vector(offset.x - wvec.x, offset.y - wvec.y, offset.z - wvec.z);
-        q[1].pos = Vector((offset.x + hvec.x - wvec.x) + sway.x, (offset.y + hvec.y - wvec.y) + sway.y, (offset.z + hvec.z - wvec.z) + sway.z);
-        q[2].pos = Vector((offset.x + hvec.x + wvec.x) + sway.x, (offset.y + hvec.y + wvec.y) + sway.y, (offset.z + hvec.z + wvec.z) + sway.z);
-        q[3].pos = Vector(offset.x + wvec.x, offset.y + wvec.y, offset.z + wvec.z);
-        std::memcpy(out, q, sizeof(q));
+        quad[0].pos = Vector(offset.x - wvec.x, offset.y - wvec.y, offset.z - wvec.z);
+        quad[1].pos = Vector((offset.x + hvec.x - wvec.x) + sway.x, (offset.y + hvec.y - wvec.y) + sway.y, (offset.z + hvec.z - wvec.z) + sway.z);
+        quad[2].pos = Vector((offset.x + hvec.x + wvec.x) + sway.x, (offset.y + hvec.y + wvec.y) + sway.y, (offset.z + hvec.z + wvec.z) + sway.z);
+        quad[3].pos = Vector(offset.x + wvec.x, offset.y + wvec.y, offset.z + wvec.z);
+        std::memcpy(out, quad, sizeof(quad));
         out += 4;
     }
     m_vertexBuffer.unlock();
@@ -506,7 +509,7 @@ void ClientDynamicRadialFloraManager::FloraRenderBucket::draw() const
         ShaderPrimitiveSorter::add(*m_localShaderPrimitiveList[i], m_phase);
 }
 
-static_assert(sizeof(ClientDynamicRadialFloraManager::FloraRenderBucket::SortableRadialNode) == sizeof(Entry), "sortable node layout");
+SWG_PORTABLE_LAYOUT(sizeof(ClientDynamicRadialFloraManager::FloraRenderBucket::SortableRadialNode) == sizeof(Entry), "sortable node layout");
 
 // =====================================================================================================================================
 // DynamicRadialNode::draw
@@ -667,7 +670,7 @@ int ClientDynamicRadialFloraManager::getNumberOfPrimitives() const
 void ClientDynamicRadialFloraManager::alter(float elapsedTime)
 {
     const X87::Rounder rd;
-    m_floraSwayAngle = rd(rd(static_cast<double>(kPiTimes2) * static_cast<double>(elapsedTime)) + m_floraSwayAngle);
+    m_floraSwayAngle = rd(rd(static_cast<double>(SharedMath::PI_TIMES_2) * static_cast<double>(elapsedTime)) + m_floraSwayAngle);
     ClientRadialFloraManager::alter(elapsedTime);
 }
 
@@ -706,7 +709,7 @@ ClientRadialFloraManager::RadialNode *ClientDynamicRadialFloraManager::createRad
     // fild random; fmul dword 2 pi; fmul dword 2^-31; fstp: each product rounds to the precision control (RandomGenerator::randomReal would
     // round the product to 53 bits first and differ in the last bit at the retail 24 bit setting)
     const X87::Rounder rd;
-    node->setDeltaDirection(static_cast<float>(rd(rd(static_cast<double>(Random::random()) * kPiTimes2) * 4.656613e-10f)));
+    node->setDeltaDirection(static_cast<float>(rd(rd(static_cast<double>(Random::random()) * SharedMath::PI_TIMES_2) * 4.656613e-10f)));
     return node;
 }
 
@@ -727,7 +730,7 @@ void ClientDynamicRadialFloraManager::addToBucket(const Vector &position, float 
     const float renderDepth = ring == 0 ? 0.0f : m_floraBucketList[ring - 1].ringDistance;
 
     float waterHeight = 0.0f;
-    const bool belowWater = m_terrainAppearance.getWaterHeight(position, waterHeight) && position.y < waterHeight;   // vtable +200
+    const bool belowWater = m_terrainAppearance.getWaterHeight(position, waterHeight) && position.y < waterHeight;
 
     std::vector<FloraRenderBucket *> &list = belowWater ? floraBucket.belowWater : floraBucket.aboveWater;
     // the original compares the name POINTERS (child +8, duplicated per child), not the strings: one bucket per radial child

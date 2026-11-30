@@ -29,7 +29,7 @@ public:
     virtual void evaluateTransformComponents(int localTransformIndex, Quaternion &rotation, Vector &translation);
     virtual void getObjectLocomotion(Quaternion &rotation, Vector &translation) const;
     virtual int  addAnimationMessageListener(AnimationMessageCallback callback, void *context);
-    virtual void removeAnimationMessageListener(int id);
+    virtual void removeAnimationMessageListener(int listenerId);
     virtual const StateHierarchyAnimationController *asStateHierarchyAnimationController() const;
     virtual StateHierarchyAnimationController       *asStateHierarchyAnimationController();
     virtual TrackAnimationController                *asTrackAnimationController();

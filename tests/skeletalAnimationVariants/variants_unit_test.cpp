@@ -1,4 +1,4 @@
-// variants_unit_test -- behavioural tests of the skeletal animation variants (src/client/skeletalAnimation/animation) on SYNTHETIC data.
+// variants_unit_test -- behavioural tests of the animation variants (src/client/skeletalAnimation/animation) on SYNTHETIC data.
 //
 // Children of the templates are ScriptedTemplate / ScriptedAnimation test doubles (VariantsTestSupport.h) whose answers are plain numbers, so every expected value is
 // computed by hand from the documented behaviour (the comments show the arithmetic).
@@ -690,7 +690,7 @@ static void testStringSelector()
     CHECK(ss->getSelectionValueCount(createdTemplates()[31]) == 1);               // template 31 is still used by "crouch"
     ss->deleteSelectionAnimationTemplateMapping(extra, CrcLowerString("kneel"));
     CHECK(!ss->hasValue(CrcLowerString("kneel")));
-    // the old default (template 32) is no longer referenced: it leaves the vector, and the quirk of gives it an extra reference
+    // the old default (template 32) is no longer referenced: it leaves the vector, and a quirk of the original gives it an extra reference
     ScriptedTemplate *oldDefault = createdTemplates()[32];
     CHECK(oldDefault->getReferenceCount() == 1);
     ss->setDefaultTemplate(extra);
@@ -1155,7 +1155,7 @@ static void testMasksAndProxy()
         CHECK(px->hasNoAssignedPriority());
         px->release();
     }
-    // unsupported factory type: no factory (the strict form exit of this implementation then reports the unread chunk)
+    // unsupported factory type: no factory (the strict form exit then reports the unread chunk)
     {
         Synth::IffBuilder w;
         w.beginForm("PXAT"); w.beginForm("0000");

@@ -1,5 +1,5 @@
 // MediatorHostBindings.cpp -- the CuiMediatorHost::Services hooks the screens' common base class (CuiMediator) reaches into other
-// packages for.  Everything forwards to a real function.
+// libraries for (unbound, they log "UNIMPLEMENTED: CuiMediator::... hook not installed").  Everything forwards to a reconstructed function.
 //
 //   reportObjectOutOfRange  CuiMediator::update: a window whose associated object (a vendor, a container, a crafting station ...) was lost or is
 //                            out of range tells the player ("ui:sui_obj_lost" without an object, "ui:sui_out_of_range_prose" with the object's name as the target: CuiStringVariablesManager,
@@ -11,12 +11,12 @@
 //   CuiWorkspace::Hooks releaseMouseLock  CuiWorkspace::focusMediator: UIPage::ReleaseMouseLock(workspace page = the zero point) before the mediator
 //                            takes the focus (a widget that holds the mouse lock inside the old window lets go of it)
 //   ClientMacroManager::Host  the player's macros: the profile path (Game::getPlayerPath), the game input map (Game::getGameInputMap = the held ground
-//                            input map of InputScheme) and CuiMessageQueueManager::executeCommandByString.  Without the host the macros were never loaded or saved and
-//                            executing one dereferenced a null host.  (InputScheme::fetchGroundInputMap calls ClientMacroManager::load through CommandSetup's loadMacros hook.)
-//   SwgCuiServiceHost  the holocron / service windows' performAction (CuiActionManager::performAction: "holocronClosed", "bugReport", "service" ...) and executeCommandByString
-//                            (the holocron's command buttons)
+//                            input map of InputScheme) and CuiMessageQueueManager::executeCommandByString.  Without the host the macros are never loaded or saved and
+//                            executing one dereferences a null host.  (InputScheme::fetchGroundInputMap calls ClientMacroManager::load through CommandSetup's loadMacros hook.)
+//   SwgCuiServiceHost  the holocron / service windows' performAction (CuiActionManager::performAction: "holocronClosed", "bugReport", "service" ...) and executeCommandByString:
+//                            the holocron's command buttons
 //   SwgCuiToolbarHost showCommandAcquiredMessage  SwgCuiToolbar::onCommandAdded: the system message "ui_skl:command_acquired_prose" with the localized name of the
-//                            new command (CuiSkillManager::localizeCmdName of the lower cased name, Unicode::toLower) as the first variable, then CuiSystemMessageManager::sendFakeSystemMessage(text, false)
+//                            new command (CuiSkillManager::localizeCmdName of the lower cased name, Unicode::toLower) as the first variable, then sendFakeSystemMessage(text, false)
 #include "ScreenHostsInternal.h"
 
 #include "ClientMacroManager.h"
@@ -63,7 +63,7 @@ namespace
     {
         if (UITextbox *const textbox = dynamic_cast<UITextbox *>(&widget))
         {
-            textbox->SelectAll();                                                                              // vtable +0xe4
+            textbox->SelectAll();
             textbox->MoveCaratToEndOfLine();
         }
     }
@@ -103,7 +103,7 @@ namespace
         if (!contextPage)
             return;
         UIBaseObject::UIObjectList children;
-        contextPage->GetChildren(children);                                                                    // vtable +0x50
+        contextPage->GetChildren(children);
         // walks the child list backwards (a reverse iterator: node = head; node != first; node = node->prev, the element of node->prev).  The newest
         // context widget is the first child (PushContextWidget moves it to the top), so the OLDEST menu of the page is found, and PopContextWidgets pops it together with
         // every widget pushed after it (its sub menus)

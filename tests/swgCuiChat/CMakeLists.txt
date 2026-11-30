@@ -1,4 +1,4 @@
-# Chat user interface tests: CuiChatManager, CuiChatParser, CuiSpatialChatManager, CuiChatFormatter, chat window tabs.
+# Chat user interface tests: the routing core of the chat window (SwgCuiChatWindow tabs and channels).
 #   swg_cui_chat_unit_test   behaviour with hand-derived expectations
 get_filename_component(SWG_CHAT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

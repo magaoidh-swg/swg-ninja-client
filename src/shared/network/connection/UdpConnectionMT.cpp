@@ -1,4 +1,4 @@
-// UdpConnectionMT.cpp -- the locked, reference-counted face of a library UdpConnection.
+// UdpConnectionMT.cpp -- the locked, reference-counted face of a library UdpConnection (see UdpConnectionMT.h).
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
 #endif

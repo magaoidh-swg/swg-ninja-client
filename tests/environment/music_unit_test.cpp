@@ -576,7 +576,7 @@ namespace
 
     void testPlayerMusicManagerLogging()
     {
-        // alter / queueFlourish / startPerformance / stopPerformance / checkStatus are defined by swg_client_game_performance since; tests/performance covers them
+        // alter / queueFlourish / startPerformance / stopPerformance / checkStatus are defined by swg_client_game_performance and covered by its tests
         // without tables every getter returns empty / 0
         CHECK(PlayerMusicManager::getIntroSoundPath(0).empty());
         CHECK_EQ(PlayerMusicManager::getMaximumFlourishCount(), 8);

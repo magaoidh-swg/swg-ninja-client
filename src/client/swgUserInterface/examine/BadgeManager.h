@@ -15,7 +15,7 @@ public:
     static const int WordCount = 15;               // a badge bit mask is 15 words (0x3c bytes)
 
     static void install(const char *tableName = DefaultTableName);
-    static void remove();                                                                // the atexit function and the table path destructor
+    static void remove();
     static bool isInstalled();
 
     static std::vector<Unicode::String> getBadgeNames(const std::vector<uint32_t> &words);

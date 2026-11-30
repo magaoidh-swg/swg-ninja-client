@@ -24,17 +24,39 @@ void Md5::block(const unsigned char *p)
     uint32_t a = a_, b = b_, c = c_, d = d_;
     for (int i = 0; i < 64; ++i)
     {
-        uint32_t f; int g;
-        if (i < 16)      { f = (b & c) | (~b & d); g = i; }
-        else if (i < 32) { f = (d & b) | (~d & c); g = (5*i + 1) & 15; }
-        else if (i < 48) { f = b ^ c ^ d;          g = (3*i + 5) & 15; }
-        else             { f = c ^ (b | ~d);       g = (7*i) & 15; }
-        uint32_t tmp = d; d = c; c = b;
+        uint32_t f;
+        int g;
+        if (i < 16)
+        {
+            f = (b & c) | (~b & d);
+            g = i;
+        }
+        else if (i < 32)
+        {
+            f = (d & b) | (~d & c);
+            g = (5*i + 1) & 15;
+        }
+        else if (i < 48)
+        {
+            f = b ^ c ^ d;
+            g = (3*i + 5) & 15;
+        }
+        else
+        {
+            f = c ^ (b | ~d);
+            g = (7*i) & 15;
+        }
+        uint32_t tmp = d;
+        d = c;
+        c = b;
         uint32_t x = a + f + K[i] + m[g];
         b = b + ((x << S[i]) | (x >> (32 - S[i])));
         a = tmp;
     }
-    a_ += a; b_ += b; c_ += c; d_ += d;
+    a_ += a;
+    b_ += b;
+    c_ += c;
+    d_ += d;
 }
 
 void Md5::update(const void *data, size_t len)
@@ -43,28 +65,54 @@ void Md5::update(const void *data, size_t len)
     total_ += len;
     while (len)
     {
-        size_t n = 64 - used_; if (n > len) n = len;
-        std::memcpy(buf_ + used_, p, n); used_ += n; p += n; len -= n;
-        if (used_ == 64) { block(buf_); used_ = 0; }
+        size_t n = 64 - used_;
+        if (n > len)
+            n = len;
+        std::memcpy(buf_ + used_, p, n);
+        used_ += n;
+        p += n;
+        len -= n;
+        if (used_ == 64)
+        {
+            block(buf_);
+            used_ = 0;
+        }
     }
 }
 
 void Md5::finish(unsigned char out[16])
 {
     uint64_t bits = total_ * 8;
-    unsigned char pad = 0x80; update(&pad, 1);
-    unsigned char z = 0; while (used_ != 56) update(&z, 1);
-    unsigned char l[8]; for (int i = 0; i < 8; ++i) l[i] = (unsigned char)(bits >> (8*i));
+    unsigned char pad = 0x80;
+    update(&pad, 1);
+    unsigned char z = 0;
+    while (used_ != 56)
+        update(&z, 1);
+    unsigned char l[8];
+    for (int i = 0; i < 8; ++i)
+        l[i] = (unsigned char)(bits >> (8*i));
     update(l, 8);
     uint32_t v[4] = {a_, b_, c_, d_};
-    for (int i = 0; i < 4; ++i) for (int j = 0; j < 4; ++j) out[i*4+j] = (unsigned char)(v[i] >> (8*j));
+    for (int i = 0; i < 4; ++i)
+        for (int j = 0; j < 4; ++j)
+            out[i*4+j] = (unsigned char)(v[i] >> (8*j));
 }
 
-void Md5::digest(const void *data, size_t len, unsigned char out[16]) { Md5 m; m.update(data, len); m.finish(out); }
+void Md5::digest(const void *data, size_t len, unsigned char out[16])
+{
+    Md5 m;
+    m.update(data, len);
+    m.finish(out);
+}
 
 std::string Md5::toHex(const unsigned char d[16])
 {
-    static const char *h = "0123456789abcdef"; std::string s;
-    for (int i = 0; i < 16; ++i) { s += h[d[i] >> 4]; s += h[d[i] & 15]; }
+    static const char *h = "0123456789abcdef";
+    std::string s;
+    for (int i = 0; i < 16; ++i)
+    {
+        s += h[d[i] >> 4];
+        s += h[d[i] & 15];
+    }
     return s;
 }

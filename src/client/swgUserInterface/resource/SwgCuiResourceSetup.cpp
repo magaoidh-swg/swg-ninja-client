@@ -67,7 +67,7 @@ void SwgCuiResourceSetup::installManagers()
     CuiResourceManager::install();
 }
 
-// toggles the existing survey window as toggleWorkspaceWindow does, or creates it
+// toggles the survey window of the workspace (toggleWorkspaceWindow) and creates it when there is none
 SwgCuiSurvey *SwgCuiResourceSetup::toggleSurveyWindow(CuiWorkspace &workspace)
 {
     CuiMediator *const existing = workspace.findMediatorByType(typeid(SwgCuiSurvey));
@@ -138,10 +138,10 @@ void SwgCuiResourceSetup::updateSurveyWindow(CuiWorkspace *workspace)
         return;
     }
     ClientProceduralTerrainAppearance *const terrain = s_terrainSource();
-    if (!terrain || !Game::getPlayer() || !workspace)                                 // the original reads the workspace +0x28 without a test
+    if (!terrain || !Game::getPlayer() || !workspace)                                 // the original reads the workspace without a null test
         return;
     CuiMediator *const mediator = workspace->findMediatorByType(typeid(SwgCuiSurvey));
-    if (!mediator || !mediator->isActive())                                           // +0x1c & 0x800
+    if (!mediator || !mediator->isActive())
         return;
     SwgCuiSurvey *const survey = dynamic_cast<SwgCuiSurvey *>(mediator);              // found by its type
     if (survey && survey->hasSurvey())
@@ -190,7 +190,7 @@ void SwgCuiResourceSetup::installHudHooks()
 
 void SwgCuiResourceSetup::resetHudHooksForTests() { s_hudHooksInstalled = false; }
 
-// the "getSample" branch: the length of the id is compared with the static's, then the bytes (repe cmpsb); equal ->, answer true (mov al, 1)
+// the "getSample" branch: the id is compared with the static string (the length, then the bytes); equal ->, answer true
 bool SwgCuiResourceSetup::routeHudAction(const std::string &id)
 {
     if (id != "getSample")

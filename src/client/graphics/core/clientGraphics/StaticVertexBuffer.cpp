@@ -2,8 +2,9 @@
 #include "clientGraphics/Graphics.h"
 #include "ExitChain.h"
 #include "MemoryBlockManager.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-static_assert(sizeof(StaticVertexBuffer) <= 0x24, "pool element too small");
+SWG_ORIGINAL_LAYOUT(sizeof(StaticVertexBuffer) <= 0x24, "pool element too small");
 namespace
 {
     MemoryBlockManager *ms_memoryBlockManager;
@@ -13,7 +14,7 @@ StaticVertexBufferGraphicsData::~StaticVertexBufferGraphicsData() {}
 
 void StaticVertexBuffer::install()
 {
-    ms_memoryBlockManager = new MemoryBlockManager("StaticVertexBuffer", true, 0x24, 0, 0, 0);
+    ms_memoryBlockManager = new MemoryBlockManager("StaticVertexBuffer", true, memoryBlockElementSize<StaticVertexBuffer>(0x24), 0, 0, 0);
     ExitChain::add(&StaticVertexBuffer::remove, "StaticVertexBuffer::remove()", 0, false);
 }
 
@@ -31,8 +32,8 @@ StaticVertexBuffer::StaticVertexBuffer(const VertexBufferFormat &format, int num
 : HardwareVertexBuffer(T_static, format), m_graphicsData(nullptr), m_sortKey(0), m_numberOfVertices(numberOfVertices), m_data(nullptr), m_lockedReadOnly(false)
 {
     m_graphicsData = Graphics::createVertexBufferData(*this);
-    m_descriptor = &m_graphicsData->getDescriptor();                         // vtable +4
-    m_sortKey = m_graphicsData->getSortKey();                                // vtable +8
+    m_descriptor = &m_graphicsData->getDescriptor();
+    m_sortKey = m_graphicsData->getSortKey();
 }
 
 // format and vertices come from a VTXA form
@@ -55,14 +56,14 @@ VertexBufferWriteIterator StaticVertexBuffer::preLoad(int numberOfVertices)
     m_descriptor = &m_graphicsData->getDescriptor();
     m_sortKey = m_graphicsData->getSortKey();
     m_lockedReadOnly = false;
-    m_data = static_cast<uint8_t *>(m_graphicsData->lock(false));            // vtable +0xc
+    m_data = static_cast<uint8_t *>(m_graphicsData->lock(false));
     return VertexBufferWriteIterator(*this, m_data);
 }
 
 void StaticVertexBuffer::postLoad()
 {
     m_data = nullptr;
-    m_graphicsData->unlock();                                                // vtable +0x10
+    m_graphicsData->unlock();
 }
 
 // inline in the exe

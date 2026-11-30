@@ -12,6 +12,7 @@
 #include "Vector.h"
 
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -114,11 +115,9 @@ private:
     DistantAppearanceDataList *const m_distantAppearanceDataList;           // +0x88
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SpaceTerrainAppearanceTemplate::LightData) == 0x30, "LightData is 0x30 bytes (the stride)");
-static_assert(sizeof(SpaceTerrainAppearanceTemplate::CelestialData) == 0x34, "CelestialData is 0x34 bytes (the stride)");
-static_assert(sizeof(SpaceTerrainAppearanceTemplate::DistantAppearanceData) == 0x30, "DistantAppearanceData is 0x30 bytes (the stride)");
-static_assert(sizeof(SpaceTerrainAppearanceTemplate) == 0x8c, "SpaceTerrainAppearanceTemplate is 0x8c bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SpaceTerrainAppearanceTemplate::LightData) == 0x30, "LightData is 0x30 bytes (the stride)");
+SWG_ORIGINAL_LAYOUT(sizeof(SpaceTerrainAppearanceTemplate::CelestialData) == 0x34, "CelestialData is 0x34 bytes (the stride)");
+SWG_ORIGINAL_LAYOUT(sizeof(SpaceTerrainAppearanceTemplate::DistantAppearanceData) == 0x30, "DistantAppearanceData is 0x30 bytes (the stride)");
+SWG_ORIGINAL_LAYOUT(sizeof(SpaceTerrainAppearanceTemplate) == 0x8c, "SpaceTerrainAppearanceTemplate is 0x8c bytes (operator new)");
 
 #endif

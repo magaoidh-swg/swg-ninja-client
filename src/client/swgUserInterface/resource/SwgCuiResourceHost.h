@@ -1,5 +1,5 @@
-// SwgCuiResourceHost.h -- the seams between the survey, sampling and harvester screens of this package (CuiSurveyManager, CuiResourceManager, SwgCuiSurvey,
-// SwgCuiResourceExtraction and its Hopper / Quantity / SetResource pages) and the parts of the client that no package reconstructs yet.
+// SwgCuiResourceHost.h -- the seams between the survey, sampling and harvester screens (CuiSurveyManager, CuiResourceManager, SwgCuiSurvey,
+// SwgCuiResourceExtraction and its Hopper / Quantity / SetResource pages) and the parts of the client this library does not link.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_RESOURCE_SWGCUIRESOURCEHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_RESOURCE_SWGCUIRESOURCEHOST_H

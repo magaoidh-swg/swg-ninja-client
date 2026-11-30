@@ -21,11 +21,28 @@ public:
     // TerrainObject::getInstance != null
     virtual bool hasTerrain() const { return false; }
     // TerrainObject::getHeight: true when the position is over the terrain; height_w and the surface normal are filled in
-    virtual bool getTerrainHeight(const Vector &position_w, float &height_w, Vector &normal_w) const { (void)position_w; (void)height_w; (void)normal_w; return false; }
-    // TerrainObject::collide (start, end, CollisionInfo): true on a hit, point / normal of the hit
+    virtual bool getTerrainHeight(const Vector &position_w, float &height_w, Vector &normal_w) const
+    {
+        (void)position_w;
+        (void)height_w;
+        (void)normal_w;
+        return false;
+    }
     // TerrainObject::getFogColor (the colour the time-of-day blend of the quad particles mixes in): false without a terrain
-    virtual bool getFogColor(PackedRgb &fogColor) const { (void)fogColor; return false; }
-    virtual bool collideTerrain(const Vector &start_w, const Vector &end_w, Vector &point_w, Vector &normal_w) const { (void)start_w; (void)end_w; (void)point_w; (void)normal_w; return false; }
+    virtual bool getFogColor(PackedRgb &fogColor) const
+    {
+        (void)fogColor;
+        return false;
+    }
+    // TerrainObject::collide (start, end, CollisionInfo): true on a hit, point / normal of the hit
+    virtual bool collideTerrain(const Vector &start_w, const Vector &end_w, Vector &point_w, Vector &normal_w) const
+    {
+        (void)start_w;
+        (void)end_w;
+        (void)point_w;
+        (void)normal_w;
+        return false;
+    }
 };
 
 namespace ParticleExternals

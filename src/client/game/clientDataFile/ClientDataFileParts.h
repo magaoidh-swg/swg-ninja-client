@@ -152,7 +152,7 @@ public:
     GlowData();
     ~GlowData();
     void load(Iff &iff);                                    // INFO { 4 strings, colour, 3 floats }, optional INF2 { position }
-    Appearance *createAppearance() const;                   // new GlowAppearance (not reconstructed: ClientDataFileExternals)
+    Appearance *createAppearance() const;                   // new GlowAppearance (through ClientDataFileExternals)
 
     std::string m_name;                                     // +0x00
     std::string m_hardpointName;                            // +0x0c

@@ -24,6 +24,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // Plain image of one .snd chunk after parsing, before the post-load adjustments.  Used by the loader and by the
 // population test (census of versions / field values).
@@ -176,8 +177,6 @@ private:
     Sound2dTemplate &operator=(const Sound2dTemplate &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Sound2dTemplate) == 0x90, "Sound2dTemplate is 0x90 bytes in SwgClient_r (operator new(0x90))");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Sound2dTemplate) == 0x90, "Sound2dTemplate is 0x90 bytes in SwgClient_r (operator new(0x90))");
 
 #endif

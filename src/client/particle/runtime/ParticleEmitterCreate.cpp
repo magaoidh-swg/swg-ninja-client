@@ -62,7 +62,7 @@ void ParticleEmitter::initializeSingleParticle(Particle &particle)
         }
         else
         {
-            // x87 trees of the original (the sums are NOT in row order)
+            // x87 trees (the sums are NOT in row order)
             const Transform &t = m_object->getTransform_o2w();
             const float zRow = ox * t.matrix[2][0] + oz * t.matrix[2][2] + oy * t.matrix[2][1];
             particle.m_position.x = oz * t.matrix[0][2] + oy * t.matrix[0][1] + ox * t.matrix[0][0] + particle.m_position.x;
@@ -306,7 +306,7 @@ void ParticleEmitter::createParticleAttachment(Particle &particle, const std::st
     }
     else
     {
-        // asSwooshAppearance + setReferenceObject: the swoosh follows the attachment
+        // the swoosh follows the attachment
         if (SwooshAppearance *const swoosh = SwooshAppearance::asSwooshAppearance(appearance))
             swoosh->setReferenceObject(attachment);
     }

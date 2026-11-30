@@ -1,4 +1,4 @@
-// swgcui_datapad_unit_test -- hand-derived expectations of the datapad screens on pages built from text (the widgets other libraries own are stand-ins, DatapadUiTestSupport.h):
+// swgcui_datapad_unit_test -- hand-derived expectations of the datapad screens on pages built from text (the widgets other libraries own are stand-ins, DatapadUiTestSupport.h)
 //   * SwgCuiPlanetMapMath: the world <-> map conversion on values worked out by hand
 //   * SwgCuiDatapadStringIds: the nine ids; SwgCuiDatapadMessages: the emit functions reach the connected Callback
 //   * SwgCuiWaypointMonitor: the distance text (3D, 2D on the ground), the arrow, the double click
@@ -491,7 +491,7 @@ namespace
 
         // OK without a location: the info box
         UIButton *ok = static_cast<UIButton *>(page->GetObjectFromPath("ok"));
-        // the box factories are real: with the registry installed and a UI root that has no "/MsgBox" page, the requested
+        // The box factories are real: with the registry installed and a UI root that has no "/MsgBox" page, the requested
         // info box runs the real constructor, which reports the missing page (and builds nothing); that report is how the test sees the info box.
         CuiMessageBox::install();
         UIPage *const boxRoot = new UIPage;

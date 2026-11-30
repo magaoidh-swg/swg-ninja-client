@@ -2,7 +2,7 @@
 #   SwgCuiTrade (SwgCuiTrade::Panel), SwgCuiContainerProviderTrade, SwgCuiResourceSplitter.
 # Top-level integration (after src/client/swgUserInterface/containers/providers, src/client/cuiGame/overlays, src/client/game/structure and src/client/game/commerce):
 #     add_subdirectory(src/client/swgUserInterface/trade)
-# The neighbours (the inventory container / info of the panel, the resource type label, the trade range) are reached through SwgCuiTradeHost.
+# The neighbours that are not implemented yet (the inventory container / info of the panel, the resource type label, the trade range) are reached through SwgCuiTradeHost.
 cmake_minimum_required(VERSION 3.16)
 
 foreach(dep swg_client_swgcui_container_providers swg_client_cui_icons swg_client_cui_managers swg_client_cui_overlays swg_client_cui_text swg_client_game_commerce

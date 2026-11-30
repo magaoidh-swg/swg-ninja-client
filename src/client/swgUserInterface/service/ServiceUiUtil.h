@@ -1,7 +1,8 @@
-// ServiceUiUtil.h -- the small widget helpers the help screens of this library share.
+// ServiceUiUtil.h -- the small widget helpers the help screens share.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SERVICE_SERVICEUIUTIL_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SERVICE_SERVICEUIUTIL_H
 
+#include "CuiTextUtils.h"
 #include "UIString.h"
 #include "UIText.h"
 
@@ -10,17 +11,11 @@ class UIPage;
 namespace ServiceUiUtil
 {
     // UIText::Clear: a pre-localized text is emptied through SetLocalText, any other through SetText
-    inline void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
-    // UIText::AppendLocalText, 959 bytes, not part of the UI library: the local text grows by `text`.  A text whose layout is already dirty (flag 1) is only
+    // UIText::AppendLocalText, 959 bytes: the local text grows by `text`.  A text whose layout is already dirty (flag 1) is only
     // appended to; any other is appended to and its new tail laid out incrementally (working text, the caret / line tables shifted).  Here the whole text is set
-    // again (SetLocalText), which marks the layout dirty and gives the same final layout -- the incremental update itself is not reconstructed.
+    // again (SetLocalText), which marks the layout dirty and gives the same final layout; this helper does not use the incremental update of UIText::AppendLocalText.
     inline void appendLocalText(UIText &widget, const UIString &text)
     {
         UIString combined = widget.GetLocalText();

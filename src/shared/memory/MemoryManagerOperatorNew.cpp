@@ -40,7 +40,7 @@ namespace
     void freeCounted(void *p)
     {
         if (!p)
-            return;                                           // `test eax, eax; je` before free
+            return;                                           // the original's operator delete ignores a null pointer too
         MemoryManager::noteFree(_msize(p));
         std::free(p);
     }

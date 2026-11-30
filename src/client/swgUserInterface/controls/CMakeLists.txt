@@ -1,5 +1,6 @@
 # swg_client_cui_controls -- the key mapping window: SwgCuiControlsMenu (the keybinding categories, rebind, the input scheme
 # preset) with its key capture dialog CuiControlsMenuBindEntry, and the key / shift name texts of the bindings (CuiKeymap: input/inputnames.iff).
+#   SwgCuiControlsMenu CuiControlsMenuBindEntry CuiKeymap
 #
 # Top-level integration: add_subdirectory(src/client/swgUserInterface/controls) after src/client/swgUserInterface/options (it needs cuiGame/settings, game/camera, userInterface, hud).
 cmake_minimum_required(VERSION 3.16)

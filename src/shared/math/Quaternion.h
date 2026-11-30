@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_QUATERNION_H
 
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Transform;
 
@@ -30,7 +31,7 @@ public:
     Quaternion operator-(const Quaternion &r) const;
     Quaternion operator*(const Quaternion &r) const;
 
-    // getTransform also zeroes the translation
+    // also zeroes the translation
     void getTransform(Transform *transform) const;
     void getTransformPreserveTranslation(Transform *transform) const;
     float getMagnitudeSquared() const { return w * w + x * x + y * y + z * z; }
@@ -40,6 +41,6 @@ public:
     Quaternion slerp(const Quaternion &other, float fractionOfOther) const;
 };
 
-static_assert(sizeof(Quaternion) == 16, "Quaternion w,x,y,z");
+SWG_PORTABLE_LAYOUT(sizeof(Quaternion) == 16, "Quaternion w,x,y,z");
 
 #endif

@@ -1,4 +1,4 @@
-// StateHierarchyAnimationController.cpp -- see StateHierarchyAnimationController.h.
+// StateHierarchyAnimationController.cpp -- see StateHierarchyAnimationController.h for the class description.
 // The release build of the original logs nothing here except the install warning.
 #include "StateHierarchyAnimationController.h"
 

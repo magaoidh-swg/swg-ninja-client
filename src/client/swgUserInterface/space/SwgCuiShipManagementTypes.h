@@ -15,7 +15,7 @@ namespace SwgCuiShipManagementTypes
         GOT_ship_component_countermeasurepack = 0x4000000e
     };
 
-    const int ChassisSlotInvalid = 0x70;                   // ShipChassisSlotType::SCST_num_types, the "no slot" value of getTypeFromName
+    const int ChassisSlotInvalid = 112;                    // ShipChassisSlotType::SCST_num_types, the "no slot" value of getTypeFromName
 }
 
 #endif

@@ -1,4 +1,5 @@
 // CuiUtils.h -- clientUserInterface string <-> value helpers (vectors, colours, dates and durations).
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUIUTILS_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUIUTILS_H
 

@@ -3,7 +3,7 @@
 //   Graphics::createStaticShaderGraphicsData  -> (*(ms_api + 0xa4))(shader)
 //   Graphics::createVertexShaderData  -> (*(ms_api + 0x118))(vs)
 //   Graphics::createPixelShaderProgramData  -> (*(ms_api + 0x11c))(ps)
-//   Graphics::getShaderCapability  -> the value of api->getShaderCapability at Graphics::install
+//   Graphics::getShaderCapability  -> (= api->getShaderCapability at Graphics::install)
 #include "ShaderHost.h"
 #include "GraphicsApi.h"
 

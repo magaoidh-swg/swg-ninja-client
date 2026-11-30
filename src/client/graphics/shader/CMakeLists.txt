@@ -1,6 +1,6 @@
 # clientGraphics shader system: ShaderTemplateList, StaticShaderTemplate / StaticShader, Shader, Material,
 # ShaderEffect(List), ShaderImplementation(List) with its passes / stages / programs, SwitchShader / SwitchTextureShader, GraphicsOptionTags and
-# the sharedSwitcher state generators they use.  GraphicsOptionTags belongs to graphics/core.
+# the sharedSwitcher state generators they use.  GraphicsOptionTags is client-graphics-core's (consolidated at integration).
 #
 # Integrate from src/client/CMakeLists.txt after graphics/core:
 #     add_subdirectory(graphics/shader)
@@ -34,7 +34,7 @@ if(NOT TARGET swg_client_shader)
     target_include_directories(swg_client_shader PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     # GraphicsApi.h (the recovered Gl_api ABI) is only needed by ShaderHostGl.cpp
     target_include_directories(swg_client_shader PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../ClientGraphics)
-    # swg_client_graphics_core: GraphicsOptionTags, Graphics, TextureList
+    # swg_client_graphics_core: GraphicsOptionTags (the shader package's own copy was consolidated onto it at integration), Graphics, TextureList
     target_link_libraries(swg_client_shader PUBLIC swg_client_graphics_core swg_shared_math swg_shared_random swg_shared_file swg_shared_foundation_core swg_shared_foundation swg_shared_debug)
     target_compile_features(swg_client_shader PUBLIC cxx_std_17)
     if(MSVC)

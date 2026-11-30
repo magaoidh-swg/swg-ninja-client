@@ -54,7 +54,7 @@ namespace
         return Unicode::narrowToWide(std::string(buffer));
     }
 
-    // dynamic_cast<TangibleObject *> of a ClientObject (vtable +0x70)
+    // the TangibleObject face of a ClientObject
     TangibleObject *asTangible(ClientObject *object) { return object ? object->asTangibleObject() : nullptr; }
 
     // ClientObject * of NetworkIdManager::getObjectById
@@ -253,12 +253,12 @@ void SwgCuiImageDesignerRecipient::performActivate()
     for (int i = 0; i < 2; ++i)
     {
         SwgCuiImageDesignerViewer *const viewer = viewers[i];
-        float f = 0.0f;
-        if (viewer->widget().GetPropertyFloat(c_defaultViewerPitch, f))
-            viewer->setCameraPitch(f);
-        f = 0.0f;
-        if (viewer->widget().GetPropertyFloat(c_defaultViewerYaw, f))
-            viewer->setCameraYaw(f, true);
+        float angle = 0.0f;
+        if (viewer->widget().GetPropertyFloat(c_defaultViewerPitch, angle))
+            viewer->setCameraPitch(angle);
+        angle = 0.0f;
+        if (viewer->widget().GetPropertyFloat(c_defaultViewerYaw, angle))
+            viewer->setCameraYaw(angle, true);
         viewer->setPaused(false);
     }
 }
@@ -454,7 +454,7 @@ const NetworkId &SwgCuiImageDesignerRecipient::getDesignerId() const
     return m_designerId;
 }
 
-// NetworkIdManager::getObjectById, vtable +0x44 (asClientObject), +0x60 (asCreatureObject)
+// NetworkIdManager::getObjectById, then asClientObject and asCreatureObject
 CreatureObject *SwgCuiImageDesignerRecipient::getDesignerCreature() const
 {
     ClientObject *const co = clientObjectById(getDesignerId());
@@ -462,7 +462,7 @@ CreatureObject *SwgCuiImageDesignerRecipient::getDesignerCreature() const
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// the transceiver callback of ImageDesignerChangeReceived
+// the transceiver callback of ImageDesignerChangeReceived.
 void SwgCuiImageDesignerRecipient::onImageDesignerChangeReceived(Session const &payload)
 {
     SwgCuiImageDesignerHost &host = SwgCuiImageDesignerHost::get();
@@ -529,8 +529,8 @@ void SwgCuiImageDesignerRecipient::onImageDesignerChangeReceived(Session const &
         ObjectTemplate const *const newHairOt = ObjectTemplateList::fetch(sharedHairTemplateName);
         if (newHairOt)
         {
-            TangibleObject *const newHair = dynamic_cast<TangibleObject *>(newHairOt->createObject());   // vtable +0x18
-            newHairOt->releaseReference();                                                // vtable +0x8
+            TangibleObject *const newHair = dynamic_cast<TangibleObject *>(newHairOt->createObject());
+            newHairOt->releaseReference();
             if (newHair)
             {
                 newHair->setNetworkId(ClientImageDesignerManager::getNextClientNetworkId());
@@ -543,7 +543,7 @@ void SwgCuiImageDesignerRecipient::onImageDesignerChangeReceived(Session const &
                         sourceData->release();
                     }
                 }
-                newHair->endBaselines();                                                  // vtable +0x7c
+                newHair->endBaselines();
                 host.replaceHair(*m_afterDoll, newHair, currentHair != tangibleOriginalHair);
             }
         }
@@ -581,7 +581,7 @@ void SwgCuiImageDesignerRecipient::onImageDesignerChangeReceived(Session const &
         newString += s.localize();
         m_purchasedHoloEmote->SetText(newString);
     }
-    m_dataComposite->Pack();                                                              // vtable +0xec
+    m_dataComposite->Pack();
 }
 
 void SwgCuiImageDesignerRecipient::onImageDesignerCancelReceived(Session const &payload)

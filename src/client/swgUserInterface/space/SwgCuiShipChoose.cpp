@@ -54,7 +54,7 @@ SwgCuiShipChoose::SwgCuiShipChoose(UIPage &page)
   m_parkingDataReceived(false)
 {
     getCodeDataObject(TUIComposite, m_shipComp, "shipComp", false);
-    m_shipComp->Clear();                                                                            // vtable +0xF0
+    m_shipComp->Clear();
     getCodeDataObject(TUIPage, m_sample, "sampleShip", false);
     getCodeDataObject(TUIButton, m_closeButton, "closeButton", false);
     registerMediatorObject(*m_closeButton, true);
@@ -114,7 +114,7 @@ void SwgCuiShipChoose::OnButtonPressed(UIWidget *context)
         return;
 
     SwgCuiShipManagementHost &host = SwgCuiShipManagementHost::get();
-    if (!host.isAdmin() && !m_parkingDataReceived && host.getValidateShipParkingLocation())         // m_parkingDataReceived is +0x98
+    if (!host.isAdmin() && !m_parkingDataReceived && host.getValidateShipParkingLocation())
     {
         host.createInfoBox(SwgCuiShipStrings::ShipChoose::no_parking_data().localize());
         return;
@@ -124,8 +124,8 @@ void SwgCuiShipChoose::OnButtonPressed(UIWidget *context)
         return;
 
     Object *const object = NetworkIdManager::getObjectById(shipId);
-    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;                 // vtable +0x44
-    ShipObject *const ship = clientObject ? clientObject->asShipObject() : nullptr;                 // vtable +0x78
+    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+    ShipObject *const ship = clientObject ? clientObject->asShipObject() : nullptr;
     if (ship)
     {
         std::string parameters = shipIdText + " " + s_terminal.getValueString();                    // "%s %s", 256 byte buffer (_snprintf 255)
@@ -141,7 +141,7 @@ void SwgCuiShipChoose::setTerminal(const NetworkId &terminal)
 {
     Object *const object = NetworkIdManager::getObjectById(terminal);
     ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
-    if (clientObject && clientObject->getGameObjectType() == SwgCuiShipManagementTypes::GOT_terminal_space)    // 0x400B
+    if (clientObject && clientObject->getGameObjectType() == SwgCuiShipManagementTypes::GOT_terminal_space)
     {
         setAssociatedObjectId(terminal);
         setMaxRangeFromObject(MaxRangeFromTerminal);
@@ -211,13 +211,13 @@ void SwgCuiShipChoose::addShipCompPage(ShipObject &ship)
 {
     SwgCuiShipManagementHost &host = SwgCuiShipManagementHost::get();
 
-    UIComposite *const newShipPage = dynamic_cast<UIComposite *>(m_sample->DuplicateObject());      // vtable +0x6C
+    UIComposite *const newShipPage = dynamic_cast<UIComposite *>(m_sample->DuplicateObject());
     if (!newShipPage)
         return;
-    newShipPage->SetVisible(true);                                                                  // vtable +0xB4
+    newShipPage->SetVisible(true);
 
     // the 3D view of the ship
-    CuiWidget3dObjectListViewer *const viewer = dynamic_cast<CuiWidget3dObjectListViewer *>(newShipPage->GetChild("viewer.viewer"));    // vtable +0x4C
+    CuiWidget3dObjectListViewer *const viewer = dynamic_cast<CuiWidget3dObjectListViewer *>(newShipPage->GetChild("viewer.viewer"));
     if (viewer)
     {
         viewer->setAlterObjects(false);
@@ -276,7 +276,7 @@ void SwgCuiShipChoose::addShipCompPage(ShipObject &ship)
     if (UIButton *const selectButton = dynamic_cast<UIButton *>(newShipPage->GetChild("stats.buttons.buttonSelect")))
     {
         registerMediatorObject(*selectButton, true);
-        selectButton->SetProperty(s_shipNetworkIdProperty, Unicode::narrowToWide(ship.getNetworkId().getValueString()));    // vtable +0x2C
+        selectButton->SetProperty(s_shipNetworkIdProperty, Unicode::narrowToWide(ship.getNetworkId().getValueString()));
         if (parkingCheck)
             selectButton->SetEnabled(false);                                                        // the button waits for the parking data of the server
     }
@@ -296,8 +296,8 @@ void SwgCuiShipChoose::addShipCompPage(ShipObject &ship)
             parking->SetLocalText(SwgCuiShipStrings::ShipChoose::godparking().localize());
     }
 
-    m_shipComp->AddChild(newShipPage);                                                              // vtable +0x40
-    newShipPage->Link();                                                                            // vtable +0x68
+    m_shipComp->AddChild(newShipPage);
+    newShipPage->Link();
 }
 
 void SwgCuiShipChoose::onShipParkingDataReceived(const ShipParkingDataReceived::Payload &payload)

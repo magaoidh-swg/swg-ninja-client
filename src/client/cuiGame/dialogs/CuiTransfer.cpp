@@ -148,8 +148,8 @@ void CuiTransfer::sliderMoved()
 {
     if (!isConserved(m_fromAmount, m_toAmount))
         return;
-    const int value = static_cast<int>(m_slider->GetValue());                           // +0x164
-    const int upper = static_cast<int>(m_slider->GetUpperLimit());                       // +0x15c
+    const int value = static_cast<int>(m_slider->GetValue());
+    const int upper = static_cast<int>(m_slider->GetUpperLimit());
     int newFrom = (upper - value) * m_ratioFrom;
     int newTo = m_ratioTo * value;
     newFrom = clampTo(newFrom, m_ratioTo == 0 ? 0 : m_total / m_ratioTo);

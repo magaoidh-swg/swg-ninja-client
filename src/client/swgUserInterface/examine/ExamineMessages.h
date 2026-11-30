@@ -1,4 +1,4 @@
-// ExamineMessages.h -- the message types the examine screens listen to that no other package declares yet.
+// ExamineMessages.h -- the message types the examine screens listen to that no other library declares.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_EXAMINE_EXAMINEMESSAGES_H
 #define SWG_CLIENT_SWGUSERINTERFACE_EXAMINE_EXAMINEMESSAGES_H
 

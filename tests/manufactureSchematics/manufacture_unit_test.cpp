@@ -1,7 +1,7 @@
-// manufacture_unit_test -- behaviour tests of the manufacture schematic classes that do not need the client assets:
+// manufacture_unit_test -- behaviour tests that do not need the client assets:
 // ManufactureSchematicObject, ClientManufactureSchematicSynchronizedUi, MessageQueueCraftFillSlot and DraftSchematicGroupManager.
 //
-// The expected bytes are written by an INDEPENDENT encoder in this file from the server side layouts of the MSCO baselines (the server's
+// The expected bytes are written by an INDEPENDENT encoder in this file from the server side layouts of the MSCO baselines (Core3's
 // ManufactureSchematicObjectMessage3 / Message6 / Message7 and the CraftingSession delta writers) -- never produced by the code under test.
 #include "TestHarness.h"
 
@@ -519,7 +519,7 @@ namespace
         want.u8(0); want.ascii("crafting"); want.u32(0); want.ascii("complexity"); want.f32(14.5f);
         CHECK(bytesOf(again) == want.b);
 
-        // a regression sequence: deltas that insert, erase and set entries, then a baseline that replaces everything
+        // deltas that insert, erase and set entries, then a baseline that replaces everything
         Archive::AutoDeltaMap<StringId, float> m2;
         auto read = [](Archive::AutoDeltaMap<StringId, float> &target, const W &payload, bool delta)
         {

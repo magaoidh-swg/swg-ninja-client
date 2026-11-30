@@ -15,29 +15,34 @@ namespace
     {
         if (s_loaded) return;
         DataTable *const table = DataTableManager::getTable("datatables/creation/planet_info.iff", true);
-        if (!table) Warning("Data file %s not available.", "datatables/creation/planet_info.iff");
-        else for (int row = 0; row < table->getNumRows(); ++row)
-        {
-            PlanetInfoClient info;
-            info.name = table->getStringValue(0, row);
-            info.objectTemplate = table->getStringValue(1, row);
-            // Original x87 multiplies by these two float constants before store.
-            info.pitchRadians = static_cast<float>(static_cast<double>(table->getFloatValue(2, row)) * 3.1415927f * 0.0055555557f);
-            info.appearanceRotationPeriod = table->getFloatValue(3, row);
-            info.appearanceRadius = table->getFloatValue(4, row);
-            info.mapTexturePath = table->getStringValue(5, row);
-            s_planets.insert(std::make_pair(info.name, info));
-        }
+        if (!table)
+            Warning("Data file %s not available.", "datatables/creation/planet_info.iff");
+        else
+            for (int row = 0; row < table->getNumRows(); ++row)
+            {
+                PlanetInfoClient info;
+                info.name = table->getStringValue(0, row);
+                info.objectTemplate = table->getStringValue(1, row);
+                // Original x87 multiplies by these two float constants before store.
+                info.pitchRadians = static_cast<float>(static_cast<double>(table->getFloatValue(2, row)) * 3.1415927f * 0.0055555557f);
+                info.appearanceRotationPeriod = table->getFloatValue(3, row);
+                info.appearanceRadius = table->getFloatValue(4, row);
+                info.mapTexturePath = table->getStringValue(5, row);
+                s_planets.insert(std::make_pair(info.name, info));
+            }
         s_loaded = true;
     }
 }
 const PlanetInfoClient *PlanetInfoManagerClient::findInfoForPlanet(const std::string &name)
 {
-    load(); const auto found = s_planets.find(name); return found == s_planets.end() ? nullptr : &found->second;
+    load();
+    const auto found = s_planets.find(name);
+    return found == s_planets.end() ? nullptr : &found->second;
 }
 std::string PlanetInfoManagerClient::findMapTexturePathForPlanet(const std::string &name)
 {
-    const PlanetInfoClient *const info = findInfoForPlanet(name); return info ? info->mapTexturePath : std::string();
+    const PlanetInfoClient *const info = findInfoForPlanet(name);
+    return info ? info->mapTexturePath : std::string();
 }
 TangibleObject *PlanetInfoManagerClient::createObjectForPlanet(const std::string &name, bool dummyOnFailure)
 {
@@ -47,7 +52,11 @@ TangibleObject *PlanetInfoManagerClient::createObjectForPlanet(const std::string
     {
         Object *const created = ObjectTemplateList::createObject(info->objectTemplate);
         object = dynamic_cast<TangibleObject *>(created);
-        if (!object) { delete created; Warning("createObjectForPlanet Unable to load planet [%s] for [%s]", info->objectTemplate.c_str(), name.c_str()); }
+        if (!object)
+        {
+            delete created;
+            Warning("createObjectForPlanet Unable to load planet [%s] for [%s]", info->objectTemplate.c_str(), name.c_str());
+        }
         else
         {
             if (info->pitchRadians != 0.0f) object->pitch_o(info->pitchRadians);
@@ -65,7 +74,15 @@ TangibleObject *PlanetInfoManagerClient::createObjectForPlanet(const std::string
         object = dynamic_cast<TangibleObject *>(created);
         if (!object) delete created;
     }
-    if (object) { object->setDebugName(name.c_str()); object->endBaselines(); }
+    if (object)
+    {
+        object->setDebugName(name.c_str());
+        object->endBaselines();
+    }
     return object;
 }
-void PlanetInfoManagerClient::reset() { s_planets.clear(); s_loaded = false; }
+void PlanetInfoManagerClient::reset()
+{
+    s_planets.clear();
+    s_loaded = false;
+}

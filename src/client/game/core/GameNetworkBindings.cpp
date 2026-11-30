@@ -91,8 +91,8 @@ void GameNetworkBindings::install(const ConfigFile &config)
     hooks.getConfiguredStationId = &configuredStationId;
     hooks.clearObjectAttributes = &clearObjectAttributes;
     hooks.makeControllerData = &makeControllerData;
-    // The hooks left on their defaults: leaveGroundScene / createGroundScene (the application binds them: it owns the file system and the CUI), clearResourceTypes,
-    // the crash report text hooks (UNIMPLEMENTED when reached; the task connection hooks are the real TaskConnection)
+    // The hooks left on their defaults: leaveGroundScene / createGroundScene (the application binds them: it owns the file system and the CUI), clearResourceTypes
+    // (the application binds it too), the crash report text hooks (the task connection hooks are the real TaskConnection)
 
     NetworkHandler::install();
     ClientGameNetworkConnection::install();
@@ -133,7 +133,7 @@ bool GameNetworkBindings::leaveGroundScene()
     GroundScene *const scene = dynamic_cast<GroundScene *>(Game::getScene());
     if (!scene)
         return false;
-    const double start = RuntimeProbe::wallClockMilliseconds();                                               // the stall of a scene change is measured (diagnostics)
+    const double start = RuntimeProbe::wallClockMilliseconds();                                               // diagnostics: how long a scene change stalls
     RuntimeProbe::checkpoint("before the scene teardown");
     RuntimeProbe::beginProfile("scene teardown (GameNetwork::startScene: ~GroundScene + the object stream store reset)");
     DebugHeapCheck::beginTeardown("GameNetwork::startScene: the old ground scene");   // SWG_DEBUG_HEAP_CHECK only

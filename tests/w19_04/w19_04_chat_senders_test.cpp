@@ -1,14 +1,14 @@
 // w19_04_chat_senders_test -- the senders of the chat window's text messages and the root window's command receiver.
 //
 // SwgCuiChatWindow's constructor connects, for every window, receivers of three text messages:
-//   * Game::Messages::ChatStartInput (sent by the HUD's startChat* routes): the command line takes the keyboard and shows the text;
-//   * Game::Messages::DebugPrintUi (the command functions' output, the parser's result line): the current tab;
-//   * PlayerObject::Messages::WhoStatusMessage (sent by PlayerObject's match making callback): the status text of a changed bit, in
+//   * Game::Messages::ChatStartInput (the sender is called by the HUD's startChat* routes): the command line takes the keyboard and shows the text;
+//   * Game::Messages::DebugPrintUi (the wide and the narrow sender: the command functions' output, the parser's result line): the current tab;
+//   * PlayerObject::Messages::WhoStatusMessage (sender: PlayerObject's match making callback): the status text of a changed bit, in
 //     the system message colour.  The bytes are Core3's: PLAY package 3, update 5 = the player bitmasks (PlayerObjectDeltaMessage3::updatePlayerBitmasks: a count of 4 and 4
 //     ints; the bit numbers LFG 0, NEWBIEHELPER 1, ROLEPLAYER 2, AFK 7, FACTIONRANK 9, ANONYMOUS 127 of PlayerBitmasks.h are exactly the six bits the callback tests).
-// and the root window connects to CuiMessageQueueManager's CommandParserRequest (the original never connects the strategy's onCommand): a command line of a hot
+// The root window also connects to CuiMessageQueueManager's CommandParserRequest (the original never connects the strategy's onCommand): a command line of a hot
 // key reaches the console helper of the window whose scene type is the current one -- once.
-// The expectations are the original's behaviour (the order of the six bits 0 / 2 / 1 / 0x7f / 7 / 9, "on" when the new bit is set, the StringIds) and Core3's bit numbers.
+// The expectations are derived by hand (the order of the six bits 0 / 2 / 1 / 0x7f / 7 / 9, "on" when the new bit is set, the StringIds) and from Core3's bit numbers.
 // The production bindings are the ones under test: SwgCuiChatWindowBindings::install (the PlayerObject hook), GroundHudBindings::bindToolbarHost (startChatText) and
 // bindChatInput (the CommandParserRequest receiver).  No assets.
 #include "TestHarness.h"
@@ -146,7 +146,7 @@ namespace
     // =========================================================================================================================================================== 1
     void testChatStartInput(SwgCuiChatWindowMediator &root, SwgCuiChatWindowMediator &torn)
     {
-        std::printf("-- Game::Messages::ChatStartInput -> every window's: the HUD hook (GroundHudBindings::bindToolbarHost) emits it\n");
+        std::printf("-- Game::Messages::ChatStartInput -> every window's receiver: the HUD hook (GroundHudBindings::bindToolbarHost) emits it\n");
         CHECK(root.getInput() && torn.getInput());
         // the production binding of the HUD's startChat* routes
         SwgCuiToolbarHost::Services &host = SwgCuiToolbarHost::services();
@@ -168,7 +168,7 @@ namespace
     // =========================================================================================================================================================== 2
     void testDebugPrintUi(SwgCuiChatWindowMediator &root, SwgCuiChatWindowMediator &torn)
     {
-        std::printf("-- Game::Messages::DebugPrintUi -> every window's: the current tab\n");
+        std::printf("-- Game::Messages::DebugPrintUi -> every window's receiver: the current tab\n");
         SwgCuiChatWindow &core = root.getCore();
         Tab *const tab = core.getActiveTab();
         CHECK(tab != nullptr);
@@ -193,7 +193,7 @@ namespace
     // =========================================================================================================================================================== 3
     void testWhoStatus(SwgCuiChatWindowMediator &root)
     {
-        std::printf("-- PlayerObject::Messages::WhoStatusMessage: PLAY 3 update 5 (Core3's PlayerBitmasks) -> -> every window's\n");
+        std::printf("-- PlayerObject::Messages::WhoStatusMessage: PLAY 3 update 5 (Core3's PlayerBitmasks) -> every window's receiver\n");
         ClientPlayerObjectTemplate *t = new ClientPlayerObjectTemplate("object/player/shared_player.iff");
         PlayerObject *const player = dynamic_cast<PlayerObject *>(t->createObject());
         CHECK(player != nullptr);

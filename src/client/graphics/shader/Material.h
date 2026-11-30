@@ -4,6 +4,7 @@
 #define SWG_CLIENT_GRAPHICS_SHADER_MATERIAL_H
 
 #include "Colors.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -40,7 +41,7 @@ private:
     float      m_specularPower;
 };
 
-static_assert(sizeof(VectorArgb) == 0x10, "VectorArgb is 4 floats");
-static_assert(sizeof(Material) == 0x44, "Material layout is read by the plugin with rep movsd x 0x11");
+SWG_PORTABLE_LAYOUT(sizeof(VectorArgb) == 0x10, "VectorArgb is 4 floats");
+SWG_ORIGINAL_LAYOUT(sizeof(Material) == 0x44, "Material layout is read by the plugin with rep movsd x 0x11");
 
 #endif

@@ -1,4 +1,5 @@
 // unit_service.cpp -- CustomerServiceManager unit tests (see communitymanagers_unit_test.cpp).
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86)
 #include "UnitCommon.h"
 
 #include "CuiStringIdsCustomerService.h"
@@ -320,23 +321,23 @@ void testCustomerServiceManager()
         host.information.worldFrameK[0] = 1.0f;
         host.information.worldFrameK[2] = 0.0f;
         unsigned int saved = 0;
-        _controlfp_s(&saved, 0, 0);
+        swgTestControlfp(&saved, 0, 0);
         unsigned int ignored = 0;
-        _controlfp_s(&ignored, _PC_24, _MCW_PC);
+        swgTestControlfp(&ignored, _PC_24, _MCW_PC);
         const std::string at24 = CSM::getPlayerInformation();
-        _controlfp_s(&ignored, _PC_53, _MCW_PC);
+        swgTestControlfp(&ignored, _PC_53, _MCW_PC);
         const std::string at53 = CSM::getPlayerInformation();
-        _controlfp_s(&ignored, saved & _MCW_PC, _MCW_PC);
+        swgTestControlfp(&ignored, saved & _MCW_PC, _MCW_PC);
         CHK(at24.find("Heading:  90\n") != std::string::npos, at24.c_str());
         CHK(at53.find("Heading:  89\n") != std::string::npos, at53.c_str());
         host.information.worldFrameK[0] = -1.0f;
         host.information.worldFrameK[2] = 0.0f;
-        _controlfp_s(&ignored, _PC_24, _MCW_PC);
+        swgTestControlfp(&ignored, _PC_24, _MCW_PC);
         CHK(CSM::getPlayerInformation().find("Heading: -90\n") != std::string::npos, "west is -90");
         host.information.worldFrameK[0] = 0.0f;
         host.information.worldFrameK[2] = -1.0f;
         CHK(CSM::getPlayerInformation().find("Heading: 180\n") != std::string::npos, "south is 180");
-        _controlfp_s(&ignored, saved & _MCW_PC, _MCW_PC);
+        swgTestControlfp(&ignored, saved & _MCW_PC, _MCW_PC);
 
         // in a cell of a building
         host.information = info;

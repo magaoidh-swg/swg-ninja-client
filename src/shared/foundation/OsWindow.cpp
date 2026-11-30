@@ -12,8 +12,9 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 #include <windows.h>
+#include "LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-static_assert(sizeof(Os::Rect) == sizeof(RECT), "Os::Rect is a RECT");
+SWG_PORTABLE_LAYOUT(sizeof(Os::Rect) == sizeof(RECT), "Os::Rect is a RECT");
 
 namespace
 {
@@ -41,6 +42,7 @@ namespace
     Os::VoidHook          s_activateHook = nullptr;
     Os::VoidHook          s_deactivateHook = nullptr;
     Os::VoidHook          s_unusedHook = nullptr;
+    Os::DpiMessageHook    s_dpiMessageHook = nullptr;       // new code: no original counterpart
 
     void __stdcall realPostQuitMessage(int code) { PostQuitMessage(code); }
     void *__stdcall realSetCursor(void *cursor)
@@ -80,6 +82,9 @@ namespace
                                          &realMultiByteToWideChar, &realPeekMessage, &realGetMessage, &realTranslateMessage,
                                          &realDispatchMessage, &realGetKeyboardState };
     const Os::WindowApi *s_api = &s_defaultApi;
+
+    // ---- [ClientImprovements] fastMessagePump (new code; Os.h setFastMessagePump) ---------------------------------------------------------------------------------
+    bool s_fastPump = false;
 }
 
 const Os::WindowApi &Os::getDefaultWindowApi() { return s_defaultApi; }
@@ -151,6 +156,8 @@ void Os::setWindowRestoredHookFunction(VoidHook hook) { s_windowRestoredHook = h
 void Os::setDisplayModeChangedHookFunction(VoidHook hook) { s_displayModeHook = hook; }
 void Os::setInputLanguageChangedHookFunction(VoidHook hook) { s_inputLanguageHook = hook; }
 void Os::setMessageFilterHookFunction(MessageFilterHook hook) { s_filterHook = hook; }
+void Os::setDpiMessageHookFunction(DpiMessageHook hook) { s_dpiMessageHook = hook; }                 // new code: no original counterpart
+Os::DpiMessageHook Os::getDpiMessageHookFunction() { return s_dpiMessageHook; }
 Os::TwoIntHook Os::getQueueCharacterHookFunction() { return s_queueCharacterHook; }
 Os::TwoIntHook Os::getSetSystemMouseCursorPositionHookFunction() { return s_setCursorPositionHook; }
 
@@ -370,6 +377,12 @@ intptr_t __stdcall Os::windowProc(void *window, unsigned message, uintptr_t wPar
                 s_queueCharacterHook(0, wide[0]);
             return 0;
         }
+        else if (s_dpiMessageHook && window == s_window && (message == 0x2e0 || message == 0x2e4))   // new code: WM_DPICHANGED / WM_GETDPISCALEDSIZE
+        {
+            intptr_t result = 0;
+            if (s_dpiMessageHook(window, message, wParam, lParam, &result))
+                return result;
+        }
         return api.defWindowProc(window, message, wParam, lParam);
     }
 
@@ -439,10 +452,38 @@ intptr_t __stdcall Os::windowProc(void *window, unsigned message, uintptr_t wPar
     return api.defWindowProc(window, message, wParam, lParam);
 }
 
+// [ClientImprovements] fastMessagePump (see Os.h setFastMessagePump).  ORIGINAL DESIGN.  The original's loop below with one call per message:
+// PeekMessage(PM_REMOVE) takes the message GetMessage would take after PeekMessage(PM_NOREMOVE) found it -- sent messages are handled inside the call as in both of
+// those, WM_QUIT is the message GetMessage reports with 0 -- so the same messages are handled in the same order in the same frame, and an empty queue costs the
+// same one PeekMessage as in the original's loop.
+static bool pumpMessagesFast()
+{
+    const Os::WindowApi &api = *s_api;
+    MSG msg;
+    Os::checkChildThreadDied();
+    while (api.peekMessage(&msg, nullptr, 0, 0, PM_REMOVE) != 0)
+    {
+        if (msg.message == WM_QUIT)   // GetMessage's 0
+        {
+            s_quitRequested = true;
+            return false;
+        }
+        api.translateMessage(&msg);
+        api.dispatchMessage(&msg);
+    }
+    return true;
+}
+
+void Os::setFastMessagePump(bool fast) { s_fastPump = fast; }
+bool Os::isFastMessagePump() { return s_fastPump; }
+
 // the message-pump branch of Os::update, entered when the pump flag is set. Returns false when WM_QUIT was read.
+// With [ClientImprovements] fastMessagePump on, pumpMessagesFast above runs instead; off: this loop, the original's.
 bool Os_pumpMessages();   // declared here for Os.cpp (internal)
 bool Os_pumpMessages()
 {
+    if (s_fastPump)
+        return pumpMessagesFast();
     const Os::WindowApi &api = *s_api;
     MSG msg;
     Os::checkChildThreadDied();
@@ -506,5 +547,7 @@ void Os::resetWindowStateForTesting()
     s_activateHook = nullptr;
     s_deactivateHook = nullptr;
     s_unusedHook = nullptr;
+    s_dpiMessageHook = nullptr;
     s_api = &s_defaultApi;
+    s_fastPump = false;            // the original's pump
 }

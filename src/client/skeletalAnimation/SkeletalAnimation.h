@@ -1,7 +1,7 @@
-// SkeletalAnimation.h -- SkeletalAnimation (instance base class) and TransformNameMap.
+// SkeletalAnimation.h -- SkeletalAnimation (instance base class), TransformNameMap, AnimationEnvironment (subset).
 //
-// TransformNameMap is abstract; the animations use its getTransformCount and getTransformName(i).
-// AnimationEnvironment is defined in animation/AnimationEnvironment.h.
+// TransformNameMap (abstract): vtable slots used by the animations: +0xc getTransformCount, +0x10 getTransformName(i).
+// AnimationEnvironment: see animation/AnimationEnvironment.h.
 #ifndef SWG_CLIENT_SKELETALANIMATION_SKELETALANIMATION_H
 #define SWG_CLIENT_SKELETALANIMATION_SKELETALANIMATION_H
 
@@ -59,14 +59,14 @@ public:
     static int  getMaxValidReferenceCount();
     void getTransformPriorityRange(int &minimum, int &maximum) const;
     const CrcString &getTemplateName() const;               // first non-empty template name along the resolveSkeletalAnimation chain, else the empty string
-    // 1 when `b` has the lower locomotion priority number, +1 when `a` has, else 0 (compares vtable slot 5)
+    // -1 when `b` has the lower locomotion priority number, +1 when `a` has, else 0 (compares vtable slot 5)
     static int compareLocomotionPriority(const SkeletalAnimation &a, const SkeletalAnimation &b);
     // compares the transform priority ranges: -1 when b's maximum is below a's minimum, +1 when a's maximum is below b's minimum, else 0
     static int compareTransformPriorityRange(const SkeletalAnimation &a, const SkeletalAnimation &b);
     // the common verdict of the two comparisons above when they agree, else 0
     static int comparePriority(const SkeletalAnimation &a, const SkeletalAnimation &b);
 
-    // ---- notification slot (+0xc).  The channel is the index of the controller that plays the animation. ----
+    // ---- notification slot (+0xc), defined in controller/SkeletalAnimationNotification.cpp.  The channel is the index of the controller that plays the animation. ----
     // if `notification` differs from the slot, a non-null notification attaches this animation to its channel (AnimationNotification::attachAnimation,
     // which fetches the animation), then the slot is overwritten.  The slot is a plain pointer (no reference on the notification).
     void setNotification(AnimationNotification *notification, int channel);

@@ -2,6 +2,7 @@
 #include "SwgCuiLoadingGround.h"
 
 #include "CuiLoadingManager.h"
+#include "CuiTextUtils.h"
 #include "Random.h"
 #include "Unicode.h"
 #include "Message.h"
@@ -23,16 +24,10 @@ namespace
     bool s_genericLoadingData = false;
 
     // UIText::Clear
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 }
 
-// the flags are statics of CuiLoadingManager (userInterface) so that GroundScene, which cannot link this library, publishes them; the Stage values are the same
+// The stage flags are statics of CuiLoadingManager (userInterface) so that GroundScene, which cannot link this library, publishes them; the Stage values are in the same
 // order as CuiLoadingManager::LoadStage
 void CuiLoadingStages::set(Stage stage, bool value) { CuiLoadingManager::setLoadStage(static_cast<CuiLoadingManager::LoadStage>(stage), value); }
 bool CuiLoadingStages::get(Stage stage) { return CuiLoadingManager::getLoadStage(static_cast<CuiLoadingManager::LoadStage>(stage)); }
@@ -154,7 +149,7 @@ void SwgCuiLoadingGround::OnButtonPressed(UIWidget *context)
         host().disconnectConnectionServer();
     CuiLoadingManager::setFullscreenLoadingEnabled(false);
     if (host().hasScene && host().hasScene() && host().quitScene)
-        host().quitScene();                                                      // (*scene)->vtable[3]() on the current scene
+        host().quitScene();
 }
 
 void SwgCuiLoadingGround::ClockListener::Notify(UINotificationServer *, UIBaseObject *, Code)
@@ -167,7 +162,7 @@ void SwgCuiLoadingGround::tick()                                                
     if (m_textProgress)
     {
         const Unicode::String &loading = CuiLoadingManager::getFullscreenLoadingString();
-        // as in the original, the loading string is compared with the text of the member at +0x9c ("textdesc") while the text of +0xc8 ("textProgress") is replaced
+        // as in the original, the loading string is compared with the text of "textdesc" while the text of "textProgress" is replaced
         const UIString current = UIString(loading.begin(), loading.end());
         if (!m_textDesc || m_textDesc->GetText() != current)
             m_textProgress->SetText(current);
@@ -188,7 +183,7 @@ namespace
         return services.isTerrainFileValid ? services.isTerrainFileValid(localTexture(name)) : true;
     }
 
-    UIString toUi(const std::string &s) { return UIString(s.begin(), s.end()); }
+    using CuiTextUtils::widenChars;
 
     // StringId::localize: the localized text, empty when the table has no such entry
     UIString localized(const StringId &id)
@@ -216,7 +211,7 @@ void SwgCuiLoadingGround::setLoadingInfo(const std::string &planetIn, const Stri
         screenshot = "loading/generic/generic_overheadmap";
     }
 
-    // the "general" test reads the planet argument (esi = [ebp+8]), not the copy the fallback above replaced; a planet row without
+    // the "general" test reads the planet argument, not the copy the fallback above replaced; a planet row without
     // a screenshot therefore takes this branch with the fallback planet name
     if (!genericData && planetIn != "general")
     {
@@ -226,17 +221,17 @@ void SwgCuiLoadingGround::setLoadingInfo(const std::string &planetIn, const Stri
         std::string flag = "loading/" + planet + "/ui_load_" + planet + "_flag";
         if (!resourceExists(flag))
             flag = "loading/generic/ui_load_generic_flag";
-        m_flagImage->SetSourceResource(toUi(flag));
+        m_flagImage->SetSourceResource(widenChars(flag));
         std::string planetImage = "loading/" + planet + "/ui_load_" + planet;
         if (!resourceExists(planetImage))
             planetImage = "loading/tatooine/ui_load_tatooine";
-        m_planetImage->SetSourceResource(toUi(planetImage));
+        m_planetImage->SetSourceResource(widenChars(planetImage));
     }
     else
     {
-        m_flagImage->SetSourceResource(toUi("loading/generic/ui_load_generic_flag"));
+        m_flagImage->SetSourceResource(widenChars("loading/generic/ui_load_generic_flag"));
         m_genericRight->SetVisible(true);
-        m_genericRight->SetSourceResource(toUi((Random::random() & 1) == 0 ? "loading/generic/generic_imperial" : "loading/generic/generic_rebel"));
+        m_genericRight->SetSourceResource(widenChars((Random::random() & 1) == 0 ? "loading/generic/generic_imperial" : "loading/generic/generic_rebel"));
     }
 
     // the planet name ("planet_n" table), or "Loading..." without a planet
@@ -250,7 +245,7 @@ void SwgCuiLoadingGround::setLoadingInfo(const std::string &planetIn, const Stri
     std::string shot = screenshot;
     if (!resourceExists(shot))
         shot = "loading/tatooine/creatures/tatooine_jawa";
-    m_screenshot->SetSourceResource(toUi(shot));
+    m_screenshot->SetSourceResource(widenChars(shot));
 
     m_textDesc->SetText(localized(title));
     m_screenshotName->SetText(localized(description));
@@ -265,7 +260,7 @@ void SwgCuiLoadingGround::updateProgress()
             parent = parent->GetParent();
         if (!parent)
             return;
-        const int width = static_cast<UIWidget *>(parent)->GetSize().x;         // +0x34
+        const int width = static_cast<UIWidget *>(parent)->GetSize().x;
         const int percent = CuiLoadingManager::getFullscreenLoadingPercent();
         if (percent < 0)
         {
@@ -273,7 +268,7 @@ void SwgCuiLoadingGround::updateProgress()
             if (!m_bouncing)
                 m_bouncePosition = 0;
             m_bouncing = true;
-            if (m_bouncePosition < 0x31)
+            if (m_bouncePosition < 49)
             {
                 if (m_bouncePosition < 1)
                     m_bounceUp = true;
@@ -281,8 +276,8 @@ void SwgCuiLoadingGround::updateProgress()
             else
                 m_bounceUp = false;
             m_bouncePosition += m_bounceUp ? 1 : -1;
-            m_progressBar->SetLocation(((width - 0x10) * m_bouncePosition) / 0x30, 0, false);
-            m_progressBar->SetWidth(8);                                          // vtable +0x7c
+            m_progressBar->SetLocation(((width - 16) * m_bouncePosition) / 48, 0, false);
+            m_progressBar->SetWidth(8);
         }
         else
         {
@@ -294,7 +289,7 @@ void SwgCuiLoadingGround::updateProgress()
     // the load-stage check boxes follow the stage flags
     static const CuiLoadingStages::Stage order[CuiLoadingStages::NumStages] = {CuiLoadingStages::ServerObjects, CuiLoadingStages::FileCaching,
                                                                                 CuiLoadingStages::WorldLoaded, CuiLoadingStages::TerrainGenerated,
-                                                                                CuiLoadingStages::PlayerReady};        // +0xcc .. +0xdc
+                                                                                CuiLoadingStages::PlayerReady};
     for (int i = 0; i < CuiLoadingStages::NumStages; ++i)
         if (m_checks[order[i]])
             m_checks[order[i]]->SetChecked(CuiLoadingStages::get(order[i]), true);

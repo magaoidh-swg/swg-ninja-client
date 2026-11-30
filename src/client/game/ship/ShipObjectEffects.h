@@ -2,10 +2,11 @@
 // target blip / target acquisition effects.
 //
 // SCOPE: the engine / booster / contrail / glow / flyby / blip creation code of this class is the "particle and sound render half" (it needs ClientEffect,
-// SwooshAppearance, InterpolatedSoundRuntime, the target appearance tables).  What this class holds itself is the state the rest of the ship code reads
+// SwooshAppearance, InterpolatedSoundRuntime, the target appearance tables).  What is implemented here is the state the rest of the ship code reads
 // and writes: the target appearance flags and slot, the acquisition state, the hit range / hardpoint lookup, the engine throttle computation
-// and the booster / engine bookkeeping.  Every function that would create or drive an effect object logs "UNIMPLEMENTED: ..." once
-// (ShipObjectExternals::unimplemented) and never reports success; the owning package can install a ShipObjectEffects::Backend that does the real work.
+// and the booster / engine bookkeeping.  Every function that creates or drives an effect object goes through ShipObjectEffects::Backend:
+// ShipObjectEffectsBackend (src/client/game/spaceManagers/spaceCombat) implements it and SpaceCombatInstall installs it.  Without a backend each such call
+// logs "UNIMPLEMENTED: ..." once (ShipObjectExternals::unimplemented) and never reports success.
 #ifndef SWG_CLIENT_GAME_SHIP_SHIPOBJECTEFFECTS_H
 #define SWG_CLIENT_GAME_SHIP_SHIPOBJECTEFFECTS_H
 
@@ -58,10 +59,15 @@ public:
         virtual Object *createComponentBlip(ShipObject &ship, Object &parent, const Transform *hardpointTransform, float scale) = 0;
         // the silhouette distance (+0x2c) and the parent orientation flag (+0x28) of the chassis' target appearance, which reads right after it made
         // the object (ShipTargetAppearanceManager times the ship's sphere radius).  The default keeps the values.
-        virtual void getTargetAppearanceParameters(ShipObject &ship, float &silhouetteDistance, bool &useParentOrientation) { (void)ship; (void)silhouetteDistance; (void)useParentOrientation; }
+        virtual void getTargetAppearanceParameters(ShipObject &ship, float &silhouetteDistance, bool &useParentOrientation)
+        {
+            (void)ship;
+            (void)silhouetteDistance;
+            (void)useParentOrientation;
+        }
         // the destructor -- the backend releases what it keeps for the ship (called first, while the ship is still known)
         virtual void destroy(ShipObject &ship) { (void)ship; }
-        // a key=value description of the ship's effects for the reports of the test hosts ("" without one)
+        // test support: a key=value description of the ship's effects for the reports of the test hosts ("" without one)
         virtual std::string describe(const ShipObject &ship) const { (void)ship; return std::string(); }
     };
     static void setBackend(Backend *backend);
@@ -99,7 +105,7 @@ public:
     bool getTargetAppearanceUseParentOrientation() const { return m_targetAppearanceUseParentOrientation; }
     const ShipTimer &getTargetAcquiringEffectTimer() const { return m_targetAcquiringEffectTimer; }
 
-    static void setHideAllTargetEffects(bool hide);                                             // inverse of (useTargetAppearanceEffects)
+    static void setHideAllTargetEffects(bool hide);                                             // inverse of useTargetAppearanceEffects
     static bool getUseTargetAppearanceEffects();
 
 private:

@@ -24,6 +24,7 @@ class ObjectNotification;
 class StringId;
 class Texture;
 class TerrainLayerBase;
+namespace FastAlters { struct TerrainHeightReuse; }   // src/shared/fastAlters/FastAlters.h
 
 // the data of one light of a portal cell as CellObject::endBaselines hands it to the Light class (clientObject Light
 // constructor, not part of this package)
@@ -76,11 +77,11 @@ namespace CreatureBuildingExternals
     // stands on
     struct CreatureGroundInfo
     {
-        bool onTerrain;       // *param_1: the terrain height query succeeded
-        bool swimming;        // *param_3: the water surface is above the swim height limit
-        Vector normal;        // *param_2 (defaults to the up vector)
-        float height;         // *param_4: the terrain (or floor) height
-        float waterHeight;    // *param_5: the water height (-10000 for a floor)
+        bool onTerrain;       // the terrain height query succeeded
+        bool swimming;        // the water surface is above the swim height limit
+        Vector normal;        // defaults to the up vector
+        float height;         // the terrain (or floor) height
+        float waterHeight;    // the water height (-10000 for a floor)
     };
 
     struct Hooks
@@ -97,7 +98,7 @@ namespace CreatureBuildingExternals
         // the floor of the cell (CellProperty::getFloor -> FloorMesh).  Default: false (the edge / triangle lists of the cell stay empty).
         bool (*getCellFloor)(CellObject &cell, CellFloorSource &out);
         // the environment block of the cell (table lookup of "<layout short name>_<cell name>", then "<layout short name>_default", then "default_default";
-        // block accessors: texture, fog enabled, fog colour, fog density).  Default: false (no block).
+        // block accessors texture, fog enabled, fog colour, fog density).  Default: false (no block).
         bool (*getCellEnvironment)(const char *layoutShortName, const char *cellName, CellEnvironment &out);
         // TerrainModificationHelper::importLayer(file name): the terrain modification layer loaded from the template's terrainModificationFileName (BuildingObject)
         // or from "terrain/poi_small.lay" (IntangibleObject::makeFlattenedTheater); NULL when it cannot be loaded.  Default: NULL.
@@ -105,7 +106,7 @@ namespace CreatureBuildingExternals
         // BuildingObject::addToWorld:(template, building) -> creates the client-only interior layout objects of the template.  Default: nothing.
         void (*buildingAddInteriorLayout)(Object &building);
         // BuildingObject::getInteriorLayout: the InteriorLayoutReaderWriter the client building template keeps at +0x448 (an empty one when the template has no
-        // layout file).  Default: NULL, logs UNIMPLEMENTED once.  binds it (src/client/game/snapshot/BuildingInteriorLayouts).
+        // layout file).  Default: NULL, logs UNIMPLEMENTED once.  Bound by src/client/game/snapshot/BuildingInteriorLayouts.
         const void *(*buildingGetInteriorLayout)(const Object &building);
         // TerrainObject::isPositionInMap (|x|, |z| inside half the map width and |y| inside the height range); only asked while a terrain is installed.
         bool (*terrainIsPositionValid)(const Vector &position);
@@ -121,6 +122,10 @@ namespace CreatureBuildingExternals
         // outside buildings: TerrainObject::getHeightAt / getWaterHeight or the active collision floor of the creature.  Returns what the
         // original returns (false: no terrain / the creature is inside a building).  Default: false.
         bool (*getCreatureGroundInfo)(const CreatureObject &creature, CreatureGroundInfo &out);
+        // improvement ([ClientImprovements] fastObjectWork; new code, no counterpart in the original): getCreatureGroundInfo with the creature controller's record of the terrain
+        // chunk's last answer (TerrainObject::getHeightReusing: the same answers, the chunk's triangle search left out while the creature stands on the same x / z of the
+        // same chunk geometry).  CreatureController::getGroundInfo calls it instead of getCreatureGroundInfo only with the switch on.  Default: NULL (not called).
+        bool (*getCreatureGroundInfoReusing)(const CreatureObject &creature, CreatureGroundInfo &out, FastAlters::TerrainHeightReuse &reuse);
 
         // ---- moods / groups --------------------------------------------------------------------------------------------------------------
         // the animation mood name of a mood id (id 0 is the default name); false when the id is unknown.  Default: false.
@@ -159,7 +164,7 @@ namespace CreatureBuildingExternals
         // Default: NULL (no shadow), logs UNIMPLEMENTED once.
         Object *(*createShadowBlob)(float radius);
 
-        // performances -
+        // ---- performances ---------------------------------------------------------------------------------------------------------
         // CreatureObject::performanceTypeChanged: PlayerMusicManager::startPerformance (type > 0) / stopPerformance (type == 0).
         // Default: log UNIMPLEMENTED once.
         void (*startPerformance)(CreatureObject &musician);
@@ -168,7 +173,7 @@ namespace CreatureBuildingExternals
         // effects of the weapon) an animation message of the creature's skeletal appearance triggers (registered).  Default: logs UNIMPLEMENTED once.
         void (*animationMessage)(Object &creature, const CrcString &messageName);
 
-        // the combat flow
+        // ---- the combat flow ------------------------------------------------------------------------------------------------------
         // StringId::localize + CuiSystemMessageManager::sendFakeSystemMessage(text, false): CreatureObject::setVisualPosture tells the player
         // "shared:player_stand" / "player_kneel" / "player_prone" (the binding localizes: the library runs without a LocalizationManager in tests).  Default: logs
         // UNIMPLEMENTED once, nothing is shown.
@@ -177,7 +182,7 @@ namespace CreatureBuildingExternals
         // Default: logs UNIMPLEMENTED once.
         void (*detachSounds)(Object &object, float fadeOutTime);
 
-        // groups
+        // ---- groups ----------------------------------------------------------------------------------------------------------------
         // GroupManager's handler of the creature's group inviter variable: CreatureObject::groupInviterChanged calls it first (before the transceiver).
         // Only the local player's own variable matters.  Default: logs UNIMPLEMENTED once (no invitation window / auto rejection).
         void (*groupInviterChanged)(CreatureObject &creature);

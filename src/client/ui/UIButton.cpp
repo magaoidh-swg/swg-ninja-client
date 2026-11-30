@@ -50,7 +50,7 @@ namespace
 
 UIButton::UIButton()
     : mStyle(nullptr), mButtonAttributeBits(BABF_AutoPressByDrag), mIcon(nullptr), mIconOffsetLastRender(0), mIconMargin(2, 2, 2, 2), mIconColor(UIColor::white),
-      mIconAlignment(IA_left), mIconMaxSize(0x4000, 0x4000), mIconMinSize(0, 0), mMaxTextLines(1)
+      mIconAlignment(IA_left), mIconMaxSize(16384, 16384), mIconMinSize(0, 0), mMaxTextLines(1)
 {
     SetSelectable(false);
     SetBackgroundOpacity(1.0f);   // a button's default background opacity is 1.0

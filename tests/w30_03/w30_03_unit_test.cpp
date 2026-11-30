@@ -1,11 +1,11 @@
-// w30_03_unit_test -- start-up install steps of the shared and graphics libraries.  No game installation is needed.
+// w30_03_unit_test -- start-up install steps of the shared and graphics libraries.  No game installation needed.
 //   PooledString: interning identity, reference counts, assignment rules, ordering, the length-prefixed wire form, remove
 //   LocationManager: the shared "Node memoryBlockManager" (element size 0x18) and its exit chain removal
 //   SetupSharedObject step: the two ObjectTemplate crash text buffers join / leave CrashReportInformation, their text is what the constructor and
 //     loadFromIff write
 //   ClientObjectConfig::screenShader: a string option (read with getKeyString), NULL when absent
 //   TextureList cleanup callback registration helper
-// Expectations come from the behaviour of the original (see the headers), not from the implementation.
+// Expectations come from the original's behaviour (see the headers), not from the implementation.
 #include "ClientObjectServices.h"
 #include "ConfigFile.h"
 #include "CrashReportInformation.h"
@@ -165,7 +165,7 @@ namespace
             check(std::strcmp(iffText, "ObjectTemplate_Iff: object/test/thing.iff\n") == 0, "loadFromIff writes \"ObjectTemplate_Iff: %s\\n\"");
         }
         {
-            // an empty name prints "<NULL>" (the original compares the std::string's begin and end)
+            // an empty name prints "<NULL>" (`cmp eax, [edi + 4]; jne` on the std::string's begin / end)
             TestTemplate unnamed("");
             check(std::strcmp(constructorText, "ObjectTemplate_Constructor: <NULL>\n") == 0, "an empty name is written as <NULL>");
             // _vsnprintf with count 0x207 keeps 0x207 characters of a longer text, the zero at 0x207 ends it

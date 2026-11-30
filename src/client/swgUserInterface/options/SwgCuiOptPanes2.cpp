@@ -414,17 +414,17 @@ SwgCuiOptChatColors::SwgCuiOptChatColors(UIPage &page)
     getCodeDataObject(TUIPage, m_colorPickerPage, "colorPicker", false);
     registerMediatorObject(*m_colorPickerPage, true);
 
-    // the colour picker over "colorPicker" (its cells size themselves: "AutoSizePaletteCells" = "true"), the palette "palette/ui.pal" (+0xc0)
+    // the colour picker over "colorPicker" (its cells size themselves: "AutoSizePaletteCells" = "true"), the palette "palette/ui.pal"
     // an empty caption (with the empty string) and 16 columns
-    m_colorPickerPage->SetProperty(UILowerString("AutoSizePaletteCells"), UIUnicode::narrowToWide("true"));     // vtable +0x2c
+    m_colorPickerPage->SetProperty(UILowerString("AutoSizePaletteCells"), UIUnicode::narrowToWide("true"));
     // (the original's list is always installed; a test process without it gets no palette instead of the null map access)
     if (PaletteArgbList::isInstalled())
         m_palette = PaletteArgbList::fetch(TemporaryCrcString("palette/ui.pal", true));
-    m_colorPicker = new CuiColorPicker(*m_colorPickerPage);                                  // operator new(0xdc)
+    m_colorPicker = new CuiColorPicker(*m_colorPickerPage);
     m_colorPicker->fetch();
     m_colorPicker->setText(Unicode::String());
     {
-        // the original picker takes the PaletteArgb; this picker takes its entries as colours
+        // the original's picker takes the PaletteArgb; this picker takes its entries as colours
         std::shared_ptr<CuiColorPicker::Palette> colors(new CuiColorPicker::Palette);
         if (m_palette)
             for (int i = 0; i < m_palette->getEntryCount(); ++i)
@@ -436,7 +436,7 @@ SwgCuiOptChatColors::SwgCuiOptChatColors(UIPage &page)
             SwgCuiOptExternals::unimplemented("SwgCuiOptChatColors: palette/ui.pal could not be loaded (PaletteArgbList::fetch): the colour picker is empty");
         m_colorPicker->setPalette(colors);
     }
-    m_colorPicker->setColumns(0x10);
+    m_colorPicker->setColumns(16);
 
     // the three lists: the game text colours, the words, the sentences, one row each with an empty name
     m_listFight->Clear();
@@ -474,7 +474,7 @@ void SwgCuiOptChatColors::performActivate()
     if (m_colorPicker)
         m_colorPicker->activate();
     setIsUpdating(true);
-    OnTextboxChanged(m_textHighlight);                                                       // UIEventCallback +0x50
+    OnTextboxChanged(m_textHighlight);
 }
 
 void SwgCuiOptChatColors::performDeactivate()
@@ -486,15 +486,15 @@ void SwgCuiOptChatColors::performDeactivate()
     ClientTextManager::saveUserSettings();
 }
 
-// a colour the player picked (the picker's +0xce, read and cleared) goes to the selected row; then the picker updates
+// a colour the player picked (read from the picker and cleared) goes to the selected row; then the picker updates
 void SwgCuiOptChatColors::update(float deltaTimeSecs)
 {
     CuiMediator::update(deltaTimeSecs);
     if (!m_colorPicker)
         return;
-    if (m_colorPicker->checkAndResetUserChanged())                                           // +0xce
+    if (m_colorPicker->checkAndResetUserChanged())
         applyPickedColor();
-    m_colorPicker->update(deltaTimeSecs);                                                    // vtable +0x10
+    m_colorPicker->update(deltaTimeSecs);
 }
 
 PackedRgb SwgCuiOptChatColors::getPickedColor() const
@@ -540,13 +540,13 @@ void SwgCuiOptChatColors::recolorRow(UIList &list, const Unicode::String &text, 
     for (int row = 0; row < list.GetRowCount(); ++row)                                      // the row count of `list`
     {
         UIString rowText;
-        m_listWords->GetLocalText(row, rowText);                                             // read from +0xb4, not from `list`
+        m_listWords->GetLocalText(row, rowText);                                             // on the WORDS list
         const Unicode::String printable = TextIterator(Unicode::String(rowText.begin(), rowText.end())).getPrintableText();
         if (printable == text)
         {
             const Unicode::String colored = ClientTextManager::getColorCode(color) + text;
-            m_listWords->SetLocalText(row, UIString(colored.begin(), colored.end()));       // written to +0xb4
-            m_listWords->SelectRow(row);                                                     // selected in +0xb4
+            m_listWords->SetLocalText(row, UIString(colored.begin(), colored.end()));       // on the WORDS list
+            m_listWords->SelectRow(row);                                                     // on the WORDS list
             return;
         }
     }
@@ -614,7 +614,7 @@ void SwgCuiOptChatColors::OnButtonPressed(UIWidget *context)
     if (context == m_buttonHighlightWord || context == m_buttonHighlightSentence)
     {
         const bool word = context == m_buttonHighlightWord;
-        const UIString &boxText = m_textHighlight->GetLocalText();                          // +0x114
+        const UIString &boxText = m_textHighlight->GetLocalText();
         if (boxText.empty())
             return;
         const Unicode::String text(boxText.begin(), boxText.end());
@@ -626,9 +626,9 @@ void SwgCuiOptChatColors::OnButtonPressed(UIWidget *context)
             list.AddRow(UIString(colored.begin(), colored.end()), UINarrowString());
         }
         else
-            recolorRow(list, text, color);                                                   // this, list, text, color
+            recolorRow(list, text, color);
         m_textHighlight->SetLocalText(UIString());
-        OnTextboxChanged(m_textHighlight);                                                   // UIEventCallback +0x50
+        OnTextboxChanged(m_textHighlight);
         return;
     }
     if (context != m_buttonHighlightRemove)

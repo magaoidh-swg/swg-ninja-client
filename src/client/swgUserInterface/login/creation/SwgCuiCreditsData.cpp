@@ -32,7 +32,7 @@ void SwgCuiCreditsData::load()
     clear();
 
     Iff iff;
-    if (!IffSource::open(cs_dataFileName, iff, true))                              // name, optional = true
+    if (!IffSource::open(cs_dataFileName, iff, true))
     {
         Warning("Data file %s not available.", cs_dataFileName);
         return;

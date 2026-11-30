@@ -1,5 +1,5 @@
-# clientGame residual tests.  Standalone
-#   cmake -S tests/clientGameResidual -B build/clientGameResidual -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+# Tests of the smaller clientGame classes (src/client/game/residual).  Standalone
+#   cmake -S tests/clientGameResidual -B build/clientGameResidual -G Ninja -DCMAKE_BUILD_TYPE=Release
 #
 # residual_unit_test : known-answer behaviour of Species, InputActivityManager, ClientHeadTracking (a fake NPClient.dll), SunTrackingObject and
 #                      GameAnimationMessageCallback (mock host).
@@ -13,8 +13,6 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     endif()
     get_filename_component(SWG_RES_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
     add_subdirectory(${SWG_RES_ROOT}/src/client/game/residual ${CMAKE_BINARY_DIR}/src_client_game_residual)
-else()
-    get_filename_component(SWG_RES_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 endif()
 
 enable_testing()

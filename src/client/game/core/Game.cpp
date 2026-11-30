@@ -29,10 +29,13 @@
 #include "DraftSchematicManager.h"
 #include "LocalMachineOptionManager.h"
 #include "Emitter.h"
+#include "FastAlters.h"
 #include "GameNetwork.h"
 #include "GameMemoryLimit.h"
 #include "GameScheduler.h"
 #include "LocalizationManager.h"
+#include "LoadingScreenPace.h"
+#include "FastGroundLoad.h"
 #include "LogicalAnimationTableTemplateList.h"
 #include "MemoryManager.h"
 #include "Message.h"
@@ -56,6 +59,7 @@
 #include "TangibleObject.h"
 #include "TextureRendererManager.h"
 #include "Clock.h"
+#include "HighFrameRate.h"
 #include "ExitChain.h"
 #include "ConfigFile.h"
 #include "FileName.h"
@@ -70,7 +74,17 @@
 #include "Scene.h"
 #include "TerrainObject.h"
 #include "clientGraphics/Graphics.h"
+#include "BoundedCaches.h"
+#include "FrameStutter.h"
+#include "ClientImprovements.h"
+#include "CuiLayer.h"
+#include "TreeFile.h"
+#include "UIBaseObject.h"
+#include "UILowerString.h"
+#include "UIUtils.h"
 
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace
@@ -78,7 +92,11 @@ namespace
     Scene *s_scene = nullptr;
     bool s_singlePlayer = false;
     float s_networkTimer = 0.0f;
-    const float kNetworkUpdateInterval = 0.05f;
+    const float kNetworkUpdateInterval = 0.05f;   // 0x3d4ccccd, written by the static initialiser
+    // improvement, no counterpart in the original: the network timer counts the frames of the original's 30 frames a second pacing (HighFrameRate.h); off, step() is the frame time
+    OriginalPacing s_networkPacing;
+    // GameScheduler::alter gets the frames of the original's pacing too (see runGameLoopOnce)
+    OriginalPacing s_gameSchedulerPacing;
     int s_installArgument = 0;
     bool s_done = false;
     Game::GameOptionChangedCallback s_gameOptionChangedCallback = nullptr;
@@ -104,7 +122,7 @@ namespace
     bool s_space = false;
     bool s_profanityFiltered = true;
     bool s_profanityOptionRegistered = false;    // the CurrentUserOption registration of Game::install is done once per process
-    // the debug flag garbageCollectNextFrame (the bytes-allocated history and the numbers of the preload report line are below)
+    // the debug flag garbageCollectNextFrame; the bytes-allocated history and the numbers of the preload report line follow below
     bool s_garbageCollectNextFrame = false;
     // the other debug flags of Game::install (nothing here reads them; they only take their value from the configuration file, as in the original)
     bool s_reportNetworkTraffic = false;
@@ -115,7 +133,8 @@ namespace
     unsigned long s_bytesAllocatedHistory[5] = { 0, 0, 0, 0, 0 };
     double s_lastPreloadSeconds = 0.0;
     double s_lastPreloadMegabytes = 0.0;
-    // the Game emitter of the SCENE_CHANGED announcement (created by Game::install, released by Game::remove)
+    // the Game emitter of the SCENE_CHANGED announcement (made by Game::install,
+    // released by Game::remove)
     MessageDispatch::Emitter *s_emitter = nullptr;
 
     bool isCellAccessAllowedHook(const CellProperty &cell) { return Game::isCellAccessAllowed(cell); }
@@ -126,7 +145,7 @@ namespace
     void removeClientRegionManager() { ClientRegionManager::remove(); }
     void removeQuestJournalManager() { QuestJournalManager::remove(); }
 
-    // brightness / contrast / gamma per scene kind, ground and space (Game::install reads the
+    // brightness / contrast / gamma per scene kind, for the ground and for space (Game::install reads the
     // [Graphics] options and falls back to the defaults: brightness 1.1 ground / 1.0 space, contrast 1.3 / 1.0, gamma 1.0)
     float s_groundBrightness = 1.1f, s_groundContrast = 1.3f, s_groundGamma = 1.0f;
     float s_spaceBrightness = 1.0f, s_spaceContrast = 1.0f, s_spaceGamma = 1.0f;
@@ -152,15 +171,15 @@ namespace
         return true;
     }
 
-    // SkeletalAppearance2's "an attached wearable was destroyed" callback: dynamic_cast<TangibleObject *>(object) -> vtable +0x9c
-    // (TangibleObject::doPostContainerChangeProcessing, slot 39)
+    // SkeletalAppearance2's "an attached wearable was destroyed" callback: dynamic_cast<TangibleObject *>(object)
+    // TangibleObject::doPostContainerChangeProcessing
     void containsDestroyedAttachmentWearable(Object &object)
     {
         if (TangibleObject *const tangible = dynamic_cast<TangibleObject *>(&object))
             tangible->doPostContainerChangeProcessing();
     }
 
-    // DraftSchematicManager's Host: the Game / CreatureObject / PlayerObject / ClientCommandQueue calls of the manager
+    // DraftSchematicManager's Host: the Game / CreatureObject / PlayerObject / ClientCommandQueue calls the manager makes
     struct DraftSchematicsChanged;                                          // tag of DraftSchematicManager::Messages::Changed (Transceiver)
 
     class GameDraftSchematicHost : public DraftSchematicManager::Host
@@ -192,7 +211,7 @@ namespace
         }
 
     private:
-        MessageDispatch::Transceiver<const CreatureObject &, DraftSchematicsChanged> m_changed;   // no listener yet: there is no crafting UI
+        MessageDispatch::Transceiver<const CreatureObject &, DraftSchematicsChanged> m_changed;   // no listener yet
     };
 
     GameDraftSchematicHost &draftSchematicHost()
@@ -202,7 +221,7 @@ namespace
     }
 
     // the three MessageDispatch callbacks DraftSchematicManager::install's caller connects (PlayerSetup, PlayerObject draft schematic
-    // added / removed).  The original's PlayerSetup callback compares its argument with Game::getPlayerObject, the PlayerObject of the local player, so the PlayerSetup of the creature hands
+    // added / removed).  The PlayerSetup callback compares its argument with Game::getPlayerObject, the PlayerObject of the local player, so the PlayerSetup of the creature hands
     // over the creature's PlayerObject.
     class DraftSchematicCallback : public MessageDispatch::Callback
     {
@@ -225,13 +244,144 @@ namespace
     {
         return &object != Game::getPlayer();
     }
+
+    // diagnostics, no original counterpart: the breakdown of the private bytes (RuntimeProbe::readMemoryBreakdown) in every "[perf]" sample
+    // when SWG_PERF_MEMORY_BREAKDOWN=1, so a session's log tells the heap's committed bytes from the bytes in use and from the memory outside the heaps.  Read once per sample (kept for 500 ms).
+    const RuntimeProbe::MemoryBreakdown &sampledMemoryBreakdown()
+    {
+        static RuntimeProbe::MemoryBreakdown s_breakdown;
+        static double s_readAt = -1.0e9;
+        const double now = RuntimeProbe::wallClockMilliseconds();
+        if (now - s_readAt > 500.0)
+        {
+            s_breakdown = RuntimeProbe::readMemoryBreakdown();
+            s_readAt = now;
+        }
+        return s_breakdown;
+    }
+
+    // Opt-in: SWG_PERF_MEMORY_BREAKDOWN=1 in the environment.  HeapSummary walks the blocks of a heap with the heap's lock held (about 130 ms for a CRT heap
+    // of 2.4 million live blocks), so a default-on counter would stall the main thread, and every thread that allocates, once per sample.
+    bool memoryBreakdownCountersWanted()
+    {
+        const char *const value = std::getenv("SWG_PERF_MEMORY_BREAKDOWN");
+        return value && *value && *value != '0';
+    }
+
+    void addMemoryBreakdownCounters()
+    {
+        static bool s_added = false;
+        if (s_added || !RuntimeProbe::isInstalled() || !memoryBreakdownCountersWanted())
+            return;
+        s_added = true;
+        RuntimeProbe::addCounter("crtCommittedKB", []() -> int64_t { return static_cast<int64_t>(sampledMemoryBreakdown().crtHeapCommittedBytes / 1024); });
+        RuntimeProbe::addCounter("crtAllocatedKB", []() -> int64_t { return static_cast<int64_t>(sampledMemoryBreakdown().crtHeapAllocatedBytes / 1024); });
+        RuntimeProbe::addCounter("otherHeapsKB", []() -> int64_t { return static_cast<int64_t>(sampledMemoryBreakdown().otherHeapsCommittedBytes / 1024); });
+        RuntimeProbe::addCounter("nonHeapKB", []() -> int64_t { return static_cast<int64_t>(sampledMemoryBreakdown().nonHeapPrivateBytes / 1024); });
+    }
+
+    // diagnostics, no original counterpart (with the improvements on or off): the "[stutter]" lines of the frames of play of SWG_STUTTER_MS milliseconds or more (default 100; 0 = none,
+    // the counts are kept anyway; a loading screen's frames from 4 times that).  With the sampling profiler on (SWG_PERF_PROFILE) a long frame's window is handed
+    // to the open profile region, whose report then names the functions of that frame ("[prof] long frame ..." lines).
+    void noteLongFrame(long long beginTicks, long long endTicks, double milliseconds, double cpuMilliseconds, long long frameIndex)
+    {
+        char label[80];
+        std::snprintf(label, sizeof(label), "frame %lld (%.1f ms, cpu %.1f)", frameIndex, milliseconds, cpuMilliseconds);
+        RuntimeProbe::noteProfileWindow(label, beginTicks, endTicks, cpuMilliseconds);   // the report keeps the frames of the most CPU (the work, not the waits)
+    }
+
+    // [ClientImprovements] smoothPlay, default on (improvement, no counterpart in the original): fewer long frames during play.  Read by
+    // Game::install; with the key off (or enabled=0, or no configuration) every part below is the v1.0 path.
+    bool s_smoothPlay = false;
+    // the asynchronous loader's callbacks of a frame of play stop after the one that took them past this many milliseconds (AsynchronousLoader::setCallbackTimeBudget)
+    const double kSmoothPlayCallbackBudgetMs = 8.0;
+
+    // smoothPlay: the held read-ahead of the UI's texture canvases (CuiLayer::TextureCanvas::SetReadAheadFunctions) on the workers of the parallel loading TreeFile;
+    // without parallel loading (no workers) nothing is read ahead
+    bool readAheadUiTexture(const char *fileName)
+    {
+        const TreeFile *const files = TreeFile::getParallelLoadingInstance();
+        return files && fileName && files->readAheadHeld(fileName);
+    }
+
+    void dropUiTextureReadAhead(const char *fileName)
+    {
+        if (const TreeFile *const files = TreeFile::getParallelLoadingInstance())
+            if (fileName)
+                files->dropHeldReadAhead(fileName);
+    }
+
+    // SWG_W35_04=0 (measurement only): the window first-opening parts of smoothPlay (the UI's property conversions
+    // and name lists, the texture read-ahead) stay off while the rest of smoothPlay stays on, for a paired A/B measurement; it can never turn anything on with
+    // smoothPlay off
+    bool firstOpeningPartsWanted()
+    {
+        const char *const value = std::getenv("SWG_W35_04");
+        return !(value && *value == '0');
+    }
+
+    void installSmoothPlay(const ConfigFile *config)
+    {
+        s_smoothPlay = config && ClientImprovements::isOn(*config, "smoothPlay");
+        RuntimeProbe::setAsynchronousSamples(s_smoothPlay);                 // the "[perf]" samples' process statistics on the probe's thread
+        UILowerString::setThreadCache(s_smoothPlay);                        // the UI strings' registry lookups through a per-thread cache
+        AsynchronousLoader::setCallbackTimeBudget(0.0);                     // set per frame (runGameLoopOnce): frames of play only
+        Log::write("ClientImprovements: smoothPlay %s%s", s_smoothPlay ? "on" : "off",
+                   s_smoothPlay ? ": the [perf] samples read the process on the probe's thread, the asynchronous loader's callbacks of a frame of play stop after 8 ms, "
+                                  "the UI's string keys are looked up through a cache of the thread"
+                                : "");
+        // smoothPlay: the first openings of the windows -- the UI's property conversions and sorted name
+        // lists remembered (exact answers), the planet map's texture read ahead for its first draw.  Off: every one of them is the v1.0 path.
+        const bool firstOpeningParts = s_smoothPlay && firstOpeningPartsWanted();
+        UIUtils::SetFastConversions(firstOpeningParts);
+        UIBaseObject::SetFastPropertyNames(firstOpeningParts);
+        CuiLayer::TextureCanvas::SetReadAheadFunctions(firstOpeningParts ? &readAheadUiTexture : nullptr, firstOpeningParts ? &dropUiTextureReadAhead : nullptr);
+        if (s_smoothPlay)
+            Log::write("ClientImprovements: smoothPlay: %s", firstOpeningParts ? "the UI's property conversions and sorted property name lists are remembered, the planet map's "
+                                                                              "texture is read ahead for its first draw"
+                                                                            : "the first-opening parts are off (SWG_W35_04=0, a measurement switch)");
+    }
+
+    // [ClientImprovements] fastAlters, default on (improvement, no counterpart in the original): the objects' per-frame alters cost less CPU (FastAlters.h,
+    // Off (or enabled=0, or no configuration): every alter path runs its v1.0 code.  The measurement / verification
+    // variables (SWG_W34_01_STATS, SWG_W34_01_ALTERNATE, SWG_W34_01_CENSUS, SWG_W34_01_VERIFY) are read here too.
+    void installFastAlters(const ConfigFile *config)
+    {
+        const bool on = config && ClientImprovements::isOn(*config, "fastAlters");
+        FastAlters::setOn(on);
+        Log::write("ClientImprovements: fastAlters %s%s", on ? "on" : "off",
+                   on ? ": the next frame's alters wait in a list instead of the schedule map, slot lookups and flags come from caches" : "");
+        // [ClientImprovements] fastObjectWork, default on: the work each object's alter really does, left out where
+        // it would give the answer it gave before (FastAlters.h).  Read before the measurement variables (SWG_W35_01_ALTERNATE flips it only when it is on here).
+        const bool objectWork = config && ClientImprovements::isOn(*config, "fastObjectWork");
+        FastAlters::setObjectWorkOn(objectWork);
+        Log::write("ClientImprovements: fastObjectWork %s%s", objectWork ? "on" : "off",
+                   objectWork ? ": a creature's ground height is reused while it stands on the same chunk geometry, the DPVS matrix checks are "
+                                "inline"
+                              : "");
+        FastAlters::installMeasurementFromEnvironment();
+    }
+
+    void installFrameStutter()
+    {
+        double threshold = 100.0;
+        if (const char *const value = std::getenv("SWG_STUTTER_MS"))
+            threshold = std::atof(value);
+        if (!FrameStutter::isInstalled())
+        {
+            FrameStutter::install(threshold);
+            FrameStutter::setLongFrameCallback(&noteLongFrame);
+            Log::write("[stutter] frame stutter lines installed: frames of play of %.0f ms or more, of a loading screen of %.0f ms or more (SWG_STUTTER_MS)", threshold,
+                       4.0 * threshold);
+        }
+    }
 }
 
 void Game::install(const Data &data)
 {
     // Done here: the singlePlayer flag, the done flag reset, the [Graphics] brightness / contrast / gamma statics, the exit chain
     // entries "Game::remove" and "Game::cleanupScene".
-    // The five ClientGame debug flags are the first thing the original does after the InstallTimer (DebugFlags::registerFlag).
+    // the five ClientGame debug flags are the first thing the original does after the InstallTimer (DebugFlags::registerFlag)
     DebugFlags::registerFlag(s_garbageCollectNextFrame, "ClientGame", "garbageCollectNextFrame");
     DebugFlags::registerFlag(s_reportNetworkTraffic, "ClientGame", "reportNetworkTraffic");
     DebugFlags::registerFlag(s_verifyGuardPatterns, "ClientGame", "verifyGuardPatterns");
@@ -241,13 +391,24 @@ void Game::install(const Data &data)
     s_installArgument = data.installArgument;
     if (data.config)
     {
-        // brightness = ConfigFile::getKeyFloat("Graphics", "brightness", the default) etc.; the default is asked while the space flag is still clear, so it is the ground value
+        // brightness = ConfigFile::getKeyFloat("Graphics", "brightness", default (called while the space flag is still clear: the ground value)) etc.
         s_groundBrightness = data.config->getKeyFloat("Graphics", "brightness", 0, 1.1f);
         s_groundContrast = data.config->getKeyFloat("Graphics", "contrast", 0, 1.3f);
         s_groundGamma = data.config->getKeyFloat("Graphics", "gamma", 0, 1.0f);
     }
     s_done = false;
     s_installed = true;
+    // the state of [ClientImprovements] boundedCaches in the log (BoundedCaches.h; the graphics plugin read it at its install)
+    Log::write("ClientImprovements: boundedCaches %s", BoundedCaches::isEnabledIn(data.config) ? "on" : "off");
+    addMemoryBreakdownCounters();                                           // diagnostics, see above
+    installFrameStutter();                                                  // diagnostics, see above
+    installSmoothPlay(data.config);                                         // [ClientImprovements] smoothPlay, see above
+    installFastAlters(data.config);                                         // [ClientImprovements] fastAlters, see above
+    if (data.config)
+    {
+        LoadingScreenPace::install(*data.config);                           // [ClientImprovements] fastLoadingScreen
+        FastGroundLoad::install(*data.config);                              // [ClientImprovements] fastGroundLoad
+    }
     s_frameNumber = 0;
     s_elapsedTime = 0.0f;
     ExitChain::add(&Game::remove, "Game::remove", 0, false);
@@ -255,7 +416,7 @@ void Game::install(const Data &data)
     if (!s_emitter)
         s_emitter = new MessageDispatch::Emitter;
 
-    // the original copies ConfigClientGame's profanityFiltered into the profanity flag and registers it as a CurrentUserOption
+    // ConfigClientGame's profanityFiltered is copied into s_profanityFiltered and registered as a CurrentUserOption
     // ([ClientGame] profanityFiltered), right before MoodManagerClient::install
     s_profanityFiltered = ConfigClientGame::getProfanityFiltered();
     if (CurrentUserOptionManager::isInstalled() && !s_profanityOptionRegistered)
@@ -264,9 +425,8 @@ void Game::install(const Data &data)
         s_profanityOptionRegistered = true;
     }
 
-    // the manager installs of the original's Game::install that exist here, in their original order (the others are listed in the UNIMPLEMENTED lines below).
-    // The datapad managers and QuestManager are installed here at their original places, before DraftSchematicManager /
-    // ClientCommandQueue as in the original.
+    // the manager installs, in their original order: the datapad managers and QuestManager are installed here at their original places, before
+    // DraftSchematicManager / ClientCommandQueue as in the original.
     if (LocalizationManager::isInstalled())
     {
         MoodManagerClient::install();                                       // the moods string table through LocalizationManager
@@ -284,7 +444,7 @@ void Game::install(const Data &data)
         ExitChain::add(&removeDraftSchematicCallback, "DraftSchematicManager callbacks", 0, false);
     }
     ResourceIconBinding::install();                                         // ResourceIconManager with its engine provider: TreeFile / AppearanceTemplateList / SpriteAppearance / StaticShader
-    // AuctionManagerClient::install needs its Host (AuctionManagerClientBinding: GameNetwork::send, TextManager::filterText,
+    // AuctionManagerClient::install needs its Host (AuctionManagerClientBinding: GameNetwork::send, TextManager::filterText
     // CuiStringVariablesManager::process, CuiAuctionManager), which this library cannot link: the client application calls it right after Game::install
     // (CuiRuntime::run).
     PlanetMapManagerClient::install();
@@ -296,7 +456,7 @@ void Game::install(const Data &data)
     if (!QuestManager::isInstalled())
         QuestManager::install();                                            // adds its own exit chain entry
     // the client command functions (87 registrations, 80 functions; the ones that need packages that do not exist yet log
-    // UNIMPLEMENTED when they run) and the network link of the command queue (the original ClientCommandQueue calls PlayerCreatureController directly; here the
+    // UNIMPLEMENTED when they run) and the network link of the command queue (the original ClientCommandQueue calls PlayerCreatureController directly; here
     // PlayerCommandQueueHost is its Host)
     if (!CommandCppFuncs::isInstalled())
         CommandCppFuncs::install();
@@ -312,7 +472,7 @@ void Game::install(const Data &data)
     // with misc/asynchronous_loader_data_<major shader version>.iff and the seven extensions it reads ahead (mgn pal dds vsh psh eft sht)
     AsynchronousLoaderBindings::install(Graphics::getShaderCapability());
     CharacterLodManager::setManageLodCallback(&isNotThePlayer);            // after the CuiManager / loader steps in the original
-    // the rest of the original's Game::install is done elsewhere: GameNetwork::install (GameNetworkBindings::install), CuiManager::install and the
+    // the rest of the original's install is done elsewhere: GameNetwork::install (GameNetworkBindings::install), CuiManager::install and the
     // Splash / Backdrop pages (CuiRuntime, right after this function), the look-at target query (CreatureController::install), the typed SceneChanged
     // Transceiver (announceSceneChanged).  What is left is the other branch of the function: with [ClientGame] testIoWin set the original builds one of eight test windows
     // (TestIoWin, ShadowVolumeTest, DynamicNormalMapTest, TimeOfDayTest, JgrillsTest, LodShaderTest, SetTextureTest, WaterTest, SplitMeshTest) instead of the managers.
@@ -323,7 +483,7 @@ void Game::install(const Data &data)
         preloadAssets(*data.config);
 }
 
-// the exit chain entry "Game::remove"; the Game emitter is released here
+// the exit chain entry "Game::remove"; the emitter of the SCENE_CHANGED announcement is released here
 void Game::remove()
 {
     // DebugFlags::unregisterFlag for four of the five flags of install, in this order; the original does not unregister
@@ -346,7 +506,7 @@ Game::Hooks &Game::hooks() { return s_hooks; }
 
 void Game::setDone() { s_done = true; }
 
-// Os::wasQuitRequested while the game is not done and Os is installed, else true
+// without the done flag and with Os installed the answer is Os::wasQuitRequested; else it is true
 bool Game::isDone()
 {
     if (!s_done && Os::isInstalled())
@@ -354,7 +514,7 @@ bool Game::isDone()
     return true;
 }
 
-// Game::install with default data, the frame number cleared, then runGameLoopOnce with four zero arguments until isDone
+// Game::install(0), the frame number cleared, then runGameLoopOnce(0, 0, 0, 0) until isDone answers true
 void Game::run()
 {
     Data data;
@@ -366,7 +526,14 @@ void Game::run()
 
 void Game::runGameLoopOnce(bool presentToWindow, void *window, int width, int height)
 {
+    // diagnostics, no original counterpart (with the improvements on or off): the steps of the frame for the "[stutter]" lines (FrameStutter.h); reads the clock, changes nothing
+    const GroundScene *const frameGroundScene = dynamic_cast<const GroundScene *>(s_scene);
+    const bool frameLoading = frameGroundScene && frameGroundScene->isLoading();
+    FrameStutter::beginFrame(frameLoading);
+    LoadingScreenPace::frameBegin();                                        // improvement: a loading scene's frame limit (fastLoadingScreen), the parts' timing
+    FastGroundLoad::frameBegin();                                           // improvement (fastGroundLoad): the loading's work, summed per frame (measurement, with the improvement on or off)
     const bool keepGoing = Os::update();                                    // FPU control word, window message pump, Clock::update
+    FrameStutter::mark(FrameStutter::S_os);
     // [u] the statistics strings "MainLoop %d" / "UpTime %d" and the profiler hook (an empty function in the retail binary)
     const float elapsedTime = Clock::frameTime();
     // the five bytes-allocated slots move down one and the newest is MemoryManager::getCurrentNumberOfBytesAllocated; the
@@ -375,6 +542,7 @@ void Game::runGameLoopOnce(bool presentToWindow, void *window, int width, int he
         s_bytesAllocatedHistory[i] = s_bytesAllocatedHistory[i + 1];
     s_bytesAllocatedHistory[4] = MemoryManager::getCurrentNumberOfBytesAllocated();
     garbageCollect(false);
+    FrameStutter::mark(FrameStutter::S_garbage);
     // The scene cleanup timer: once the 30 seconds started by scheduleSceneCleanup have passed the cluster is
     // disconnected and the scene is cleaned up; the check precedes the Os::update result test as in the original
     if (s_cleanupTimerEnabled)
@@ -389,45 +557,82 @@ void Game::runGameLoopOnce(bool presentToWindow, void *window, int width, int he
         }
     }
     // the callbacks of the requests the asynchronous loader finished (every frame, before the Os::update result test)
+    LoadingScreenPace::mark(LoadingScreenPace::P_os);
     if (AsynchronousLoader::isInstalled())
+    {
+        // smoothPlay: in a frame of play the callbacks stop after 8 ms, the rest run in the next frames in their order (a loading screen: v1.0)
+        if (s_smoothPlay)
+            AsynchronousLoader::setCallbackTimeBudget(frameLoading ? 0.0 : kSmoothPlayCallbackBudgetMs);
         AsynchronousLoader::processCallbacks();
+    }
+    FrameStutter::mark(FrameStutter::S_loaderCallbacks);
+    LoadingScreenPace::mark(LoadingScreenPace::P_callbacks);
 
     if (!keepGoing)
     {
         s_done = true;
+        LoadingScreenPace::frameEnd();
         return;
     }
     if (GameScheduler::isInstalled())
-        GameScheduler::alter(elapsedTime);                                  // installed by SetupSharedGame when useGameScheduler, as SwgClient sets it
+    {
+        // improvement, no counterpart in the original: GameScheduler::alter advances its count by the frame time * 60 truncated (_ftol): 2 a frame at
+        // the original's 30 frames a second, but 0 for every frame shorter than 1/60 s -- above 60 frames a second the scheduled callbacks (the special move
+        // effect 0.75 s after a combat action, the travel ticket purchase) would never run.  While the original's pacing is emulated it is fed the frames of that
+        // pacing (2 each) and called only when one ended; off: every frame with its time (v1.0)
+        if (!HighFrameRate::isActive())
+            GameScheduler::alter(elapsedTime);                              // installed by SetupSharedGame when useGameScheduler, as SwgClient sets it
+        else
+        {
+            const float originalFrame = s_gameSchedulerPacing.step(elapsedTime);
+            if (originalFrame > 0.0f)
+                GameScheduler::alter(originalFrame);
+        }
+    }
+    FrameStutter::mark(FrameStutter::S_scheduler);
     if (s_hooks.inputUpdate)
         s_hooks.inputUpdate();                                              // DirectInput::update
-    // the network timer adds up the frame time; once it reaches 0.05 seconds it is cleared and GameNetwork::update
+    FrameStutter::mark(FrameStutter::S_input);
+    // the network timer adds up the frame time; once it reaches the update interval (0.05f) it is cleared and GameNetwork::update
     // runs (NetworkHandler::update / dispatch, the connection server end of frame and lag probe).  The network is the application's (GameNetworkBindings).
-    s_networkTimer += elapsedTime;
+    // Improvement: above the original's 30 frames a second the timer is fed with the frames the original's limiter would have made of the same time, so
+    // the pump runs every second one of them (15 a second) as at 30 frames a second instead of every 0.05 s of quantised frames; [ClientImprovements] off: the frame time
+    s_networkTimer += s_networkPacing.step(elapsedTime);
     if (kNetworkUpdateInterval <= s_networkTimer)
     {
         s_networkTimer = 0.0f;
+        HighFrameRate::noteEvent(HighFrameRate::E_networkUpdate);   // the high frame rate probe (a count; nothing else)
         if (GameNetwork::isInstalled())
             GameNetwork::update();
     }
+    FrameStutter::mark(FrameStutter::S_network);
     ClientCommandQueue::update(elapsedTime);
     if (ObjectAttributeManager::isInstalled())
         ObjectAttributeManager::update(elapsedTime);                        // Game::install always installs it
     ClientWaypointObject::update(elapsedTime);                              // the waypoints active on another planet go off, once a second
     DraftSchematicManager::update(elapsedTime);                             // the batched requestDraftSlotsBatch / requestResourceWeightsBatch commands
+    FrameStutter::mark(FrameStutter::S_managers);
     if (s_hooks.beforeScene)
         s_hooks.beforeScene(elapsedTime);
+    FrameStutter::mark(FrameStutter::S_beforeScene);
+    LoadingScreenPace::mark(LoadingScreenPace::P_network);
     IoWinManager::processEvents(elapsedTime);
+    FrameStutter::mark(FrameStutter::S_scene);
+    LoadingScreenPace::mark(LoadingScreenPace::P_scene);
     // [u] the display mode change handling
     if (s_hooks.uiUpdate)
         s_hooks.uiUpdate(elapsedTime);                                      // CuiManager::update
+    FrameStutter::mark(FrameStutter::S_ui);
     if (ClientEffectManager::isInstalled())
         ClientEffectManager::sendHeartbeat(elapsedTime);                    // installed by SetupClientGame; the original always has it
     // Audio::alter(elapsedTime, listener): the listener is the current camera of the GroundScene (dynamic_cast), else NULL.
     // the Object reaches clientAudio as its ObjectAudioAdapter (ObjectAudio::alter also drops the adapters of destroyed objects first)
     ObjectAudio::alter(elapsedTime, getCamera());
+    FrameStutter::mark(FrameStutter::S_audio);
     if (TextureRendererManager::isInstalled())
         TextureRendererManager::alter(elapsedTime);                         // the queued texture renderers bake
+    FrameStutter::mark(FrameStutter::S_textureRenderers);
+    LoadingScreenPace::mark(LoadingScreenPace::P_ui);
 
     if (!isDone())
     {
@@ -438,24 +643,34 @@ void Game::runGameLoopOnce(bool presentToWindow, void *window, int width, int he
         IoWinManager::draw();
         Object::setDisallowObjectDelete(false);
         Graphics::endScene();
+        FrameStutter::mark(FrameStutter::S_draw);
         if (s_hooks.afterDraw)
             s_hooks.afterDraw();
+        LoadingScreenPace::mark(LoadingScreenPace::P_draw);
         if (!presentToWindow)
             Graphics::present();
         else
             Graphics::present(static_cast<HWND>(window), width, height);
+        FrameStutter::mark(FrameStutter::S_present);
+        LoadingScreenPace::mark(LoadingScreenPace::P_present);
     }
     AppearanceTemplateList::update(elapsedTime);
     if (s_networkStatisticsUpdate)
         s_networkStatisticsUpdate(elapsedTime);                             // once a second statistics: the NetStatus window's bandwidth
+    FrameStutter::mark(FrameStutter::S_templates);
+    LoadingScreenPace::mark(LoadingScreenPace::P_other);
     Clock::limitFrameRate();
+    FrameStutter::mark(FrameStutter::S_limit);
+    LoadingScreenPace::mark(LoadingScreenPace::P_limiter);
     s_elapsedTime += elapsedTime;                                           // the frame time
     ++s_frameNumber;
     // the "[perf]" run time probe (diagnostics, no original counterpart; nothing happens unless a sample is due)
     RuntimeProbe::endFrame(elapsedTime);
+    FrameStutter::mark(FrameStutter::S_probe);
+    LoadingScreenPace::frameEnd();
 }
 
-// the scene is told to go away (vtable slot 3: Scene::quit sets its "is over" byte, the scene's next processEvent answers IOR_BlockKillMe
+// the scene is told to go away (Scene::quit sets its "is over" byte, the scene's next processEvent answers IOR_BlockKillMe
 // and the IoWinManager drops it) and setScene(NULL) runs
 void Game::cleanupScene()
 {
@@ -496,7 +711,7 @@ void Game::setBrightnessContrastGammaStatics(bool space, float brightness, float
 Scene *Game::getScene() { return s_scene; }
 bool Game::hasScene() { return s_scene != nullptr; }
 bool Game::getSinglePlayer() { return s_singlePlayer; }
-void Game::setSinglePlayer(bool singlePlayer) { s_singlePlayer = singlePlayer; }   // the original stores the flag directly (SwgCuiLoginScreen ...)
+void Game::setSinglePlayer(bool singlePlayer) { s_singlePlayer = singlePlayer; }   // stands for the original's direct stores to the flag (SwgCuiLoginScreen ...)
 int Game::getInstallArgument() { return s_installArgument; }
 int Game::getFrameNumber() { return s_frameNumber; }
 float Game::getElapsedTime() { return s_elapsedTime; }
@@ -514,17 +729,17 @@ Object *Game::getPlayer()
 CreatureObject *Game::getPlayerCreature()
 {
     NetworkScene *const scene = dynamic_cast<NetworkScene *>(s_scene);
-    Object *const player = scene ? scene->getPlayer() : nullptr;              // NetworkScene +0x1c
+    Object *const player = scene ? scene->getPlayer() : nullptr;
     if (player && player->getObjectType() == 0x53434f54)                    // 'SCOT'
     {
-        ClientObject *const clientObject = player->asClientObject();        // vtable +0x44
+        ClientObject *const clientObject = player->asClientObject();
         if (clientObject)
-            return clientObject->asCreatureObject();                        // vtable +0x60
+            return clientObject->asCreatureObject();
     }
     return nullptr;
 }
 
-// dynamic_cast<CreatureObject *>(getPlayer) -> CreatureObject::getPlayerObject, else NULL
+// dynamic_cast<CreatureObject *>(getPlayer) (__RTDynamicCast) -> CreatureObject::getPlayerObject, else NULL
 PlayerObject *Game::getPlayerObject()
 {
     CreatureObject *const creature = dynamic_cast<CreatureObject *>(getPlayer());
@@ -546,7 +761,7 @@ MessageQueue *Game::getGameMessageQueue()
 InputMap *Game::getGameInputMap()
 {
     GroundScene *const scene = dynamic_cast<GroundScene *>(s_scene);
-    return scene ? scene->getGroundInputMap() : nullptr;                    // +0x4c
+    return scene ? scene->getGroundInputMap() : nullptr;
 }
 
 Object *Game::getSceneCamera()
@@ -606,7 +821,7 @@ void Game::setScene(Scene *scene)
         getPlayerPath(s_lastLoginId, s_lastClusterName, playerName, s_lastNetworkId);
     }
     s_scene = scene;
-    // the original clears the ClientCommandQueue here when scene is NULL (the command queue forgets the scene)
+    // the original: if (scene == 0) the command queue forgets the scene
     TerrainObject *const terrain = TerrainObject::getInstance();
     s_sceneId.clear();                                                      // the first assignment resets the vector
     if (s_scene)
@@ -636,9 +851,9 @@ void Game::setScene(Scene *scene)
     // NebulaManagerClient::loadScene (the nebulas of a "space_" scene id; any other id clears them); the client region and planet map
     // managers follow the scene through the SCENE_CHANGED message below
     NebulaManagerClient::loadScene(s_sceneId);
-    Log::write("Game::setScene: the command table holds %d commands", ClientCommandTables::load(s_space));       // before it nobody loaded the command tables: every command had hash 0
+    Log::write("Game::setScene: the command table holds %d commands", ClientCommandTables::load(s_space));       // without the load every command has hash 0
     Graphics::setBrightnessContrastGamma(getBrightness(), getContrast(), getGamma());
-    ShadowManager::setAllowed(!s_space);                                    // no shadows in space scenes (the appearances ask the ShadowManager)
+    ShadowManager::setAllowed(!s_space);                                    // no shadows in space scenes (the appearances ask)
 
     announceSceneChanged();
 }
@@ -646,7 +861,7 @@ void Game::setScene(Scene *scene)
 // the SCENE_CHANGED announcement.  First MessageDispatch: MessageBase("Game::SCENE_CHANGED") (the literal is "EGame::SCENE_CHANGED" + 1)
 // emitted by the Game emitter; ClientRegionManager, PlanetMapManagerClient and SwgCuiManager listen to it.  Then the typed Transceiver
 // Game::Messages::SceneChanged with true, and the receivers added / removed meanwhile (no typed receiver exists yet).  The original ends with
-// updateHudSceneType (the scene kind of the interface) and InputActivityManager::setInactive(IoWinManager::isInactive) (IoWinManager has no inactive query yet).
+// updateHudSceneType (the scene kind of the interface) and InputActivityManager::setInactive(IoWinManager::isInactive) (that call is not made here).
 void Game::announceSceneChanged()
 {
     if (s_emitter)
@@ -664,7 +879,7 @@ void Game::announceSceneChanged()
     updateHudSceneType();
 }
 
-// 3 before the first announcement, 2 after invalidateHudSceneType, else 0 ground / 1 space
+// the scene kind of the interface: 3 before the first announcement, 2 after invalidateHudSceneType, else 0 ground / 1 space
 int Game::getHudSceneType() { return s_hudSceneType; }
 
 // the scene kind of the interface is remembered; with a scene the audio fall off power follows it (Audio::setSoundFallOffPower: 5 for space, 3)
@@ -679,12 +894,12 @@ void Game::invalidateHudSceneType() { s_hudSceneType = 2; }
 
 
 // ======================================================================================================================================================
-// the player path, the scene kind of the interface and the scene cleanup timer
+// Player path, interface queries, scene cleanup, feature bits, preload and garbage collection
 // ======================================================================================================================================================
 
 bool Game::getPlayerPath(std::string &loginId, std::string &clusterName, Unicode::String &playerName, NetworkId &networkId)
 {
-    NetworkScene *const scene = dynamic_cast<NetworkScene *>(s_scene);      // the player of the NetworkScene (+0x1c)
+    NetworkScene *const scene = dynamic_cast<NetworkScene *>(s_scene);      // the player of the NetworkScene
     Object *const player = scene ? scene->getPlayer() : nullptr;
     if (!player)
         return false;
@@ -735,7 +950,7 @@ bool Game::isSameCharacterAsLast()
 bool Game::isSceneLoading()
 {
     const GroundScene *const ground = dynamic_cast<const GroundScene *>(s_scene);
-    return ground && ground->isLoading();                                   // GroundScene +0xa3
+    return ground && ground->isLoading();
 }
 
 bool Game::isSpaceInterface()
@@ -743,7 +958,7 @@ bool Game::isSpaceInterface()
     if (isSceneLoading())
         return s_space;
     const CreatureObject *const creature = getPlayerCreature();
-    if (!creature || creature->getSeatType() == 0)                          // CreatureObject +0x990
+    if (!creature || creature->getSeatType() == 0)
         return false;
     const GroundScene *const ground = dynamic_cast<const GroundScene *>(s_scene);
     if (!ground)
@@ -760,17 +975,17 @@ float Game::getTargetingRange()
     return isSpaceInterface() ? ConfigClientGame::getTargetingRangeSpace() : ConfigClientGame::getTargetingRangeGround();
 }
 
-// The ConfigClientGame value that the original tests here is written once, with 0, by ConfigClientGame::install: the timer is never blocked here.
+// The configuration flag the original tests here is written once, with 0, by ConfigClientGame::install, so the timer is never blocked.
 void Game::scheduleSceneCleanup()
 {
     s_cleanupTimerEnabled = true;
-    // the limit is the constant kCleanupTimerLimit (30.0f); s_cleanupTimer, the elapsed seconds, keeps its value as in the original (setScene clears the enable flag)
+    // the limit is 30.0f (the constant kCleanupTimerLimit); the elapsed seconds keep their value as in the original (setScene clears the enable flag)
 }
 
 bool Game::isSceneCleanupScheduled() { return s_cleanupTimerEnabled; }
 float Game::getSceneCleanupTimer() { return s_cleanupTimer; }
 
-// the bits (written in base 2, _ultoa) also go into the crash report as the static lines "GameFeatureBits: %s\n" and
+// the bits (written in base 2, _ultoa) also go into the crash report as the static lines "GameFeatureBits: %s\n"
 // "SubscriptionFeatureBits: %s\n" (CrashReportInformation::addStaticText)
 void Game::setGameFeatureBits(uint32_t bits)
 {
@@ -809,7 +1024,7 @@ void Game::preloadAssets(const ConfigFile &config)
         return;
     // the template lists, the TreeFile and the loader the original's install calls directly are the production host's
     PreloadedAssetHost::install(config);
-    // the MemoryManager byte counter is read before the clock and after it, as in the original
+    // the MemoryManager byte counter is read before the clock and after it, as the original does
     const unsigned long bytesBefore = MemoryManager::getCurrentNumberOfBytesAllocated();
     const int64_t before = Clock::timeMs();
     PreloadedAssetManager::install();
@@ -821,8 +1036,8 @@ void Game::preloadAssets(const ConfigFile &config)
         CoreDiag::unimplementedOnce("Game::preloadAssets: this program does not link the counting operator new (swg_shared_memory_operator_new): the MemoryManager "
                                     "byte counter stays 0 and the report line shows 0.00 MB");
     Report::setFlags(2);
-    // (bytes after - before) * 2^-20 and (the unsigned millisecond difference) * 0.001f,
-    // each rounded to the x87 precision control and stored as a double (GameMemoryLimit.h)
+    // x87: fild dword (bytes after - before) * fmul dword 2^-20 and fild qword (the unsigned millisecond difference) * fmul dword 0.001f
+    // each rounded to the precision control and stored as a double (GameMemoryLimit.h)
     s_lastPreloadSeconds = GameMemoryLimit::getPreloadSeconds(static_cast<uint32_t>(before), static_cast<uint32_t>(after));
     s_lastPreloadMegabytes = GameMemoryLimit::getPreloadMegabytes(static_cast<int>(bytesBefore), static_cast<int>(bytesAfter));
     Report::printf("Preloading took [%.2f] seconds and increased memory usage by [%.2f] MB.\n", s_lastPreloadSeconds, s_lastPreloadMegabytes);

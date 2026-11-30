@@ -12,7 +12,7 @@ namespace
 
 void MemoryBlockManagedObject::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("MemoryBlockManagedObject memoryBlockManager", true, 0xa0, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("MemoryBlockManagedObject memoryBlockManager", true, memoryBlockElementSize<MemoryBlockManagedObject>(0xa0), 0, 0, 0);
     ExitChain::add(&MemoryBlockManagedObject::remove, "MemoryBlockManagedObject::remove", 0, false);
 }
 

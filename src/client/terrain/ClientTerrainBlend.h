@@ -2,10 +2,10 @@
 // ClientTerrainBlend.h
 //
 //
-// What the function calls and the reconstruction takes as an interface (Resolver; the TerrainShaderManager is not reconstructed here):
+// What the function calls and the reconstruction takes as an interface (Resolver; the TerrainShaderManager is in src/client/terrain/wiring):
 //   getTextures(info, &texture0, &texture1)  one quarter / one half / three quarter blend shader
 //   getMainTexture(shader, 'MAIN', &texture) getShader(result)  (cached StaticShader for the texture / orientation list)
-// and the two config switches (disableTerrainBlending) and the flag the caller computes from (shaderGroupUseFirstChildOnly)
+// and the two config switches (disableTerrainBlending) and the flag the caller computes from shaderGroupUseFirstChildOnly
 // and ClientCreateChunkData +0x14 (chunk distance threshold, 64.0f).
 //
 // Result layout (0x40 bytes, 16 dwords):
@@ -18,6 +18,7 @@
 #include "ChunkData.h"
 
 #include <cstddef>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ClientTerrainBlend
 {
@@ -33,10 +34,8 @@ public:
         int         orientation[3];         // +0x30
         const void *shader;                 // +0x3c
     };
-#if defined(_M_IX86)
-    static_assert(sizeof(Result) == 0x40, "ClientChunk blend record is 16 dwords");
-    static_assert(offsetof(Result, layerTexture0) == 0x0c && offsetof(Result, layerMask) == 0x24 && offsetof(Result, orientation) == 0x30 && offsetof(Result, shader) == 0x3c, "layout");
-#endif
+    SWG_ORIGINAL_LAYOUT(sizeof(Result) == 0x40, "ClientChunk blend record is 16 dwords");
+    SWG_ORIGINAL_LAYOUT(offsetof(Result, layerTexture0) == 0x0c && offsetof(Result, layerMask) == 0x24 && offsetof(Result, orientation) == 0x30 && offsetof(Result, shader) == 0x3c, "layout");
 
     // the services of the TerrainShaderManager that the blend selection uses
     class Resolver

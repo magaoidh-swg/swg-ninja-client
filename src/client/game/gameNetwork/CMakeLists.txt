@@ -21,6 +21,7 @@ add_library(swg_client_game_game_network STATIC
     GameMessageRouter.cpp
     GameMessageAudit.cpp
     PendingReceivers.cpp
+    GameNetworkWireLog.cpp   # test infrastructure: the outgoing message stream of an offline run (x86 / x64 wire parity)
     GameNetwork.cpp)
 target_include_directories(swg_client_game_game_network PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(swg_client_game_game_network PUBLIC

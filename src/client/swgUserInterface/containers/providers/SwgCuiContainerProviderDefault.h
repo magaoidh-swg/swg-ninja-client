@@ -31,14 +31,14 @@ public:
     void onAddedToContainer(const ContainerMsg &msg);
     void onRemovedFromContainer(const ContainerMsg &msg);
 
-    virtual void getObjectVector(ObjectWatcherVector &owv);
+    virtual void getObjectVector(ObjectWatcherVector &objects);
     virtual ClientObject *getContainerObject();
     virtual const ClientObject *getContainerObject() const;
     ClientObject *getContainerSecondaryObject();
     const ClientObject *getContainerSecondaryObject() const;
     virtual const std::string &getSlotName() const;
     virtual void setContainerObject(ClientObject *containerObject, const std::string &slotName);
-    virtual void setObjectSorting(const IntVector &iv);
+    virtual void setObjectSorting(const IntVector &sortedIndices);
     virtual void onOpeningAndClosing(bool opening);
     virtual int getTotalVolume() const;
     virtual int getCurrentVolume() const;
@@ -55,7 +55,7 @@ private:
     typedef std::set<const ClientObject *> ObjectSet;
 
     bool populateFromContainer(const ClientObject &containerObject, const ObjectSet &currentObjSet, ObjectSet &actualObjSet);
-    void getObjectVectorFromSlot(ObjectWatcherVector &owv);
+    void getObjectVectorFromSlot(ObjectWatcherVector &objects);
     void checkReleaseContainerOpenReference();
 
     CachedNetworkId *m_containerId;             // +0xC

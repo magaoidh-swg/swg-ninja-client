@@ -8,6 +8,7 @@
 
 #include "GameCamera.h"
 #include "Watcher.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CellProperty;
 class MessageQueue;
@@ -97,8 +98,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(FreeCamera) == 0x2a0, "FreeCamera is 0x2a0 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(FreeCamera) == 0x2a0, "FreeCamera is 0x2a0 bytes");
 
 #endif

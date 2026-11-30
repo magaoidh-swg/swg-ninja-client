@@ -1,18 +1,20 @@
 // ImageDesignerRoutes.cpp -- the two HUD actions the server's ImageDesignStart message (controller message 0x23a) performs.
 //
 // PlayerCreatureController::handleMessage builds the text "<id> <terminal id> <holo emote or none>" and runs the action "imageDesignerDesigner" (the player is the designer:
-// the first id is the recipient's) or "imageDesignerRecipient" (the player is the recipient: the first id is the designer's) through CuiActionManager::performAction
-// (PlayerMessageBindings::performUiAction -> CuiManagersHost).  SwgCuiHudAction::performAction registers both ids; this file supplies the routes for them.
-// The two branches of the HUD router:
+// the first id is the recipient's) or "imageDesignerRecipient" (the player is the recipient: the first id is the designer's) through CuiActionManager::performAction /
+// PlayerMessageBindings::performUiAction -> CuiManagersHost.  SwgCuiHudAction::performAction registers both ids but the reconstructed router has no route for them (its fall-through reports
+// "registered but not reconstructed"); this file supplies them.  The two branches of the HUD router (the static ids of the
+// action table):
 //   * Unicode::tokenize splits the parameter at white space; anything but exactly three tokens does nothing
 //   * the first two tokens become NetworkIds, the third stays a narrow string
-//   * "imageDesignerDesigner" : CuiMediatorFactory::activateInWorkspace("WS_ImageDesignerDesigner", false, true);
+//   * "imageDesignerDesigner": CuiMediatorFactory::activateInWorkspace("WS_ImageDesignerDesigner", false, true);
 //     when the window exists setTerminal(second id), setCurrentHoloemote(third) unless it equals "none",
 //     setRecipient(first id)
 //   * "imageDesignerRecipient": the same with "WS_ImageDesignerRecipient", setTerminal, setCurrentHoloemote,
 //     setDesigner(first id)
 //   * the route answers true after the token cleanup, with or without the window.
 // The HUD binds its router (GroundHudBindings::install), so the route wraps it after it has run (ClientScreenHosts::installAfterGame), like the consent and commerce routes.
+//
 #include "ScreenHostsInternal.h"
 
 #include "CuiMediator.h"

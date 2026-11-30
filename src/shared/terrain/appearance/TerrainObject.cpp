@@ -18,6 +18,8 @@ namespace
     bool s_debugReport = false;
     std::vector<TerrainObject::TerrainChangedFunction> s_terrainChangedFunctions;
     const float kInvalidPosition = FLT_MAX;
+    TerrainObject::DestroyingFunction s_destroyingFunction = nullptr;   // improvement, not in the original
+    TerrainObject::HeightReuser s_heightReuser = nullptr;               // improvement, not in the original
 
     // The result of the collision queries: object, point, normal (the first 0x1c bytes of CollisionInfo, see ClientWorld.h)
     struct CollisionInfoLayout
@@ -27,7 +29,7 @@ namespace
         Vector normal;             // +0x10
     };
 
-    inline float f(double v) { return static_cast<float>(v); }
+    inline float asFloat(double v) { return static_cast<float>(v); }
 
     // The normal rotation the compiler inlined into the query members (Transform::rotate_l2p, rows summed in two different orders):
     //  variant A (getHeight with normal, collide): x = (m02 nz + m01 ny) + m00 nx, y = (m12 nz + m10 nx) + m11 ny, z = (m22 nz + m20 nx) + m21 ny
@@ -40,7 +42,7 @@ namespace
         const double x = rd(rd(rd(static_cast<double>(m[0][2]) * n.z) + rd(static_cast<double>(m[0][1]) * n.y)) + rd(static_cast<double>(m[0][0]) * n.x));
         const double y = rd(rd(rd(static_cast<double>(m[1][2]) * n.z) + rd(static_cast<double>(m[1][0]) * n.x)) + rd(static_cast<double>(m[1][1]) * n.y));
         const double z = rd(rd(rd(static_cast<double>(m[2][2]) * n.z) + rd(static_cast<double>(m[2][0]) * n.x)) + rd(static_cast<double>(m[2][1]) * n.y));
-        return Vector(f(x), f(y), f(z));
+        return Vector(asFloat(x), asFloat(y), asFloat(z));
     }
     Vector rotateNormalB(const Transform &t, const Vector &n)
     {
@@ -49,7 +51,7 @@ namespace
         const double x = rd(rd(rd(static_cast<double>(m[0][1]) * n.y) + rd(static_cast<double>(m[0][2]) * n.z)) + rd(static_cast<double>(m[0][0]) * n.x));
         const double y = rd(rd(rd(static_cast<double>(m[1][1]) * n.y) + rd(static_cast<double>(m[1][0]) * n.x)) + rd(static_cast<double>(m[1][2]) * n.z));
         const double z = rd(rd(rd(static_cast<double>(m[2][1]) * n.y) + rd(static_cast<double>(m[2][0]) * n.x)) + rd(static_cast<double>(m[2][2]) * n.z));
-        return Vector(f(x), f(y), f(z));
+        return Vector(asFloat(x), asFloat(y), asFloat(z));
     }
 }
 
@@ -57,7 +59,7 @@ namespace
 // statics
 // =====================================================================================================================================
 
-// registers the debug flag SharedTerrain/debugReport; the ExitChain entry "TerrainObject::remove" unregisters it
+// DebugFlags::registerFlag("SharedTerrain", "debugReport", 0), ExitChain "TerrainObject::remove" (= unregisterFlag)
 void TerrainObject::install()
 {
     DebugFlags::registerFlag(s_debugReport, "SharedTerrain", "debugReport", &TerrainObject::debugDump, 0);
@@ -87,6 +89,14 @@ void TerrainObject::debugDump()
 
 float TerrainObject::getMaximumValidHeightInMeters() { return ConfigSharedTerrain::getMaximumValidHeightInMeters(); }
 
+// Improvement, no counterpart in the original: see TerrainObject.h
+void TerrainObject::setDestroyingFunction(DestroyingFunction destroyingFunction) { s_destroyingFunction = destroyingFunction; }
+TerrainObject::DestroyingFunction TerrainObject::getDestroyingFunction() { return s_destroyingFunction; }
+
+// Improvement, no counterpart in the original: see TerrainObject.h
+void TerrainObject::setHeightReuser(HeightReuser reuser) { s_heightReuser = reuser; }
+TerrainObject::HeightReuser TerrainObject::getHeightReuser() { return s_heightReuser; }
+
 // =====================================================================================================================================
 // construction
 // =====================================================================================================================================
@@ -105,7 +115,7 @@ void TerrainObject::initializeCaches()
     m_cachedPositionWaterHeight = 0.0f;
 }
 
-// Object, the three caches, vptr = this
+// Object, the three caches, vptr, the instance pointer = this
 TerrainObject::TerrainObject() : Object()
 {
     initializeCaches();
@@ -120,9 +130,12 @@ TerrainObject::TerrainObject(const ObjectNotification &notification) : Object()
     addNotification(notification);
 }
 
-// leaves the world when in it (the non virtual TerrainObject::removeFromWorld = Object's body), clears the instance
+// leaves the world when in it (the non virtual TerrainObject::removeFromWorld = Object's body), clears the instance.
+// Improvement ([ClientImprovements] safeTeardown): the destroying function runs first, while the object is whole (see TerrainObject.h); there is none with the key off.
 TerrainObject::~TerrainObject()
 {
+    if (s_destroyingFunction)
+        s_destroyingFunction(*this);
     if (isInWorld())
         Object::removeFromWorld();
     s_instance = nullptr;
@@ -175,7 +188,7 @@ bool TerrainObject::getLogicalHeight(const Vector &position_w, float swimHeight,
         const double lowered = rd(static_cast<double>(waterHeight) - static_cast<double>(swimHeight));
         if (static_cast<double>(realHeight) < lowered)
         {
-            logicalHeight = f(lowered);
+            logicalHeight = asFloat(lowered);
             return true;
         }
     }
@@ -194,7 +207,7 @@ bool TerrainObject::getLogicalHeight(const Vector &position_w, float swimHeight,
         const double lowered = rd(static_cast<double>(waterHeight) - static_cast<double>(swimHeight));
         if (static_cast<double>(realHeight) < lowered)
         {
-            logicalHeight = f(lowered);
+            logicalHeight = asFloat(lowered);
             return true;
         }
     }
@@ -245,6 +258,38 @@ bool TerrainObject::getHeight(const Vector &position_w, float &height, Vector &n
     }
     const Vector position_o = getTransform_o2w().rotateTranslate_p2l(position_w);
     const bool result = getCastedAppearance()->getHeight(position_o, height, normal);
+    if (result)
+    {
+        normal = rotateNormalA(getTransform_o2w(), normal);
+        m_cachedPositionNormalX = x;
+        m_cachedPositionNormalZ = z;
+        m_cachedPositionNormalHeight = height;
+        m_cachedPositionNormalNormal = normal;
+    }
+    else
+    {
+        m_cachedPositionNormalX = kInvalidPosition;
+        m_cachedPositionNormalZ = kInvalidPosition;
+    }
+    return result;
+}
+
+// Improvement ([ClientImprovements] fastObjectWork; new code, no counterpart in the original): above, step for step, with the appearance's query (slot 45)
+// answered by the reuser (TerrainObject.h).  Without a reuser it is getHeight.
+bool TerrainObject::getHeightReusing(const Vector &position_w, float &height, Vector &normal, FastAlters::TerrainHeightReuse &reuse) const
+{
+    if (!s_heightReuser)
+        return getHeight(position_w, height, normal);
+    const float x = position_w.x;
+    const float z = position_w.z;
+    if (s_useCache && x == m_cachedPositionNormalX && z == m_cachedPositionNormalZ)
+    {
+        height = m_cachedPositionNormalHeight;
+        normal = m_cachedPositionNormalNormal;
+        return true;
+    }
+    const Vector position_o = getTransform_o2w().rotateTranslate_p2l(position_w);
+    const bool result = s_heightReuser(*getCastedAppearance(), position_o, height, normal, reuse);   // = getCastedAppearance()->getHeight(position_o, height, normal)
     if (result)
     {
         normal = rotateNormalA(getTransform_o2w(), normal);
@@ -337,7 +382,7 @@ int TerrainObject::calculateChunkX(const Vector &position_w) const
     const double dy = rd(static_cast<double>(position_w.y) - m[1][3]);
     const double dx = rd(static_cast<double>(position_w.x) - m[0][3]);
     const double value = rd(rd(rd(dz * m[2][0]) + rd(dy * m[1][0])) + rd(dx * m[0][0]));
-    return getCastedAppearance()->calculateChunkX(f(value));
+    return getCastedAppearance()->calculateChunkX(asFloat(value));
 }
 
 // slot 62: ((z - tz) * m22 + (y - ty) * m12) + (x - tx) * m02
@@ -349,7 +394,7 @@ int TerrainObject::calculateChunkZ(const Vector &position_w) const
     const double dy = rd(static_cast<double>(position_w.y) - m[1][3]);
     const double dx = rd(static_cast<double>(position_w.x) - m[0][3]);
     const double value = rd(rd(rd(dz * m[2][2]) + rd(dy * m[1][2])) + rd(dx * m[0][2]));
-    return getCastedAppearance()->calculateChunkZ(f(value));
+    return getCastedAppearance()->calculateChunkZ(asFloat(value));
 }
 
 float TerrainObject::getChunkHeight(int chunkX, int chunkZ) const { return getCastedAppearance()->getChunkHeight(chunkX, chunkZ); }

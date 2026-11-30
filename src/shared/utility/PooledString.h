@@ -9,6 +9,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class PooledString
 {
@@ -44,8 +45,6 @@ private:
     const std::string *m_string;                 // +0
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(PooledString) == 4, "PooledString is one pointer");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PooledString) == 4, "PooledString is one pointer");
 
 #endif

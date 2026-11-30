@@ -49,7 +49,7 @@ public:
     virtual bool  usesSample(const CrcString &path) const;
     virtual void  reset();
 
-    // VehicleHoverDynamicsClient reads the fade out of the sound it replaces: the manual fade out state of the sound (+0x4a0 / +0x474 / +0x49c)
+    // The manual fade out state of the sound (+0x4a0 / +0x474 / +0x49c); VehicleHoverDynamicsClient reads the fade out of the sound it replaces.
     bool  isManualFadeOutStarted() const { return m_manualFadeOutStarted; }
     float getFadeOutTime() const { return m_fadeOutTime; }
     float getFadeOutTimer() const { return m_fadeOutTimer; }

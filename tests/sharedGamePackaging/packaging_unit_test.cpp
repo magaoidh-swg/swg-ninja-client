@@ -1,5 +1,5 @@
-// packaging_unit_test -- behaviour tests of the shared game packaging code: error paths (the C++ exception path), documented quirks, synthetic tables
-// for the data driven managers and the Transceiver notifications of Waypoint.
+// packaging_unit_test -- behaviour tests of the shared game packaging library: error paths (the C++ exception path), documented quirks of the original,
+// synthetic tables for the data driven managers and the Transceiver notifications of Waypoint.
 #include "TestSupport.h"
 
 #include "AuctionTokenArchive.h"
@@ -488,7 +488,6 @@ namespace
         CHECK(uniq.size() == 118, "names are unique");
         CHECK(SharedObjectAttributes::armorRating == "armorRating" && SharedObjectAttributes::StringTables::Name == "obj_attr_n", "values");
     }
-
 }
 
 int main()
@@ -501,7 +500,7 @@ int main()
     ObjectTemplateSupport::setFileOpener([&provider](const std::string &n, std::vector<uint8_t> &out) { return provider.read(n, out); });
     provider.files["misc/planet_crc_string_table.iff"] = crcStringTableFile({ "tatooine", "naboo" });
 
-    // an exception escaping a test (e.g. a Fatal() of the code under test) is a failure, not a crash
+    // an exception escaping a test (e.g. a Fatal() of the library) is a failure, not a crash
 #define RUN_TEST(call) try { call; } catch (const std::exception &e) { ++g_fail; printf("FAIL: exception escaped %s: %s\n", #call, e.what()); }
     RUN_TEST(testOutOfBand());
     RUN_TEST(testWaypoint());

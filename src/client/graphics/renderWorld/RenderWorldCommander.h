@@ -1,7 +1,8 @@
-// RenderWorldCommander.h -- RenderWorldCommander (a DPVS::Commander subclass, sizeof 8).
+// RenderWorldCommander (DPVS::Commander subclass, sizeof 8)
+// RenderWorldCommander.h
 //
 // DPVS::Camera::resolveVisibility(commander, 8, 0) walks the cells and portals visible from the camera and calls command(what) for each event.  The commands the exe
-// handles (everything else is ignored); names are inferred from what each handler does:
+// handles (everything else is ignored); the names describe what each handler does:
 //   0x00  begin the camera's cell        remembers the camera's viewport origin (scissor), ShaderPrimitiveSorter::pushCell(camera cell)
 //   0x01  end the camera's cell          ShaderPrimitiveSorter::popCell, scissor off
 //   0x10  enter a portal's target cell   pushCell(the CellProperty stored as user pointer of PhysicalPortal::getTargetCell)

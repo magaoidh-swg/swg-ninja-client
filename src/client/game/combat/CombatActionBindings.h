@@ -1,8 +1,8 @@
-// CombatActionBindings.h -- installs the runtime combat playback actions into the seams that were waiting for them
+// CombatActionBindings.h -- installs the runtime combat playback actions into the seams of the playback and template libraries:
 //   * GamePlaybackServices::setActionFactory for PlaySkeletalAnimationAction, PlayParticleSystemAction, HardpointTargetAction, UseLightningAction, ThrowSwordAction,
-//     TemporaryAttachedObjectAction and the FireProjectileAction factory (the templates return UnreconstructedGameAction without them); adds GrenadeLobAction
+//     TemporaryAttachedObjectAction and the FireProjectileAction factory (the templates return UnreconstructedGameAction without them), GrenadeLobAction,
 //     HomingTargetAction, WaitForBoltAction, FaceTargetAction, ChangeScaleAction, ArcTargetAction, AlignToHardpointAction, StartTrailsAction and the stopTrails hook
-// of StopTrailsActionTemplate (only FireTurretActionTemplate's turret hook, space, stays unbound)
+// of StopTrailsActionTemplate (FireTurretActionTemplate's turret hook is bound by FireTurretBinding)
 //   * the GamePlaybackServices hooks fireProjectile, fireSetup, cloneWeapon, setCreaturePosture and getCreatureScaleFactor
 //   * the ClientTemplateExternals hooks that create the NonTrackingProjectile and TrackingProjectile of a weapon template
 //   * the install steps of the action classes (PlaySkeletalAnimationAction::install, UseLightningAction::install, ...).

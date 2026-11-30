@@ -1,4 +1,4 @@
-// WorldRemaindersBindings.h -- binds the world classes that were reconstructed but never connected to the game, and the terrain modification layers of the objects
+// WorldRemaindersBindings.h -- binds the banner / flag controllers, the flora clearing notification and the terrain modification layers of the objects:
 //   * banners and flags of the client data files: ClientDataFileExternals' createBannerController / createFlagController (BannerController, FlagController
 //     WindControllers.cpp), the wind they read (ClientWind::getVelocity = WeatherManager::getScaledWindVelocity_w) and the non-collidable flora clearing notification
 //   * the terrain modification layer of an object (ClientObject::setLayer): the .lay loader TerrainModificationHelper::importLayer behind

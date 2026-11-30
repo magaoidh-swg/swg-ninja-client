@@ -1,6 +1,6 @@
 // w17_05_core3_wire_test -- the commerce packets as the Core3 server writes and reads them, against the client.
 //
-//   client -> server  the messages the client's managers send (ClientSecureTradeManager, AuctionManagerClient) are read with Core3's own parse sequences (those of its
+//   client -> server  the messages the client's managers send (ClientSecureTradeManager, AuctionManagerClient) are read with Core3's own parse sequences (they follow the
 //                     callback classes, see Core3Commerce.h): the secure trade request controller message 0x115 (ItemDropTradeCallback: shiftOffset(16) then the target), the trade
 //                     messages, the bazaar query / details / bid / create / withdraw / retrieve messages, IsVendorOwnerMessage.  The values read must be the values sent and no
 //                     byte may be left over.
@@ -144,7 +144,7 @@ int main()
     CSTM::install();
     CSTM::TestAccess::resetAllForTests();
 
-    {   // trade on a player (CuiSecureTradeManager::initiateTrade -> ClientSecureTradeManager::initiateTrade): the request is controller message 0x115
+    {   // /trade on a player (CuiSecureTradeManager::initiateTrade -> ClientSecureTradeManager::initiateTrade): the request is controller message 0x115
         const bool started = CSTM::initiateTrade(NetworkId(kThem), NetworkId::cms_invalid, false);
         CHECK(started);
         CHECK_EQ(trade.appended.size(), static_cast<size_t>(1));

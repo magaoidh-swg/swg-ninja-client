@@ -1,5 +1,5 @@
-// SwgCuiLoginTestSupport.h -- TEST-ONLY helpers shared by the login tests: a page loader that knows the REAL control widgets (Button, Checkbox, Text, Textbox, Image
-// Data, DataSource) plus stand-ins for the widgets other libraries own (Table = UITable, Viewer = CuiWidget3dObjectListViewer, Listbox = UIListbox), and the
+// SwgCuiLoginTestSupport.h -- TEST-ONLY helpers shared by the tests: a page loader that knows the REAL control widgets (Button, Checkbox, Text, Textbox, Image
+// Data, DataSource) plus stand-ins for the widgets other packages own (Table = UITable, Viewer = CuiWidget3dObjectListViewer, Listbox = UIListbox), and the
 // SwgCuiLoginHost hooks that record what the screens ask of the rest of the game.
 #ifndef SWG_TESTS_SWGCUILOGIN_SUPPORT_H
 #define SWG_TESTS_SWGCUILOGIN_SUPPORT_H

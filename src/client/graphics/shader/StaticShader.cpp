@@ -14,7 +14,7 @@ namespace
 
     // Calls StaticShaderGraphicsData::update (vtable slot 1). The retail code dereferences the pointer unconditionally; an invalid shader (no
     // graphics data because no implementation is supported) would crash there, we skip the call.
-    template <class GD, class S> void updateGd(GD *gd, const S &shader) { if (gd) gd->update(shader); }
+    template <class Data, class S> void updateGraphicsData(Data *data, const S &shader) { if (data) data->update(shader); }
 
     template <class Map> Map *copyMapIfShared(Map *current, Map *templateMap)
     {
@@ -203,7 +203,7 @@ void StaticShader::setMaterial(Tag tag, const Material &material)
     // and the graphics data is updated all the same. No Warning (the retail exe has no string for it).
     if (i != m_materialMap->end())
         i->second = material;
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
 }
 
 void StaticShader::setTexture(Tag tag, const Texture &texture)
@@ -230,7 +230,7 @@ void StaticShader::setTexture(Tag tag, const Texture &texture)
     i->second.placeholder = false;
     i->second.texture = &texture;
     ShaderHost::services().textureFetch(i->second.texture);
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
     if (m_graphicsData)
         m_textureSortKey = m_graphicsData->getTextureSortKey();
 }
@@ -249,7 +249,7 @@ void StaticShader::setTextureCoordinateSet(Tag tag, uint8_t textureCoordinateSet
     StaticShaderTemplate::TextureCoordinateSetMap::iterator i = m_textureCoordinateSetMap->find(tag);
     if (i != m_textureCoordinateSetMap->end())       // no not-found check / Warning (see setMaterial), update regardless
         i->second = textureCoordinateSet;
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
 }
 
 void StaticShader::setAlphaTestReferenceValue(Tag tag, uint8_t alphaReferenceValue)
@@ -263,7 +263,7 @@ void StaticShader::setAlphaTestReferenceValue(Tag tag, uint8_t alphaReferenceVal
     StaticShaderTemplate::AlphaTestReferenceValueMap::iterator i = m_alphaTestReferenceValueMap->find(tag);
     if (i != m_alphaTestReferenceValueMap->end())    // no not-found check / Warning (see setMaterial), update regardless
         i->second = alphaReferenceValue;
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
 }
 
 void StaticShader::setStencilReferenceValue(Tag tag, uint32_t stencilReferenceValue)
@@ -277,7 +277,7 @@ void StaticShader::setStencilReferenceValue(Tag tag, uint32_t stencilReferenceVa
     StaticShaderTemplate::StencilReferenceValueMap::iterator i = m_stencilReferenceValueMap->find(tag);
     if (i != m_stencilReferenceValueMap->end())      // no not-found check / Warning (see setMaterial), update regardless
         i->second = stencilReferenceValue;
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
 }
 
 void StaticShader::setTextureFactor(Tag tag, uint32_t textureFactor)
@@ -295,7 +295,7 @@ void StaticShader::setTextureFactor(Tag tag, uint32_t textureFactor)
         return;
     }
     i->second = textureFactor;
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
 }
 
 void StaticShader::setTextureScroll(Tag tag, const StaticShaderTemplate::TextureScroll &textureScroll)
@@ -313,7 +313,7 @@ void StaticShader::setTextureScroll(Tag tag, const StaticShaderTemplate::Texture
         return;
     }
     i->second = textureScroll;
-    updateGd(m_graphicsData, *this);
+    updateGraphicsData(m_graphicsData, *this);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------

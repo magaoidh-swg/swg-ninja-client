@@ -4,6 +4,7 @@
 #include "CombatActionMath.h"
 #include "CreatureController.h"
 #include "FaceTargetActionTemplate.h"
+#include "MathCommon.h"
 #include "Object.h"
 #include "PlaybackScript.h"
 #include "SkeletalAppearance2.h"
@@ -13,9 +14,9 @@
 namespace
 {
     // the two dynamic initialisers of the file; the products of two floats are exact at 53 bits, so the start-up precision does not matter
-    const float cs_pi = 3.1415927f;                                    // 0x40490fdb
-    const float cs_defaultMaxRotationalSpeed = cs_pi + cs_pi;
-    const float cs_degree = cs_pi * 0.0055555556900799274f;            // pi * (1/180)f, as in ThrowSwordAction
+    // pi is SharedMath::PI (0x40490fdb; the client reads its own copy of the float)
+    const float cs_defaultMaxRotationalSpeed = SharedMath::PI + SharedMath::PI;
+    const float cs_degree = SharedMath::PI * 0.0055555556900799274f;   // pi * (1/180)f (as ThrowSwordAction's)
     const float cs_defaultIgnoreDeadReckoningDuration = 5.0f;
 }
 
@@ -60,7 +61,7 @@ bool FaceTargetAction::update(float deltaTime, PlaybackScript &script)
         {
             float duration = cs_defaultIgnoreDeadReckoningDuration;
             script.getFloatVariable(actionTemplate.getIgnoreDeadReckoningDurationVariable(), duration);
-            controller->setServerSnapDuration(duration);                                                            // vtable slot 13 (+0x34)
+            controller->setServerSnapDuration(duration);
         }
         m_initialized = true;
     }
@@ -70,7 +71,7 @@ bool FaceTargetAction::update(float deltaTime, PlaybackScript &script)
     const Vector targetPosition_o = rotator->getTransform_o2w().rotateTranslate_p2l(targetPosition_w);
     const float yaw = CombatActionMath::fpatanToFloat(targetPosition_o.x, targetPosition_o.z);
 
-    // on target: -threshold <= yaw <= threshold (an unordered yaw keeps turning, as the jp branches of the original do)
+    // on target: -threshold <= yaw <= threshold (an unordered yaw keeps turning, as the jp branches of do)
     const float threshold = m_onTargetThresholdAngle;
     if (-threshold <= yaw && yaw <= threshold)
         return false;
@@ -89,7 +90,7 @@ bool FaceTargetAction::update(float deltaTime, PlaybackScript &script)
         const float negativeStep = static_cast<float>(-step);
         amount = (yaw < negativeStep) ? negativeStep : yaw;
     }
-    rotator->yaw_o(amount);                                        // inline Object::yaw_o: yaw_l, the rotation counter (reorthonormalize at 255), slot 21
+    rotator->yaw_o(amount);                                        // inline Object::yaw_o: yaw_l, the rotation counter (reorthonormalize at 255), rotationChanged
 
     const double timeToLive = r(static_cast<double>(m_timeToLive) - deltaTime);
     m_timeToLive = static_cast<float>(timeToLive);

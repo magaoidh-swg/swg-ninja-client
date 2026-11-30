@@ -4,7 +4,7 @@
 //   (ObjectControllerMessage 0x1B / 0x1DB: the creature's id, then the text as a Unicode string) goes through ObjControllerMessage -> ControllerWireBridge ->
 //   PlayerCreatureController::handleMessage case 0x1db -> PlayerObject::setBiography / setBiographyRetrieved -> the BiographyRetrieved
 //   transceiver of the original -> the editor (status "success", the text) and the character sheet / examine tags; a changed text is saved as "setBiographyAdmin".
-// The Core3 layouts are written by hand (its packets/object/Biography.h, ObjectControllerMessage.h).  No client assets are needed.
+// No client assets are needed.
 #include "W2003Support.h"
 #include "W821Support.h"
 

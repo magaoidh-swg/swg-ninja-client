@@ -4,6 +4,7 @@
 #define SWG_SHARED_COLLISION_FLOOR_MULTILIST_H
 
 #include "BaseClass.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MultiListNode;
 
@@ -83,8 +84,8 @@ private:
     MultiListNode &operator=(const MultiListNode &);
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(MultiListHandle) == 0x14, "MultiListHandle layout recovered");
-static_assert(sizeof(void *) != 4 || sizeof(MultiListNode) == 0x20, "MultiListNode layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(MultiListHandle) == 0x14, "MultiListHandle layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(MultiListNode) == 0x20, "MultiListNode layout recovered");
 
 // iterators over the objects / data hanging on the other colour of a list (T is the derived type of the other side's objects)
 template <class T>

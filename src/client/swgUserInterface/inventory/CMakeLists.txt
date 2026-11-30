@@ -1,5 +1,5 @@
 # swg_client_inventory -- the inventory screens: SwgCuiInventory, SwgCuiInventoryContainer (its Icons and Details
-# views and the details table model), SwgCuiAttachmentList, the "ui" StringIds they use and the seams to the neighbouring code (InventoryHost).
+# views and the details table model), SwgCuiAttachmentList, the "ui" StringIds they use and the seams to the neighbours (InventoryHost).
 foreach(dep swg_client_userinterface swg_client_ui swg_client_ui_data swg_client_hud swg_client_cui_icons swg_client_swgcui_container_providers swg_client_cui_managers
             swg_client_cui_text swg_client_game_object swg_client_game_world swg_client_game_game_network swg_client_game_object_social swg_shared_object
             swg_shared_message_dispatch swg_shared_localization swg_shared_game_packaging swg_shared_game_object_template swg_shared_network_messages)

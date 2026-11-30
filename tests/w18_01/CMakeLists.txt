@@ -1,4 +1,4 @@
-# Tests of the chat window: its callbacks and receivers, the tab drag / world drop, the popup menu and the tab editor seam, the settings, the
+# Chat window tests: the chat window's callbacks and receivers, the tab drag / world drop, the popup menu and the tab editor seam, the settings, the
 # "commands" parser and the chat colour pane.  Every test name starts with "w18_01_" (ctest -R ^w18_01_).
 #   w18_01_chat_window_replay_test     Core3 chat traffic (tells, chat rooms, mail headers) through the real managers and the production window binding into the tabs;
 #                                      match making / who / friend / ignore lists, the tab editor's ChangeCompleted
@@ -6,6 +6,7 @@
 #                                      box, the chat actions, the settings round trip
 #   w18_01_command_table_parser_test   CuiCommandTableParser: the display group filters, the queued command and its parameters, the jedi state rebuild, the strategy route
 #   w18_01_chat_colors_test            SwgCuiOptChatColors: the palette picker, the colour tables in the lists, a picked colour, the word / sentence buttons
+# W1801Support.h is also used by tests/w19_04.
 get_filename_component(SWG_W1801_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 function(swg_w1801_test name)
     cmake_parse_arguments(T "" "" "SOURCES;LIBS" ${ARGN})
@@ -22,7 +23,7 @@ endfunction()
 
 if(TARGET swg_client_cui_chat_screens_bindings)
     swg_w1801_test(w18_01_chat_window_replay_test LIBS swg_client_cui_chat_screens_bindings swg_shared_localization swg_shared_network_messages)
-    # WorldDropHost.cpp (cuiGame/hosts) is the production DragOver test of the world; it is compiled into the test
+    # WorldDropHost.cpp (cuiGame/hosts) is the production DragOver test of the world; it is compiled in as tests/w16_01 does
     swg_w1801_test(w18_01_chat_window_ui_test SOURCES ${SWG_W1801_ROOT}/src/client/cuiGame/hosts/WorldDropHost.cpp
         LIBS swg_client_cui_chat_screens_bindings swg_client_hud swg_shared_localization swg_shared_network_messages)
 endif()

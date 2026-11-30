@@ -5,7 +5,7 @@
 //   selected | +0xa4 table | +0xa8 table model | +0xac sampleBar | +0xb0 vector of the recommendation bars | +0xb4 connection ready | +0xb8 Callback * | +0xbc
 //   connection pending | +0xbd drop connection | +0xc0 requested cluster id | +0xc4 elapsed seconds | +0xc8 refreshing.
 //
-// The table is the UITable widget (type 0x55), which is not reconstructed yet: everything the screen asks of the widget itself goes through
+// The table is the UITable widget (type 0x55): everything the screen asks of the widget itself goes through
 // SwgCuiLoginHost::Services::table*; the table MODEL (UITableModelDefault) is the real class.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUICLUSTERSELECTION_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUICLUSTERSELECTION_H

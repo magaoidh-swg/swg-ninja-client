@@ -1,4 +1,4 @@
-// SharedConstructionContractObjectTemplate.cpp -- generated from the object template specification; see SharedConstructionContractObjectTemplate.h.
+// SharedConstructionContractObjectTemplate.cpp -- generated code (see SharedConstructionContractObjectTemplate.h).
 #include "SharedConstructionContractObjectTemplate.h"
 #include "TemplateLoadHelpers.h"
 

@@ -2,13 +2,13 @@
 // SkeletonTemplateList (registry/cache), SkeletonTemplateTransformNameMap.
 //
 // SkeletonTemplate (base, sizeof 0x18): +4 refcount, +8 PersistentCrcString name.
-//   fetch (++refcount), release (--refcount < 1 -> stopTracking + virtual delete).
+//   fetch (++refcount), release (--refcount < 1 -> stopTracking + virtual delete)
 // BasicSkeletonTemplate: +0x18 int jointCount, +0x1c vector<PersistentCrcString*>* jointNames, +0x20 map<CrcString*,int>*
 //   jointNameIndexMap, +0x24 vector<int>* parentIndices, +0x28 vector<Quaternion>* preMultiply, +0x2c postMultiply, +0x30 vector<Vector>* bindPoseTranslations,
 //   +0x34 vector<Quaternion>* bindPoseRotations, +0x38 vector<JointRotationOrder>*, +0x3c vector<ModelToJointInfo*>*, +0x40 TransformNameMap* (lazy).
-//   load: SKTM (0x534b544d) -> version 0001 (NAME PRNT RPRE RPST BPTR BPRO BPMJ JROR) or 0002 (... without BPMJ);
+//   load: SKTM (0x534b544d) -> version 0001 (NAME PRNT RPRE RPST BPTR BPRO BPMJ JROR) or 0002 (... without BPMJ),
 //   otherwise Fatal "unknown SkeletalTemplate version [%s]".
-//   createSkeleton is defined in appearance/Skeleton.cpp, next to the Skeleton class; install registers SKTM and an ExitChain entry.
+//   createSkeleton is defined in appearance/Skeleton.cpp, next to the Skeleton class; BasicSkeletonTemplate::install registers SKTM (ExitChain).
 // LodSkeletonTemplate (sizeof 0x24): +0x18 vector<const BasicSkeletonTemplate*>; install(allowLod0Skipping)
 //   registers SLOD (0x534c4f44) with create and reads ClientSkeletalAnimation/skipL0 (default false); getDetailCount = min(4, size);
 //   fetchBasicSkeletonTemplate; load (SLOD 0000: INFO int16 lodCount, then one skeleton template per LOD (skipping LOD 0 when skipL0)).
@@ -130,7 +130,7 @@ public:
     int getLoadedVersion() const { return m_loadedVersion; }
 
 private:
-    typedef LessPointerComparator LessCrcStringPointer;   // compares the pointees with CrcString::operator< (src/shared/foundation/LessPointerComparator.h)
+    typedef LessPointerComparator LessCrcStringPointer;   // CrcString::operator< on the pointees (src/shared/foundation/LessPointerComparator.h)
     typedef std::map<const CrcString *, int, LessCrcStringPointer> JointNameIndexMap;
 
     void load_0001(Iff *iff);

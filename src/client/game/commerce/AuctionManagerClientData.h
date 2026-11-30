@@ -47,7 +47,7 @@ public:
     void setHeader(const Header &header);
 };
 
-// identities: Unicode::String is std::u16string since (these were the conversions between the two former representations)
+// identities: Unicode::String is std::u16string (kept so the call sites read the same)
 Unicode::String toUnicodeString(const std::u16string &s);
 std::u16string toU16String(const Unicode::String &s);
 

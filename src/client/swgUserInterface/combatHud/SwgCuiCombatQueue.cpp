@@ -37,7 +37,7 @@ namespace
         for (ClientCommandQueue::EntryMap::const_iterator it = entries.begin(); it != entries.end(); ++it)
         {
             const Command *const command = it->second.m_command;
-            if (command && command->m_addToCombatQueue)                                    // the byte at Command +0x84
+            if (command && command->m_addToCombatQueue)
                 ids.push_back(it->first);
         }
     }
@@ -87,19 +87,19 @@ SwgCuiCombatQueue::SwgCuiCombatQueue(UIPage &page)
   m_visibleFlag(true),
   m_cooldowns()
 {
-    getCodeDataObject(TUIVolumePage, m_volumePage, "VolumePage", false);                   // type 0x27
-    getCodeDataObject(TUIPage, m_sampleItem, "SampleItem", false);                         // type 0x19
-    getCodeDataObject(TUIButton, m_buttonClear, "ClearButton", false);                     // type 0xe
+    getCodeDataObject(TUIVolumePage, m_volumePage, "VolumePage", false);
+    getCodeDataObject(TUIPage, m_sampleItem, "SampleItem", false);
+    getCodeDataObject(TUIButton, m_buttonClear, "ClearButton", false);
     getCodeDataObject(TUIButton, m_buttonPeace, "PeaceAttackButton", false);
-    getCodeDataObject(TUIText, m_targetNameText, "TargetNameText", false);                 // type 0x23
+    getCodeDataObject(TUIText, m_targetNameText, "TargetNameText", false);
     if (m_targetNameText)
         m_targetNameText->SetPreLocalized(true);
     getCodeDataString("stringAttack", m_stringAttack);
     getCodeDataString("stringAttack", m_stringAttack2);
     if (m_sampleItem)
-        m_sampleItem->SetVisible(false);                                                   // vtable +0xb4
+        m_sampleItem->SetVisible(false);
     if (m_volumePage)
-        m_volumePage->Clear();                                                             // vtable +0xf0
+        m_volumePage->Clear();
     page.SetEnabled(false);                                                                // the page's SetEnabled
 
     m_action = new SwgCuiCombatQueueAction(*this);                                         // vptr
@@ -161,22 +161,22 @@ UIPage *SwgCuiCombatQueue::getFreeItem()
         return nullptr;
     // the hidden item that is last in the list is reused (the list copy is walked from the back)
     UIBaseObject::UIObjectList children;
-    m_volumePage->GetChildren(children);                                                   // vtable +0x50
+    m_volumePage->GetChildren(children);
     for (UIBaseObject::UIObjectList::reverse_iterator it = children.rbegin(); it != children.rend(); ++it)
     {
         UIWidget *const widget = asWidget(*it);
-        if (widget && !widget->IsVisible())                                                // (flags +0x7c) & 1 == 0
+        if (widget && !widget->IsVisible())
         {
-            widget->SetVisible(true);                                                      // vtable +0xb4
+            widget->SetVisible(true);
             return static_cast<UIPage *>(widget);
         }
     }
-    UIPage *const item = static_cast<UIPage *>(m_sampleItem->DuplicateObject());           // vtable +0x6c
+    UIPage *const item = static_cast<UIPage *>(m_sampleItem->DuplicateObject());
     if (!item)
         return nullptr;
-    m_volumePage->InsertChildAfter(item, nullptr);                                         // vtable +0xe8 (at the front)
+    m_volumePage->InsertChildAfter(item, nullptr);                                         // at the front
     item->SetVisible(true);
-    item->Link();                                                                          // vtable +0x68
+    item->Link();
     return item;
 }
 
@@ -225,7 +225,7 @@ void SwgCuiCombatQueue::populateItem(UIPage &item, uint32_t sequenceId, const Cl
     _snprintf(buffer, sizeof(buffer), "%u", static_cast<unsigned int>(sequenceId));        // the item is named after the sequence id
     buffer[sizeof(buffer) - 1] = 0;
     item.SetName(buffer);
-    item.SetOpacity(0.0f);                                                                 // +0x1c
+    item.SetOpacity(0.0f);
     item.SetEnabled(false);
     item.SetEnabled(true);
     item.SetColor(UIColor::white, false);
@@ -236,7 +236,7 @@ UIPage *SwgCuiCombatQueue::addItem(uint32_t sequenceId, const ClientCommandQueue
     UIPage *const item = getFreeItem();
     if (item)
         populateItem(*item, sequenceId, entry);
-    ++m_itemCount;                                                                         // +0xd0
+    ++m_itemCount;
     return item;
 }
 
@@ -249,7 +249,7 @@ void SwgCuiCombatQueue::rebuildFromQueue()
         m_volumePage->GetChildren(children);
         for (UIBaseObject::UIObjectList::iterator it = children.begin(); it != children.end(); ++it)
             if (UIWidget *const widget = asWidget(*it))
-                widget->SetVisible(false);                                                 // vtable +0xb4
+                widget->SetVisible(false);
     }
 
     std::vector<uint32_t> ids;
@@ -267,7 +267,7 @@ void SwgCuiCombatQueue::rebuildFromQueue()
     }
     if (m_volumePage)
     {
-        m_volumePage->Pack();                                                              // vtable +0xec
+        m_volumePage->Pack();
         CombatHudUi::scrollToBottom(*m_volumePage);
     }
 }
@@ -303,7 +303,7 @@ void SwgCuiCombatQueue::updateTargetName()
 {
     if (!CombatHud::hasPlayer())
         return;
-    const CombatHud::ObjectId target = CombatHud::getPlayerPrimaryDefender();              // the first defender of the player (+0x2fc)
+    const CombatHud::ObjectId target = CombatHud::getPlayerPrimaryDefender();              // the first defender of the player
     if (target != m_lastTarget)
     {
         m_lastTarget = target;
@@ -325,7 +325,7 @@ void SwgCuiCombatQueue::setCooldown(uint32_t sequenceId, float waitTime)
 {
     if (!findItem(sequenceId))
         return;
-    m_cooldowns[sequenceId] = Cooldown(waitTime, waitTime);                                // lower_bound + insert, then both floats are stored
+    m_cooldowns[sequenceId] = Cooldown(waitTime, waitTime);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -348,8 +348,8 @@ void SwgCuiCombatQueue::onCommandAdded(const ClientCommandQueue::Messages::Added
     if (m_volumePage)
     {
         UISize extent(0, 0);
-        m_volumePage->GetScrollExtent(extent);                                             // vtable +0x8c
-        atEnd = (m_volumePage->GetScrollLocation().y + m_volumePage->GetSize().y == extent.y);       // +0x40 + +0x38 == extent.y
+        m_volumePage->GetScrollExtent(extent);
+        atEnd = (m_volumePage->GetScrollLocation().y + m_volumePage->GetSize().y == extent.y);
     }
     addItem(payload.first, entry);
     if (m_volumePage)
@@ -370,12 +370,12 @@ void SwgCuiCombatQueue::onCommandRemoving(const ClientCommandQueue::Messages::Re
         if (!isActive())
             return;
     }
-    setCooldown(payload.sequenceId, payload.waitTime);                                     // seq, entry, waitTime
+    setCooldown(payload.sequenceId, payload.waitTime);
 }
 
 void SwgCuiCombatQueue::onStatesChanged(const CreatureObject &creature)
 {
-    if (CombatHud::isPlayerCreature(&creature))                                            // param_1 == Game::getPlayer()
+    if (CombatHud::isPlayerCreature(&creature))
         updateVisibility();
 }
 
@@ -386,7 +386,7 @@ void SwgCuiCombatQueue::update(float deltaTimeSecs)
     for (CooldownMap::iterator it = m_cooldowns.begin(); it != m_cooldowns.end();)
     {
         Cooldown &cooldown = it->second;
-        cooldown.remaining -= deltaTimeSecs;                                               // +0x18
+        cooldown.remaining -= deltaTimeSecs;
         UIPage *const item = findItem(it->first);
         if (!item)
         {
@@ -395,9 +395,9 @@ void SwgCuiCombatQueue::update(float deltaTimeSecs)
         }
         if (cooldown.remaining < 0.0f)
         {
-            item->SetVisible(false);                                                       // vtable +0xb4
+            item->SetVisible(false);
             if (m_volumePage)
-                m_volumePage->MoveChild(item, UIBaseObject::Top);                          // vtable +100, direction 2
+                m_volumePage->MoveChild(item, UIBaseObject::Top);
             --m_itemCount;
             it = m_cooldowns.erase(it);
             continue;
@@ -405,7 +405,7 @@ void SwgCuiCombatQueue::update(float deltaTimeSecs)
         if (cooldown.total != 0.0f)
         {
             UIManager::gUIManager().CancelEffectorsFor(item, false, TUIColorEffector);
-            item->SetOpacity(cooldown.remaining / cooldown.total);                         // item +0x1c
+            item->SetOpacity(cooldown.remaining / cooldown.total);
             item->SetColor(UIColor::yellow, false);
         }
         ++it;
@@ -415,18 +415,18 @@ void SwgCuiCombatQueue::update(float deltaTimeSecs)
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 bool SwgCuiCombatQueue::OnMessage(UIWidget *context, const UIMessage &msg)
 {
-    if (msg.Type != UIMessage::ContextRequest)                                             // *param_2 == 0x16
+    if (msg.Type != UIMessage::ContextRequest)
         return true;
     if (!m_volumePage || !context || (context != m_volumePage && context->GetParent() != m_volumePage))
         return true;
 
     UIPage &page = getPage();
-    UIPopupMenu *const popup = new UIPopupMenu(&page);                                     // operator new(0x178)
+    UIPopupMenu *const popup = new UIPopupMenu(&page);
     UIBaseObject *popupStyle = nullptr;                                                    // UIWidget::FindPopupStyle
     for (const UIWidget *w = &page; w && !popupStyle; w = w->GetParentWidget())
         popupStyle = w->GetPopupStyle();
     popup->SetStyle(static_cast<UIPopupMenuStyle *>(popupStyle));
-    popup->AddItem(PopupItemClear, std::string(PopupItemLabel));                           // menu, "combatQueue_clear", "Dump"
+    popup->AddItem(PopupItemClear, std::string(PopupItemLabel));
     const UIPoint world = context->GetWorldLocation();
     popup->SetLocation(UIPoint(world.x + msg.MouseCoords.x, world.y + msg.MouseCoords.y), false);
     popup->AddCallback(this);
@@ -445,5 +445,5 @@ void SwgCuiCombatQueue::OnButtonPressed(UIWidget *context)
 void SwgCuiCombatQueue::OnPopupMenuSelection(UIWidget *context)
 {
     if (context)
-        context->IsA(TUIPopupMenu);                                                        // (**(code **)*param_1)(0x1a): the result is not used
+        context->IsA(TUIPopupMenu);                                                        // the result is not used
 }

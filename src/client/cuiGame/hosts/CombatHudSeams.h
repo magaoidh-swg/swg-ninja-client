@@ -1,4 +1,4 @@
-// CombatHudSeams.h -- the target bracket seams of SwgCuiAllTargets (names, brackets and accuracy over the heads of the targets) bound to the game world, and the
+// CombatHudSeams.h -- the target bracket seams of SwgCuiAllTargets (names, brackets and accuracy over the heads of the targets) bound to the reconstructed world, and the
 // target accuracy estimate of the ground reticle.
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_COMBATHUDSEAMS_H
 #define SWG_CLIENT_CUIGAME_HOSTS_COMBATHUDSEAMS_H
@@ -17,7 +17,7 @@ namespace CombatHudSeams
     // the same with the weapon named (reads it with from the shooter); a null weapon is a shooter without one
     bool getTargetAccuracy(const CreatureObject &shooter, const WeaponObject *weapon, const Object *target, float distance, float &accuracy);
 
-    // the modifier tables of (nine floats each): the shooter with a ranged weapon and otherwise, the target with a ranged weapon of the
+    // the modifier tables (nine floats each): the shooter with a ranged weapon and otherwise, the target with a ranged weapon of the
     // shooter and otherwise
     extern const float kShooterRanged[9];
     extern const float kShooterOther[9];

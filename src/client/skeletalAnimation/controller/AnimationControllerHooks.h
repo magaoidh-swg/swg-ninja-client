@@ -1,5 +1,5 @@
-// AnimationControllerHooks.h -- the seam between the animation controllers of the animation controller library and the classes of the skeletal appearance /
-// object layer (SkeletalAppearance2, Skeleton, the resolver's owner ...) that other packages reconstruct.
+// AnimationControllerHooks.h -- the seam between the animation controllers (this directory) and the classes of the skeletal appearance /
+// object layer (SkeletalAppearance2, Skeleton, the resolver's owner ...), which sit above the controllers.
 //
 //
 //   getSkeletonAppearance(skeleton)  Skeleton -> its SkeletalAppearance2 (`*skeleton + 4`)
@@ -11,7 +11,7 @@
 //   getObjectSkeletalAppearance(object)  dynamic_cast<SkeletalAppearance2 *>(object->getAppearance) (RTTI cast; the actions)
 //   findAttachmentIndexByHardpoint(app, name)  SkeletalAppearance2::findAttachmentIndexByHardpoint (-1 when none)
 //   hideAttachment(app, index, hide)  SkeletalAppearance2::hideAttachment (byte at attachment+0x24)
-//   getAppearanceHardpointName / hasHeldItem ... are not needed by this package.
+//   getAppearanceHardpointName / hasHeldItem ... are not needed by the controllers.
 #ifndef SWG_CLIENT_SKELETALANIMATION_CONTROLLER_ANIMATIONCONTROLLERHOOKS_H
 #define SWG_CLIENT_SKELETALANIMATION_CONTROLLER_ANIMATIONCONTROLLERHOOKS_H
 

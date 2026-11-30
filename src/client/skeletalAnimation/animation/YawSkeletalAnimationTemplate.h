@@ -9,10 +9,10 @@ class YawSkeletalAnimationTemplate : public SkeletalAnimationTemplate
 {
 public:
     static void install();
-    static void remove();                                                           // ExitChain
+    static void remove();                                                           // install adds it to the ExitChain
     static bool isInstalled();
     static SkeletalAnimationTemplate *create(const CrcLowerString &name, Iff &iff);
-    static void setUiFactory(SkeletalAnimationTemplateUiFactory *uiFactory);        // deletes the previous one; the factory is owned from now on
+    static void setUiFactory(SkeletalAnimationTemplateUiFactory *uiFactory);        // deletes the previous factory and takes ownership of the new one
 
     YawSkeletalAnimationTemplate(const CrcString &name, Iff &iff);
     YawSkeletalAnimationTemplate();                                                 // empty template for tools / tests (members null)

@@ -25,7 +25,7 @@ namespace
     float controllerGetCurrentSpeed(const Controller &controller)
     {
         const ShipController *const shipController = ShipController::fromController(&controller);
-        return shipController ? shipController->getCurrentSpeed() : 0.0f;   // vtable +0x30
+        return shipController ? shipController->getCurrentSpeed() : 0.0f;
     }
 
     bool controllerGetVelocity_p(const Controller &controller, Vector &velocity)
@@ -82,7 +82,7 @@ namespace
     void controllerSetAuthoritative(Controller &controller, bool authoritative)
     {
         if (NetworkController *const networkController = dynamic_cast<NetworkController *>(&controller))
-            networkController->setAuthoritative(authoritative);   // vtable +0x1c
+            networkController->setAuthoritative(authoritative);
     }
 
     bool controllerIsRemoteShipController(const Controller &controller) { return dynamic_cast<const RemoteShipController *>(&controller) != 0; }
@@ -135,7 +135,8 @@ void SpaceControl::bindShipObjectHooks()
     h.playDisableEffect = &playDisableEffect;
     h.playEnableEffect = &playEnableEffect;
     PlayerControlExternals::hooks().dispatchSeatMessage = &dispatchSeatMessage;
-    // flyByCameraSetShip stays unbound: the FlyByCamera instance belongs to the GroundScene (w7 scene package); FlyByCamera::setTarget is the callee
+    // flyByCameraSetShip is not bound here: the FlyByCamera instance belongs to the GroundScene, so SetupClientGame (src/client/game/core) binds it;
+    // FlyByCamera::setTarget is the callee
 }
 
 void SpaceControl::install()

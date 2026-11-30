@@ -3,7 +3,7 @@
 // bottom), drawn with "shader/skybox_6sided.sht" as triangle fans.
 //
 //
-// Functions:
+// Function map (original -> here):
 //   vertex buffer format (0x1101: position | one 2d texture set) LocalShaderPrimitive(owner, texture, corners) deleting dtor / dtor
 //   getPosition_w (zero) depth key (0.0) vertex buffer sort key prepareToView prepareToDraw (owner transform at the
 //   camera position) draw (drawTriangleFan) fill the four vertices {corner, uv (0,0) (1,0) (1,1) (0,1)}
@@ -17,6 +17,7 @@
 #include "Appearance.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ShaderPrimitive;
 namespace DPVS { class Object; }
@@ -49,8 +50,6 @@ private:
     DPVS::Object             *m_dpvsObject;                 // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SkyBox6SidedAppearance) == 0x5c, "SkyBox6SidedAppearance is 0x5c bytes (Appearance 0x54 + 2 members)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SkyBox6SidedAppearance) == 0x5c, "SkyBox6SidedAppearance is 0x5c bytes (Appearance 0x54 + 2 members)");
 
 #endif

@@ -1,8 +1,7 @@
-# Combat HUD tests: SwgCuiNetStatus / SwgCuiIncap / SwgCuiSystemMessage / SwgCuiTargets / SwgCuiAllTargets /
+# Combat HUD tests: SwgCuiNetStatus / SwgCuiIncap / SwgCuiSystemMessage / SwgCuiTargets / SwgCuiAllTargets
 # SwgCuiCombatQueue and the network throughput sample.
 #   combathud_unit_test         behaviour with hand-derived expectations
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/combatHud) and add_subdirectory(tests/combatHud).
-# CombatHudTestSupport.h is a helper header that other test directories include.
 get_filename_component(SWG_COMBATHUD_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 if(TARGET swg_client_combat_hud)

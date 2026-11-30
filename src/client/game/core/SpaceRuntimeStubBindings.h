@@ -1,4 +1,4 @@
-// SpaceRuntimeStubBindings.h -- the space seams that would log UNIMPLEMENTED although what they stand for is implemented.
+// SpaceRuntimeStubBindings.h -- the bindings of four space seams whose targets are reconstructed.
 //
 #ifndef SWG_CLIENT_GAME_CORE_SPACERUNTIMESTUBBINDINGS_H
 #define SWG_CLIENT_GAME_CORE_SPACERUNTIMESTUBBINDINGS_H

@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MemoryBlockManager;
 
@@ -52,10 +53,10 @@ private:
     bool                             m_inPerformCallback;  // +0x10
 };
 
-#if (defined(_M_IX86) || defined(__i386__)) && (!defined(_ITERATOR_DEBUG_LEVEL) || _ITERATOR_DEBUG_LEVEL == 0)
+#if !defined(_ITERATOR_DEBUG_LEVEL) || _ITERATOR_DEBUG_LEVEL == 0
 // MSVC (2015+) std::vector is three pointers, the same footprint as the STLport vector of the original.  (Debug builds add the
 // iterator-debugging proxy pointer to every container, so the layout check only applies without it.)
-static_assert(sizeof(Callback) == 0x14, "Callback is 0x14 bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(Callback) == 0x14, "Callback is 0x14 bytes (MemoryBlockManager element size)");
 #endif
 
 #endif

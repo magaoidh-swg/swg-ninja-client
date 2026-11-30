@@ -1,9 +1,6 @@
-// DPVS.h -- the public C++ interface of the third-party Hybrid dPVS library (dpvs.dll) as the client uses it.
+// public C++ interface of the third-party Hybrid dPVS library (dpvs.dll), as far as the client uses it
+// DPVS.h
 //
-// This header declares ONLY what the executable uses (46 imported entry points, plus the Services / Commander virtual interfaces the exe
-// derives from) so that the compiler produces exactly the decorated names the original dpvs.dll exports.  The library is bound at link
-// time through an import library generated from dpvs_exports.def and delay-loaded (CMakeLists.txt), so a process can load dpvs.dll from
-// the client directory before the first call.
 #ifndef SWG_CLIENT_GRAPHICS_DPVS_DPVS_H
 #define SWG_CLIENT_GRAPHICS_DPVS_DPVS_H
 
@@ -11,7 +8,7 @@ namespace DPVS
 {
     class Vector3  { public: float x, y, z; };
     class Vector3i { public: int i, j, k; };
-    class Matrix4x4 { public: float m[4][4]; };                    // library matrix format 1: translation in column 3 (m[0..2][3])
+    class Matrix4x4 { public: float m[4][4]; };                    // library matrix format 1: translation in column 3 (m[0..2][3]), verified by dpvs_bridge_test
 
     struct Frustum                                                  // 'U' in the mangled names: struct
     {
@@ -47,6 +44,7 @@ namespace DPVS
         static void init(LibraryDefs::MatrixFormat matrixFormat, LibraryDefs::Services *services);
         static void exit();
         static const char *getInfoString(LibraryDefs::InfoString which);
+        static void checkConsistency();                             // ?checkConsistency@Library@DPVS@@SAXXZ (the reconstruction calls it internally)
     };
 
     class Cell;

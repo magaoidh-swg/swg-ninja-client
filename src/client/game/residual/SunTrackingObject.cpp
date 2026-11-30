@@ -3,10 +3,13 @@
 
 #include "AlterResult.h"
 #include "X87Precision.h"
+#include "ClientX87.h"        // the x87 blocks as ml64 routines
+#include "X87Instructions.h"
 
 #include <cmath>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-static_assert(sizeof(SunTrackingObject) == 0xb8, "SunTrackingObject: members at +0xa0..+0xb4 (vtable)");
+SWG_ORIGINAL_LAYOUT(sizeof(SunTrackingObject) == 0xb8, "SunTrackingObject: members at +0xa0..+0xb4 (vtable)");
 
 namespace
 {
@@ -32,9 +35,8 @@ namespace
         return Vector(rx, ry, rz);
     }
 
-    // clamp(-max, value, max) as the x87 compare sequence of evaluates it: fcomp value, -max / test ah, 5 / jnp: value < -max -> -max
-    // then fcomp value, max / test ah, 0x41 / jne: value < max, value == max or unordered -> value; only value > max -> max.  An unordered (NaN) value is
-    // returned unchanged, not clamped to max.
+    // clamp(-max, value, max) as the x87 compare sequence of evaluates it: value < -max -> -max; then value < max, value == max
+    // or unordered -> value; only value > max -> max.  An unordered (NaN) value is returned unchanged, not clamped to max.
     float clampSymmetric(float const maximum, float const value)
     {
         float const lower = -maximum;
@@ -86,41 +88,14 @@ void SunTrackingObject::setState(bool const on)
 float SunTrackingObject::x87Theta(float x, float z)
 {
     float result = 0.0f;
-#if defined(_M_IX86)
-    __asm
-    {
-        fld dword ptr [x]
-        fld dword ptr [z]
-        fpatan
-        fstp dword ptr [result]
-    }
-#else
-    result = static_cast<float>(std::atan2(static_cast<double>(x), static_cast<double>(z)));
-#endif
+    result = X87::Instr::fpatanToFloat(x, z);   // the same fpatan instruction, stored as a float
     return result;
 }
 
 float SunTrackingObject::x87Phi(float x, float y, float z)
 {
     float result = 0.0f;
-#if defined(_M_IX86)
-    // y, sqrt(z*z + x*x) (products in extended precision), fpatan
-    __asm
-    {
-        fld dword ptr [y]
-        fchs
-        fld dword ptr [z]
-        fmul dword ptr [z]
-        fld dword ptr [x]
-        fmul dword ptr [x]
-        faddp st(1), st(0)
-        fsqrt
-        fpatan
-        fstp dword ptr [result]
-    }
-#else
-    result = static_cast<float>(std::atan2(-static_cast<double>(y), std::sqrt(static_cast<double>(z) * z + static_cast<double>(x) * x)));
-#endif
+    result = ClientX87::sunPhi(x, y, z);   // the block above as an ml64 routine
     return result;
 }
 

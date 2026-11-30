@@ -14,6 +14,19 @@
 //           ParticleLifeTime, ParticleWeight
 //    +0x330 m_particleForwardVelocityMaintained   +0x334 m_particleUpVelocityMaintained   +0x338 m_lodPercent   +0x33c m_accumulatedDistance (squared)
 //    +0x340 Vector m_currentCameraPosition_w   +0x34c Vector m_averageParticlePosition   +0x358 Vector m_averageParticleVelocity
+//
+// The members, in the order of the original's functions:
+//    memory block manager creation destruction operator new placement new operator delete
+//    install setters..a4 (debug text colours, see ParticleEmitterNamespace) constructor
+//    destructor removeAllParticles removeAllAttachments loop restart addToCameraScene
+//    draw sortParticles drawParticlesQuad (fills the vertex buffer; ParticleEmitterRender.cpp)
+//    alter isDeletable hasAliveParticles getParticleCountIncludingAttachments initializeSingleParticle
+//    createSingleParticle createSingleParticleMesh createSingleParticleQuad getAgePercent
+//    updateExistingParticles updateSingleParticle reflect (an inlined vector helper) calculateRenderOrientationVectors
+//    Vector::operator== (helper) removeOldParticles removeOldAttachments createNewParticles frameFirst
+//    frameLast getParticle calculateLod setOwner debug drawing (axis / velocity
+//    particle orientation: Graphics debug primitives, not reconstructed) addToWorld removeFromWorld getCurrentLoopCount
+//    isInfiniteLooping createParticleAttachment
 #ifndef SWG_CLIENT_PARTICLE_RUNTIME_PARTICLEEMITTER_H
 #define SWG_CLIENT_PARTICLE_RUNTIME_PARTICLEEMITTER_H
 
@@ -32,8 +45,16 @@
 #include <string>
 #include <vector>
 
-class Particle; class ParticleAttachment; class ParticleDescriptionMesh; class ParticleDescriptionQuad;
-class ParticleEmitterDescription; class ParticleQuad; class Shader; class StaticShader; class Camera; class Object;
+class Particle;
+class ParticleAttachment;
+class ParticleDescriptionMesh;
+class ParticleDescriptionQuad;
+class ParticleEmitterDescription;
+class ParticleQuad;
+class Shader;
+class StaticShader;
+class Camera;
+class Object;
 
 class ParticleEmitter : public ParticleGenerator
 {
@@ -54,22 +75,32 @@ public:
     public:
         static void install();     // creates the pool; ParticleEmitter::install calls it
         static void remove();      // "ParticleEmitter::LocalShaderPrimitive::remove"
-        static void *operator new(size_t byteCount); static void *operator new(size_t byteCount, void *where);
-        static void operator delete(void *block); static void operator delete(void *block, void *where);
+        static void *operator new(size_t byteCount);
+        static void *operator new(size_t byteCount, void *where);
+        static void operator delete(void *block);
+        static void operator delete(void *block, void *where);
         static VertexBufferFormat getVertexBufferFormat();
-        explicit LocalShaderPrimitive(const ParticleEmitter &owner); virtual ~LocalShaderPrimitive();
+        explicit LocalShaderPrimitive(const ParticleEmitter &owner);
+        virtual ~LocalShaderPrimitive();
 
         // ShaderPrimitive overrides by slot: 2 alter, 3 prepareToView, 4 getPosition_w, 5 getDepthSquaredSortKey
         // 6 getVertexBufferSortKey, 7 prepareToDraw, 8 draw
-        virtual float alter(float elapsed); virtual const StaticShader &prepareToView() const; virtual const Vector getPosition_w() const;
-        virtual float getDepthSquaredSortKey() const; virtual int getVertexBufferSortKey() const;
-        virtual void prepareToDraw() const; virtual void draw() const;
+        virtual float alter(float elapsed);
+        virtual const StaticShader &prepareToView() const;
+        virtual const Vector getPosition_w() const;
+        virtual float getDepthSquaredSortKey() const;
+        virtual int getVertexBufferSortKey() const;
+        virtual void prepareToDraw() const;
+        virtual void draw() const;
 
-        const DynamicVertexBuffer &getVertexBuffer() const { return m_vertexBuffer; } const Shader *getShader() const { return m_shader; }
+        const DynamicVertexBuffer &getVertexBuffer() const { return m_vertexBuffer; }
+        const Shader *getShader() const { return m_shader; }
 
         const ParticleEmitter       &m_particleEmitter;          // +4
         mutable DynamicVertexBuffer  m_vertexBuffer;             // +8
-        const Camera *m_camera; const Object *m_object; const Shader *m_shader;   // +0x28, +0x2c, +0x30
+        const Camera                *m_camera;                   // +0x28
+        const Object                *m_object;                   // +0x2c
+        const Shader                *m_shader;                   // +0x30
         float                        m_depthSquaredSortKey;      // +0x34
 
     private:
@@ -80,28 +111,46 @@ public:
 
     // SetupClientGame::install stores three debug text callbacks in
     // a0 / a4.  Nothing in the image reads them (their readers, the debug drawing, have no caller).
-    static void setDebugTextHook0(const void *hook); static void setDebugTextHook1(const void *hook); static void setDebugTextHook2(const void *hook);
+    static void setDebugTextHook0(const void *hook);
+    static void setDebugTextHook1(const void *hook);
+    static void setDebugTextHook2(const void *hook);
     static const void *getDebugTextHook(int index);                // test access to the three slots
-    static void install(); static void remove(); static int getGlobalCount();
-    static void *operator new(size_t byteCount); static void *operator new(size_t byteCount, void *where);
-    static void operator delete(void *block); static void operator delete(void *block, void *where);
+    static void install();
+    static void remove();
+    static int getGlobalCount();                                   // a reconstruction counter (no counterpart in the original)
+    static void *operator new(size_t byteCount);
+    static void *operator new(size_t byteCount, void *where);
+    static void operator delete(void *block);
+    static void operator delete(void *block, void *where);
 
     ParticleEmitter(const ParticleEmitterDescription &description, const ParticleEffectAppearance *effect);
     virtual ~ParticleEmitter();                                                                               // slot 0
 
     // the ParticleGenerator virtuals, in slot order 1 .. 9
-    virtual void addToCameraScene(const Camera *viewer, const Object *viewObject) const; virtual void alter(float elapsed);
-    virtual void restart(); virtual bool isDeletable() const; virtual void setOwner(Object *newOwner);
-    virtual void addToWorld(); virtual void removeFromWorld(); virtual int getParticleCount() const; virtual const BoxExtent &getExtent() const;
+    virtual void addToCameraScene(const Camera *viewer, const Object *viewObject) const;
+    virtual void alter(float elapsed);
+    virtual void restart();
+    virtual bool isDeletable() const;
+    virtual void setOwner(Object *newOwner);
+    virtual void addToWorld();
+    virtual void removeFromWorld();
+    virtual int getParticleCount() const;
+    virtual const BoxExtent &getExtent() const;
 
-    bool hasAliveParticles() const; int getParticleCountIncludingAttachments() const;
-    const Particle &getParticle(int index) const; int getCurrentLoopCount() const;
+    bool hasAliveParticles() const;
+    int getParticleCountIncludingAttachments() const;
+    const Particle &getParticle(int index) const;
+    int getCurrentLoopCount() const;
 
     // ---- reconstruction support: emitter state that the original exposes only through its members (tests, the renderer) ----
-    float getLifeTime() const { return m_lifeTime; }           float getAge() const { return m_age; }
-    float getTimeElapsed() const { return m_timeElapsed; }     float getStartDelay() const { return m_startDelay; }
-    int   getLoopCount() const { return m_loopCount; }         bool isEnabledState() const { return m_enabled; }
-    float getLodPercent() const { return m_lodPercent; }       float getNewParticles() const { return m_newParticles; }
+    float getLifeTime() const { return m_lifeTime; }
+    float getAge() const { return m_age; }
+    float getTimeElapsed() const { return m_timeElapsed; }
+    float getStartDelay() const { return m_startDelay; }
+    int   getLoopCount() const { return m_loopCount; }
+    bool isEnabledState() const { return m_enabled; }
+    float getLodPercent() const { return m_lodPercent; }
+    float getNewParticles() const { return m_newParticles; }
     const Vector &getAverageParticlePosition() const { return m_averageParticlePosition; }
     const Vector &getAverageParticleVelocity() const { return m_averageParticleVelocity; }
     const Transform &getPreviousTransform_o2w() const { return m_previousTransform_o2w; }
@@ -126,19 +175,26 @@ private:
     ParticleEmitter &operator=(const ParticleEmitter &) = delete;
 
     // life of the particles: removeAllParticles, removeAllAttachments, loop, draw, drawParticlesQuad
-    void removeAllParticles(); void removeAllAttachments(); void loop(); void draw() const;
+    void removeAllParticles();
+    void removeAllAttachments();
+    void loop();
+    void draw() const;
     void drawParticlesQuad(const ParticleDescriptionQuad *quadDescription) const;
     float getAgePercent() const;
-    void initializeSingleParticle(Particle &p);
+    void initializeSingleParticle(Particle &particle);
     void createSingleParticle(float deltaTime);
     void createSingleParticleMesh(const ParticleDescriptionMesh *meshDescription, float deltaTime);
     void createSingleParticleQuad(const ParticleDescriptionQuad *quadDescription, float deltaTime);
-    void updateExistingParticles(float deltaTime); void updateSingleParticle(Particle *p, float deltaTime);
-    void removeOldParticles(); void removeOldAttachments();
+    void updateExistingParticles(float deltaTime);
+    void updateSingleParticle(Particle *particle, float deltaTime);
+    void removeOldParticles();
+    void removeOldAttachments();
     void createNewParticles(float deltaTime);
-    void frameFirst(); void frameLast(); void calculateLod();
+    void frameFirst();
+    void frameLast();
+    void calculateLod();
     bool isInfiniteLooping() const;
-    void createParticleAttachment(Particle &p, const std::string &path, float deltaTime);
+    void createParticleAttachment(Particle &particle, const std::string &attachmentPath, float deltaTime);
 
     // data members in object order; the offsets are in the layout table at the top
     const ParticleEmitterDescription *const m_particleEmitterDescription;   // +0x3c

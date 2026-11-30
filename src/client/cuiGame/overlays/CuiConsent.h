@@ -1,4 +1,5 @@
 // CuiConsent.h -- the yes / no window of a consent request ("/PDA.Consent": a question text and the buttons buttonYes / buttonNo).
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUICONSENT_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUICONSENT_H
 

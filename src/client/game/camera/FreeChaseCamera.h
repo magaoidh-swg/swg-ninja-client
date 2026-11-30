@@ -9,6 +9,7 @@
 #include "Watcher.h"
 
 #include <map>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MessageQueue;
 
@@ -79,8 +80,8 @@ private:
 
     typedef std::map<int, Vector> OffsetMap;
 
-    void collideSingleRay();                       // the != 0 block of alter
-    void collideOffsetRays(Object *ship);            // the == 0 block of alter
+    void collideSingleRay();                       // the single ray block of alter
+    void collideOffsetRays(Object *ship);            // the four ray block of alter
     void moveBack();
 
     MessageQueue *m_inputQueue;      // +0x248
@@ -111,8 +112,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(FreeChaseCamera) == 0x2c4, "FreeChaseCamera is 0x2c4 bytes here (the retail class is 0x2c8 with the tail alignment)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(FreeChaseCamera) == 0x2c4, "FreeChaseCamera is 0x2c4 bytes here (the retail class is 0x2c8 with the tail alignment)");
 
 #endif

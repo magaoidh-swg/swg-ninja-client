@@ -36,14 +36,14 @@ Object *SpaceLaunchBindings::selectClosestSpaceTerminal(const Vector &player_w, 
         Object *const object = *i;
         if (!object)
             continue;
-        ClientObject *const clientObject = object->asClientObject();                                   // vtable +0x40
-        if (!clientObject || clientObject->getGameObjectType() != cms_gameObjectTypeSpaceTerminal)     // 0x400b
+        ClientObject *const clientObject = object->asClientObject();
+        if (!clientObject || clientObject->getGameObjectType() != cms_gameObjectTypeSpaceTerminal)     // game object type 0x400b
             continue;
         if (best)
         {
-            const float bestDistance = static_cast<float>(squaredDistance(player_w, best->getPosition_w()));   // fstp dword [ebp-0x14]
-            const double candidateDistance = squaredDistance(player_w, object->getPosition_w());               // st0
-            if (!(candidateDistance < D(bestDistance)))                                                        // fcomp; test ah, 5; jp: the best stays
+            const float bestDistance = static_cast<float>(squaredDistance(player_w, best->getPosition_w()));   // the best's square is stored as a float
+            const double candidateDistance = squaredDistance(player_w, object->getPosition_w());               // the candidate's stays at full precision
+            if (!(candidateDistance < D(bestDistance)))                                                        // the best stays unless the candidate is strictly smaller
                 continue;
         }
         best = object;
@@ -77,7 +77,7 @@ void SpaceLaunchBindings::appendSpaceTerminalRequest(Controller &controller, con
     controller.appendMessage(cms_spaceTerminalRequestMessage, 0.0f, new MessageQueueWirePayload(cms_spaceTerminalRequestMessage, data), cms_spaceTerminalRequestFlags);
 }
 
-// Game::getPlayer->+0x2c, nothing is sent without a controller
+// the controller of Game::getPlayer; nothing is sent without a controller
 void SpaceLaunchBindings::sendSpaceTerminalRequest(const NetworkId &terminal)
 {
     Object *const player = Game::getPlayer();

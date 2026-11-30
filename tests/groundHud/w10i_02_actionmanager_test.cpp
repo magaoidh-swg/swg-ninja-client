@@ -1,9 +1,9 @@
-// w10i_02_actionmanager_test -- CuiActionManager with expectations derived by hand from the behaviour of the original client:
+// w10i_02_actionmanager_test -- CuiActionManager with expectations derived by hand from the behaviour of the original:
 //   * install creates the map of scene type -1 and sets the installed flag; the scene type starts as -1;
 //   * addAction files the id under the CURRENT scene type through std::map::insert: a second add of an id is refused and the first action stays;
 //   * performAction asks the current scene type's map first, then the map of -1, calls slot 1 (performAction) of the action found and answers its
 //     result; false when no map has the id;
-//   * removeAction(action) erases every entry holding the pointer from every scene type's map and answers the count; removeAction(id) erases the entry of the
+//   * removeAction(action) erases every entry holding the pointer from every scene type's map and answers the count; removeAction(id) the entry of the
 //     current scene type, answering the action;
 //   * remove frees an action marked as owned once even when it is filed under several ids (later entries with the same pointer are cleared first), never frees an
 //     unowned action, and uninstalls.

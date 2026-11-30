@@ -1,6 +1,7 @@
-# Tests of the chat room screens, the /chatRoom and /ui parsers, the tab editor and the console helper; every test name starts with "w9_09_" (ctest regex w9_09_):
+# Tests of the chat room screens, the /chatRoom and /ui parsers, the tab editor and the console helper; every test name starts with
+# "w9_09_" (ctest regex w9_09_):
 #   w9_09_parsers_unit_test             SwgCuiCommandParserChatRoom, SwgCuiCommandParserUI (+ messagebox / show / chatBubble), CuiConsoleHelper on a real UIText / UITextbox;
-#                                       expectations derived by hand (no client install needed)
+#                                       expectations derived by hand
 #   w9_09_screens_unit_test             SwgCuiChatRooms / ...Create / ...Who / ...Ban / ...Invite, SwgCuiChatWindow::TabEditor and SwgCuiChatScreensSetup on pages built from text
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/chat/screens) and add_subdirectory(tests/swgCuiChatScreens).
 cmake_minimum_required(VERSION 3.16)

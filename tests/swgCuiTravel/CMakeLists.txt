@@ -1,6 +1,6 @@
 # travel and popup help tests; every test name starts with "w9_15_" (ctest regex)
 #   w9_15_travel_unit_test    SwgCuiTicketPurchase / CuiPopupHelp / CuiPopupHelpData / SwgCuiTravelSetup on pages built from text and a synthetic travel table, scripted hosts;
-#                             hand-derived expectations (no client install needed)
+#                             hand-derived expectations
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/travel) and add_subdirectory(tests/swgCuiTravel).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W915_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

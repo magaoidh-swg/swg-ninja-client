@@ -1,4 +1,4 @@
-# Message routing tests: the routing audit behind the "no receiver" diagnostic, the user supplied encrypt passes that feed the net status window's
+# Message routing audit tests: the routing audit behind the "no receiver" diagnostic, the user supplied encrypt passes that feed the net status window's
 # bandwidth, and the controller messages 0x140 / 0x22b / 0x22c.  One ctest regex selects them all:  ^w17_07_
 #   w17_07_audit_test        GameMessageAudit: the generated tables (crc of every name, the original's receivers), classify() over synthetic receivers (emitter, MessageManager,
 #                            static callback, the connection itself, the router's roles incl. parse only and scene gating), the log lines and tallies

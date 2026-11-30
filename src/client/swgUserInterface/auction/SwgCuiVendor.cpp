@@ -10,7 +10,7 @@ const char *const SwgCuiVendor::PagePath = "/Auction.AuctionList";
 
 namespace
 {
-    // built by the first call
+    // the tab table: the owner's tabs start at entry 0, a customer's at entry 3; it is built by the first call
     const SwgCuiAuctionListBase::TabInfo *tabTable(bool owner)
     {
         static const SwgCuiAuctionListBase::TabInfo s_tabs[6] =

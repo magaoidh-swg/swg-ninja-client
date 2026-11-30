@@ -1,25 +1,33 @@
-// Graphics.cpp -- see Graphics.h.  Wrapper bodies are deliberately literal (same slot, same argument order, same null checks, same state caching).
+// Graphics.cpp -- see Graphics.h.
+// Wrapper bodies are deliberately literal (same slot, same argument order, same null checks, same state caching).
 #include "clientGraphics/Graphics.h"
 #include "AutomatedDesktop.h"
 #include "clientGraphics/ConfigClientGraphics.h"
+#include "clientGraphics/FastAppearances.h"        // [ClientImprovements] fastAppearances
 #include "clientGraphics/GraphicsHost.h"
 #include "clientGraphics/GraphicsOptionTags.h"
+#include "clientGraphics/RenderCpuStatistics.h"   // the frame statistics of SWG_W33_01_STATS
+#include "clientGraphics/BatchShadowStatistics.h" // the batch renderer / shadow volume statistics of SWG_W34_03_STATS
 #include "clientGraphics/Texture.h"
+#include "DpiAwareness.h"                // isActive -- a per monitor DPI aware client
 #include "ExitChain.h"
 #include "Fatal.h"
 #include "Rectangle2d.h"
-#include "StaticShader.h"                // client-graphics-shaders (header only: StaticShader::isValid)
+#include "SceneLayerApi.h"               // improvement: the plugin's marker between the scene and the UI
+#include "ShadowAlphaApi.h"              // improvement: the plugin's marker of the shadows' darkening quad
+#include "StaticShader.h"                // header only: StaticShader::isValid
+#include "../../Direct3d9/WindowPosition.h"   // the saved window position in the v1.0 coordinates
 
 #include <cstdio>
 #include <cstring>
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// state (the statics of the exe)
+// state (the globals of the original exe)
 namespace
 {
     const Gl_api *ms_api;
     HMODULE       ms_module;
-    char          ms_pluginFormat[64] = ".\\s2%02d_r.dll";   // exe string
+    char          ms_pluginFormat[64] = ".\\s2%02d_r.dll";   // the original's format string
 
     StringId      ms_lastError;
     float         ms_gamma = 0.0f;
@@ -65,9 +73,9 @@ namespace
     int           ms_currentRenderTargetHeight;
     int           ms_currentRenderTargetWidth;
     int           ms_frameNumber;
-    // The initialised data of the original (01 00 00 00 | 02 00 00 00 | ff ff ff 7f | ff ff ff 7f | 02 00 00 00 | 64 00 00 00).  The values matter:
-    // CuiManager::render puts the cached fill mode back after the UI (getFillMode / setFillMode around UIManager::Render), so with a cached GFM_wire
-    // every draw outside the UI pass would go out as wireframe until something set the fill mode again.
+    // The initial values of the original (.data: 01 00 00 00 | 02 00 00 00 | ff ff ff 7f | ff ff ff 7f | 02 00 00 00 | 64 00 00 00).
+    // The fill mode must start as GFM_solid: CuiManager::render puts the cached value back after the UI (getFillMode / setFillMode around
+    // UIManager::Render), so a cached GFM_wire would send every draw outside the UI pass out as wireframe.
     int           ms_fillMode = GFM_solid;
     int           ms_cullMode = GCM_counterClockwise;
     int           ms_windowX = 0x7fffffff;         // no position yet (a windowed D3D9 device centres its window on the monitor for 0x7fffffff)
@@ -87,6 +95,11 @@ namespace
         GetWindowRect(reinterpret_cast<HWND>(GraphicsHostServices::getWindow()), &rect);
         ms_windowX = rect.left;
         ms_windowY = rect.top;
+        // New code, no counterpart in the original: a per monitor DPI aware client ([ClientImprovements] dpiAware) sees physical pixels; [ClientGraphics] windowX / windowY
+        // keep the coordinates of the v1.0 (unaware) client, so a position saved here opens the window at the same place with the key off and in v1.0 (the plugin's
+        // install turns it back into physical pixels).  Not active (the key off, an unaware process): only the original code above.
+        if (DpiAwareness::isActive())
+            WindowPosition::unawareWindowPosition(GraphicsHostServices::getWindow(), ms_windowX, ms_windowY);
     }
 
     void displayModeChanged()                                   // forwards to Gl_api slot 3 when present
@@ -97,12 +110,39 @@ namespace
 
     bool staticShaderGraphicsDataPresent(const StaticShader &shader)   // *(int *)(shader + 0xc) != 0
     {
-        return shader.isValid();                                     // StaticShader::m_graphicsData (+0xc) != NULL (client-graphics-shaders)
+        return shader.isValid();                                     // StaticShader::m_graphicsData (+0xc) != NULL
     }
 
     void registerHostHandlers()
     {
-        // the host handlers are set before the plugin is loaded in install; kept together here for readability only
+        // the host handlers are set before the plugin is loaded in install; this function is kept for readability only
+    }
+
+    // New code, no counterpart in the original: the plugin's marker exports (Graphics::sceneLayer / shadowAlpha), looked up at the first call after an
+    // install and forgotten at every install and remove
+    struct PluginMarkers
+    {
+        bool looked = false;
+        SceneLayerApi::SceneLayerFunction sceneLayer = nullptr;
+        ShadowAlphaApi::ShadowAlphaFunction shadowAlpha = nullptr;
+    };
+    PluginMarkers s_pluginMarkers;
+
+    // the plugin module is the module of the Gl_api's verify slot (as RenderCpuStatistics finds the plugin's statistics export); false: no plugin yet
+    bool lookUpPluginMarkers()
+    {
+        if (s_pluginMarkers.looked)
+            return true;
+        if (!ms_api || !ms_api->verify)
+            return false;
+        s_pluginMarkers.looked = true;
+        HMODULE module = nullptr;
+        if (GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT, reinterpret_cast<LPCSTR>(ms_api->verify), &module))
+        {
+            s_pluginMarkers.sceneLayer = reinterpret_cast<SceneLayerApi::SceneLayerFunction>(GetProcAddress(module, SWG_SCENE_LAYER_EXPORT));
+            s_pluginMarkers.shadowAlpha = reinterpret_cast<ShadowAlphaApi::ShadowAlphaFunction>(GetProcAddress(module, SWG_SHADOW_ALPHA_EXPORT));
+        }
+        return true;
     }
 }
 
@@ -145,7 +185,7 @@ bool Graphics::install()
 
     const GraphicsHost &host = GraphicsHostServices::get();
     if (host.setWindowActivatedHandler)
-        host.setWindowActivatedHandler(&updateMouseCursorConstraint);
+        host.setWindowActivatedHandler(&updateMouseCursorConstraint);                   // the original handler
     else
         GraphicsHostServices::unimplemented("Os::setWindowActivatedHandler");
     if (host.setHardwareMouseCursorQuery)
@@ -192,10 +232,11 @@ bool Graphics::install()
     return installApi(getApi());
 }
 
-// The tail, from `ms_api = GetApi` on.
+// The rest of install, from the point where the plugin's api table is known.
 bool Graphics::installApi(const Gl_api *api)
 {
     ms_api = api;
+    s_pluginMarkers = PluginMarkers();                                                   // new code: the new plugin's marker exports are looked up again
     if (ms_api == nullptr)
     {
         Fatal("GetApi returned NULL");
@@ -231,6 +272,7 @@ bool Graphics::installApi(const Gl_api *api)
     glInstall.windowY = ms_windowY;
     glInstall.windowedModeChanged = &windowedModeChanged;
 
+    FastAppearances::forget();                                                           // new code ([ClientImprovements] fastAppearances): a new plugin holds none of the remembered state
     const bool installed = ms_api->install(&glInstall);
     if (!installed)
         return false;
@@ -260,14 +302,14 @@ bool Graphics::installApi(const Gl_api *api)
             GraphicsHostServices::unimplemented("Os::setWindowPositionHandler");
     }
 
-    // slot 17 (supportsHardwareMouseCursor) may be NULL; the original sets the flag first and clears it again unless the call returned true
+    // supportsHardwareMouseCursor (slot 17 of the api table) may be NULL; the original sets the flag first and clears it again unless the call returned true
     ms_supportsHardwareMouseCursor = false;
     if (ms_api->supportsHardwareMouseCursor != nullptr)
         ms_supportsHardwareMouseCursor = ms_api->supportsHardwareMouseCursor();
 
-    ms_shaderCapability = ms_api->getShaderCapability();                                 // slot 4
-    ms_videoMemoryInMegabytes = ms_api->getVideoMemoryInMegabytes();                     // slot 7
-    ms_requiresVertexAndPixelShaders = ms_api->requiresVertexAndPixelShaders();         // slot 5
+    ms_shaderCapability = ms_api->getShaderCapability();
+    ms_videoMemoryInMegabytes = ms_api->getVideoMemoryInMegabytes();
+    ms_requiresVertexAndPixelShaders = ms_api->requiresVertexAndPixelShaders();
     ms_allowMouseCursorConstrained = ms_engineOwnsWindow;
     setHardwareMouseCursorEnabled(true);
     unconstrainMouseCursor();
@@ -281,17 +323,19 @@ bool Graphics::installApi(const Gl_api *api)
 // Graphics::remove (registered with the ExitChain as "Graphics::remove")
 void Graphics::remove()
 {
-    ms_allowMouseCursorConstrained = false;                                              // mov byte, 0
-    AutomatedDesktop::runIfInteractive(AutomatedDesktop::isHeadless(), []() { ClipCursor(nullptr); }); // call [ClipCursor] with NULL
+    FastAppearances::forget();                                                           // new code ([ClientImprovements] fastAppearances)
+    ms_allowMouseCursorConstrained = false;
+    AutomatedDesktop::runIfInteractive(AutomatedDesktop::isHeadless(), []() { ClipCursor(nullptr); });
     const GraphicsHost &host = GraphicsHostServices::get();
     if (host.setOtherAdapterRectsHandler)
         host.setOtherAdapterRectsHandler(nullptr);
     if (host.setDisplayModeChangedHandler)
         host.setDisplayModeChangedHandler(nullptr);
     if (ms_api != nullptr && ms_api->remove != nullptr)
-        ms_api->remove();                                                                // slot 2
+        ms_api->remove();
     const bool hadModule = ms_module != nullptr;
     ms_api = nullptr;
+    s_pluginMarkers = PluginMarkers();                                                   // new code: nothing of the unloaded plugin is called again
     if (hadModule)
     {
         if (!ExitChain::isFataling())
@@ -328,8 +372,8 @@ void Graphics::resize(int newWidth, int newHeight)
     ms_currentRenderTargetMaxHeight = newHeight;
     ms_currentRenderTargetHeight = newHeight;
     ms_viewportHeight = newHeight;
-    ms_api->resize(newWidth, newHeight);                                                 // slot 21
-    const bool wasConstrained = ms_mouseCursorConstrained;                               // read after the call but before unconstrain
+    ms_api->resize(newWidth, newHeight);
+    const bool wasConstrained = ms_mouseCursorConstrained;                               // read after the plugin call but before unconstrain
     unconstrainMouseCursor();
     if (wasConstrained)
         constrainMouseCursor(0, 0, newWidth, newHeight);
@@ -347,7 +391,7 @@ void Graphics::setBrightnessContrastGamma(float brightness, float contrast, floa
     ms_brightness = brightness;
     ms_gamma = gamma;
     ms_contrast = contrast;
-    ms_api->setBrightnessContrastGamma(brightness, contrast, gamma);                     // slot 20
+    ms_api->setBrightnessContrastGamma(brightness, contrast, gamma);
 }
 
 float Graphics::getBrightness() { return ms_brightness; }
@@ -378,7 +422,7 @@ void Graphics::setGamma(float gamma)
 // plugin first, then re-apply the cursor clip rectangle
 void Graphics::setWindowedMode(bool windowed)
 {
-    ms_api->setWindowedMode(windowed);                                                   // slot 22
+    ms_api->setWindowedMode(windowed);
     updateMouseCursorConstraint();
 }
 
@@ -485,18 +529,31 @@ void Graphics::setPointSpriteEnable(bool enable)
 // frame
 void Graphics::update(float elapsedTime)                                                 // slot 32; counts frames
 {
-    ms_api->update(elapsedTime);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->update(elapsedTime); }
     ++ms_frameNumber;
 }
-void Graphics::beginScene() { ms_api->beginScene(); }
-void Graphics::endScene() { ms_api->endScene(); }
+void Graphics::beginScene() { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->beginScene(); } }
+void Graphics::endScene() { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->endScene(); } }
 bool Graphics::copyRenderTargetToNonRenderTargetTexture() { return ms_api->copyRenderTargetToNonRenderTargetTexture(); }
-bool Graphics::present() { return ms_api->present(); }
+// slot 35.  New code: the frame ends here for the statistics of SWG_W33_01_STATS (RenderCpuStatistics.h; nothing without it).
+// (The plugin calls of the per-frame state and draw wrappers of this file are timed as "graphics api" in the same statistics: a Scope is one test of a
+// bool without SWG_W33_01_STATS.)
+bool Graphics::present()
+{
+    bool result;
+    {
+        const RenderCpuStatistics::Scope scope(RenderCpuStatistics::S_present);
+        result = ms_api->present();
+    }
+    RenderCpuStatistics::endFrame();
+    BatchShadowStatistics::endFrame();                     // new code, measurement only: one test of a bool without SWG_W34_03_STATS
+    return result;
+}
 bool Graphics::present(HWND window, int width, int height) { return ms_api->presentToWindow(window, width, height); }
 
 void Graphics::clearViewport(bool clearColor, uint32_t colorValue, bool clearDepth, float depthValue, bool clearStencil, uint32_t stencilValue)
 {
-    ms_api->clearViewport(clearColor, colorValue, clearDepth, depthValue, clearStencil, stencilValue);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->clearViewport(clearColor, colorValue, clearDepth, depthValue, clearStencil, stencilValue); }
 }
 
 // slot 37; the render target size caches follow the target (mip-reduced, at least 1) or the frame buffer when texture == NULL
@@ -505,7 +562,7 @@ void Graphics::setRenderTarget(Texture *texture, CubeFace cubeFace, int mipmapLe
     ms_api->setRenderTarget(texture, cubeFace, mipmapLevel);
     if (texture != nullptr)
     {
-        // width (+0x18) >> mip and height (+0x1c) >> mip, compared unsigned against 2 (so a result of 0 or 1 selects the constant 1)
+        // width / height shifted right by the mip level and compared unsigned against 2 (so a result of 0 or 1 selects the constant 1)
         uint32_t w = static_cast<uint32_t>(texture->getWidth()) >> (static_cast<unsigned>(mipmapLevel) & 0x1f);
         uint32_t h = static_cast<uint32_t>(texture->getHeight()) >> (static_cast<unsigned>(mipmapLevel) & 0x1f);
         if (w < 2) w = 1;
@@ -561,7 +618,7 @@ void Graphics::setStaticShader(const StaticShader &shader, int pass)
 {
     ms_shaderValidated = staticShaderGraphicsDataPresent(shader);
     if (ms_shaderValidated)
-        ms_api->setStaticShader(shader, pass);
+        { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setStaticShader(shader, pass); }
 }
 
 ShaderImplementationPassVertexShaderGraphicsData *Graphics::createVertexShaderData(const ShaderImplementationPassVertexShader &vs)
@@ -614,7 +671,7 @@ bool Graphics::setMouseCursor(const Texture &mouseCursorTexture, int hotSpotX, i
         texture.unlock(lockData);
         texture.m_cursorHack = true;
     }
-    return ms_api->setMouseCursor(mouseCursorTexture, hotSpotX, hotSpotY);               // slot 44
+    return ms_api->setMouseCursor(mouseCursorTexture, hotSpotX, hotSpotY);
 }
 
 bool Graphics::showMouseCursor(bool cursorVisible)
@@ -698,7 +755,7 @@ void Graphics::unconstrainMouseCursor()
 // transforms / state
 void Graphics::setViewport(int x, int y, int width, int height, float minZ, float maxZ)
 {
-    ms_api->setViewport(x, y, width, height, minZ, maxZ);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setViewport(x, y, width, height, minZ, maxZ); }
     ms_viewportWidth = width;
     ms_viewportHeight = height;
     ms_viewportY = y;
@@ -713,21 +770,36 @@ void Graphics::getViewport(int &x, int &y, int &width, int &height)
     height = ms_viewportHeight;
 }
 
+// New code, no counterpart in the original (see Graphics.h): the plugin's markers for its visual upgrades
+int Graphics::sceneLayer(int event)
+{
+    if (!lookUpPluginMarkers() || !s_pluginMarkers.sceneLayer)
+        return -1;
+    return s_pluginMarkers.sceneLayer(event);
+}
+
+int Graphics::shadowAlpha(uint32_t argb, int x0, int y0, int width, int height)
+{
+    if (!lookUpPluginMarkers() || !s_pluginMarkers.shadowAlpha)
+        return -1;
+    return s_pluginMarkers.shadowAlpha(argb, x0, y0, width, height);
+}
+
 void Graphics::setScissorRect(bool enabled, int x, int y, int width, int height)
 {
-    ms_api->setScissorRect(enabled, x, y, width, height);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setScissorRect(enabled, x, y, width, height); }
 }
 void Graphics::setWorldToCameraTransform(const Transform &transform, const Vector &cameraPosition)
 {
-    ms_api->setWorldToCameraTransform(transform, cameraPosition);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setWorldToCameraTransform(transform, cameraPosition); }
 }
-void Graphics::setProjectionMatrix(const GlMatrix4x4 &projectionMatrix) { ms_api->setProjectionMatrix(projectionMatrix); }
+void Graphics::setProjectionMatrix(const GlMatrix4x4 &projectionMatrix) { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setProjectionMatrix(projectionMatrix); } }
 
 // slot 50. The enabled flag is masked with the never-written flag: `enabled & (fogForcedOff ? 0 : 0xff)`.
 // Note: the exe does NOT cache the fog parameters; getFog returns the (never updated) statics.
 void Graphics::setFog(bool enabled, float density, const PackedArgb &color)
 {
-    ms_api->setFog(enabled && !ms_fogForcedOff, density, color);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setFog(enabled && !ms_fogForcedOff, density, color); }
 }
 
 namespace
@@ -745,9 +817,9 @@ void Graphics::getFog(bool &enabled, float &density, PackedArgb &color)
 
 void Graphics::setObjectToWorldTransformAndScale(const Transform &objectToWorld, const Vector &scale)
 {
-    ms_api->setObjectToWorldTransformAndScale(objectToWorld, scale);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setObjectToWorldTransformAndScale(objectToWorld, scale); }
 }
-void Graphics::setGlobalTexture(Tag tag, const Texture &texture) { ms_api->setGlobalTexture(tag, texture); }
+void Graphics::setGlobalTexture(Tag tag, const Texture &texture) { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setGlobalTexture(tag, texture); } }
 void Graphics::releaseAllGlobalTextures() { ms_api->releaseAllGlobalTextures(); }
 void Graphics::setTextureTransform(int stage, bool enabled, int dimension, bool projected, const float *transform)
 {
@@ -755,35 +827,44 @@ void Graphics::setTextureTransform(int stage, bool enabled, int dimension, bool 
 }
 void Graphics::setVertexShaderUserConstants(int index, float c0, float c1, float c2, float c3)
 {
-    ms_api->setVertexShaderUserConstants(index, c0, c1, c2, c3);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setVertexShaderUserConstants(index, c0, c1, c2, c3); }
 }
 void Graphics::setPixelShaderUserConstants(const VectorRgba *constants, int count)
 {
-    ms_api->setPixelShaderUserConstants(constants, count);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setPixelShaderUserConstants(constants, count); }
 }
-void Graphics::setAlphaFadeOpacity(bool enabled, float opacity) { ms_api->setAlphaFadeOpacity(enabled, opacity); }
+// slot 57 (new code, [ClientImprovements] fastAppearances: a call that would change nothing in the plugin is left out, FastAppearances.h)
+void Graphics::setAlphaFadeOpacity(bool enabled, float opacity)
+{
+    if (FastAppearances::isOn() && FastAppearances::alphaFadeAlreadySet(enabled, opacity))
+        return;
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setAlphaFadeOpacity(enabled, opacity); }
+}
 
 // slot 58 -- the plugin expects the STLport vector layout {begin, end, end-of-storage}
+// (new code, [ClientImprovements] fastAppearances: the list the plugin already holds -- the same pointers in the same order -- is not handed again, FastAppearances.h)
 void Graphics::setLights(const LightList &lightList)
 {
+    if (FastAppearances::isOn() && FastAppearances::lightsAlreadySet(lightList.empty() ? nullptr : lightList.data(), lightList.size()))
+        return;
     StlportLightVector vector;
     vector.start = lightList.empty() ? nullptr : const_cast<const Light **>(lightList.data());
     vector.finish = vector.start + lightList.size();
     vector.endOfStorage = vector.finish;
-    ms_api->setLights(vector);
+    { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setLights(vector); }
 }
 
-void Graphics::setBloomEnabled(bool enabled) { ms_api->setBloomEnabled(enabled); }
+void Graphics::setBloomEnabled(bool enabled) { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setBloomEnabled(enabled); } }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
 // vertex / index buffers / textures
-void Graphics::setVertexBuffer(const HardwareVertexBuffer &vertexBuffer) { ms_api->setVertexBuffer(vertexBuffer); }
-void Graphics::setVertexBuffer(const VertexBufferVector &vertexBufferVector) { ms_api->setVertexBufferVector(vertexBufferVector); }
+void Graphics::setVertexBuffer(const HardwareVertexBuffer &vertexBuffer) { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setVertexBuffer(vertexBuffer); } }
+void Graphics::setVertexBuffer(const VertexBufferVector &vertexBufferVector) { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setVertexBufferVector(vertexBufferVector); } }
 StaticVertexBufferGraphicsData *Graphics::createVertexBufferData(const StaticVertexBuffer &vb) { return ms_api->createStaticVertexBufferData(vb); }
 DynamicVertexBufferGraphicsData *Graphics::createVertexBufferData(const DynamicVertexBuffer &vb) { return ms_api->createDynamicVertexBufferData(vb); }
 VertexBufferVectorGraphicsData *Graphics::createVertexBufferVectorData(const VertexBufferVector &v) { return ms_api->createVertexBufferVectorData(v); }
 void Graphics::setDynamicIndexBufferSize(int numberOfIndices) { ms_api->setDynamicIndexBufferSize(numberOfIndices); }   // slot 67 (NULL in the plugins)
-void Graphics::setIndexBuffer(const HardwareIndexBuffer &indexBuffer) { ms_api->setIndexBuffer(indexBuffer); }
+void Graphics::setIndexBuffer(const HardwareIndexBuffer &indexBuffer) { { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->setIndexBuffer(indexBuffer); } }
 StaticIndexBufferGraphicsData *Graphics::createIndexBufferData(const StaticIndexBuffer &ib) { return ms_api->createStaticIndexBufferData(ib); }
 DynamicIndexBufferGraphicsData *Graphics::createIndexBufferData() { return ms_api->createDynamicIndexBufferData(); }
 
@@ -797,67 +878,67 @@ TextureGraphicsData *Graphics::createTextureData(const Texture &texture, const T
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------
-// draw: every wrapper tests the latch set by setStaticShader before calling the plugin
-void Graphics::drawPointList() { if (ms_shaderValidated) ms_api->drawPointList(); }
-void Graphics::drawLineList() { if (ms_shaderValidated) ms_api->drawLineList(); }
-void Graphics::drawLineStrip() { if (ms_shaderValidated) ms_api->drawLineStrip(); }
-void Graphics::drawTriangleList() { if (ms_shaderValidated) ms_api->drawTriangleList(); }
-void Graphics::drawTriangleStrip() { if (ms_shaderValidated) ms_api->drawTriangleStrip(); }
-void Graphics::drawTriangleFan() { if (ms_shaderValidated) ms_api->drawTriangleFan(); }
-void Graphics::drawQuadList() { if (ms_shaderValidated) ms_api->drawQuadList(); }
-void Graphics::drawIndexedPointList() { if (ms_shaderValidated) ms_api->drawIndexedPointList(); }
-void Graphics::drawIndexedLineList() { if (ms_shaderValidated) ms_api->drawIndexedLineList(); }
-void Graphics::drawIndexedLineStrip() { if (ms_shaderValidated) ms_api->drawIndexedLineStrip(); }
-void Graphics::drawIndexedTriangleList() { if (ms_shaderValidated) ms_api->drawIndexedTriangleList(); }
-void Graphics::drawIndexedTriangleStrip() { if (ms_shaderValidated) ms_api->drawIndexedTriangleStrip(); }
-void Graphics::drawIndexedTriangleFan() { if (ms_shaderValidated) ms_api->drawIndexedTriangleFan(); }
+// draw: every wrapper tests the latch set by setStaticShader (ms_shaderValidated) before calling the plugin
+void Graphics::drawPointList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPointList(); } }
+void Graphics::drawLineList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawLineList(); } }
+void Graphics::drawLineStrip() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawLineStrip(); } }
+void Graphics::drawTriangleList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawTriangleList(); } }
+void Graphics::drawTriangleStrip() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawTriangleStrip(); } }
+void Graphics::drawTriangleFan() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawTriangleFan(); } }
+void Graphics::drawQuadList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawQuadList(); } }
+void Graphics::drawIndexedPointList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawIndexedPointList(); } }
+void Graphics::drawIndexedLineList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawIndexedLineList(); } }
+void Graphics::drawIndexedLineStrip() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawIndexedLineStrip(); } }
+void Graphics::drawIndexedTriangleList() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawIndexedTriangleList(); } }
+void Graphics::drawIndexedTriangleStrip() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawIndexedTriangleStrip(); } }
+void Graphics::drawIndexedTriangleFan() { if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawIndexedTriangleFan(); } }
 
 void Graphics::drawPointList(int startVertex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialPointList(startVertex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialPointList(startVertex, primitiveCount); }
 }
 void Graphics::drawLineList(int startVertex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialLineList(startVertex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialLineList(startVertex, primitiveCount); }
 }
 void Graphics::drawLineStrip(int startVertex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialLineStrip(startVertex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialLineStrip(startVertex, primitiveCount); }
 }
 void Graphics::drawTriangleList(int startVertex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialTriangleList(startVertex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialTriangleList(startVertex, primitiveCount); }
 }
 void Graphics::drawTriangleStrip(int startVertex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialTriangleStrip(startVertex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialTriangleStrip(startVertex, primitiveCount); }
 }
 void Graphics::drawTriangleFan(int startVertex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialTriangleFan(startVertex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialTriangleFan(startVertex, primitiveCount); }
 }
 void Graphics::drawIndexedPointList(int baseIndex, int minimumVertexIndex, int numberOfVertices, int startIndex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialIndexedPointList(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialIndexedPointList(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount); }
 }
 void Graphics::drawIndexedLineList(int baseIndex, int minimumVertexIndex, int numberOfVertices, int startIndex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialIndexedLineList(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialIndexedLineList(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount); }
 }
 void Graphics::drawIndexedLineStrip(int baseIndex, int minimumVertexIndex, int numberOfVertices, int startIndex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialIndexedLineStrip(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialIndexedLineStrip(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount); }
 }
 void Graphics::drawIndexedTriangleList(int baseIndex, int minimumVertexIndex, int numberOfVertices, int startIndex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialIndexedTriangleList(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialIndexedTriangleList(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount); }
 }
 void Graphics::drawIndexedTriangleStrip(int baseIndex, int minimumVertexIndex, int numberOfVertices, int startIndex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialIndexedTriangleStrip(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialIndexedTriangleStrip(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount); }
 }
 void Graphics::drawIndexedTriangleFan(int baseIndex, int minimumVertexIndex, int numberOfVertices, int startIndex, int primitiveCount)
 {
-    if (ms_shaderValidated) ms_api->drawPartialIndexedTriangleFan(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount);
+    if (ms_shaderValidated) { const RenderCpuStatistics::Scope apiTime(RenderCpuStatistics::S_graphicsApi); ms_api->drawPartialIndexedTriangleFan(baseIndex, minimumVertexIndex, numberOfVertices, startIndex, primitiveCount); }
 }
 void Graphics::optimizeIndexBuffer(Index *indices, int numIndices) { ms_api->optimizeIndexBuffer(indices, numIndices); }

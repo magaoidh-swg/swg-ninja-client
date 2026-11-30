@@ -1,11 +1,11 @@
-// UIString.h -- UI library string types and the unicode "seam" helpers the UI library calls in sharedUnicode.
+// UIString.h -- UI library string types and the subset of the sharedUnicode helpers the UI library calls.
 //
 //   UIString        = Unicode::String   (STLport basic_string<unsigned short>)      -> std::basic_string<char16_t> here
 //   UINarrowString  = Unicode::NarrowString (std::string)
 //
-// SEAM: the original calls sharedUnicode helpers (narrowToWide, wideToNarrow, tokenize
-// trim, ...) that belong to the shared-messaging-localization package. Only the minimal subset the UI library needs is implemented
-// here, in namespace UIUnicode; replace with the shared implementation once that package lands.
+// The original calls sharedUnicode helpers (narrowToWide, wideToNarrow, tokenize
+// trim, ...). Only the minimal subset the UI library needs is implemented here, in namespace UIUnicode; the full helpers are
+// in src/shared/unicode (namespace Unicode).
 #ifndef SWG_CLIENT_UI_UISTRING_H
 #define SWG_CLIENT_UI_UISTRING_H
 

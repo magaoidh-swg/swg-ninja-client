@@ -1,8 +1,7 @@
 // LightningAppearance.cpp -- see LightningAppearance.h.
 //
 // The arithmetic is float arithmetic in the association order of the x87 code (the retail client runs the x87 unit at 24 bit precision control, so every operation of the
-// original rounds to a float).  The rendering half (the shader primitive that fills the dynamic vertex buffer) belongs to the render pipeline and is not
-// implemented here.
+// original rounds to a float).  The rendering half (the shader primitive and the vertex fill) is in LightningAppearanceRender.cpp.
 #include "LightningAppearance.h"
 
 #include "AlterResult.h"
@@ -65,7 +64,7 @@ LightningAppearance::Bolt::~Bolt()
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // statics
 
-// the original's install is only the LightningManager; the template's factory registration is a seam of this code
+// the original's install is only the LightningManager; the template's factory registration is the seam of this reconstruction
 namespace
 {
     Appearance *createLightningAppearance(const LightningAppearanceTemplate *appearanceTemplate) { return new LightningAppearance(appearanceTemplate); }
@@ -134,6 +133,7 @@ const LightningAppearance *LightningAppearance::asLightningAppearance(const Appe
 
 const Sphere *LightningAppearance::getSphere() const { return &m_extent.getSphere(); }
 const Extent *LightningAppearance::getExtent() const { return &m_extent; }
+DPVS::Object *LightningAppearance::getDpvsObject() const { return m_dpvsObject; }        // mov eax, [ecx + 0xa4]
 
 void LightningAppearance::setUnBounded(bool unBounded)
 {
@@ -471,7 +471,7 @@ float LightningAppearance::alter(float deltaTime)
         }
 
         // the extent of the appearance and its DPVS test model
-        if (m_boltCount > 0 && (!m_extent.getBox().contains(box) || ++m_accumulatedSmallerRadiusChanges > 0x10))
+        if (m_boltCount > 0 && (!m_extent.getBox().contains(box) || ++m_accumulatedSmallerRadiusChanges > 16))
         {
             m_accumulatedSmallerRadiusChanges = 0;
             m_extent.setBox(box);

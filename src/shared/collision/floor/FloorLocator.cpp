@@ -10,11 +10,11 @@
 #include "Iff.h"
 #include "Object.h"
 #include "Transform.h"
+#include "X87Precision.h"
 
 namespace
 {
-    inline float f(double v) { return static_cast<float>(v); }
-    inline double d(float v) { return static_cast<double>(v); }
+    typedef X87::Ext E;
 
     // the FloorTri returned by getFloorTri for a locator that is not attached to a floor mesh (builds it)
     const FloorTri &dummyFloorTri()
@@ -23,25 +23,46 @@ namespace
         return s_dummy;
     }
 
-    // the p2l transform of a point as FloorLocator::setFloor / setPosition_p inline it: the offset from the translation is stored as
-    // floats for x and y, z is recomputed in extended precision for the third output (asm)
+    // The inline transform copies below replay the machine code's x87 sequences -- every fsub / fmul / fadd rounded to the precision
+    // control (24 bits inside CollisionWorld::update, identity at 53 bits), in the machine code's order -- with a float only where
+    // the original stores one.
+
+    // the p2l transform of a point as FloorLocator::setPosition_p and setFloor
+    // inline it: the offsets from the translation are stored as floats, the z offset with `fst`, so the first product
+    // of the z output keeps the register value; z = (dz m22 + dy m12) + dx m02, y and x likewise with the stored dz
     Vector inlineP2l(const Transform &m, const Vector &p)
     {
-        const float dx = f(d(p.x) - m.matrix[0][3]);
-        const float dy = f(d(p.y) - m.matrix[1][3]);
-        const float dzf = f(d(p.z) - m.matrix[2][3]);
-        const double dz = d(p.z) - m.matrix[2][3];
-        return Vector(f(d(dzf) * m.matrix[2][0] + d(dy) * m.matrix[1][0] + d(dx) * m.matrix[0][0]),
-                      f(d(dzf) * m.matrix[2][1] + d(dy) * m.matrix[1][1] + d(dx) * m.matrix[0][1]),
-                      f(dz * m.matrix[2][2] + d(dy) * m.matrix[1][2] + d(dx) * m.matrix[0][2]));
+        const X87::Rounder q;
+        const float dx = (q.e(p.x) - m.matrix[0][3]).toFloat();
+        const float dy = (q.e(p.y) - m.matrix[1][3]).toFloat();
+        const E dzRegister = q.e(p.z) - m.matrix[2][3];
+        const float dz = dzRegister.toFloat();
+        const E z = (dzRegister * m.matrix[2][2] + q.e(dy) * m.matrix[1][2]) + q.e(dx) * m.matrix[0][2];
+        const E y = (q.e(dz) * m.matrix[2][1] + q.e(dy) * m.matrix[1][1]) + q.e(dx) * m.matrix[0][1];
+        const E x = (q.e(dz) * m.matrix[2][0] + q.e(dy) * m.matrix[1][0]) + q.e(dx) * m.matrix[0][0];
+        return Vector(x.toFloat(), y.toFloat(), z.toFloat());
     }
 
-    // the l2p transform as FloorLocator::getPosition_p inlines it
+    // the l2p transform as FloorLocator::getPosition_p inlines it; row r
+    // ((m[r][2] z + m[r][1] y) + m[r][0] x) + m[r][3]
     Vector inlineL2p(const Transform &m, const Vector &p)
     {
-        return Vector(f(d(m.matrix[0][2]) * p.z + d(m.matrix[0][1]) * p.y + d(p.x) * m.matrix[0][0] + m.matrix[0][3]),
-                      f(d(m.matrix[1][2]) * p.z + d(m.matrix[1][1]) * p.y + d(m.matrix[1][0]) * p.x + m.matrix[1][3]),
-                      f(d(m.matrix[2][2]) * p.z + d(m.matrix[2][1]) * p.y + d(m.matrix[2][0]) * p.x + m.matrix[2][3]));
+        const X87::Rounder q;
+        const E z = ((q.e(m.matrix[2][2]) * p.z + q.e(m.matrix[2][1]) * p.y) + q.e(m.matrix[2][0]) * p.x) + m.matrix[2][3];
+        const E y = ((q.e(m.matrix[1][2]) * p.z + q.e(m.matrix[1][1]) * p.y) + q.e(m.matrix[1][0]) * p.x) + m.matrix[1][3];
+        const E x = ((q.e(m.matrix[0][2]) * p.z + q.e(m.matrix[0][1]) * p.y) + q.e(p.x) * m.matrix[0][0]) + m.matrix[0][3];
+        return Vector(x.toFloat(), y.toFloat(), z.toFloat());
+    }
+
+    // the normal rotation of getSurfaceNormal_p and getSurfaceNormal_w
+    // z = (m21 n.y + m20 n.x) + m22 n.z, y = (m11 n.y + m10 n.x) + m12 n.z, x = (m01 n.y + m02 n.z) + n.x m00
+    Vector inlineRotateL2p(const Transform &m, const Vector &n)
+    {
+        const X87::Rounder q;
+        const E z = (q.e(m.matrix[2][1]) * n.y + q.e(m.matrix[2][0]) * n.x) + q.e(m.matrix[2][2]) * n.z;
+        const E y = (q.e(m.matrix[1][1]) * n.y + q.e(m.matrix[1][0]) * n.x) + q.e(m.matrix[1][2]) * n.z;
+        const E x = (q.e(m.matrix[0][1]) * n.y + q.e(m.matrix[0][2]) * n.z) + q.e(n.x) * m.matrix[0][0];
+        return Vector(x.toFloat(), y.toFloat(), z.toFloat());
     }
 }
 
@@ -194,12 +215,7 @@ Vector FloorLocator::getSurfaceNormal_p() const
 {
     const Vector n = getSurfaceNormal_l();
     if (m_floor)
-    {
-        const Transform &m = m_floor->getTransform_o2p();
-        return Vector(f(d(n.x) * m.matrix[0][0] + d(m.matrix[0][2]) * n.z + d(m.matrix[0][1]) * n.y),
-                      f(d(m.matrix[1][2]) * n.z + d(m.matrix[1][0]) * n.x + d(m.matrix[1][1]) * n.y),
-                      f(d(m.matrix[2][2]) * n.z + d(m.matrix[2][0]) * n.x + d(m.matrix[2][1]) * n.y));
-    }
+        return inlineRotateL2p(m_floor->getTransform_o2p(), n);
     return n;
 }
 
@@ -207,12 +223,7 @@ Vector FloorLocator::getSurfaceNormal_w() const
 {
     const Vector n = getSurfaceNormal_l();
     if (m_floor)
-    {
-        const Transform &m = m_floor->getTransform_o2w();
-        return Vector(f(d(n.x) * m.matrix[0][0] + d(m.matrix[0][2]) * n.z + d(m.matrix[0][1]) * n.y),
-                      f(d(m.matrix[1][2]) * n.z + d(m.matrix[1][0]) * n.x + d(m.matrix[1][1]) * n.y),
-                      f(d(m.matrix[2][2]) * n.z + d(m.matrix[2][0]) * n.x + d(m.matrix[2][1]) * n.y));
-    }
+        return inlineRotateL2p(m_floor->getTransform_o2w(), n);
     return n;
 }
 
@@ -263,8 +274,10 @@ void FloorLocator::snapToFloor()
     if (!isAttached())
         return;
     const Vector pos = getPosition_l();
-    const double floorHeight = getFloorTri().getHeightAt(pos.x, pos.z);   // extended precision
-    const float newOffset = f((d(getOffset()) + d(pos.y)) - floorHeight);
-    setPosition_l(Vector(pos.x, f(floorHeight), pos.z));
+    // the height stays in a register; (offset + y) - height rounded to the precision control
+    const X87::Rounder q;
+    const double floorHeight = getFloorTri().getHeightAt(pos.x, pos.z);
+    const float newOffset = ((q.e(getOffset()) + pos.y) - floorHeight).toFloat();
+    setPosition_l(Vector(pos.x, static_cast<float>(floorHeight), pos.z));
     setOffset(newOffset);
 }

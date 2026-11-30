@@ -1,5 +1,5 @@
 # sharedCollision extent tests.  Standalone:
-#   cmake -S tests/collision -B build/collision -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/collision -B build/collision -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/collision && ctest --test-dir build/collision --output-on-failure
 # As part of the top-level build: add_subdirectory(src/shared/random), add_subdirectory(src/shared/math),
 # add_subdirectory(src/shared/collision), add_subdirectory(tests/collision).

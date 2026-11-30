@@ -10,7 +10,7 @@
 
 struct ShipBitArray : public PlayerByteBitArray
 {
-    ShipBitArray() : PlayerByteBitArray() { grow(0x1f); }
+    ShipBitArray() : PlayerByteBitArray() { grow(31); }
     explicit ShipBitArray(int bits) : PlayerByteBitArray() { grow(bits); }
 
     void grow(int bits)

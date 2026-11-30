@@ -1,4 +1,4 @@
-// CraftWidgets.h -- helpers shared by the crafting result screens for the widget classes the UI library does not have yet, and the colour interpolation the
+// CraftWidgets.h -- helpers shared by the crafting result screens for the runner widget, and the colour interpolation the
 // complexity bar uses.
 // The real Runner is registered by UILoaderSetup. The original binds it with a typed CodeData lookup; the test harness also uses a named fake
 // so this helper keeps its type-name fallback. Driving a real runner goes through CraftResultHost.

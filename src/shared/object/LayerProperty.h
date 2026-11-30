@@ -5,6 +5,7 @@
 #define SWG_SHARED_OBJECT_LAYERPROPERTY_H
 
 #include "Property.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // What LayerProperty owns: deleting it deletes the layer (the virtual destructor of TerrainGenerator::Layer, vtable slot 0)
 class TerrainLayerBase
@@ -32,8 +33,6 @@ private:
     TerrainLayerBase *m_layer;   // +0xc
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(LayerProperty) == 0x10, "LayerProperty is 0x10 bytes (Property + the layer pointer at +0xc)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(LayerProperty) == 0x10, "LayerProperty is 0x10 bytes (Property + the layer pointer at +0xc)");
 
 #endif

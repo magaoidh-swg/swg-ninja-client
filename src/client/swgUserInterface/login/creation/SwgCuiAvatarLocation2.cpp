@@ -66,7 +66,7 @@ SwgCuiAvatarLocation2::SwgCuiAvatarLocation2(UIPage &page)
 
     m_text->SetPreLocalized(true);
     m_textPlanet->SetPreLocalized(true);
-    m_volumeCities->Clear();                                                        // vtable +0xf0
+    m_volumeCities->Clear();
     if (host().turntableSetSpacingModifier && m_turntable)
         host().turntableSetSpacingModifier(m_turntable, 2.0f);
     if (host().turntableSetTurnToFace && m_turntable)
@@ -134,7 +134,7 @@ void SwgCuiAvatarLocation2::clearPlanets()
         void *const object = m_planets[i];
         SwgCuiCreationUtil::viewerRemoveObject(m_viewer, object);
         if (object && host().destroyObject)
-            host().destroyObject(object);                                           // vtable +0 (deleting destructor)
+            host().destroyObject(object);
     }
     m_planets.clear();
 }
@@ -217,9 +217,9 @@ void SwgCuiAvatarLocation2::selectPlanet(int index, bool playSound)
     if (index < 0 || index >= static_cast<int>(m_planets.size()))
         return;
     const void *const planet = m_planets[static_cast<size_t>(index)];
-    m_volumeCities->Clear();                                                        // vtable +0xf0
+    m_volumeCities->Clear();
     m_volumeCities->SetSelection(nullptr, true);
-    const std::string planetName = planet && host().getPlanetName ? host().getPlanetName(planet) : std::string();      // planet +0x18 (the debug name)
+    const std::string planetName = planet && host().getPlanetName ? host().getPlanetName(planet) : std::string();      // the planet's debug name
     const LocationStatusMap::const_iterator found = m_locationStatusMap.find(planetName);
     if (found == m_locationStatusMap.end())
         Warning("No city info for planet: %s", planetName.c_str());
@@ -236,9 +236,9 @@ void SwgCuiAvatarLocation2::selectPlanet(int index, bool playSound)
             image->SetPropertyNarrow(UIImage::PropertyName::Style, data.image);
             image->SetEnabled(available);
             if (!available)
-                image->SetOpacity(0.5f);                                            // widget +0x1c = 0x3f000000
+                image->SetOpacity(0.5f);
             m_volumeCities->AddChild(image);
-            image->Link();                                                          // vtable +0x68
+            image->Link();
         }
     }
     updateDescription();
@@ -265,7 +265,7 @@ void SwgCuiAvatarLocation2::updateDescription()
     {
         const std::string &name = citySelection->GetName();
         m_selectedLocation = name;
-        m_selectedLocationAvailable = citySelection->IsEnabled();                   // flags +0x7c bit 2
+        m_selectedLocationAvailable = citySelection->IsEnabled();
         Unicode::String desc;
         if (!m_selectedLocationAvailable)
             desc = SwgCuiLoginUtil::uiText("avatar_location_desc_unavailable");
@@ -273,7 +273,7 @@ void SwgCuiAvatarLocation2::updateDescription()
         m_text->SetLocalText(SwgCuiLoginUtil::toUIString(desc));
         m_buttonNext->SetEnabled(true);
     }
-    m_text->SetScrollLocation(UIPoint::zero);                                       // vtable +0x84
+    m_text->SetScrollLocation(UIPoint::zero);
 }
 
 const SwgCuiAvatarLocation2::LocationStatus *SwgCuiAvatarLocation2::findLocationStatus(const std::string &planetName, int cityIndex) const
@@ -348,7 +348,7 @@ void SwgCuiAvatarLocation2::ok()
     }
     const uint32_t hash = Crc::normalizeAndCalculate(kCommandNewbieSelectStartingLocation);
     if (host().enqueueCommand)
-        host().enqueueCommand(hash, Unicode::narrowToWide(m_selectedLocation));     // hash, NetworkId::cms_invalid, params, false, 0
+        host().enqueueCommand(hash, Unicode::narrowToWide(m_selectedLocation));
     else
         SwgCuiCreationHost::unimplemented("SwgCuiAvatarLocation2::ok: ClientCommandQueue::enqueueCommand (SwgCuiCreationHost::Services::enqueueCommand)");
     showWaitBox("avatar_wait_select_location");

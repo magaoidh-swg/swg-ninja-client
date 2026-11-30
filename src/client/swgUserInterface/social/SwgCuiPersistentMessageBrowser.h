@@ -6,7 +6,7 @@
 //   +0x98 buttonReply | +0x9c buttonForward | +0xa0 UIText *textBody | +0xa4 MessageDispatch::Callback * | +0xa8 UITableModelDefault * (the table's model, held) |
 //   0xac UIPage *volumeAttach (a UIVolumePage) | +0xb0 attachment list | +0xb4 int the row selected when the window was deactivated | +0xb8 int the vertical
 //   scroll position of the table at that moment.
-// The table (UITable, package) has four columns of the model: 0 status ('N' new, 'U' unread, 'R' read), 1 sender (short name), 2 subject, 3 date (sorted by the
+// The table (UITable) has four columns of the model: 0 status ('N' new, 'U' unread, 'R' read), 1 sender (short name), 2 subject, 3 date (sorted by the
 // zero padded time stamp).  A row is named by the decimal message id.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SOCIAL_SWGCUIPERSISTENTMESSAGEBROWSER_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SOCIAL_SWGCUIPERSISTENTMESSAGEBROWSER_H

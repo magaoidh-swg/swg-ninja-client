@@ -4,6 +4,7 @@
 
 #include "BaseClass.h"
 #include "FloorLocator.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class FloorContactShape : public BaseClass
 {
@@ -15,6 +16,6 @@ public:
     FloorLocator m_backupContact;
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(FloorContactShape) == 0x84, "FloorContactShape layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(FloorContactShape) == 0x84, "FloorContactShape layout recovered");
 
 #endif

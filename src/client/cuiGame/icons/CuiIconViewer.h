@@ -1,7 +1,7 @@
 // CuiIconViewer.h -- the part of CuiWidget3dObjectListViewer that CuiIconManager drives (the object icons of the inventory, toolbar and container screens).
 //
-// SEAM: CuiWidget3dObjectListViewer is a UIWidget with a 3D camera and an object list; the icon manager only needs the calls below.
-// The 3D widget package derives its class from UIWidget AND this interface (widget() returns *this; CuiIconManager finds the viewers among the children of a page
+// SEAM: CuiWidget3dObjectListViewer (src/client/cuiWidgets3d) is a UIWidget with a 3D camera and an object list; the icon manager only needs the calls below.
+// The 3D widget library derives its class from UIWidget AND this interface (widget() returns *this; CuiIconManager finds the viewers among the children of a page
 // with dynamic_cast<CuiIconViewer *>), and the host (CuiIconHost::createObjectListViewer) creates it.  Every method names the
 // original CuiWidget3dObjectListViewer function the icon manager calls.
 #ifndef SWG_CLIENT_CUIGAME_ICONS_CUIICONVIEWER_H

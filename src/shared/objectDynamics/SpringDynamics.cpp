@@ -1,4 +1,4 @@
-// SpringDynamics.cpp -- see SpringDynamics.h.  realAlter read from the assembly (the lanes are NOT symmetric: x and y use the extended
+// SpringDynamics.cpp -- see SpringDynamics.h.  realAlter follows the assembly (the lanes are NOT symmetric: x and y use the extended
 // product (dir * sin) * magnitude, z uses the float-rounded dir.z * sin and is added to the already rounded (position.z + offset.z)).
 #include "SpringDynamics.h"
 #include "DynamicsCommon.h"
@@ -58,6 +58,6 @@ void SpringDynamics::realAlter(float time)
     const float newY = f(d(qy) + d(outY));
     const float newZ = f(d(qz) + zProduct);
 
-    // Object::setPosition_p inline: old position kept for the notification (vtable +0x50 positionChanged(false, &old))
+    // Object::setPosition_p inline: old position kept for the notification (positionChanged(false, &old))
     owner->setPosition_p(Vector(newX, newY, newZ));
 }

@@ -1,4 +1,4 @@
-// SpaceHudBindings.h -- binds the space HUD of this library (SpaceHud::Host: SwgCuiHudSpace, its window manager and action handler, SwgCuiShipReticle, SwgCuiSpaceMissileCount
+// SpaceHudBindings.h -- binds the space HUD (SpaceHud::Host: SwgCuiHudSpace, its window manager and action handler, SwgCuiShipReticle, SwgCuiSpaceMissileCount,
 // SwgCuiStatusSpace, CuiShipInfo) to the reconstructed game: Game, CreatureObject, TangibleObject, ShipObject, PlayerShipController, CockpitCamera, ClientShipTargeting,
 // NebulaManagerClient, ShipComponentWeaponManager / ShipChassisSlotType, ClientCommandQueue, CuiSystemMessageManager, CuiSpatialChatManager, CuiCombatManager, CuiPreferences,
 // StringId, CuiWidget3dObjectListViewer and the ship station HUD table.  Every method of the production host names the original function it stands for.

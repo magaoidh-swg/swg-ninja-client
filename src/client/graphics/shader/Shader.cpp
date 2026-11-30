@@ -1,4 +1,4 @@
-// Shader.cpp -- Shader and ShaderTemplate base class (see Shader.h).
+// Shader.cpp -- Shader and ShaderTemplate base class.
 #include "Shader.h"
 
 #include "ShaderTemplateList.h"

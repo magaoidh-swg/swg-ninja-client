@@ -133,7 +133,7 @@ void SwgCuiCommunityHost::toggleFlag(Flag flag)
     }
 }
 
-bool SwgCuiCommunityHost::getPlayerPersonalMatchMakingId(MatchMakingId &id)                             // PlayerObject +0x42c: the value of the +0x420 variable
+bool SwgCuiCommunityHost::getPlayerPersonalMatchMakingId(MatchMakingId &id)
 {
     const PlayerObject *const player = Game::getPlayerObject();
     if (!player)

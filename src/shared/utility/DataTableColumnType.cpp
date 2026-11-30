@@ -135,7 +135,7 @@ DataTableColumnType::DataTableColumnType(const std::string &desc)
         DataTable *enumTable = DataTableManager::getTable(fileName, true);
         if (!enumTable)
         {
-            m_basicType = DT_Unknown;   // *(this+0x10) = 3 ; the binary returns here WITHOUT creating a default cell
+            m_basicType = DT_Unknown;   // the binary returns here WITHOUT creating a default cell
             return;
         }
         const int enumCount = enumTable->getNumRows();

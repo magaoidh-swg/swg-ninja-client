@@ -10,7 +10,12 @@
 
 namespace
 {
-    inline uint32_t loadLE(const uint8_t *p) { uint32_t v; std::memcpy(&v, p, 4); return v; }
+    inline uint32_t loadLE(const uint8_t *p)
+    {
+        uint32_t v;
+        std::memcpy(&v, p, 4);
+        return v;
+    }
     inline void storeLE(uint8_t *p, uint32_t v) { std::memcpy(p, &v, 4); }
 
     int runPass(EncryptMethod method, bool encrypt, const UdpConnectionConfig &config, uint8_t *dest, const uint8_t *src, int len, const UserSuppliedPasses *passes)

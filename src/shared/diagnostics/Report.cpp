@@ -27,12 +27,12 @@ namespace
     int              ms_flags = 0;
     Report::Platform ms_platform = {};
 
-    // char buffer[0x2000]; _vsnprintf count 0x1fff; buffer[0x1fff] = 0 (mov byte [ebp-1], 0)
-    const int kBufferSize = 0x2000;
+    // a buffer of 8192 characters; _vsnprintf writes at most 8191 and the last character is set to 0
+    const int kBufferSize = 8192;
 
     int getFlags()
     {
-        // a TLS lookup; the per-thread flags live at PerThreadData+8
+        // the per-thread flags live at PerThreadData+8 (the TLS lookup)
         PerThreadData *data = PerThreadData::getData();
         return data ? static_cast<int>(data->m_reserved) : ms_flags;
     }

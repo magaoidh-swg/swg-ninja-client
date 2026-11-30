@@ -12,6 +12,7 @@ public:
         bool (*queryFrequency)(int64_t *frequency);
         bool (*queryCounter)(int64_t *counter);
         void (*sleepMs)(unsigned milliseconds);
+        bool (*waitSeconds)(double seconds);   // new code: a precise wait (the Win32 high resolution waitable timer); nullptr / false = not available
     };
     static const Platform &getWin32Platform();
     static void setPlatform(const Platform *platform);   // nullptr -> Win32
@@ -33,6 +34,13 @@ public:
     static float getFrequency();
     static int  getStartTimeSeconds();
     static bool isInstalled();
+
+    // improved frame pacing (new code; no counterpart in the original)
+    static void setImprovedFramePacing(bool improved);
+    static bool isImprovedFramePacing();
+    static bool isHighResolutionTimerAvailable();
+    static void beginFrameTimeOverride(float frameTime);   // frameTime() / invFrameTime() answer `frameTime` until endFrameTimeOverride
+    static void endFrameTimeOverride();
 };
 
 #endif

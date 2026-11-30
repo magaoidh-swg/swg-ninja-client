@@ -9,6 +9,7 @@
 
 #include "CachedNetworkId.h"
 #include "ShipTimer.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct ShipWeaponStatus
 {
@@ -35,6 +36,6 @@ struct ShipMissileUpdate
     bool hasMissiles;                          // +10
 };
 
-static_assert(sizeof(ShipMissileUpdate) == 0xc, "ShipMissileUpdate must be 12 bytes (new[0x4b0] / 100)");
+SWG_ORIGINAL_LAYOUT(sizeof(ShipMissileUpdate) == 0xc, "ShipMissileUpdate must be 12 bytes (new[0x4b0] / 100)");
 
 #endif

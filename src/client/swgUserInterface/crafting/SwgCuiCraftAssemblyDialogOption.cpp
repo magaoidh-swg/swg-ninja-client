@@ -116,7 +116,7 @@ void SwgCuiCraftAssemblyDialogOption::setSlot(const ClientObject &transferringOb
         m_list->SetDataSource(new UIDataSource);
         ds = m_list->GetDataSource();
     }
-    ds->Clear();   // vtable +0x74
+    ds->Clear();
 
     CraftingHost &host = CraftingHost::get();
     const DraftSlot *const slot = host.getSlot(slotIndex);
@@ -184,7 +184,7 @@ void SwgCuiCraftAssemblyDialogOption::setSlot(const ClientObject &transferringOb
             if (host.createOptionDescription(*slot, manufactureSchematic, index, desc))
                 data->SetProperty(s_localDescription, desc);
 
-            ds->AddChild(data);   // vtable +0x40
+            ds->AddChild(data);
         }
         else
             Warning("bad option");

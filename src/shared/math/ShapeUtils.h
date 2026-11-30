@@ -1,11 +1,12 @@
-// ShapeUtils.h -- sharedMath "core" shape records, their member functions and the ShapeUtils namespace-level functions listed below.
+// ShapeUtils.h -- sharedMath "core" shape records, their member functions and the ShapeUtils namespace-level functions that are not
+// defined in src/shared/collision.
 //
 // Contents:
 //   ShapeUtils        transform(OrientedCylinder), transform_p2l(Segment3d), translate(Sphere / Cylinder / AxialBox),
 //                     transform_rt(Sphere), transform_yt(Sphere), transform_t(Cylinder), transform_yt(AxialBox),
 //                     transform_rt(Cylinder / OrientedCylinder / AxialBox), scale(OrientedCylinder / YawedBox / OrientedBox),
 //                     inflate(Sphere / Cylinder)
-//   Range             enclose of 3 and 4 ranges, random
+//   Range             enclose (2, 3 or 4 ranges), random
 //   Torus             transformToLocal, transformToWorld, rotateToLocal, rotateToWorld
 //   Cylinder          top circle, base circle
 //   OrientedBox       ctor(parts), ctor(AxialBox, Transform), ctor(AxialBox), ctor(YawedBox), getFacePlane,
@@ -38,6 +39,7 @@
 
 #include <type_traits>
 #include <utility>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace ShapeUtilsDetail
 {
@@ -215,14 +217,12 @@ private:
     void planeParts(Vector &point, Vector &normal) const;
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(OrientedCircle) == 0x1c, "OrientedCircle is 7 floats");
-static_assert(sizeof(OrientedCylinder) == 0x20, "OrientedCylinder is 8 floats");
-static_assert(sizeof(YawedBox) == 0x30, "YawedBox is 12 floats");
-static_assert(sizeof(OrientedBox) == 0x3c, "OrientedBox is 15 floats");
-static_assert(sizeof(Torus) == 0x38, "Torus is 14 floats");
-static_assert(sizeof(Ribbon3d) == 0x24, "Ribbon3d is 9 floats");
-#endif
+SWG_PORTABLE_LAYOUT(sizeof(OrientedCircle) == 0x1c, "OrientedCircle is 7 floats");
+SWG_PORTABLE_LAYOUT(sizeof(OrientedCylinder) == 0x20, "OrientedCylinder is 8 floats");
+SWG_PORTABLE_LAYOUT(sizeof(YawedBox) == 0x30, "YawedBox is 12 floats");
+SWG_PORTABLE_LAYOUT(sizeof(OrientedBox) == 0x3c, "OrientedBox is 15 floats");
+SWG_PORTABLE_LAYOUT(sizeof(Torus) == 0x38, "Torus is 14 floats");
+SWG_PORTABLE_LAYOUT(sizeof(Ribbon3d) == 0x24, "Ribbon3d is 9 floats");
 
 namespace ShapeUtilsDetail
 {

@@ -36,8 +36,8 @@ namespace
 {
     using ObjectExternals::unimplemented;
 
-    CreatureBuildingExternals::Hooks &cbHooks() { return CreatureBuildingExternals::hooks(); }
-    ClientObjectExternals::Hooks &coHooks() { return ClientObjectExternals::hooks(); }
+    CreatureBuildingExternals::Hooks &creatureBuildingHooks() { return CreatureBuildingExternals::hooks(); }
+    ClientObjectExternals::Hooks &clientObjectHooks() { return ClientObjectExternals::hooks(); }
 
     SkeletalAppearance2 *skeletalAppearanceOf(Object &object)
     {
@@ -134,9 +134,9 @@ namespace
 // or the table blocks it for the species; `appearancePath` (when not NULL) receives the appearance template name to use (cleared when the answer is false).
 bool CreatureObject::isAppearanceWearable(const Object &object, std::string *appearancePath) const
 {
-    bool result = true;         // local_11
-    bool clearPath = false;     // local_13
-    bool useCurrentPath = false;   // local_12
+    bool result = true;
+    bool clearPath = false;
+    bool useCurrentPath = false;
     const int gender = getGender();
 
     if (!object.getAppearance())
@@ -221,7 +221,7 @@ bool CreatureObject::isAppearanceWearable(const Object &object, std::string *app
 void CreatureObject::updateDefaultClothing()
 {
     if (const ClientDataFile *const clientData = getClientData())
-        if (cbHooks().clientDataHasWearables(*clientData))
+        if (creatureBuildingHooks().clientDataHasWearables(*clientData))
             return;
 
     static const std::vector<std::string> topSlots = {"chest1", "chest2"};
@@ -230,13 +230,13 @@ void CreatureObject::updateDefaultClothing()
     const char *const bottomTemplate = "object/tangible/wearables/underwear/shared_underwear_bottom.iff";
 
     if (getGender() != 0)
-        updateDefaultClothingItem(m_defaultClothingTop, topSlots, topTemplate);          // +0x3fc
-    updateDefaultClothingItem(m_defaultClothingBottom, bottomSlots, bottomTemplate);     // +0x400
+        updateDefaultClothingItem(m_defaultClothingTop, topSlots, topTemplate);
+    updateDefaultClothingItem(m_defaultClothingBottom, bottomSlots, bottomTemplate);
 }
 
 void CreatureObject::updateDefaultClothingItem(Object *&item, const std::vector<std::string> &slotNames, const char *templateName)
 {
-    if (m_alternateTemplate)   // +0x9a0
+    if (m_alternateTemplate)
         return;
     const int gender = getGender();
     if (gender != 0 && gender != 1)
@@ -263,7 +263,7 @@ void CreatureObject::updateDefaultClothingItem(Object *&item, const std::vector<
                 return;
             if (SkeletalAppearance2 *const appearance = skeletalAppearanceOf(*this))
                 appearance->stopWearing(item);
-            delete item;                            // vtable slot 0 with delete flag 1
+            delete item;
             item = 0;
             return;
         }
@@ -304,7 +304,7 @@ void CreatureObject::attachContainedObject(ClientObject &containedObject, int ar
 {
     TangibleObject::addedToContainer(containedObject, arrangement);
 
-    if (!containedObject.asCreatureObject())   // vtable +0x60: a creature in the container (a mount ...) is not worn
+    if (!containedObject.asCreatureObject())   // a creature in the container (a mount ...) is not worn
     {
         if (SkeletalAppearance2 *const appearance = skeletalAppearanceOf(*this))
         {
@@ -326,7 +326,7 @@ void CreatureObject::attachContainedObject(ClientObject &containedObject, int ar
             }
         }
     }
-    doPostContainerChangeProcessing();   // vtable +0x9c
+    doPostContainerChangeProcessing();
 }
 
 void CreatureObject::detachContainedObject(ClientObject &containedObject)
@@ -349,7 +349,7 @@ void CreatureObject::detachContainedObject(ClientObject &containedObject)
         }
     }
     TangibleObject::removedFromContainer(containedObject);
-    doPostContainerChangeProcessing();                       // vtable +0x9c
+    doPostContainerChangeProcessing();
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -381,7 +381,7 @@ namespace
     void animationMessageCallback(void *context, const CrcLowerString &messageName, const TransformAnimationController *)
     {
         if (context)
-            cbHooks().animationMessage(*static_cast<CreatureObject *>(context), messageName);
+            creatureBuildingHooks().animationMessage(*static_cast<CreatureObject *>(context), messageName);
     }
 }
 
@@ -446,7 +446,7 @@ bool CreatureObject::createWearableObject(const WearableEntry &entry)
     if (TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : 0)
         tangible->setAppearanceData(entry.appearanceData);
     if (clientObject)
-        clientObject->endBaselines();                                         // vtable +0x7c
+        clientObject->endBaselines();
     if (container)
     {
         Container::ContainerErrorCode error = Container::CEC_Success;
@@ -458,7 +458,7 @@ bool CreatureObject::createWearableObject(const WearableEntry &entry)
 // an entry left the wearable list -> its object leaves the equipment and is destroyed (not for the local player, whose equipment is sent as objects)
 void CreatureObject::wearableDataErased(const unsigned int, const WearableEntry &entry)
 {
-    if (this == coHooks().getPlayer())
+    if (this == clientObjectHooks().getPlayer())
         return;
     SlottedContainer *const container = static_cast<SlottedContainer *>(getSlottedContainerProperty());
     Object *const object = NetworkIdManager::getObjectById(entry.networkId);
@@ -466,14 +466,14 @@ void CreatureObject::wearableDataErased(const unsigned int, const WearableEntry 
         return;
     Container::ContainerErrorCode error = Container::CEC_Success;
     if (container)
-        (void)container->remove(*object, error);   // vtable slot 11 (+0x2c)
-    delete object;                                 // vtable slot 0 with delete flag 1
+        (void)container->remove(*object, error);
+    delete object;
 }
 
 // an entry joined the wearable list -> the object is created and worn like the entries of the baseline
 void CreatureObject::wearableDataInserted(const unsigned int, const WearableEntry &entry)
 {
-    if (this == coHooks().getPlayer())
+    if (this == clientObjectHooks().getPlayer())
         return;
     (void)createWearableObject(entry);
 }

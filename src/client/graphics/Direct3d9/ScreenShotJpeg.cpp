@@ -1,6 +1,6 @@
 // ScreenShotJpeg.cpp -- the JPEG branch of the Direct3d9 screenShot.
 //
-// The original sequence (JPEG case):
+// The original sequence:
 //     cinfo.err = jpeg_std_error(&jerr)
 //     jpeg_CreateCompress(&cinfo, 62, 0x168)                          (JPEG_LIB_VERSION 62 = release 6b, sizeof(jpeg_compress_struct))
 //     jpeg_stdio_dest(&cinfo, file)
@@ -22,9 +22,10 @@ extern "C" {
 }
 
 #include "ScreenShotJpeg.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 static_assert(JPEG_LIB_VERSION == 62, "the original passes 62 (libjpeg 6b) to jpeg_CreateCompress");
-static_assert(sizeof(jpeg_compress_struct) == 0x168, "the original passes sizeof(jpeg_compress_struct) == 0x168 to jpeg_CreateCompress");
+SWG_ORIGINAL_LAYOUT(sizeof(jpeg_compress_struct) == 0x168, "the original passes sizeof(jpeg_compress_struct) == 0x168 to jpeg_CreateCompress");
 
 namespace
 {
@@ -74,7 +75,7 @@ namespace
     void memoryTerm(j_compress_ptr cinfo)
     {
         MemoryDestination *dest = reinterpret_cast<MemoryDestination *>(cinfo->dest);
-        dest->used = dest->capacity - dest->pub.free_in_buffer;
+        dest->used = static_cast<unsigned long>(dest->capacity - dest->pub.free_in_buffer);   // size_t on x64 (a JPEG of one screen shot fits 32 bits)
     }
 
     // the whole sequence; `file` or `memory` is the destination.

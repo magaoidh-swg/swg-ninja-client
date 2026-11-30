@@ -1,6 +1,7 @@
 # survey, sampling and harvester tests; every test name starts with "w9_11_" (ctest regex)
 #   w9_11_resource_unit_test    CuiSurveyManager / CuiResourceManager / SwgCuiSurvey / the harvester pages and their table models on pages built from text, scripted hosts and a real
-#                               InstallationObject with its synchronized ui; hand-derived expectations (no client install needed)
+#                               InstallationObject with its synchronized ui; hand-derived expectations
+# ResourceTestSupport.h is also used by tests of other directories.
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/resource) and add_subdirectory(tests/swgCuiResource).
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_W911_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

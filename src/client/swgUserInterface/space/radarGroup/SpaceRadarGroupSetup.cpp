@@ -44,11 +44,11 @@ void SpaceRadarGroupSetup::installLaunchBindings()
         SwgCuiTravelHost::setHost(&s_travelHost);
 }
 
-// the ends of this package's windows in the space HUD
+// The ends of this library's windows in the space HUD (space/hud)
 void SpaceRadarGroupSetup::installHudBindings()
 {
-    // SwgCuiHudWindowManagerSpace performs the createForHud steps itself (SetEnabled flips, setSettingsAutoSizeLocation, setStickyVisible, fetch, activate
-    // addMediator) around the bare constructors (page "RadarPage") ("FlyOut") ("GroupStatus")
+    // SwgCuiHudWindowManagerSpace performs the createForHud steps itself (SetEnabled flips, setSettingsAutoSizeLocation, setStickyVisible, fetch, activate,
+    // addMediator) around the bare constructors of the pages "RadarPage", "FlyOut" and "GroupStatus"
     SpaceHud::registerHudMediator("SwgCuiSpaceRadar", [](UIPage &page) -> CuiMediator * { return new SwgCuiSpaceRadar(page); });
     SpaceHud::registerHudMediator("SwgCuiSpaceFlyOutPage", [](UIPage &page) -> CuiMediator * { return new SwgCuiSpaceFlyOutPage(page); });
     SpaceHud::registerHudMediator("SwgCuiSpaceGroup", [](UIPage &page) -> CuiMediator * { return new SwgCuiSpaceGroup(page); });
@@ -58,7 +58,7 @@ void SpaceRadarGroupSetup::installHudBindings()
 
 void SpaceRadarGroupSetup::installMediators()
 {
-    // SwgCuiMediatorFactorySetup::install registers the three windows with Constructor<T>(path, true) (addConstructor(name, constructor)); they follow each other
+    // SwgCuiMediatorFactorySetup::install registers the three windows with addConstructor(name, Constructor<T>(path, true)); they follow each other
     // in the original's order: SpaceConversation, SpaceAssignPlayerFormation ... SpaceGroupLaunch
     if (!CuiMediatorFactory::findConstructor(MediatorNames::SpaceConversation))
         CuiMediatorFactory::addConstructor(MediatorNames::SpaceConversation,

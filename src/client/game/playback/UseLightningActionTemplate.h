@@ -36,7 +36,7 @@ public:
     Tag getEndSoundVariableTag() const { return m_endSoundVariableTag; }
     Tag getBeamRotationRadiusVariableTag() const { return m_beamRotationRadiusVariableTag; }
     Tag getBeamDpsRotationRateVariableTag() const { return m_beamRotationRateVariableTag; }
-    Tag getHardpointVariableTag(int index) const { return index == 0 ? m_hardpointVariableTag0 : m_hardpointVariableTag1; }   // *(this + 0x14 + index * 4)
+    Tag getHardpointVariableTag(int index) const { return index == 0 ? m_hardpointVariableTag0 : m_hardpointVariableTag1; }   // the original indexes the two tags as an array, without a range check
 
 private:
     void load_0000(Iff &iff);

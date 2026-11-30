@@ -4,9 +4,9 @@
 // The retail GroundScene owns the game cameras, one InputMap per camera whose message queue is the queue of the camera's
 // CameraController, and is the IoWin that receives the events from the IoWinManager: processEvent hands every event to the active
 // input map (InputMap::processEvent) and the per-frame Update event to InputMap::handleRepeats (key repeats and "level" messages).
-// This class does the same for the one camera the reconstruction has so far, the FreeCamera (retail scene mode 3): arrow keys move it (messages
+// This class (the --debug-scene mode) does the same for one camera, the FreeCamera (retail scene mode 3): arrow keys move it (messages
 // 0x7c / 0x55 / 0x52 / 0x53), shift moves it fast (0x99).  The 3D content is a debug scene (ground grid, axes, markers) drawn with the Graphics debug primitives
-// because the world, terrain and object renderers are not reconstructed yet (logged as UNIMPLEMENTED).
+// in place of the world: the terrain and the objects are drawn by GroundScene in the other modes (this scene logs their absence as UNIMPLEMENTED).
 //
 // Camera set-up values (GroundScene): near plane ConfigClientGame::getCameraNearPlane, far plane [ClientGame] cameraFarPlane, horizontal field of
 // view = cameraFieldOfView * pi * (1/180) (x87: `fld fov; fmul pi; fmul 0.0055555557`).

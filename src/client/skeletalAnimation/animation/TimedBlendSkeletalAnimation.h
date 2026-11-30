@@ -15,9 +15,9 @@ public:
         TP_continueRunning = 1
     };
 
-    static const float cms_minBlendTime;                                                     // 0.001f
+    static const float cms_minBlendTime;                                                     // 0.001f (constant 0x015dc...)
 
-    TimedBlendSkeletalAnimation(SkeletalAnimation *animation1, SkeletalAnimation *animation2, float blendTime, TerminationPolicy terminationPolicy);
+    TimedBlendSkeletalAnimation(SkeletalAnimation *outgoing, SkeletalAnimation *incoming, float blendTime, TerminationPolicy terminationPolicy);
     explicit TimedBlendSkeletalAnimation(SkeletalAnimation *onlyAnimation);
 
     virtual bool  alterSingleCycle(float deltaTime, SkeletalAnimation *&replacementAnimation, float &deltaTimeRemaining);

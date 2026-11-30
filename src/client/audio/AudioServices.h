@@ -1,12 +1,13 @@
-// AudioServices.h -- the small set of engine services clientAudio calls that live in other modules.
+// AudioServices.h -- the seam for the small set of engine services clientAudio calls in other modules (TreeFile, OptionManager).
 //
-//   AudioFileSystem   TreeFile::open(path, priority, allowFail) -> AbstractFile (used by the Miles file callbacks and
+//   AudioFileSystem  TreeFile::open(path, priority, allowFail) -> AbstractFile (used by the Miles file callbacks and
 //                     the .snd loader), the size query and the existence query.
-//                     The two queries never open or read the file in the original.  The TreeFile of this code base is an
+//                     The two queries never open or read the file in the original.  The recon TreeFile is an
 //                     instance class and returns whole files; AudioFileSystem wraps whichever instance the application mounted.
 //                     Read-only.
-//   AudioOptions      OptionManager::registerOption(&var, section, key) for bool / float / int / string:
-//                     the variable pointer is appended to the option list, then
+//   AudioOptions      OptionManager::registerOption(&var, section, key) for bool / float / int / string
+// Behaviour recovered
+// the variable pointer is appended to the option list, then
 //                     `*var = ConfigFile::getKeyX(section, key, *var)` when a ConfigFile is installed (the earlier registrations of
 //                     the same section/key only supply the default, which is the variable itself).  The options UI that reads the
 //                     list (OptionManager) is not part of this package; the registry is exposed for it.
@@ -27,10 +28,10 @@ class AudioFile
 {
 public:
     explicit AudioFile(std::vector<uint8_t> bytes) : m_bytes(std::move(bytes)), m_position(0) {}
-    int  length() const { return static_cast<int>(m_bytes.size()); }              // vtable +0x08
-    int  tell() const { return static_cast<int>(m_position); }                    // vtable +0x0c
-    void seek(int whence, int offset);                                            // vtable +0x10 (0 begin, 1 current, 2 end)
-    int  read(void *buffer, int bytes);                                           // vtable +0x14
+    int  length() const { return static_cast<int>(m_bytes.size()); }
+    int  tell() const { return static_cast<int>(m_position); }
+    void seek(int whence, int offset);                                            // whence: 0 begin, 1 current, 2 end
+    int  read(void *buffer, int bytes);
     // AbstractFile::readEntireFileAndClose: runs the file read hook first, then returns
     // the whole file.  Every whole-file read of the original goes through it (Iff loads, the sample cache
     // getSampleInformation); opens, size and existence queries and the Miles stream callbacks do not.
@@ -53,7 +54,7 @@ public:
     virtual bool exists(const char *path);
 };
 
-// AudioFileSystem over a TreeFile VFS (not owned).
+// AudioFileSystem over a recon TreeFile VFS (not owned).
 class TreeFileAudioFileSystem : public AudioFileSystem
 {
 public:
@@ -91,7 +92,7 @@ namespace AudioOptions
         void       *variable;
     };
 
-    // The ConfigFile consulted by registerX.  nullptr = none installed.
+    // The ConfigFile consulted by registerX (answers whether a ConfigFile is installed).  nullptr = none installed.
     void setConfigFile(const ConfigFile *config);
     const ConfigFile *getConfigFile();
 

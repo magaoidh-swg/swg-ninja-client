@@ -29,7 +29,8 @@ static bool slurp(const std::string &path, std::string &out)
 {
     FILE *f = fopen(path.c_str(), "rb");
     if (!f) return false;
-    char buf[4096]; size_t n;
+    char buf[4096];
+    size_t n;
     out.clear();
     while ((n = fread(buf, 1, sizeof buf, f)) > 0) out.append(buf, n);
     fclose(f);
@@ -55,21 +56,24 @@ bool ConfigFile::loadClientConfig(const std::string &clientDir, const std::strin
 
 std::vector<ConfigFile::SearchTree> ConfigFile::searchTrees() const
 {
-    std::vector<SearchTree> r;
+    std::vector<SearchTree> trees;
     for (size_t i = 0; i < entries_.size(); ++i)
     {
-        const Entry &e = entries_[i];
-        if (toLower(e.section) != "sharedfile" || e.key.compare(0, 11, "searchTree_") != 0) continue;
-        int sku = 0, pri = 0;
-        if (sscanf(e.key.c_str() + 11, "%d_%d", &sku, &pri) != 2) continue;
-        SearchTree t; t.sku = sku; t.priority = pri; t.file = e.value;
-        r.push_back(t);
+        const Entry &entry = entries_[i];
+        if (toLower(entry.section) != "sharedfile" || entry.key.compare(0, 11, "searchTree_") != 0) continue;
+        int sku = 0, priority = 0;
+        if (sscanf(entry.key.c_str() + 11, "%d_%d", &sku, &priority) != 2) continue;
+        SearchTree tree;
+        tree.sku = sku;
+        tree.priority = priority;
+        tree.file = entry.value;
+        trees.push_back(tree);
     }
-    std::stable_sort(r.begin(), r.end(), [](const SearchTree &a, const SearchTree &b) {
+    std::stable_sort(trees.begin(), trees.end(), [](const SearchTree &a, const SearchTree &b) {
         if (a.sku != b.sku) return a.sku < b.sku;
         return a.priority < b.priority;
     });
-    return r;
+    return trees;
 }
 
 bool ConfigFile::loadString(const std::string &text, const std::string &baseDir, const std::string &name)
@@ -82,38 +86,44 @@ void ConfigFile::parseText(const std::string &text, const std::string &baseDir, 
 {
     if (depth > 16) return;
     std::string section;
-    size_t pos = 0; int lineNo = 0;
+    size_t pos = 0;
+    int lineNo = 0;
     while (pos <= text.size())
     {
         size_t eol = text.find('\n', pos);
         if (eol == std::string::npos) eol = text.size();
         std::string line = trim(text.substr(pos, eol - pos));
-        pos = eol + 1; ++lineNo;
+        pos = eol + 1;
+        ++lineNo;
         if (line.empty() || line[0] == '#' || line[0] == ';') continue;
         if (line.compare(0, 8, ".include") == 0)
         {
-            std::string f = trim(line.substr(8));
-            if (f.size() >= 2 && f[0] == '"' && f[f.size() - 1] == '"') f = f.substr(1, f.size() - 2);
-            std::string full = baseDir + "/" + f, sub;
-            if (slurp(full, sub)) parseText(sub, dirOf(full), f, depth + 1);
-            else missing_.push_back(full);
+            std::string includeName = trim(line.substr(8));
+            if (includeName.size() >= 2 && includeName[0] == '"' && includeName[includeName.size() - 1] == '"') includeName = includeName.substr(1, includeName.size() - 2);
+            std::string includePath = baseDir + "/" + includeName;
+            std::string includedText;
+            if (slurp(includePath, includedText)) parseText(includedText, dirOf(includePath), includeName, depth + 1);
+            else missing_.push_back(includePath);
             continue;
         }
         if (line[0] == '[')
         {
-            size_t e = line.find(']');
-            section = trim(line.substr(1, e == std::string::npos ? std::string::npos : e - 1));
+            size_t closeBracket = line.find(']');
+            section = trim(line.substr(1, closeBracket == std::string::npos ? std::string::npos : closeBracket - 1));
             continue;
         }
         size_t eq = line.find('=');
         if (eq == std::string::npos) continue;
-        Entry e;
-        e.section = section; e.key = trim(line.substr(0, eq));
-        std::string v = trim(line.substr(eq + 1));
-        if (v.size() >= 2 && v[0] == '"' && v[v.size() - 1] == '"') v = v.substr(1, v.size() - 2);
-        e.value = v; e.sourceFile = name; e.line = lineNo;
-        index_.insert(std::make_pair(toLower(e.section) + "\n" + toLower(e.key), entries_.size()));
-        entries_.push_back(e);
+        Entry entry;
+        entry.section = section;
+        entry.key = trim(line.substr(0, eq));
+        std::string value = trim(line.substr(eq + 1));
+        if (value.size() >= 2 && value[0] == '"' && value[value.size() - 1] == '"') value = value.substr(1, value.size() - 2);
+        entry.value = value;
+        entry.sourceFile = name;
+        entry.line = lineNo;
+        index_.insert(std::make_pair(toLower(entry.section) + "\n" + toLower(entry.key), entries_.size()));
+        entries_.push_back(entry);
     }
 }
 

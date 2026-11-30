@@ -1,5 +1,5 @@
 // SwgCuiStructureSetup.h -- the CuiMediatorFactory registration of the structure placement window, and the follow-ups of the two server messages that open the structure
-// windows (package).
+// windows.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_STRUCTURE_SWGCUISTRUCTURESETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_STRUCTURE_SWGCUISTRUCTURESETUP_H

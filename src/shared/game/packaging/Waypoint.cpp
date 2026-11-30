@@ -9,7 +9,7 @@
 
 namespace
 {
-    // static name table at (8 std::strings): "invisible", "blue", "green", "orange", "yellow", "purple", "white", "space"
+    // static name table (8 std::strings): "invisible", "blue", "green", "orange", "yellow", "purple", "white", "space"
     const std::string s_colorNames[Waypoint::NumColors] = { "invisible", "blue", "green", "orange", "yellow", "purple", "white", "space" };
 }
 

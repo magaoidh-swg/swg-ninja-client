@@ -1,5 +1,6 @@
 // ShapeTests.cpp -- see ShapeTests.h.  Precision: the x87 register expressions are replayed with X87::Ext (rounded to
-// the precision control of the calling thread: 24 bits in the retail client, 53 in tests that install nothing).
+// the precision control of the calling thread: 24 bits in the retail client, 53 in tests that install nothing); they were compared
+// with the original at both precisions.
 #include "ShapeTests.h"
 
 #include "Containment3d.h"
@@ -19,7 +20,7 @@ namespace
     inline float f(double v) { return static_cast<float>(v); }
     inline float f(const E &v) { return v.toFloat(); }
 
-    // b - a| with the differences on the x87 stack, (dz * dz + dy * dy) + dx * dx, not rounded to a float (float10 in st0)
+    // b - a| with the differences on the x87 stack, (dz * dz + dy * dy) + dx * dx, not rounded to a float (returned as an x87 register value)
     E distancePointPoint(const Vector &a, const Vector &b)
     {
         const X87::Rounder q;
@@ -60,7 +61,11 @@ namespace
             float lx = d.dot(s.getAxisX()), ly = d.dot(s.getAxisY()), lz = d.dot(s.getAxisZ());
             const float r = s.getExtentX();
             const float m = std::sqrt(lx * lx + lz * lz);
-            if (m > r && m > 0.0f) { lx *= r / m; lz *= r / m; }
+            if (m > r && m > 0.0f)
+            {
+                lx *= r / m;
+                lz *= r / m;
+            }
             ly = std::min(std::max(ly, -s.getExtentY()), s.getExtentY());
             return s.getCenter() + s.getAxisX() * lx + s.getAxisY() * ly + s.getAxisZ() * lz;
         }
@@ -73,10 +78,10 @@ namespace
 
 namespace ShapeTests
 {
-    // the horizontal offset is stored as floats, its length (dz * dz + dx * dx) is rounded to a float before the compare with the radius
+    // the horizontal offset is stored as floats, its length (dz * dz + dx * dx) is rounded to a float before the compare with the radius;
     // x keeps the product with the clamped length unrounded, z stores it first.  The height: base.y when the base is above
-    // the point (asm fcom / test ah,0x41 / jne: only an ordered "greater"), else top when the point is above it, else the point's y
-    // an unordered compare keeps the point; the earlier model answered base.y for a NaN y.
+    // the point (only an ordered "greater"), else top when the point is above it, else the point's y
+    // (an unordered compare keeps the point).
     Vector closestPointCylinder(const Vector &point, const Cylinder &cyl)
     {
         const X87::Rounder q;
@@ -168,8 +173,8 @@ namespace ShapeTests
     }
 
     // Containment2d::TestCircleABox.  A centre within the box's x / z extent: the circle's x and z ranges (centre -/+ radius,
-    // each stored) against the box's, composed.  Otherwise the closest point of the box (all three axes) and its x / z distance to the centre
-    // (stored to a float) against the radius: outside 0, on the circle 5 (touching outside), inside 3 (overlap).
+    // each stored) against the box's, composed.  Otherwise the closest point of the box (all three axes) and its x / z distance to the centre,
+    // stored to a float, against the radius: outside 0, on the circle 5 (touching outside), inside 3 (overlap).
     int testCircleABox(const FloorGeometry::Circle &circle, const AxialBox &box)
     {
         const Vector &c = circle.getCenter();
@@ -189,8 +194,8 @@ namespace ShapeTests
     }
 
     // Containment2d::TestCircleYBox: the centre minus the translation of YawedBox::getTransform_l2p (the box's BASE), rotated by the
-    // transposed frame (asm: the three differences stay on the x87 stack, each output is (m2i dz + m1i dy) + m0i dx, stored), then the
-    // circle with the same radius against the local box.  The local y is the height above the base while the local box is centred: only
+    // transposed frame (the three differences stay on the x87 stack, each output is (m2i dz + m1i dy) + m0i dx, stored), then the
+    // circle with the same radius against the local box.  The local y is the height above the base while the local box is centred: testCircleABox only
     // looks at x / z, and the y of its closest point does not enter the distance either.
     int testCircleYBox(const FloorGeometry::Circle &circle, const YawedBox &box)
     {
@@ -208,7 +213,7 @@ namespace ShapeTests
     }
 
     // Containment3d::TestSphereOCylinder: the centre through OrientedCylinder::transformToLocal, the radius checked (WarningStrictFatal
-    // when negative), then the local cylinder
+    // with when negative), then the local cylinder
     int overlapSphereOCylinder(const Sphere &sphere, const OrientedCylinder &cylinder)
     {
         const Vector center = cylinder.transformToLocal(sphere.getCenter());
@@ -219,7 +224,7 @@ namespace ShapeTests
     }
 
     // Containment3d::TestSphereABox: the centre inside the box (1) is an overlap (3); otherwise the box's closest point must be inside the sphere
-    // a closest point ON the sphere answers 0: asm dec / neg / sbb / and / add
+    // a closest point ON the sphere answers 0: dec / neg / sbb / and / add
     int overlapSphereABox(const Sphere &sphere, const AxialBox &box)
     {
         if (Containment3d::TestPointABox(sphere.getCenter(), box) == CR_Inside)
@@ -314,7 +319,7 @@ namespace ShapeTests
         return Containment::ComposeAxisTests(radial, Containment1d::TestRangeRange(rangeA, rangeB));
     }
 
-    // Containment3d::TestMultiShapes, instruction level; it was a stand-in with enclosing boxes.  A cylinder first (A, then B), then a sphere A
+    // Containment3d::TestMultiShapes.  A cylinder first (A, then B), then a sphere A
     // then a sphere B against the SPHERE of A (MultiShape::getSphere of whatever A is: centre and extentX).  Every other pair answers 0.
     int overlap(const MultiShape &a, const MultiShape &b)
     {

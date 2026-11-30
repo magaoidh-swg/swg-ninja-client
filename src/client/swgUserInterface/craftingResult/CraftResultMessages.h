@@ -4,13 +4,13 @@
 
 #include "Transceiver.h"
 
-// CuiCraftManager::Messages::SessionEnded is one message type in the original: the same emission reaches the draft / assembly windows and the windows of this
-// package.  Its tag (CraftMessages::SessionEnded) and SessionEndedTransceiver are therefore defined once, by the header (header only, no link dependency).
+// CuiCraftManager::Messages::SessionEnded is one message type in the original: the same emission reaches the draft / assembly windows (../crafting) and the windows of this
+// library.  Its tag (CraftMessages::SessionEnded) and SessionEndedTransceiver are therefore defined once, by the header of the draft / assembly windows (header only, no link dependency).
 #include "../crafting/CraftMessages.h"
 
 namespace CraftMessages
 {
-    // CuiCraftManager::Messages::Customize (the session moved to the customization stage); since package the tags are the CuiCraftManager::Messages types
+    // CuiCraftManager::Messages::Customize (the session moved to the customization stage); the tags are the CuiCraftManager::Messages types
     typedef CuiCraftManager::Messages::Customize Customize;
     typedef MessageDispatch::Transceiver<const int &, Customize> CustomizeTransceiver;
     void emitCustomize(int stage);

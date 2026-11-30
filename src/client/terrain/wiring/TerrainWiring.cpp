@@ -37,8 +37,6 @@
 
 #include <cmath>
 
-typedef ClientProceduralTerrainAppearance CPTA;
-
 namespace
 {
     bool s_installed = false;
@@ -53,7 +51,7 @@ namespace
     void setSkyEnvironmentTexture(const Texture *texture) { CellProperty::getWorldCellProperty()->setEnvironmentTexture(texture); }
     bool supportsTerrainClouds()
     {
-        return CPTA::isDot3Enabled(GraphicsOptionTags::get(TAG_STR("DOT3")), Graphics::getShaderCapability(), CPTA::getSystemMemoryMegabytes());
+        return ClientProceduralTerrainAppearance::isDot3Enabled(GraphicsOptionTags::get(TAG_STR("DOT3")), Graphics::getShaderCapability(), ClientProceduralTerrainAppearance::getSystemMemoryMegabytes());
     }
     const void *getDefaultInteriorEnvironmentBlock()
     {
@@ -65,7 +63,7 @@ namespace
         if (!referenceObject || referenceObject->isInWorldCell() || !InteriorEnvironmentBlockManager::isInstalled())
             return false;
         const CellProperty *const cell = referenceObject->getParentCell();
-        if (!cell || !cell->getPortalProperty())                                                    // cell +0x20
+        if (!cell || !cell->getPortalProperty())
             return false;
         const char *const shortName = cell->getPortalProperty()->getPortalPropertyTemplate().getShortName().getString();
         block = InteriorEnvironmentBlockManager::getEnvironmentBlock(shortName, cell->getCellName());
@@ -75,7 +73,7 @@ namespace
     void setFlareEnabled(bool enabled) { GameCamera::setScreenColorDisabled(enabled); }             // the same store
     void setShadowColor(const VectorArgb &color) { ShadowVolume::setShadowColor(color); }
     void setSunDirection(const Vector &direction_w, bool viewer) { ShadowVolume::setDirectionToLight(direction_w, viewer); }
-    void setTerrainSunDirection(const Vector &direction_w) { CPTA::setLastCameraPosition(direction_w); }
+    void setTerrainSunDirection(const Vector &direction_w) { ClientProceduralTerrainAppearance::setLastCameraPosition(direction_w); }
     void applyFog(bool enabled, const VectorArgb &color, float density)
     {
         CellProperty *const cell = CellProperty::getWorldCellProperty();
@@ -109,7 +107,7 @@ namespace
     bool hooksApply()
     {
         TerrainObject *const terrain = TerrainObject::getInstance();
-        return terrain && terrain->isInWorld() && dynamic_cast<CPTA *>(terrain->getAppearance()) != nullptr;
+        return terrain && terrain->isInWorld() && dynamic_cast<ClientProceduralTerrainAppearance *>(terrain->getAppearance()) != nullptr;
     }
 
     inline double fmodDouble(double a, double b) { return std::fmod(a, b); }
@@ -136,12 +134,12 @@ void TerrainWiring::install()
     h.applyFog = &applyFog;
     EnvironmentExternals::Hooks &environment = EnvironmentExternals::hooks();
     environment.addObjectNotifications = &addObjectNotifications;
-    environment.removeObjectNotifications = &removePreSceneObject;
+    environment.removePreSceneObject = &removePreSceneObject;
     // createCubeTexture keeps its default (TextureList::fetch(cube map)); the SkyHooks set getShaderCapability, setPlanetDay, setWindSpeedScale
 
     ProceduralTerrainAppearance::setCreateFloraHookFunction(&floraCreated);
     CelestialObject::setNotificationFunction(&celestialCreated);
-    CPTA::setDefaultCollaborators(&ClientTerrainCollaborators::getInstance());
+    ClientProceduralTerrainAppearance::setDefaultCollaborators(&ClientTerrainCollaborators::getInstance());
     s_installed = true;
 }
 
@@ -152,7 +150,7 @@ TerrainObject *TerrainWiring::createTerrainObject(const char *terrainFileName, f
 {
     destroyTerrainObject();
 
-    // the file must be a procedural terrain that loaded, or a space terrain (FORM STAT, ClientSpaceTerrainAppearanceTemplate) -- the original Fatals inside
+    //-- the file must be a procedural terrain that loaded, or a space terrain (FORM STAT, ClientSpaceTerrainAppearanceTemplate) -- the original Fatals inside
     //   the template load
     {
         const AppearanceTemplate *const fetched = AppearanceTemplateList::fetch(terrainFileName);
@@ -174,13 +172,13 @@ TerrainObject *TerrainWiring::createTerrainObject(const char *terrainFileName, f
     RenderWorld::addObjectNotifications(*terrain);
     Appearance *const appearance = AppearanceTemplateList::createAppearance(terrainFileName);
     terrain->setAppearance(appearance);
-    terrain->addToWorld();                                                                          // vtable +8
+    terrain->addToWorld();
 
     //-- the time of day
     float time;
     if (!ConfigClientTerrain::getUseNormalizedTime())
     {
-        const float cycleTime = terrain->getEnvironmentCycleTime();                                 // slot 73
+        const float cycleTime = terrain->getEnvironmentCycleTime();
         time = static_cast<float>(fmodDouble(static_cast<double>(timeInSeconds), static_cast<double>(cycleTime)));
         time = time / terrain->getEnvironmentCycleTime();
     }

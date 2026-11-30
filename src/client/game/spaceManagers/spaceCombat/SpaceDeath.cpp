@@ -28,6 +28,7 @@
 #include "Tag.h"
 #include "UtilityDiag.h"
 #include "X87Precision.h"
+#include "X87ClientSequences.h"   // the x87 sequences of this file as ml64 routines on x64
 
 #include <cmath>
 #include <string>
@@ -41,10 +42,10 @@ namespace
     const char *const cs_dataFileName = "scene/spacedeath.iff";
     const char *const cs_explosionEffectName = "clienteffect/combat_player_ship_hit_death.cef";
     const char *const cs_deathMusic = "sound/music_space_player_death.snd";
-    const char *const cs_connectionClosed = "ConnectionServerConnectionClosed";              // the string the pointer names
+    const char *const cs_connectionClosed = "ConnectionServerConnectionClosed";
     const double cs_oneOverRandMax = 1.0 / 2147483648.0;
     const float cs_explosionSpacingDecay = 0.9f;
-    const int cs_cameraCurvePoints = 24;                                                       // 0x18
+    const int cs_cameraCurvePoints = 24;
 
     SpaceDeath::Data s_data;
     const ClientEffectTemplate *s_explosionEffect = 0;
@@ -82,112 +83,18 @@ namespace
         float x = 0.0f, y = 0.0f, z = 0.0f;
         const float factor = curve.factor;
         const float half = 0.5f;
-#if defined(_M_IX86)
-        switch (curve.shape)
-        {
-        case CS_scaledCosine:
-            __asm
-            {
-                fld   t
-                fcos
-                fmul  scale
-                fmul  radius
-                fst   x
-                fmul  factor
-                fstp  y
-                fld   t
-                fsin
-                fmul  scale
-                fmul  radius
-                fstp  z
-            }
-            break;
-        case CS_negatedCosine:
-            __asm
-            {
-                fld   t
-                fcos
-                fmul  scale
-                fmul  radius
-                fchs
-                fst   x
-                fmul  factor
-                fstp  y
-                fld   t
-                fsin
-                fmul  scale
-                fmul  radius
-                fstp  z
-            }
-            break;
-        case CS_quarterCosine:
-            __asm
-            {
-                fld   t
-                fcos
-                fld   scale
-                fmul  st(0), st(1)
-                fmul  radius
-                fmul  factor
-                fstp  x
-                fmul  radius
-                fmul  half
-                fstp  y
-                fld   t
-                fsin
-                fmul  scale
-                fmul  radius
-                fstp  z
-            }
-            break;
-        case CS_quarterCosineFlatZ:
-            __asm
-            {
-                fld   t
-                fcos
-                fld   scale
-                fmul  st(0), st(1)
-                fmul  radius
-                fmul  factor
-                fstp  x
-                fmul  radius
-                fmul  half
-                fstp  y
-                fld   t
-                fsin
-                fmul  radius
-                fstp  z
-            }
-            break;
-        }
-#else
-        const double c = std::cos(D(t));
-        const double s = std::sin(D(t));
-        switch (curve.shape)
-        {
-        case CS_scaledCosine:
-        case CS_negatedCosine:
-            {
-                double v = c * scale * radius;
-                if (curve.shape == CS_negatedCosine)
-                    v = -v;
-                x = F(v);
-                y = F(v * factor);
-                z = F(s * scale * radius);
-            }
-            break;
-        case CS_quarterCosine:
-        case CS_quarterCosineFlatZ:
-            x = F(D(scale) * c * radius * factor);
-            y = F(c * radius * half);
-            z = F(curve.shape == CS_quarterCosine ? s * scale * radius : s * radius);
-            break;
-        }
-#endif
+        // the same instructions as an ml64 routine (X87ClientSequences_x64.asm); the shape numbers are the enumerators' order
+        static_assert(CS_scaledCosine == 0 && CS_negatedCosine == 1 && CS_quarterCosine == 2 && CS_quarterCosineFlatZ == 3, "swg_client_curve_point's shape numbers");
+        float io[7] = {t, scale, radius, factor, 0.0f, 0.0f, 0.0f};
+        static_cast<void>(half);
+        X87Client::curvePoint(static_cast<int>(curve.shape), io);
+        x = io[4];
+        y = io[5];
+        z = io[6];
         return Vector(x, y, z);
     }
 
-    // fld 1; fcomp v; test ah, 5; jnp: the smaller of 1 and v (v when unordered); then fld 0; fcomp v: the larger of 0 and v (0 when unordered)
+    // the smaller of 1 and v (v when unordered); then the larger of 0 and v (0 when unordered)
     float clampUnit(float value)
     {
         const float one = 1.0f;
@@ -214,7 +121,7 @@ namespace
     }
 
     // the Game::Messages::SceneChanged listeners of the original (the OwnedTransceivers in the static Callback): the typed scene changed transceiver
-    // is not available here (Game::announceSceneChanged emits the MessageBase "Game::SCENE_CHANGED" right before it), so the windows are kept in a list that
+    // is not reconstructed (Game::announceSceneChanged emits the MessageBase "Game::SCENE_CHANGED" right before it), so the windows are kept in a list that
     // the scene changed receiver below closes
     std::vector<SpaceDeath *> &openDeaths()
     {
@@ -327,7 +234,7 @@ void SpaceDeath::computeCameraCurvePoints(int which, int numberOfPoints, float r
         return;
     const CurveParameters &parameters = cs_curves[which];
     const X87::Rounder r;
-    const float step = F(r(1.0 / static_cast<double>(numberOfPoints)));        // fild; fdivr 1.0; fstp
+    const float step = F(r(1.0 / static_cast<double>(numberOfPoints)));
     const int third = numberOfPoints / 3;                                        // imul 0x55555556: the signed quotient
     float t = 0.0f;
     float scale = 1.0f;
@@ -364,7 +271,7 @@ void SpaceDeath::scheduleExplosions(int randomDraw, std::deque<float> &explosion
     const Data &data = getData();
     const int count = randomDraw % (data.maximumExplosions - data.minimumExplosions + 1) + data.minimumExplosions;   // cdq; idiv: the signed remainder
     const X87::Rounder r;
-    const float spacing = F(r(D(data.stageTime[2]) / static_cast<double>(count)));   // fild count; fdivr [stage 2 time]
+    const float spacing = F(r(D(data.stageTime[2]) / static_cast<double>(count)));
     float time = 0.0f;
     float factor = 1.0f;
     for (int i = count; i > 0; --i)
@@ -404,7 +311,7 @@ void SpaceDeath::CameraTargets::update(float elapsedTime)
     m_elapsed = F(elapsed);
     const double ratio = r(elapsed / m_duration);
     m_ratio = F(ratio);
-    if (!(ratio > 1.0))                                     // test ah, 0x41; jne: at most 1 (or unordered) keeps the current pair
+    if (!(ratio > 1.0))                                     // at most 1 (or unordered) keeps the current pair
         return;
     if (m_queue.empty())
     {
@@ -474,17 +381,17 @@ SpaceDeath::SpaceDeath(const Camera *sceneCamera, ShipObject *ship, float severi
     {
         const X87::Rounder r;
         const float radius = m_ship ? m_ship->getAppearanceSphereRadius() : 0.0f;
-        buildRandomCameraCurve(m_cameraCurve, cs_cameraCurvePoints, F(r(D(radius) + radius)));   // fadd st(0), st(0)
+        buildRandomCameraCurve(m_cameraCurve, cs_cameraCurvePoints, F(r(D(radius) + radius)));
     }
     scheduleExplosions(m_explosionTimes);
 
     if (sceneCamera)
     {
         m_camera->setTransform_o2w(sceneCamera->getTransform_o2w());
-        m_camera->setActive(true);                                     // vtable +0x30
-        m_camera->setNearPlane(sceneCamera->getNearPlane());          // +0xf8
-        m_camera->setFarPlane(sceneCamera->getFarPlane());            // +0xfc
-        m_camera->setHorizontalFieldOfView(sceneCamera->getHorizontalFieldOfView());   // +0x100
+        m_camera->setActive(true);
+        m_camera->setNearPlane(sceneCamera->getNearPlane());
+        m_camera->setFarPlane(sceneCamera->getFarPlane());
+        m_camera->setHorizontalFieldOfView(sceneCamera->getHorizontalFieldOfView());
     }
     else
     {
@@ -518,7 +425,7 @@ SpaceDeath::~SpaceDeath()
     delete m_cameraTargets;                                 // operator delete
     m_cameraTargets = 0;
     IoWinManager::queueInputReset();
-    IoWinManager::discardUserInputUntilNextProcessEvents();
+    IoWinManager::discardUserInputUntilNextProcessEvents(); // sets
 }
 
 // IoWinManager::close -- the window is deleted by the close (processEvent answers WindowClose with IOR_PassKillMe)
@@ -592,7 +499,7 @@ IoResult SpaceDeath::processEvent(IoEvent *event)
 void SpaceDeath::updateExplosions(float elapsedTime)
 {
     const X87::Rounder r;
-    // fld front; getTimer; fcomp st(1); test ah, 0x41; jne: an explosion is due once the timer passed its time
+    // an explosion is due once the timer passed its time
     if (!m_explosionTimes.empty() && m_timer > m_explosionTimes.front())
     {
         m_explosionTimes.pop_front();
@@ -600,7 +507,7 @@ void SpaceDeath::updateExplosions(float elapsedTime)
         {
             const CellProperty *const cell = m_ship->getParentCell();
             const Vector offset = explosionOffset(m_ship->getAppearanceSphereRadius());
-            const Vector position = m_ship->getPosition_p();                           // +0x5c / +0x6c / +0x7c
+            const Vector position = m_ship->getPosition_p();
             const Vector at(F(r(D(position.x) + offset.x)), F(r(D(position.y) + offset.y)), F(r(D(position.z) + offset.z)));
             if (s_explosionEffect)
             {
@@ -643,9 +550,9 @@ void SpaceDeath::updateCamera() const
     m_cameraTargets->getPosition(target);
     Transform cameraTransform;                                                  // the identity, written out
     cameraTransform.multiply(shipTransform_c, m_cameraOffset);
-    m_camera->setParentCell(cell);                                             // vtable +0x34
+    m_camera->setParentCell(cell);
     CellProperty::setPortalTransitionsEnabled(false);
-    m_camera->setTransform_o2p(cameraTransform);                               // the inline copy + positionAndRotationChanged (vtable +0x58)
+    m_camera->setTransform_o2p(cameraTransform);
     m_camera->lookAt_w(target);
     CellProperty::setPortalTransitionsEnabled(true);
 }

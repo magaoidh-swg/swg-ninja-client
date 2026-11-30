@@ -62,7 +62,7 @@ namespace
     Unicode::String processDigit(const StringId &id, int digit)
     {
         CuiStringVariablesData data;
-        data.digit_i = digit;                                                           // +0xc
+        data.digit_i = digit;
         Unicode::String result;
         CuiStringVariablesManager::process(localize(id), data, result);
         return result;
@@ -201,8 +201,8 @@ void SwgCuiChatWindow::appendTextToChannel(const ChannelId &id, const Unicode::S
         pushChatHistory(str);
 }
 
-// Game's chat output (sent it to every registered window by hand; it IS the DebugPrintUi message every window's receiver listens to, so it is
-// emitted -- the windows of both scene types get it, each appends it to its current tab, see SwgCuiChatMessages.h)
+// Game's chat output: it emits the DebugPrintUi message every window's receiver listens to -- the windows of both scene types get it, each appends it
+// to its current tab (see SwgCuiChatMessages.h)
 void SwgCuiChatWindow::printPrelocalizedChat(const Unicode::String &text)
 {
     SwgCuiChatMessages::emitDebugPrintUi(text);
@@ -254,7 +254,7 @@ void SwgCuiChatWindow::onPmReceived(const PersistentMessage &data)
     onInstantMessageReceived(data.fromCharacterName, data.message);
 }
 
-// the element's +0 avatar and +0x24 text
+// the element's avatar and text
 void SwgCuiChatWindow::onInstantMessageReceived(const ChatAvatarId &from, const Unicode::String &message)
 {
     const bool filtered = CuiChatHost::get().isProfanityFiltered();
@@ -273,7 +273,7 @@ void SwgCuiChatWindow::onDebugPrintUi(const Unicode::String &text) { appendTextT
 
 void SwgCuiChatWindow::onInstantMessageFailed(const Unicode::String &text) { appendTextToDefaultChannel(text); }
 
-// only a header whose status byte (+0x50) is 'N' (a new message) is announced
+// only a header whose status byte is 'N' (a new message) is announced
 void SwgCuiChatWindow::onPersistentMessageHeaderReceived(char status)
 {
     if (status == 'N')
@@ -316,7 +316,7 @@ void SwgCuiChatWindow::onCharacterMatchRetrieved(const std::vector<Unicode::Stri
         appendTextToCurrentTab(prefix + localize(whoFoundOne()));
     else
         appendTextToCurrentTab(prefix + processDigit(whoFoundMany(), static_cast<int>(lines.size())));
-    if (maximumResults < static_cast<int>(resultCount))                                 // results are 0x50 bytes each
+    if (maximumResults < static_cast<int>(resultCount))                                 // < count (results are 0x50 bytes)
         appendTextToCurrentTab(prefix + localize(whoFoundTruncated()));
 }
 
@@ -339,7 +339,7 @@ void SwgCuiChatWindow::onShowFriendListMessage()
     int hidden = 0;
     for (CommunityManager::FriendList::const_iterator it = friends.begin(); it != friends.end(); ++it)
     {
-        const CommunityManager::FriendData &friendData = it->second;                    // node + 0x1c
+        const CommunityManager::FriendData &friendData = it->second;
         if (!friendData.isNotifyOnlineStatus() || (CommunityManager::isHideOfflineFriends() && !friendData.isOnline()))
         {
             ++hidden;
@@ -356,7 +356,7 @@ void SwgCuiChatWindow::onShowFriendListMessage()
         appendTextToCurrentTab(ClientTextManager::getColorCode(PackedRgb::solidGreen) + g->first + ClientTextManager::getResetTagCode());
         for (GroupMap::const_iterator f = g->second.begin(); f != g->second.end(); ++f)
         {
-            // five spaces: four inline push_back(' ') and append(1, ' ')
+            // five spaces of indentation
             Unicode::String line(5, static_cast<Unicode::unicode_char_t>(' '));
             if (f->second.isOnline())                                                  // an online friend in the online status colour
                 line += ClientTextManager::getColorCode(ClientTextManager::TT_onlineStatus) + f->second.getName() + ClientTextManager::getResetTagCode();
@@ -384,7 +384,7 @@ void SwgCuiChatWindow::onShowIgnoreListMessage()
     }
     appendTextToCurrentTab(localize(whoIgnoreTitle()));
     for (CommunityManager::IgnoreList::const_iterator it = ignored.begin(); it != ignored.end(); ++it)
-        appendTextToCurrentTab(it->second);                                             // node + 0x1c
+        appendTextToCurrentTab(it->second);
     if (ignored.size() == 1)
         appendTextToCurrentTab(localize(whoIgnoreOne()));
     else
@@ -397,7 +397,7 @@ void SwgCuiChatWindow::onFriendOnlineStatusChanged(const Unicode::String &name)
 {
     CuiStringVariablesData data;
     Unicode::String group;
-    data.sourceName = name;                                                             // +0x14
+    data.sourceName = name;
     if (CommunityManager::getFriendGroup(name, group))
     {
         data.sourceName.push_back(static_cast<Unicode::unicode_char_t>(' '));
@@ -426,7 +426,7 @@ void SwgCuiChatWindow::pushChatHistory(const Unicode::String &str)
     if (str.empty())
         return;
 
-    while (s_chatHistoryCharacters > 0x4000 && !s_chatHistory.empty())
+    while (s_chatHistoryCharacters > 16384 && !s_chatHistory.empty())
     {
         s_chatHistoryCharacters -= static_cast<int>(s_chatHistory.front().size());
         s_chatHistory.pop_front();

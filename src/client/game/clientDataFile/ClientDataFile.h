@@ -384,7 +384,7 @@ public:
     }
     InterpolatedSound const *getInterpolatedSound() const { return m_interpolatedSound.get(); }
 
-    // with explicit breakpoints, and with the file's own
+    // with explicit breakpoints, or with the file's own
     bool processBreakpoints(Object const &target, BreakpointVector const &candidates, float probabilityDelta, PlaneVector &planesOut) const;
     bool processBreakpoints(Object const &target, float probabilityDelta, PlaneVector &planesOut) const;
 
@@ -428,7 +428,7 @@ private:
     ClientDataFile(ClientDataFile const &) = delete;
     ClientDataFile &operator=(ClientDataFile const &) = delete;
 
-    // DataResource slot 5 (ClientDataTemplateList::release): not reconstructed, there is nothing to release
+    // DataResource slot 5: hands the file back to ClientDataTemplateList::release
     virtual void release() const;
 
     void load(Iff &source);

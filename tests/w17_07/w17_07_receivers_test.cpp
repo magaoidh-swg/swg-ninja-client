@@ -1,11 +1,11 @@
-// w17_07_receivers_test.cpp -- the controller messages ClientController::handleMessage handles itself (without them the default consumer
+// w17_07_receivers_test.cpp -- the controller messages ClientController::handleMessage handles itself (without a binding the default consumer
 // logs "ClientController::handleMessage: no consumer of controller message 0x140"), and the LaunchBrowserMessage branch of the scene receiver.
 //
 //   0x140  the weapon id and five words -> the five range members of the WeaponObject (+0x3c8 .. +0x3d8, the table WeaponObject::getRangeValue reads)
 //   0x22b  CuiRadialMenuManager::setObjectMenuDirty with the owner's id: the cached menu is dropped and requested again
 //   0x22c  ObjectAttributeManager::setObjectAttributesDirty with the owner's id: the cached attribute list is marked old and requested again
 //   LaunchBrowserMessage (GroundScene receiver): GenericValueTypeMessage<std::string> -> Os::openURL
-// Expectations are derived by hand from the behaviour of the original client.
+// Expectations are derived by hand.
 #include "TestHarness.h"
 #include "PerThreadData.h"
 
@@ -104,7 +104,7 @@ namespace
         CHECK(weapon->getRangeValue(1.0f, value) && value == 10 + static_cast<int>(10.0 / 3.0 * 1.0));
         CHECK(weapon->getRangeValue(9.0f, value) && value == 5);
 
-        // the invalid id, an id nobody knows, an object that is not a weapon (the original would store into it; this client does not), no data, another data class
+        // the invalid id, an id nobody knows, an object that is not a weapon (the original would store into it; this code does not), no data, another data class
         CHECK(!ControllerMessageBindings::applyWeaponRanges(*dynamic_cast<const WeaponRangesData *>(weaponRanges(0, 1.0f, 2.0f, 3, 4, 5).get())));
         CHECK(!ControllerMessageBindings::applyWeaponRanges(*dynamic_cast<const WeaponRangesData *>(weaponRanges(999999, 1.0f, 2.0f, 3, 4, 5).get())));
         CHECK(!ControllerMessageBindings::applyWeaponRanges(*dynamic_cast<const WeaponRangesData *>(weaponRanges(1707002, 1.0f, 2.0f, 3, 4, 5).get())));

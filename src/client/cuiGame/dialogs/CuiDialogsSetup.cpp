@@ -40,7 +40,7 @@ void CuiDialogsSetup::installMediators()
     add<CuiKeypad>(MediatorNames::Keypad, cs_unused);
     add<CuiHueObject>(MediatorNames::HueObject, cs_unused);
     add<CuiTransfer>(MediatorNames::Transfer, cs_unused);
-    // as in the original, these four are not "DO NOT USE" pages
+    // these four are not "DO NOT USE" pages in the original
     // Transition -> "/trans" (not a workspace window), InputBox and SetName -> "/pda.inputbox", Notepad -> "/pda.notepad" (workspace windows, duplicateOnly)
     add<CuiTransition>(MediatorNames::Transition, "/trans");
     add<CuiInputBox>(MediatorNames::InputBox, "/pda.inputbox", true);

@@ -3,6 +3,7 @@
 #define SWG_CLIENT_UI_UITYPES_H
 
 #include <cstdint>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 typedef int32_t UIScalar;        // `long` in the original (32 bit)
 typedef uint32_t UITime;
@@ -78,7 +79,7 @@ inline int32_t UIFtol(double v)
     return static_cast<int32_t>(v);
 }
 
-static_assert(sizeof(UIColor) == 4, "UIColor layout");
-static_assert(sizeof(UIPoint) == 8 && sizeof(UIRect) == 16, "UIPoint/UIRect layout");
+SWG_PORTABLE_LAYOUT(sizeof(UIColor) == 4, "UIColor layout");
+SWG_PORTABLE_LAYOUT(sizeof(UIPoint) == 8 && sizeof(UIRect) == 16, "UIPoint/UIRect layout");
 
 #endif

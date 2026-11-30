@@ -29,7 +29,7 @@ namespace
 }
 
 SetupSharedObjectCore::Data::Data()
-: version(0xd),
+: version(13),
   slot(),
   useMovementTable(false),
   movementTableFile(),
@@ -88,9 +88,9 @@ void SetupSharedObjectCore::install(const Data &data, const ConfigFile &config)
     MemoryBlockManagedObject::install();
     CellProperty::install();
     AppearanceTemplate::install();
-    // The original installs next: the MemoryBlockManager pools of ContainedByProperty / SlottedContainmentProperty / VolumeContainmentProperty
-    // (pooled allocation has no observable behaviour and is left out); CustomizationData and the two customization variable classes (customization data
-    // package: the pools and the ObjectExternals create / release hooks); the TrackingDynamics pool (dynamics package).  Those libraries depend on this one,
+    // The original also installs here the MemoryBlockManager pools of ContainedByProperty / SlottedContainmentProperty / VolumeContainmentProperty (pooled allocation has no
+    // observable behaviour and is not reproduced), CustomizationData and the two customization variable classes (customization data
+    // package: the pools and the ObjectExternals create / release hooks) and the TrackingDynamics pool (dynamics package).  Those libraries depend on this one,
     // so the application passes their installs in Data.
     if (data.installCustomizationData)
         data.installCustomizationData();

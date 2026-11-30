@@ -426,7 +426,7 @@ ClientDataFile::Wearable::Wearable(Iff &iff)
     iff.exitForm();
 }
 
-// the body of the destructor; added the address: every variable setting is freed, then the appearance template is released
+// the body of the destructor: every variable setting is freed, then the appearance template is released
 ClientDataFile::Wearable::~Wearable()
 {
     for (size_t i = 0; i < m_variableSettings.size(); ++i)
@@ -485,12 +485,12 @@ void ClientDataFile::Wearable::apply(Object *wearerObject) const
         CustomizationVariable *const base = wearableCustomizationData->findVariable(variableSetting->m_variableName);
         RangedIntCustomizationVariable *const variable = dynamic_cast<RangedIntCustomizationVariable *>(base);
         if (variable)
-            variable->setValue(variableSetting->m_value);                          // vtable slot 8
+            variable->setValue(variableSetting->m_value);
     }
 
-    Appearance *const wearableAppearance = m_appearanceTemplate->createAppearance();   // vtable slot 1
+    Appearance *const wearableAppearance = m_appearanceTemplate->createAppearance();
     wearableObject->setAppearance(wearableAppearance);
-    wearableAppearance->setCustomizationData(wearableCustomizationData);           // vtable slot 11
+    wearableAppearance->setCustomizationData(wearableCustomizationData);
     if (wearerAppearance)
         wearerAppearance->wear(wearableObject);
     wearableCustomizationData->release();
@@ -526,7 +526,7 @@ ClientDataFile::Flag::Flag(Iff &iff)
         else if (current == TAG_APPR && !iff.isCurrentForm())
         {
             iff.enterChunk(TAG_APPR);
-            m_appearanceTemplateName.set(iff.read_string().c_str(), true);         // vtable slot 4
+            m_appearanceTemplateName.set(iff.read_string().c_str(), true);
             iff.exitChunk();
         }
         else if (current == TAG_HPNT && !iff.isCurrentForm())
@@ -547,7 +547,7 @@ ClientDataFile::Flag::Flag(Iff &iff)
     iff.exitForm();
 }
 
-// the body of the destructor; added the address: the appearance template (+0x10) is released, then the two PersistentCrcStrings
+// the body of the destructor: the appearance template (+0x10) is released, then the two PersistentCrcStrings
 ClientDataFile::Flag::~Flag()
 {
     releaseAppearanceTemplate(m_appearanceTemplate);

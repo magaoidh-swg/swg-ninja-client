@@ -1,4 +1,5 @@
-// TransformAnimationResolver.cpp -- see TransformAnimationResolver.h.  The two warnings are the original's own strings.
+// TransformAnimationResolver.cpp -- see TransformAnimationResolver.h for the class description.
+// The two warnings are the original program's own strings.
 #include "TransformAnimationResolver.h"
 
 #include "AnimationControllerHooks.h"
@@ -66,7 +67,7 @@ private:
     SkeletonTemplateData(const SkeletonTemplateData &);
     SkeletonTemplateData &operator=(const SkeletonTemplateData &);
 
-    // the state hierarchy face of the controller (vtable +0x24), null when there is no controller or it is of another kind
+    // the state hierarchy face of the controller, null when there is no controller or it is of another kind
     StateHierarchyAnimationController *stateController() const
     {
         return (m_controller != nullptr) ? m_controller->asStateHierarchyAnimationController() : nullptr;
@@ -389,7 +390,7 @@ bool TransformAnimationResolver::findTransformIndex(const CrcString &jointLabel,
 }
 
 // each transform is evaluated at most once per alter (the evaluated flag); the original dereferences the owner of an index that no skeleton
-// covers, this code answers identity for it
+// covers; this code answers identity for it
 void TransformAnimationResolver::getTransformComponents(int jointSlot, Quaternion &rotationOut, Vector &translationOut) const
 {
     if (m_rotations == nullptr || m_translations == nullptr)
@@ -599,7 +600,7 @@ const TransformNameMap *TransformAnimationResolver::getPrimarySkeletonTransformN
 }
 
 // every skeleton rebuilds its controller from the most recent path, every transform becomes stale, and the appearance is altered by 0.05 s
-// (vtable +0x20) so the new controllers produce a pose
+// so the new controllers produce a pose
 void TransformAnimationResolver::recreateAnimationControllers(bool discardOld)
 {
     if (m_skeletonTemplateDataVector == nullptr)

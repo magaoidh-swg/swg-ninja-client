@@ -6,6 +6,7 @@
 #include "Vector.h"
 #include "Range.h"
 #include "Sphere.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Line3d
 {
@@ -53,8 +54,8 @@ public:
     float m_height;
 };
 
-static_assert(sizeof(Line3d) == 24 && sizeof(Ray3d) == 24 && sizeof(Segment3d) == 24, "6 floats");
-static_assert(sizeof(Cylinder) == 20, "Cylinder is {base, radius, height}");
+SWG_PORTABLE_LAYOUT(sizeof(Line3d) == 24 && sizeof(Ray3d) == 24 && sizeof(Segment3d) == 24, "6 floats");
+SWG_PORTABLE_LAYOUT(sizeof(Cylinder) == 20, "Cylinder is {base, radius, height}");
 
 namespace RangeConstants
 {

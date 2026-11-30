@@ -1,8 +1,8 @@
 // w29_05_space_ui_test -- the small space UI items with hand-derived expectations:
 //   * SwgCuiIMEIndicatorSpace: the same window as SwgCuiIMEIndicator -- sticky visible, the location saved but not the size -- registered last as
-//     "WS_IMEIndicatorSpace" -> "/pda.imeSpace" (duplicate only);
-//   * CuiIMEIndicator (CuiIMEManager): the name the HUD factory stores, replaced by the next name; no name, nothing to (de)activate;
-//   * SwgCuiSpaceFlyOutPageNamespace::getChassisSlotLongName: StringId("ship_slot_n", the name of the component type of the slot).localize().
+//     "WS_IMEIndicatorSpace" -> "/pda.imeSpace" (Constructor vtable, duplicate only)
+//   * CuiIMEIndicator (CuiIMEManager): the name the HUD factory stores, replaced by the next name; no name, nothing to (de)activate
+//   * SwgCuiSpaceFlyOutPageNamespace::getChassisSlotLongName: StringId("ship_slot_n", the name of the component type of the slot).localize.
 #include "TestHarness.h"
 #include "../inventory/InventoryTestSupport.h"
 #include "../shipManagement/ShipTestSupport.h"

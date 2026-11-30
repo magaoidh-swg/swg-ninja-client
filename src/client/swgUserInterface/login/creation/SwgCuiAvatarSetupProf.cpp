@@ -73,7 +73,7 @@ SwgCuiAvatarSetupProf::SwgCuiAvatarSetupProf(UIPage &page)
     getCodeDataObject(TUIWidget, m_viewer, "viewer", false);
 
     if (host().viewerSetCameraLodBias)
-        host().viewerSetCameraLodBias(m_viewer, 10.0f);
+        host().viewerSetCameraLodBias(m_viewer, 10.0f);                           // 0x41200000
     if (host().viewerSetCameraLodBiasOverride)
         host().viewerSetCameraLodBiasOverride(m_viewer, true);
     if (host().viewerSetCameraPitch)
@@ -214,7 +214,7 @@ void SwgCuiAvatarSetupProf::performActivate()
         OnGenericSelectionChanged(m_tableAttributes);
     }
     m_transitionFinished = false;
-    m_viewer->SetVisible(false);                                                    // vtable +0xb4
+    m_viewer->SetVisible(false);
     setIsUpdating(true);
 }
 
@@ -382,7 +382,7 @@ void SwgCuiAvatarSetupProf::updateProfessionInfo(bool playSound)
             dataSource = m_listSkills->GetDataSource();
         }
         dataSource->Clear();
-        const std::vector<std::string> skills = host().getSkillNames ? host().getSkillNames(creature) : std::vector<std::string>();      // creature +0x604
+        const std::vector<std::string> skills = host().getSkillNames ? host().getSkillNames(creature) : std::vector<std::string>();
         for (size_t i = 0; i < skills.size(); ++i)
         {
             UIData *const skillData = new UIData;
@@ -403,9 +403,9 @@ void SwgCuiAvatarSetupProf::updateProfessionInfo(bool playSound)
         m_tableAttributes->SetTableModel(nullptr);
         for (int i = 0; i < 9; ++i)                                                 // PlayerCreationManager::cms_numberOfAttributes
         {
-            const int value = host().getAttribute ? host().getAttribute(creature, i) : 0;       // creature +0x410 + 4 * i
+            const int value = host().getAttribute ? host().getAttribute(creature, i) : 0;
             UIWidget *displayWidget = nullptr;
-            model->GetValueAtWidget(i, 2, displayWidget);                           // vtable +0x80
+            model->GetValueAtWidget(i, 2, displayWidget);
             UIData *const cellData = model->GetCellDataLogical(i, 1);
             if (cellData)
             {
@@ -455,7 +455,7 @@ void SwgCuiAvatarSetupProf::update(float deltaTimeSecs)
     SwgCuiCreationUtil::turntableTurnTo(m_turntable, -1, false);
     SwgCuiCreationUtil::viewerSetCameraLookAt(m_viewer, 0.0f, radius, 0.0f);
     SwgCuiCreationUtil::viewerSetPaused(m_viewer, false);
-    m_viewer->SetVisible(true);                                                     // vtable +0xb4
+    m_viewer->SetVisible(true);
     UITableModelDefault *const model = dynamic_cast<UITableModelDefault *>(m_tableAttributes->GetTableModel());
     if (model)
     {

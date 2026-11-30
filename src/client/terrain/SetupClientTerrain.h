@@ -1,4 +1,4 @@
-// SetupClientTerrain::install (the part that belongs to this package; the rest is logged UNIMPLEMENTED)
+// SetupClientTerrain::install
 // SetupClientTerrain.h
 //
 #ifndef SWG_CLIENT_TERRAIN_SETUPCLIENTTERRAIN_H

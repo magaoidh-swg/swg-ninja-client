@@ -4,6 +4,7 @@
 #include "SlotIdManager.h"
 #include "Tag.h"
 #include "UtilityDiag.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -17,7 +18,7 @@ namespace ArrangementDescriptorLayoutX86
 {
     // compat description of the original object (operator new(0xc))
     struct ArrangementDescriptor { void *name; int referenceCount; void *arrangements; };
-    static_assert(sizeof(ArrangementDescriptor) == 12, "original ArrangementDescriptor is 12 bytes");
+    SWG_ORIGINAL_LAYOUT(sizeof(ArrangementDescriptor) == 12, "original ArrangementDescriptor is 12 bytes");
 }
 #endif
 

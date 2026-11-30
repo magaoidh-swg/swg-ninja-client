@@ -1,4 +1,4 @@
-// W1603Record.h -- TEST-ONLY draw recording for the unit test: a structured record of every drawing primitive of a canvas
+// W1603Record.h -- TEST-ONLY draw recording of the unit test: a structured record of every drawing primitive of a canvas
 // (text part compared exactly, float part with a tolerance) and the recording canvas.
 #ifndef SWG_TESTS_W16_03_W1603RECORD_H
 #define SWG_TESTS_W16_03_W1603RECORD_H

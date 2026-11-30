@@ -24,8 +24,8 @@
 
 namespace
 {
-    // The ClientSharedObjectTemplateInterface belongs to the space managers package; the four
-    // slots are one liners over the Object / ShipObject, reproduced here privately until that package binds its class.
+    // The ClientSharedObjectTemplateInterface of the original is not implemented as a class of its own; its
+    // four slots are one liners over the Object / ShipObject, reproduced here privately.
     //   getSharedTemplate: the object's template (Object +0x10)
     //   isShipObject: object->asClientObject->asShipObject != 0
     //   getShipChassisType: the ship's chassis type, 0 for a non ship
@@ -125,10 +125,10 @@ bool ClientShipTargeting::actorAndTargetAreEnemies(const Object *, const Object 
 {
     if (target)
     {
-        const ClientObject *const clientObject = target->asClientObject();             // vtable +0x40
+        const ClientObject *const clientObject = target->asClientObject();
         if (clientObject)
         {
-            const TangibleObject *const tangibleObject = clientObject->asTangibleObject();   // vtable +0x6c
+            const TangibleObject *const tangibleObject = clientObject->asTangibleObject();
             if (tangibleObject)
                 return tangibleObject->isEnemyFlagSet();
         }
@@ -169,7 +169,7 @@ float ClientShipTargeting::getOnScreenTargetFov()
     if (Object *const cameraObject = Game::getCamera())
     {
         const Camera *const camera = static_cast<const Camera *>(cameraObject);
-        return static_cast<float>(static_cast<double>(getVariableReticlePercentageOfScreen()) * camera->getVerticalFieldOfView());   // +0x104
+        return static_cast<float>(static_cast<double>(getVariableReticlePercentageOfScreen()) * camera->getVerticalFieldOfView());
     }
     return 0.5f;
 }
@@ -248,8 +248,8 @@ int ClientShipTargeting::getOnScreenVariableReticleRadius()
     if (Object *const cameraObject = Game::getCamera())
     {
         const Camera *const camera = static_cast<const Camera *>(cameraObject);
-        const double diameter = static_cast<double>(camera->getViewportHeight()) * getVariableReticlePercentageOfScreen();   // +0xec
-        return static_cast<int>(diameter * 0.5);   // __ftol
+        const double diameter = static_cast<double>(camera->getViewportHeight()) * getVariableReticlePercentageOfScreen();
+        return static_cast<int>(diameter * 0.5);
     }
     return 1;
 }

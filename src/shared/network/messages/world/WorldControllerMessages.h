@@ -3,12 +3,12 @@
 // ControllerMessageFactory::register. In the original every payload is a
 // MessageQueue::Data subclass with a vtable (dtor only), a default/value constructor and a static pack/unpack pair that the factory calls.
 //
-//   id 0x238 ImageDesignChange / 0x239 ImageDesignReject (same functions)
+//   id 0x238 ImageDesignChange / 0x239 ImageDesignReject (same functions).
 //        Wire: NetworkId designer, recipient, terminal; bool newHairSet; std::string newHairAsset; std::string hairCustomizationData;
 //        int32 designType; int32 startingTime; int32 designerRequiredCredits; int32 recipientPaidCredits; bool accepted; int32 origin; bool (+0x54, unnamed);
 //        int32 bodySkillMod, faceSkillMod, markingsSkillMod, hairSkillMod; u32 count + {std::string, float} (morph parameter changes, std::map order);
 //        u32 count + {std::string, int32} (index parameter changes); std::string holoEmote.
-//        The unpack stores credits as read (the original's clamp of a negative value to 0 is overwritten by its next store).
+//        The unpack stores the credits as read: the original's clamp of a negative value to 0 is overwritten by the next store.
 //   id 0x23A ImageDesignStart
 //        Wire: NetworkId designer, recipient, terminal; std::string currentHoloEmote.
 //   id 0x441 MessageQueueQuestTaskTimerMessage
@@ -42,9 +42,9 @@ namespace WorldControllerMessageId
 
 // These five payload classes also exist as global structs of
 // src/shared/network/messages/controller/ControllerPayloads.h (the ObjControllerMessage registry uses those). Both libraries end up
-// in one link (swg_shared_network_messages links the controller library), so these classes live in this namespace to avoid an ODR clash
+// in one link (swg_shared_network_messages links the controller payload library), so these classes live in this namespace to avoid an ODR clash
 // (same mangled vtable / member names). Not merged: the in-memory models differ (std::map with the original's sort / last-value-wins
-// here, wire-order vectors there; morph values float here, int32 there).
+// here, wire-order vectors there; morph values float here, int32 there). See, integration tech debt.
 namespace WorldControllerPayload
 {
 

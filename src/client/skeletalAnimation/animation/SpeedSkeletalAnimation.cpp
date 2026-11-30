@@ -1,4 +1,4 @@
-// SpeedSkeletalAnimation.cpp -- see SpeedSkeletalAnimation.h.
+// SpeedSkeletalAnimation.cpp -- see SpeedSkeletalAnimation.h for the class description.
 #include "SpeedSkeletalAnimation.h"
 
 #include "SpeedSkeletalAnimationTemplate.h"

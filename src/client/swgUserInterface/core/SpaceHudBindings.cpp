@@ -123,9 +123,9 @@ namespace
         // ---- objects -------------------------------------------------------------------------------------------------------------------------------
         virtual SpaceHud::ObjectHandle findObject(const NetworkId &id) { return id.isValid() ? NetworkIdManager::getObjectById(id) : nullptr; }
         virtual NetworkId getNetworkId(SpaceHud::ObjectHandle object) { return object ? obj(object)->getNetworkId() : NetworkId::cms_invalid; }
-        virtual SpaceHud::ObjectHandle asShip(SpaceHud::ObjectHandle object) { return static_cast<Object *>(ship(object)); }       // +0x40 -> +0x74
-        virtual SpaceHud::ObjectHandle asTangible(SpaceHud::ObjectHandle object) { return static_cast<Object *>(tangible(object)); }   // +0x40 -> +0x6c
-        virtual SpaceHud::ObjectHandle asCreature(SpaceHud::ObjectHandle object) { return static_cast<Object *>(creature(object)); }   // +0x5c
+        virtual SpaceHud::ObjectHandle asShip(SpaceHud::ObjectHandle object) { return static_cast<Object *>(ship(object)); }
+        virtual SpaceHud::ObjectHandle asTangible(SpaceHud::ObjectHandle object) { return static_cast<Object *>(tangible(object)); }
+        virtual SpaceHud::ObjectHandle asCreature(SpaceHud::ObjectHandle object) { return static_cast<Object *>(creature(object)); }
         virtual SpaceHud::ObjectHandle getContainingShip(SpaceHud::ObjectHandle object)
         {
             Object *const o = obj(object);
@@ -154,7 +154,7 @@ namespace
             position[2] = p.z;
             return true;
         }
-        virtual uint32_t getCondition(SpaceHud::ObjectHandle object) { TangibleObject *const t = tangible(object); return t ? t->getCondition() : 0; }   // +0x38c
+        virtual uint32_t getCondition(SpaceHud::ObjectHandle object) { TangibleObject *const t = tangible(object); return t ? t->getCondition() : 0; }
         virtual bool isPlayerCharacter(SpaceHud::ObjectHandle object) { TangibleObject *const t = tangible(object); return t && t->isPlayerOrAttackerFlagged(); }
         virtual void getConColor(SpaceHud::ObjectHandle object, UIColor &color)
         {
@@ -169,7 +169,7 @@ namespace
             CreatureObject *const c = creature(object);
             return c ? c->getLookAtTargetFlags() : static_cast<int>(ShipChassisSlotType::SCST_num_types);
         }
-        virtual NetworkId getLookAtTarget(SpaceHud::ObjectHandle object)                                                           // +0x598
+        virtual NetworkId getLookAtTarget(SpaceHud::ObjectHandle object)
         {
             CreatureObject *const c = creature(object);
             return c ? c->getLookAtTarget().getNetworkId() : NetworkId::cms_invalid;
@@ -252,16 +252,16 @@ namespace
         virtual void engageAutopilotFullyLevel(SpaceHud::ObjectHandle o)
         {
             ShipObject *const s = ship(o);
-            if (PlayerShipController *const controller = s ? dynamic_cast<PlayerShipController *>(s->getController()) : nullptr)   // the ship's controller +0x2c
+            if (PlayerShipController *const controller = s ? dynamic_cast<PlayerShipController *>(s->getController()) : nullptr)
                 controller->engageAutopilotFullyLevel();
         }
-        // the byte +0x18 of the message (1 only for the client's own projectile hits, bound below; the network unpack leaves it 0)
+        // the local hit byte of the message (1 only for the client's own projectile hits, bound below; the network unpack leaves it 0)
         virtual bool isShipDamageLocalHit(const ShipDamageMessage &message) { return message.localHit; }
 
         // ---- the command queue, chat and system messages ---------------------------------------------------------------------------------------------
         virtual void enqueueCommand(const std::string &command, const NetworkId &target, const UIString &params)
         {
-            ClientCommandQueue::enqueueCommand(command, target, params);                                                            // by name
+            ClientCommandQueue::enqueueCommand(command, target, params);
         }
         virtual void sendSystemMessage(const UIString &text) { CuiSystemMessageManager::sendFakeSystemMessage(text, false); }
         virtual void showSpatialChat(const NetworkId &source, const NetworkId &listener, const UIString &text)
@@ -273,7 +273,7 @@ namespace
             chat.volume = 0xff;
             CuiSpatialChatManager::processMessage(chat, true, false);
         }
-        // train 5: the dogfight taunt of shows the text in the comm window:(taunter, text, appearance template crc)
+        // the dogfight taunt of shows the text in the comm window:(taunter, text, appearance template crc)
         virtual bool setSpaceConversation(CuiMediator &window, const NetworkId &target, const UIString &text, int value)
         {
             SwgCuiSpaceConversation *const conversation = dynamic_cast<SwgCuiSpaceConversation *>(&window);
@@ -366,8 +366,8 @@ namespace
         return ship ? ship->getNetworkId() : NetworkId::cms_invalid;
     }
 
-    // on the player creature: every pair of the set, in set order; the object is the SECOND id (node +0x18); it exists when CachedNetworkId::getObject
-    // finds it and its vtable +0x44 (asClientObject) answers; the colour is CuiGameColorManager(asTangibleObject (+0x6c), ignoreTarget 1) (the colour
+    // on the player creature: every pair of the set, in set order; the object is the SECOND id; it exists when CachedNetworkId::getObject
+    // finds it and its asClientObject answers; the colour is CuiGameColorManager(asTangibleObject, ignoreTarget 1) (the colour
     // type), 12 when the object is not tangible
     void hudGetMissionCriticalObjects(const NetworkId &, std::vector<SwgCuiHudServices::TaggedObject> &objects)
     {
@@ -399,8 +399,8 @@ namespace
         return camera && camera->isZoomWithinFirstPersonDistance();
     }
 
-    // the player's group (CreatureObject +0x7b8 ->, used as the GroupObject without a cast); the leader and its ship; every member of
-    // the member list (+0x2b8 .. +0x2bc, stride 0x18) -> its ship id -> the object -> vtable +0x40 -> +0x74: the ship, else nothing
+    // the player's group (the object of the creature's group id, used as the GroupObject without a cast); the leader and its ship; every member of
+    // the member list -> its ship id -> the object -> asClientObject -> asShipObject: the ship, else nothing
     bool hudGetGroupMemberShips(const NetworkId &, std::vector<NetworkId> &memberShips, NetworkId &leaderShip)
     {
         memberShips.clear();
@@ -435,18 +435,18 @@ namespace
         }
     }
 
-    // train 3: the user interface ends of the seams of the space network / combat library (SpaceCombatExternals)
+    // the user interface ends of the seams of the space network / combat library (SpaceCombatExternals)
     // ShipProjectile hitting the player's ship: ShipDamageMessage(attacker, position, damage, flag) on the stack, then CuiDamageManager::handleShipDamage
     // the emit of its transceiver: SwgCuiHudSpace::onShipDamage flashes the damage page
     void shipDamage(const NetworkId &attacker, const Vector &position_w, float damage, bool projectile)
     {
         ShipDamageMessage message;
         message.attacker = attacker;
-        std::memcpy(&message.values[0], &position_w.x, sizeof(float));                // +8 .. +0x10
+        std::memcpy(&message.values[0], &position_w.x, sizeof(float));
         std::memcpy(&message.values[1], &position_w.y, sizeof(float));
         std::memcpy(&message.values[2], &position_w.z, sizeof(float));
-        std::memcpy(&message.values[3], &damage, sizeof(float));                      // +0x14
-        message.localHit = projectile;                                                // +0x18
+        std::memcpy(&message.values[3], &damage, sizeof(float));
+        message.localHit = projectile;
         CuiDamageManager::handleShipDamage(message);
     }
 
@@ -482,7 +482,7 @@ void SpaceHudBindings::install()
     ShipObjectExternals::Hooks &ship = ShipObjectExternals::hooks();
     ship.getShipDebrisLifespan = &CuiPreferences::getShipDebrisLifespan;
     ship.getShipDestroyDetailBias = &CuiPreferences::getShipDestroyDetailBias;
-    ship.getCapshipDestroyDetailBias = &CuiPreferences::getCapshipDestroyDetailBias;  // default 1, read by ShipObjectDestruction's cut
+    ship.getCapshipDestroyDetailBias = &CuiPreferences::getCapshipDestroyDetailBias;  // read by ShipObjectDestruction's cut
 }
 
 bool SpaceHudBindings::isInstalled() { return s_installed; }

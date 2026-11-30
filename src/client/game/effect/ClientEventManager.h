@@ -33,7 +33,7 @@ public:
 
     static void getEffectName(const CrcLowerString &eventType, const Object &object, CrcLowerString &effectName);
 
-    // The work of Listener::receiveMessage after the message body is decoded
+    // The work of Listener::receiveMessage after the message body is decoded (CombatEffectBindings decodes the messages)
     //   PlayClientEventObjectMessage -> playEvent(eventName, getObjectById(objectId), hardpoint)
     static bool handlePlayClientEventObject(const std::string &eventName, const std::string &hardpoint, Object *object);
     //   PlayClientEventLocMessage -> terrain height, playEvent(sourceName, destName, world cell, (x, height + terrainDelta, z), unitY)

@@ -1,4 +1,4 @@
-// UILoader.cpp -- see UILoader.h for the reconstruction notes.
+// UILoader.cpp -- see UILoader.h.
 #include "UILoader.h"
 
 #include "UIButton.h"
@@ -237,7 +237,7 @@ bool UILoader::LoadFromToken(const UILoaderToken &token, UIBaseObject *&topLevel
                     *GetUIOutputStream() << "Warning: Encountered data '" << narrowHeader << "' in container '" << mContainerNameStack.top()
                                          << "', the container failed to create so the contained data will be ignored.\n";
             }
-            // the text widgets take the data as their text (IsA 0x23, 0x24, 0x0e, 0x0f in that order)
+            // the text widgets take the data as their text (type ids 0x23, 0x24, 0x0e, 0x0f, tested in that order)
             else if (o->IsA(TUIText))
                 static_cast<UIText *>(o)->SetText(token.Header);
             else if (o->IsA(TUITextbox))
@@ -285,7 +285,7 @@ bool UILoader::LoadFromToken(const UILoaderToken &token, UIBaseObject *&topLevel
         UIUnknown *unknown = new UIUnknown;
         unknown->SetTypeName(narrowHeader);
         newObject = unknown;
-        // diagnostics (not in the original): once per tag, a class this reconstruction does not have yet
+        // diagnostics (not in the original): once per tag, a class this code base does not have yet
         UIManager::reportUnimplemented((std::string("UILoader: no class for the tag <") + narrowHeader + "> (a UIUnknown stands in)").c_str());
     }
     else

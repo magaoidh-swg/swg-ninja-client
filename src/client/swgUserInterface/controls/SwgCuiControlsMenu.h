@@ -76,7 +76,7 @@ public:
     void onSchemeChanged();
     void resetToDefaults();                                               // the selected scheme's defaults (after the confirmation of InputScheme::resetFromType)
     void onModalChatBoxClosed(const CuiMessageBox &box);
-    void onCheckboxChanged(UIWidget *checkbox);
+    void onCheckboxChanged(UIWidget *context);
 
     InputMap *getRebindingMap() const { return m_rebindingMap; }
     InputMap *getInputMap() const { return m_inputMap; }

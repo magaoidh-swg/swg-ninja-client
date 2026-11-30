@@ -1,8 +1,9 @@
 // VehicleHoverDynamics.h -- abstract hover-vehicle physics (sharedGame): damped roll / pitch / glide of a vehicle body that is a child object of a
 // "motor" object, driven by terrain probes in front of the vehicle.
 //
-// External services (NOT part of this package): the two terrain probes (clientGame hover-plane helper over the collision
-// world) and the CustomizationData API (shared-customization package).  They are reached through VehicleHoverDynamics::externals(); a hook that is
+//
+// External services (NOT part of this library): the two terrain probes (clientGame hover-plane helper over the collision
+// world) and the CustomizationData API (the shared customization library).  They are reached through VehicleHoverDynamics::externals(); a hook that is
 // not installed logs "UNIMPLEMENTED: ..." once and reports "nothing found" -- it never fakes success.
 #ifndef SWG_SHARED_OBJECTDYNAMICS_VEHICLEHOVERDYNAMICS_H
 #define SWG_SHARED_OBJECTDYNAMICS_VEHICLEHOVERDYNAMICS_H
@@ -10,6 +11,7 @@
 #include "Dynamics.h"
 #include "Transform.h"
 #include "Vector.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CustomizationData;
 class Object;
@@ -33,8 +35,8 @@ public:
         // CustomizationData::release
         void (*releaseCustomizationData)(CustomizationData *data);
         // the RangedIntCustomizationVariable dynamic cast: false when the variable is missing or of another type
-        bool (*getRangedIntValue)(CustomizationData *data, const char *variableName, int &value);          // virtual +0x1c
-        bool (*setRangedIntValue)(CustomizationData *data, const char *variableName, int value);           // virtual +0x20
+        bool (*getRangedIntValue)(CustomizationData *data, const char *variableName, int &value);
+        bool (*setRangedIntValue)(CustomizationData *data, const char *variableName, int value);
     };
     static Externals &externals();
 
@@ -163,8 +165,6 @@ private:
     float m_turnRatePercentLastFrame;   // +0xbc
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(VehicleHoverDynamics) == 0xc0, "VehicleHoverDynamics is 0xc0 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(VehicleHoverDynamics) == 0xc0, "VehicleHoverDynamics is 0xc0 bytes");
 
 #endif

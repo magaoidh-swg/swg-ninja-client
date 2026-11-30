@@ -217,7 +217,7 @@ namespace
         // layering is removed, just as the original static watcher remains live.
         delete replacement;
         CHECK(Helper::getCreature()==nullptr);
-        // Pool intentionally remains raw, as in the original. remove destroys only
+        // Pool intentionally remains raw, as. remove destroys only
         // its vector; do not purge an externally deleted pool entry.
         Helper::remove();
         SwgCuiCreationHost::reset();

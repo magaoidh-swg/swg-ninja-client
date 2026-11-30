@@ -1,9 +1,9 @@
 // combatvis_install_test -- the integration of the combat visuals into the client (src/client/game/combatVisuals/CombatVisualsInstall.cpp):
 // the special move effect of the combat playback (queueSpecialMoveEffect / setupSpecialMoveEffect) through the real GameScheduler, TimerObject,
 // AppearanceTemplateList and CombatSpecialMoveVisualData, and the bindings of the lightsaber seams and of CuiIoWin's scene render hooks.
-// Expectations are derived by hand from the behaviour of the original:
+// The expectations follow the behaviour of the original:
 //   queueSpecialMoveEffect: GameScheduler::addCallback(setupSpecialMoveEffect, context, 0.75 s) -- 45 ticks at 60 per second
-//   setupSpecialMoveEffect: target gone -> nothing; lookup miss or NULL name -> nothing; value < 0 and value == 0 stop, a positive
+//   setupSpecialMoveEffect: target gone -> nothing; lookup miss or NULL name -> nothing; `fcomp 0.0; test ah, 0x41; jnp skip`: value < 0 and value == 0 stop, a positive
 //   value and a NaN go on; createAppearance(name) NULL -> nothing; else new TimerObject(value, false), RenderWorld notifications, setAppearance, attachToObject_p(target, true)
 #include "Appearance.h"
 #include "AppearanceTemplate.h"

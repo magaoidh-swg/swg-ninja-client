@@ -1,5 +1,5 @@
 // w12_02_projectile_test -- Projectile / NonTrackingProjectile / TrackingProjectile on real sharedObject Objects, the real
-// ProjectileDynamics, ClientWorld and ClientEffectManager.  The expected frame numbers and positions are hand-computed (see the comments of every scenario);
+// ProjectileDynamics, ClientWorld and ClientEffectManager.  The expected frame numbers and positions are computed by hand (see the comments of every scenario);
 // the effects are real .cef files in a loose-file fixture, observed through the managed particle systems of ClientEffectManager.
 #include "Appearance.h"
 #include "AppearanceTemplate.h"
@@ -125,7 +125,7 @@ namespace
         delete p;
     }
 
-    // TrackingProjectile -
+    // TrackingProjectile
     // Scenario: the projectile starts at the origin, flies +z at 16 m/s, the target stands at (0,0,40) (a plain Object: no appearance, so its position is the aim point), dt = 0.25 (exact in
     // binary, 4 m per frame).  Frame k (0-based) starts at z = 4k: distanceToHit = (40 - 4k) - 2; after the move 4 m were flown; the hit test is distanceToHit - 4 <= 0, i.e. 34 - 4k <= 0,
     // i.e. k >= 8.5 -> the first frame is k = 9 (z = 36 before, 40 after): alter call number 10 kills the projectile and plays the "other" hit effect at its own position (0,0,40).
@@ -187,7 +187,7 @@ namespace
         clearManager();
     }
 
-    // NonTrackingProjectile -
+    // NonTrackingProjectile
     // Scenario 1: no collision (the world is empty): the travel distance stays at 128 and the projectile dies when it has flown it: 4 m per frame, 128 - 4(k+1) <= 0 -> k = 31, alter call 32.
     // No miss effect plays for a projectile that hit nothing (the hit cell object is empty).
     void testNonTrackingFlight()

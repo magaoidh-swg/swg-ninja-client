@@ -69,7 +69,7 @@ namespace
     const UIStandardLoader<UITextbox> gTextboxLoader;
     const UIStandardLoader<UICheckbox> gCheckboxLoader;
     const UIStandardLoader<UIComposite> gCompositeLoader;
-    // the effectors: each factory vtable is a pair {Create, destructor}
+    // the effectors
     const UIStandardLoader<UILocationEffector> gLocationEffectorLoader;
     const UIStandardLoader<UIScrollLocationEffector> gScrollLocationEffectorLoader;
     const UIStandardLoader<UISizeEffector> gSizeEffectorLoader;

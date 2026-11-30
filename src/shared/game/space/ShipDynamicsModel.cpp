@@ -61,7 +61,7 @@ void ShipDynamicsModel::updateAxis(float &currentRate, float controlPosition, fl
     {
         const double newRate = r(r(static_cast<double>(acceleration) * elapsedTime) + currentRate);
         currentRate = static_cast<float>(newRate);
-        if (newRate > desiredRate)   // test ah,41h / jne: an unordered (NaN) compare keeps the new rate
+        if (newRate > desiredRate)   // an unordered (NaN) compare keeps the new rate
             currentRate = static_cast<float>(desiredRate);
     }
     else if (desiredRate < currentRate)
@@ -93,8 +93,8 @@ void ShipDynamicsModel::modelTransform(Transform &transform, Vector &velocity, f
         const Vector v1(mulf(k.x, speed), mulf(k.y, speed), mulf(k.z, speed));
         const Vector v2(mulf(v1.x, slideDampener), mulf(v1.y, slideDampener), mulf(v1.z, slideDampener));
         const Vector v3(mulf(v2.x, elapsedTime), mulf(v2.y, elapsedTime), mulf(v2.z, elapsedTime));
-        // x: fadd / fst -- the sum stays in st0 and the magnitude below squares that register value, not the stored float (differs at PC_53);
-        // y and z are stored with fstp and reloaded
+        // x: the sum is stored but also stays in its x87 register, and the magnitude below squares that register value, not the stored float
+        // (differs at PC_53); y and z are stored and reloaded
         const double xRegister = r(static_cast<double>(v3.x) + velocity.x);
         velocity.x = static_cast<float>(xRegister);
         velocity.y = static_cast<float>(r(static_cast<double>(v3.y) + velocity.y));
@@ -148,7 +148,7 @@ void ShipDynamicsModel::modelTransform(Transform &transform, Vector &velocity, f
 
 void ShipDynamicsModel::model(float elapsedTime, float yawPosition, float pitchPosition, float rollPosition, float throttlePosition, const ShipObjectInterface &shipObjectInterface)
 {
-    if (elapsedTime <= 0.0f)   // test ah,41h / jnp: returns for < 0 and == 0 only, an unordered (NaN) time runs the model
+    if (elapsedTime <= 0.0f)   // returns for < 0 and == 0 only, an unordered (NaN) time runs the model
         return;
     updateAxis(m_yawRate, yawPosition, shipObjectInterface.getMaximumYaw(), shipObjectInterface.getYawAcceleration(), shipObjectInterface.getYawAcceleration(), elapsedTime);
     updateAxis(m_pitchRate, pitchPosition, shipObjectInterface.getMaximumPitch(), shipObjectInterface.getPitchAcceleration(), shipObjectInterface.getPitchAcceleration(), elapsedTime);
@@ -159,7 +159,7 @@ void ShipDynamicsModel::model(float elapsedTime, float yawPosition, float pitchP
 
 void ShipDynamicsModel::predict(float elapsedTime, const ShipObjectInterface &shipObjectInterface)
 {
-    if (elapsedTime <= 0.0f)   // test ah,41h / jnp, as in model
+    if (elapsedTime <= 0.0f)   // an unordered (NaN) time passes, as in model
         return;
     modelTransform(m_transform, m_velocity, elapsedTime, m_yawRate, m_pitchRate, m_rollRate, m_speed, shipObjectInterface.getSlideDampener());
 }

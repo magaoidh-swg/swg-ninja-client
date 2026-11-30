@@ -2,8 +2,8 @@
 // VehicleHoverDynamics::alter over a terrain stub whose heights and normals are known, and VehicleHoverDynamicsClient
 // driving a saddle object over it: the hover height and the bank the vehicle settles at are hand computed.
 //
-// The expectations are computed by hand from the behaviour of the original client (the sample points of the box extent, the damping by the height above the ground, the auto levelling of
-// VehicleHoverDynamics::alter), never from the implementation under test.  The engine sounds run without an audio device (the sound ids stay invalid), which exercises the state machine.
+// The expectations are computed by hand from the original's rules (the sample points of the box extent, the damping by the height above the ground, the auto levelling of
+// VehicleHoverDynamics::alter), never from the code under test.  The engine sounds run without an audio device (the sound ids stay invalid), which exercises the state machine.
 #include "TestHarness.h"
 
 #include "Appearance.h"
@@ -292,7 +292,7 @@ namespace
         set.update(0.1f, speedMax * 0.5f);                                  // fast: idle -> accelerating
         CHECK_EQ(set.m_targetState, 3);
         CHECK_EQ(set.m_state, 1);
-        set.update(0.1f, speedMax * 0.5f);                                  // the accelerating sound does not exist: goes on to running
+        set.update(0.1f, speedMax * 0.5f);                                  // the accelerating sound does not exist: the state machine goes on to running
         CHECK_EQ(set.m_state, 3);
         set.update(0.1f, speedMax * 0.5f);                                  // running stays running
         CHECK_EQ(set.m_state, 3);

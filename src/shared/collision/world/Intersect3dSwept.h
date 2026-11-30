@@ -57,7 +57,7 @@ namespace Intersect3d
 
     // Distance3d::ProjectAxis: the parameter of a point along a line (Collision3d::ComponentAlong: (d . n) / (n . n), 0 for a
     // zero direction), the range of a sphere (centre -/+ radius / |n|) and of a segment (the two ends; when the begin projects
-    // below the end the range comes back as (end, begin) -- reversed, as compiled)
+    // below the end the range comes back as (end, begin) -- reversed, as in the original)
     double ComponentAlong3d(const Vector &v, const Vector &n);
     double ProjectAxis(const Line3d &line, const Vector &point);
     Range ProjectAxis(const Line3d &line, const Sphere &sphere);

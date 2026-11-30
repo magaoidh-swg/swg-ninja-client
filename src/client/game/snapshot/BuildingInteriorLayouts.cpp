@@ -30,7 +30,7 @@ namespace
     }
 }
 
-// The cached reader of a building template: an empty reader, loaded when the interior layout file name is not empty.
+// the reader of the template's interior layout: an empty reader, loaded when the file name is not empty
 const InteriorLayoutReaderWriter *BuildingInteriorLayouts::get(const ObjectTemplate *objectTemplate)
 {
     const SharedBuildingObjectTemplate *const buildingTemplate = dynamic_cast<const SharedBuildingObjectTemplate *>(objectTemplate);
@@ -73,7 +73,7 @@ void BuildingInteriorLayouts::install()
     CreatureBuildingExternals::Hooks &hooks = CreatureBuildingExternals::hooks();
     hooks.buildingGetInteriorLayout = &BuildingInteriorLayouts::getInteriorLayout;
     hooks.buildingAddInteriorLayout = &BuildingInteriorLayouts::addInteriorLayout;
-    // the template route (ClientBuildingObjectTemplate::bindBuildingHooks installs addInteriorLayoutOfTemplate, which ends in this seam) no longer logs UNIMPLEMENTED
+    // the template route (ClientBuildingObjectTemplate::bindBuildingHooks installs addInteriorLayoutOfTemplate) ends in this seam
     ClientTemplateExternals::hooks().applyInteriorLayout = &applyInteriorLayoutOfTemplate;
 }
 

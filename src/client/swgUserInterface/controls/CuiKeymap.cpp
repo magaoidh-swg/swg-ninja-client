@@ -14,11 +14,17 @@
 
 namespace
 {
+    const int kNameTableCount = 6;
+
     // the six code tables of one set: keys, mouse buttons, joystick buttons, joystick axes, sliders, POV hats (the maps at +0, +0xc, +0x18, +0x24, +0x30, +0x3c of 0x48 bytes)
     struct NameSet
     {
-        std::map<int, std::string> table[6];
-        void clear() { for (int i = 0; i < 6; ++i) table[i].clear(); }
+        std::map<int, std::string> table[kNameTableCount];
+        void clear()
+        {
+            for (int i = 0; i < kNameTableCount; ++i)
+                table[i].clear();
+        }
     };
 
     NameSet s_primary;
@@ -43,15 +49,15 @@ namespace
     }
 
     // the sub form tags of a set in table order
-    const Tag kSetForms[6] = { TAG(K, E, Y, S), TAG(M, B, T, S), TAG(J, O, Y, B), TAG(J, O, Y, A), TAG(J, O, Y, S), TAG(J, O, Y, H) };
+    const Tag kSetForms[kNameTableCount] = { TAG(K, E, Y, S), TAG(M, B, T, S), TAG(J, O, Y, B), TAG(J, O, Y, A), TAG(J, O, Y, S), TAG(J, O, Y, H) };
 
-    // every child form of a set is one of the six tables
+    // loads one name set: every child form is one of the six tables
     void loadSet(Iff &iff, NameSet &set)
     {
         while (iff.getNumberOfBlocksLeft() != 0)
         {
             bool entered = false;
-            for (int i = 0; i < 6 && !entered; ++i)
+            for (int i = 0; i < kNameTableCount && !entered; ++i)
             {
                 if (iff.enterForm(kSetForms[i]))
                 {
@@ -136,7 +142,7 @@ bool CuiKeymap::loadInputNames(const std::vector<uint8_t> &fileBytes)
     if (iff.getCurrentName() != TAG(0, 0, 0, 0))
     {
         iff.exitForm();
-        return false;                                                       // Iff::formatLocation + no tables
+        return false;                                                       // the original calls Iff::formatLocation and loads no tables
     }
     iff.enterForm(TAG(0, 0, 0, 0));
     // the children of the 0000 form: the six tables of the primary set (KEYS, MBTS, JOYB, JOYA, JOYS, JOYH); the original also walks into a possible direct list of CODE
@@ -144,7 +150,7 @@ bool CuiKeymap::loadInputNames(const std::vector<uint8_t> &fileBytes)
     while (iff.getNumberOfBlocksLeft() != 0)
     {
         bool entered = false;
-        for (int i = 0; i < 6 && !entered; ++i)
+        for (int i = 0; i < kNameTableCount && !entered; ++i)
         {
             if (iff.enterForm(kSetForms[i]))
             {
@@ -197,7 +203,7 @@ void CuiKeymap::remove()
 
 bool CuiKeymap::getRawName(int bindType, int code, bool equivalence, std::string &name)
 {
-    if (bindType < 1 || bindType > 6)
+    if (bindType < 1 || bindType > kNameTableCount)
         return false;
     const NameSet &set = equivalence ? s_equivalent : s_primary;
     const std::map<int, std::string>::const_iterator i = set.table[bindType - 1].find(code);
@@ -217,7 +223,12 @@ void CuiKeymap::setupShiftNames(const InputMap::Shifts &shifts)
 {
     s_shiftNames.clear();
     // the three loops are the same except for the table the name comes from and the array of the shift buttons
-    struct Source { uint32_t count; const InputMap::Shifts::Button *buttons; int table; };
+    struct Source
+    {
+        uint32_t count;
+        const InputMap::Shifts::Button *buttons;
+        int table;
+    };
     const Source sources[3] =
     {
         { shifts.numberOfKeys,         shifts.key,                                    0 },
@@ -236,7 +247,7 @@ void CuiKeymap::setupShiftNames(const InputMap::Shifts &shifts)
             if (!inserted.second)
             {
                 // the shift bits were named by an earlier button: the entry is dropped and an alternative name takes its place.  In every loop the original reads the KEY
-                // table entry with the same index ([esi+4] + i * 0xc, in the mouse loop): its code for the EQIV lookup and its bits as the key of the
+                // table entry with the same index (at in the mouse loop): its code for the EQIV lookup and its bits as the key of the
                 // new entry, so in the mouse / joystick loops the alternative goes in under that key's bits (and is not inserted when they are named already)
                 if (i < shifts.numberOfKeys)                                // (the original reads past the key array otherwise)
                 {

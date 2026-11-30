@@ -77,8 +77,8 @@ TerrainShaderManager::TerrainShaderManager(const swg::terrain::Terrain &terrain)
         m_texture[f].assign(families[f].children.size(), nullptr);
         m_normal[f].assign(families[f].children.size(), nullptr);
     }
-    m_dot3Effect = ShaderEffectList::fetch("effect/dot3_terrain.eft");        // +0x34, whatever isDot3Enabled says
-    // not in the original: the log names the blend shader set the terrain is drawn with
+    m_dot3Effect = ShaderEffectList::fetch("effect/dot3_terrain.eft");        // fetched whatever isDot3Enabled says
+    // (reconstruction only: which blend shader set the terrain is drawn with; a replay check reads the line)
     if (isDot3Enabled())
         Log::write("TerrainShaderManager: DOT3 terrain shaders enabled (effect/dot3_terrain.eft, shader/terrain_dot3_blend0..3.sht, normal maps 'NRML')");
     else
@@ -93,7 +93,7 @@ TerrainShaderManager::TerrainShaderManager(const swg::terrain::Terrain &terrain)
         _snprintf(name, sizeof(name) - 1, "shader/terrain_%sblend%i.sht", isDot3Enabled() ? "dot3_" : "", i);      // picks or the empty string
         name[sizeof(name) - 1] = 0;
         m_blendShader[i] = ShaderTemplateList::fetchModifiableShader(name);
-        // StaticShader::setObeysLightScale (+0x12) -- [ClientTerrain] enableLightScaling
+        // StaticShader::setObeysLightScale -- [ClientTerrain] enableLightScaling
         if (m_blendShader[i] && m_blendShader[i]->getStaticShader())
             m_blendShader[i]->getStaticShader()->setObeysLightScale(ConfigClientTerrain::getEnableLightScaling());
     }
@@ -101,7 +101,7 @@ TerrainShaderManager::TerrainShaderManager(const swg::terrain::Terrain &terrain)
 }
 
 // the DOT3 graphics option (GraphicsOptionTags::get), a shader capability above 0x100 (Graphics::getShaderCapability) and a memory manager
-// limit above 0x176 megabytes
+// limit above 374 megabytes
 bool TerrainShaderManager::isDot3Enabled()
 {
     return ClientProceduralTerrainAppearance::isDot3Enabled(GraphicsOptionTags::get(TAG_STR("DOT3")), Graphics::getShaderCapability(),
@@ -160,7 +160,7 @@ void TerrainShaderManager::loadFamilyTextures()
                 m_defaultTexture->fetch();
                 m_texture[f][c] = m_defaultTexture;
             }
-            // without DOT3 leaves the normal map slot (+4 of the pair) at 0; the DOT3 branch fetches 'NRML' (falling back to this+0x30, the default normal map)
+            // without DOT3 leaves the normal map slot at 0; the DOT3 branch fetches 'NRML' (falling back to the default normal map)
             if (isDot3Enabled())
             {
                 const Texture *normal = nullptr;
@@ -183,7 +183,7 @@ void TerrainShaderManager::getTextures(const swg::terrain::ShaderInfo &info, con
     {
         texture0 = m_defaultTexture;
         if (isDot3Enabled())
-            texture1 = m_defaultNormal;                              // +0x30
+            texture1 = m_defaultNormal;
         return;
     }
     const size_t family = info.priority;
@@ -225,7 +225,7 @@ const void *TerrainShaderManager::getShader(const ClientTerrainBlend::Result &re
                    entry.key.layerMask[layer] == result.layerMask[layer];
         if (same)
         {
-            ++entry.uses;                                                                   // +0x34 += 1, +0x38 := 0.0
+            ++entry.uses;                                                                   // one more user, the idle time starts again
             entry.idleTime = 0.0f;
             return entry.shader;
         }

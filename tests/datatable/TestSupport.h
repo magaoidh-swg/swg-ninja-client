@@ -1,4 +1,4 @@
-// TestSupport.h -- shared helpers for the datatable / slot tests: CHECK macros, an in-memory IFF writer and a layered
+// TestSupport.h -- shared test helpers: CHECK macros, an in-memory IFF writer and a layered
 // file provider (synthetic files over an optional real TreeFile).
 #pragma once
 #include "IffSource.h"

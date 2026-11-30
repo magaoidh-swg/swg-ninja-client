@@ -36,7 +36,7 @@ namespace
     LotManager *ms_lotManager = nullptr;
     World::Emitter ms_emitter;
     ObjectSet ms_objectSet;
-    World::RemoveStatistics ms_lastRemoveStatistics;
+    World::RemoveStatistics ms_lastRemoveStatistics;   // reconstruction diagnostics
 
     double milliseconds()
     {
@@ -44,7 +44,7 @@ namespace
         return duration_cast<duration<double, std::milli> >(steady_clock::now().time_since_epoch()).count();
     }
 
-    // the time World::remove spends on each deletion, per C++ class (typeid of the most derived class)
+    // diagnostics: the time World::remove spends on each deletion, per C++ class (typeid of the most derived class)
     class RemoveTimer
     {
     public:

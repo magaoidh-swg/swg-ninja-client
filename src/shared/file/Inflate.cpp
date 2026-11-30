@@ -1,13 +1,13 @@
 // Inflate.cpp -- see Inflate.h.
 //
-// the decoder is table driven.  Profiling of the loading page showed why: with the terrain chunks on the original's worker thread
-// the main thread spent most of its loading frames in the archive reads (TreeFile::open -> zlibInflate) of the textures, meshes and shaders the scene's objects
-// load, because the decoder read every Huffman code one bit at a time.  The original links the zlib library's table driven inflate.  This decoder is still written from
+// The decoder is table driven: while a scene loads, the main thread spends most of its time in the archive reads (TreeFile::open -> zlibInflate) of the
+// textures, meshes and shaders the scene's objects load, and reading every Huffman code one bit at a time is too slow for that.  The original links the
+// zlib library's table driven inflate.  This decoder is written from
 // RFC 1950 / 1951 alone: a 64 bit bit buffer, and for each Huffman code a table of the codes up to kFastBits long, indexed by the next kFastBits bits of the stream
 // (the canonical code of RFC 1951 3.2.2, bit reversed because the stream is read from the least significant bit); a longer code, an unassigned entry and the last bits of
-// the input take the canonical bit at a time decode the decoder always had.  The output, the Adler-32 check and every accept / reject decision are those of the bit at a
+// the input take the canonical bit at a time decode.  The output, the Adler-32 check and every accept / reject decision are those of the bit at a
 // time decoder; a code length set that is over-subscribed (not a
-// valid deflate stream) gets no table, so even such a stream decodes exactly as before.
+// valid deflate stream) gets no table, so even such a stream decodes exactly as the bit at a time decoder decodes it.
 #include "Inflate.h"
 
 #include <cstring>
@@ -135,7 +135,10 @@ namespace
             code |= static_cast<int>(bit);
             const int count = h.count[len];
             if (code - count < first) return h.symbol[index + (code - first)];
-            index += count; first += count; first <<= 1; code <<= 1;
+            index += count;
+            first += count;
+            first <<= 1;
+            code <<= 1;
         }
         return -1;
     }
@@ -299,16 +302,32 @@ bool zlibInflate(const uint8_t *src, size_t srcLen, std::vector<uint8_t> &out, s
     do
     {
         uint32_t type;
-        if (!b.get(1, last) || !b.get(2, type)) { ok = false; break; }
+        if (!b.get(1, last) || !b.get(2, type))
+        {
+            ok = false;
+            break;
+        }
         if (type == 0)
         {
             b.alignToByte();
-            if (b.pos + 4 > b.n) { ok = false; break; }
+            if (b.pos + 4 > b.n)
+            {
+                ok = false;
+                break;
+            }
             const unsigned len = b.p[b.pos] | (b.p[b.pos + 1] << 8);
             const unsigned nlen = b.p[b.pos + 2] | (b.p[b.pos + 3] << 8);
-            if ((len ^ 0xFFFF) != nlen) { ok = false; break; }
+            if ((len ^ 0xFFFF) != nlen)
+            {
+                ok = false;
+                break;
+            }
             b.pos += 4;
-            if (b.pos + len > b.n) { ok = false; break; }
+            if (b.pos + len > b.n)
+            {
+                ok = false;
+                break;
+            }
             output.reserveFor(len);
             if (len)
                 std::memcpy(out.data() + output.size, b.p + b.pos, len);
@@ -318,14 +337,26 @@ bool zlibInflate(const uint8_t *src, size_t srcLen, std::vector<uint8_t> &out, s
         else if (type == 1)
         {
             const FixedTables &fixed = fixedTables();
-            if (!codes(b, output, fixed.lit, fixed.dist)) { ok = false; break; }
+            if (!codes(b, output, fixed.lit, fixed.dist))
+            {
+                ok = false;
+                break;
+            }
         }
         else if (type == 2)
         {
             uint32_t hlit, hdist, hclen;
-            if (!b.get(5, hlit) || !b.get(5, hdist) || !b.get(4, hclen)) { ok = false; break; }
+            if (!b.get(5, hlit) || !b.get(5, hdist) || !b.get(4, hclen))
+            {
+                ok = false;
+                break;
+            }
             const int nlen = static_cast<int>(hlit) + 257, ndist = static_cast<int>(hdist) + 1, ncode = static_cast<int>(hclen) + 4;
-            if (nlen > 286 || ndist > 30) { ok = false; break; }
+            if (nlen > 286 || ndist > 30)
+            {
+                ok = false;
+                break;
+            }
             static const uint8_t order[19] = {16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15};
             uint8_t lengths[320] = {0};
             for (int i = 0; i < ncode && ok; ++i)
@@ -342,7 +373,11 @@ bool zlibInflate(const uint8_t *src, size_t srcLen, std::vector<uint8_t> &out, s
             while (ok && idx < nlen + ndist)
             {
                 const int sym = decode(b, lencode);
-                if (sym < 0) { ok = false; break; }
+                if (sym < 0)
+                {
+                    ok = false;
+                    break;
+                }
                 if (sym < 16) ll[idx++] = static_cast<uint8_t>(sym);
                 else
                 {
@@ -351,21 +386,37 @@ bool zlibInflate(const uint8_t *src, size_t srcLen, std::vector<uint8_t> &out, s
                     int rep;
                     if (sym == 16)
                     {
-                        if (idx == 0 || !b.get(2, v)) { ok = false; break; }
+                        if (idx == 0 || !b.get(2, v))
+                        {
+                            ok = false;
+                            break;
+                        }
                         prev = ll[idx - 1];
                         rep = 3 + static_cast<int>(v);
                     }
                     else if (sym == 17)
                     {
-                        if (!b.get(3, v)) { ok = false; break; }
+                        if (!b.get(3, v))
+                        {
+                            ok = false;
+                            break;
+                        }
                         rep = 3 + static_cast<int>(v);
                     }
                     else
                     {
-                        if (!b.get(7, v)) { ok = false; break; }
+                        if (!b.get(7, v))
+                        {
+                            ok = false;
+                            break;
+                        }
                         rep = 11 + static_cast<int>(v);
                     }
-                    if (idx + rep > nlen + ndist) { ok = false; break; }
+                    if (idx + rep > nlen + ndist)
+                    {
+                        ok = false;
+                        break;
+                    }
                     while (rep--) ll[idx++] = prev;
                 }
             }
@@ -373,9 +424,17 @@ bool zlibInflate(const uint8_t *src, size_t srcLen, std::vector<uint8_t> &out, s
             Huff lit, dist;
             build(lit, ll, nlen);
             build(dist, ll + nlen, ndist);
-            if (!codes(b, output, lit, dist)) { ok = false; break; }
+            if (!codes(b, output, lit, dist))
+            {
+                ok = false;
+                break;
+            }
         }
-        else { ok = false; break; }
+        else
+        {
+            ok = false;
+            break;
+        }
     } while (!last);
     out.resize(output.size);
     if (!ok) return false;

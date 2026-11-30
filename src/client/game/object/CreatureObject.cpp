@@ -1,6 +1,7 @@
 // CreatureObject.cpp -- see CreatureObject.h.  Work that belongs to the
-// neighbouring packages (skeletal appearance / animation state, mounts and ships, user interface, sound, wearable appearance variants) goes through
-// ObjectExternals::unimplemented(), which logs "UNIMPLEMENTED: ..." once per distinct text and never reports success for work it did not do.
+// neighbouring libraries (skeletal appearance / animation state, mounts and ships, user interface, sound, wearable appearance variants) goes through the
+// CreatureBuildingExternals / ClientObjectExternals hooks; the few parts without a hook call ObjectExternals::unimplemented(), which logs "UNIMPLEMENTED: ..." once per distinct text
+// and never reports success for work it did not do.
 #include "CreatureObject.h"
 
 #include "AlterResult.h"
@@ -19,6 +20,7 @@
 #include "CreatureBuildingExternals.h"
 #include "CreatureController.h"
 #include "ExitChain.h"
+#include "FastAlters.h"
 #include "Footprint.h"
 #include "Fatal.h"
 #include "GameObjectTypes.h"
@@ -48,20 +50,20 @@
 
 namespace
 {
-    CreatureBuildingExternals::Hooks &cbHooks() { return CreatureBuildingExternals::hooks(); }
-    ClientObjectExternals::Hooks &coHooks() { return ClientObjectExternals::hooks(); }
+    CreatureBuildingExternals::Hooks &creatureBuildingHooks() { return CreatureBuildingExternals::hooks(); }
+    ClientObjectExternals::Hooks &clientObjectHooks() { return ClientObjectExternals::hooks(); }
     using ObjectExternals::unimplemented;
 
-    // The saddle object of a mount (SaddleManager::getSaddleObjectFromMount) and the checked cast of the saddle's dynamics (object +0x30) from
-    // Dynamics to VehicleHoverDynamics: the hover dynamics of a mounted vehicle, NULL when the vehicle has no saddle or other dynamics;
-    // the speeds, the turn rate and the acceleration of a ridden vehicle come from there
+    // Returns the hover dynamics of a mounted vehicle: the saddle object of the mount (SaddleManager::getSaddleObjectFromMount) and the checked cast of the saddle's dynamics (object +0x30) from
+    // Dynamics to VehicleHoverDynamics.  The result is NULL when the vehicle has no saddle or other dynamics
+    // (the speeds, the turn rate and the acceleration of a ridden vehicle come from there)
     const VehicleHoverDynamics *hoverDynamicsOf(const CreatureObject &vehicle)
     {
         Object *const saddle = CreatureMountExternals::hooks().getSaddleObject(const_cast<CreatureObject &>(vehicle));
         return saddle ? dynamic_cast<const VehicleHoverDynamics *>(saddle->getDynamics()) : 0;
     }
 
-    // debug flags (plain variables, like the other packages): "ClientGame/Posture" disableCreaturePostureRevert,
+    // debug flags (plain variables): "ClientGame/Posture" disableCreaturePostureRevert
     // "ClientGame" logAnimationMoodChanges, showHealingObject, doMountSanityChecking
     bool s_disableCreaturePostureRevert = false;
     bool s_logAnimationMoodChanges = false;
@@ -204,8 +206,8 @@ CreatureObject::CreatureObject(const SharedObjectTemplate *newTemplate)
       m_alternateTemplate(0),
       m_unknownFlag9a4(false)
 {
-    m_damageTakenOfFrame[0] = m_damageTakenOfFrame[1] = m_damageTakenOfFrame[2] = 0;   // +0x8b8
-    m_woundsTakenOfFrame[0] = m_woundsTakenOfFrame[1] = m_woundsTakenOfFrame[2] = 0;   // +0x8c4
+    m_damageTakenOfFrame[0] = m_damageTakenOfFrame[1] = m_damageTakenOfFrame[2] = 0;
+    m_woundsTakenOfFrame[0] = m_woundsTakenOfFrame[1] = m_woundsTakenOfFrame[2] = 0;
 
     // the speeds and slope values come from the creature template (SharedCreatureObjectTemplate::getSpeed ...)
     const SharedCreatureObjectTemplate *const creatureTemplate = dynamic_cast<const SharedCreatureObjectTemplate *>(newTemplate);
@@ -213,23 +215,23 @@ CreatureObject::CreatureObject(const SharedObjectTemplate *newTemplate)
     {
         m_walkSpeed.set(creatureTemplate->getSpeed(1));                                                              // +0x654
         m_runSpeed.set(creatureTemplate->getSpeed(0));                                                               // +0x668
-        m_slopeModAngle.set(static_cast<float>(creatureTemplate->getSlopeModAngle() * 3.1415927 * 0.0055555557));   // * pi / 180
+        m_slopeModAngle.set(static_cast<float>(creatureTemplate->getSlopeModAngle() * 3.1415927 * 0.0055555557));   // degrees to radians (* pi / 180)
         m_slopeModPercent.set(creatureTemplate->getSlopeModPercent());
         m_waterModPercent.set(creatureTemplate->getWaterModPercent());
     }
     ++s_creatureCount;
 
-    if (coHooks().getSinglePlayer())
+    if (clientObjectHooks().getSinglePlayer())
     {
         for (int i = 0; i < NumberOfAttributes; ++i)
         {
             const int r1 = Random::random();
-            const int current = static_cast<short>(r1 % 0xc9 + (i + 2) * 0x32);
+            const int current = static_cast<short>(r1 % 201 + (i + 2) * 50);
             const int r2 = Random::random();
-            const int maximum = static_cast<short>(static_cast<short>(r2 % 0xc9) + (0x14 - static_cast<short>(i)) * 0x28);
-            const int wounds = static_cast<short>(static_cast<short>(i) * 0x28);
+            const int maximum = static_cast<short>(static_cast<short>(r2 % 201) + (20 - static_cast<short>(i)) * 40);
+            const int wounds = static_cast<short>(static_cast<short>(i) * 40);
             setAttributes(i, current, maximum, wounds);
-            m_unmodifiedMaxAttributes.set(static_cast<unsigned>(i), m_maxAttributes.get(static_cast<unsigned>(i)));   // vtable +0x38
+            m_unmodifiedMaxAttributes.set(static_cast<unsigned>(i), m_maxAttributes.get(static_cast<unsigned>(i)));
         }
     }
 
@@ -303,7 +305,7 @@ CreatureObject::CreatureObject(const SharedObjectTemplate *newTemplate)
     setAnimationEnvironmentMood("neutral");
     setAnimationMood("neutral");                          // the mood is already "neutral"
 
-    if (GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))   // creatures with customization data (hover vehicles): sets the vehicle customization variables
+    if (GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))   // creatures with customization data (hover vehicles): sets the vehicle customization variables
     {
         if (CustomizationData *const data = TangibleCustomization::fetchCustomizationData(*this))
         {
@@ -322,7 +324,7 @@ CreatureObject::CreatureObject(const SharedObjectTemplate *newTemplate)
 CreatureObject::~CreatureObject()
 {
     --s_creatureCount;
-    m_alternateTemplate = 0;                              // released through its vtable slot 2 in the original (the template package owns the reference)
+    m_alternateTemplate = 0;                              // the original releases it here (the template library owns the reference)
     updateGroupMembership(this, m_group.get().getNetworkId(), NetworkId());   // this, &group, &invalid
     if (isInWorld())
         TangibleObject::removeFromWorld();
@@ -451,16 +453,16 @@ void CreatureObject::setVisualPosture(uint8_t posture)
 
     // leaving dead / incapacitated for another posture is ignored while ConfigClientGame::getEnablePostIncapDeathPostureChangeLockoutPeriod
     // is set
-    if ((old == P_dead || old == P_incapacitated) && posture != P_dead && posture != P_incapacitated && cbHooks().postIncapDeathPostureChangeLockout())
+    if ((old == P_dead || old == P_incapacitated) && posture != P_dead && posture != P_incapacitated && creatureBuildingHooks().postIncapDeathPostureChangeLockout())
         return;
 
     if (old == P_sitting && m_sittingOnChairAnimation)
     {
-        // the chair animation ends (GamePlaybackScript::standFromChair; it was UNIMPLEMENTED here)
-        cbHooks().standFromChair(*this);
+        // the chair animation ends (GamePlaybackScript::standFromChair)
+        creatureBuildingHooks().standFromChair(*this);
         m_sittingOnChairAnimation = false;
     }
-    else if (this == coHooks().getPlayer())
+    else if (this == clientObjectHooks().getPlayer())
     {
         // the player gets a system message for the transitions of the upright / crouched / prone family: StringId::localize of the static ids
         // ("shared", "player_stand"), ("shared", "player_kneel"), ("shared", "player_prone")
@@ -473,13 +475,13 @@ void CreatureObject::setVisualPosture(uint8_t posture)
         else if (posture == P_prone)
             text = "player_prone";
         if (text)
-            cbHooks().sendPostureMessage(StringId("shared", text));
+            creatureBuildingHooks().sendPostureMessage(StringId("shared", text));
     }
 
     if (posture == P_dead)
-        cbHooks().detachSounds(*this, 0.0f);   // Audio::detachSound(this, 0.0): the sounds attached to the creature stop
+        creatureBuildingHooks().detachSounds(*this, 0.0f);   // Audio::detachSound(this, 0.0): the sounds attached to the creature stop
 
-    m_visualPosture.set(posture);   // vtable +0x1c on the +0x3c8 variable -> callback
+    m_visualPosture.set(posture);   // the variable's callback runs
 
     // tail: the collision property (+0x8c) byte +0x7e is cleared for the dead / incapacitated postures (14 / 13), set otherwise
     if (CollisionProperty *const collision = getCollisionProperty())
@@ -489,9 +491,9 @@ void CreatureObject::setVisualPosture(uint8_t posture)
 // setServerPosture
 void CreatureObject::setServerPosture(uint8_t posture)
 {
-    if (!coHooks().getSinglePlayer())
+    if (!clientObjectHooks().getSinglePlayer())
     {
-        Object *const player = coHooks().getPlayer();
+        Object *const player = clientObjectHooks().getPlayer();
         if (player == this && getController())
         {
             // the player's own posture goes through the controller as a command to the server
@@ -504,7 +506,7 @@ void CreatureObject::setServerPosture(uint8_t posture)
         if (posture != P_sitting)
             setState(S_sittingOnChair, false);
         setVisualPosture(posture);
-        m_serverPosture.set(posture);            // vtable +0x1c on +0x3e0
+        m_serverPosture.set(posture);
     }
 }
 
@@ -552,9 +554,9 @@ void CreatureObject::setAttitude(uint8_t attitude)
         Warning("setAttitude bad attitude %d", static_cast<int>(static_cast<signed char>(attitude)));
         return;
     }
-    if (!coHooks().getSinglePlayer())
+    if (!clientObjectHooks().getSinglePlayer())
     {
-        if (coHooks().getPlayer() == this && getController())
+        if (clientObjectHooks().getPlayer() == this && getController())
         {
             CreatureController::requestAttitude(static_cast<int8_t>(attitude));
             return;
@@ -583,9 +585,9 @@ void CreatureObject::setMoodOverride(uint8_t mood, float time)
 
 void CreatureObject::setMoodFromClient(uint8_t mood)
 {
-    if (!coHooks().getSinglePlayer())
+    if (!clientObjectHooks().getSinglePlayer())
     {
-        if (coHooks().getPlayer() == this && getController())
+        if (clientObjectHooks().getPlayer() == this && getController())
         {
             CreatureController::requestMood(mood);
             return;
@@ -605,7 +607,7 @@ void CreatureObject::moodChanged(uint8_t newMood)
     }
     // the animation mood name of the mood id (datatables/mood/mood.iff); falls back to the neutral mood when the lookup fails
     std::string name;
-    if (!cbHooks().getMoodAnimationName(newMood, name) && (newMood == 0 || !cbHooks().getMoodAnimationName(0, name)))
+    if (!creatureBuildingHooks().getMoodAnimationName(newMood, name) && (newMood == 0 || !creatureBuildingHooks().getMoodAnimationName(0, name)))
         return;   // the lookup failed twice: the animation mood stays
     setAnimationMood(name);
 }
@@ -613,7 +615,7 @@ void CreatureObject::moodChanged(uint8_t newMood)
 void CreatureObject::setAnimationMood(const std::string &mood)
 {
     if (mood != m_animationMood.get())
-        m_animationMood.set(mood);   // vtable +0x1c on +0x558
+        m_animationMood.set(mood);
 }
 
 // the skeletal appearance learns the mood
@@ -627,7 +629,7 @@ void CreatureObject::animationMoodChanged(const std::string &mood)
 void CreatureObject::setSayMode(uint8_t sayMode)
 {
     // WarningStrictFatal("sayMode out of range") for values above 255 cannot happen with a byte argument
-    m_sayMode.set(sayMode);   // vtable +0x1c on +0x548
+    m_sayMode.set(sayMode);
 }
 
 // the scale factor changed -> uniform scale and customization
@@ -647,7 +649,7 @@ void CreatureObject::setScaleFactor(float scale)
     if (scale <= 0.001f)
         scale = 1.0f;
     if (scale != m_scaleFactor.get())
-        m_scaleFactor.set(scale);   // vtable +0x1c on +0x728
+        m_scaleFactor.set(scale);
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -661,11 +663,11 @@ void CreatureObject::setAttributes(int attribute, int current, int maximum, int 
     int clampedCurrent = std::max(current, 0);
     clampedCurrent = std::min(clampedCurrent, clampedMax - clampedWounds);
 
-    m_attributes.set(static_cast<unsigned>(attribute), clampedCurrent);    // vtable +0x38 on +0x404
-    m_maxAttributes.set(static_cast<unsigned>(attribute), clampedMax);     // +0x43c
-    m_attributeWounds.set(static_cast<unsigned>(attribute), clampedWounds);   // +0x4ac
+    m_attributes.set(static_cast<unsigned>(attribute), clampedCurrent);
+    m_maxAttributes.set(static_cast<unsigned>(attribute), clampedMax);
+    m_attributeWounds.set(static_cast<unsigned>(attribute), clampedWounds);
     if (m_shockWounds.get() != 0)
-        m_shockWounds.set(0);                                              // vtable +0x1c on +0x4e4
+        m_shockWounds.set(0);
 }
 
 // the drops of the current attributes are accumulated for the damage display (health 0, action 3, mind 6)
@@ -706,7 +708,7 @@ bool CreatureObject::addSkill(const SkillObject *skill)
 {
     if (hasSkill(skill))
         return false;
-    m_skills.insert(skill);   // vtable +0x28
+    m_skills.insert(skill);
     if (skill)
     {
         // every command the skill provides is added to the player
@@ -721,7 +723,7 @@ bool CreatureObject::removeSkill(const SkillObject *skill)
 {
     if (!hasSkill(skill))
         return false;
-    m_skills.erase(skill);    // vtable +0x24
+    m_skills.erase(skill);
     if (skill)
     {
         const std::vector<std::string> &commands = skill->getCommandsProvided();
@@ -756,7 +758,7 @@ void CreatureObject::maxAttributesChanged() { once<MaxAttributesChangedTransceiv
 void CreatureObject::skillModsChanged() { once<SkillModsChangedTransceiver>().emitMessage(*this); }
 void CreatureObject::missionCriticalObjectsChanged() { once<MissionCriticalTransceiver>().emitMessage(*this); }
 
-// Walks from the leftmost node of the set (+0x700) to the header, the node's second id (+0x18 / +0x1c) compared with `id`
+// walks the set (+0x700) from its leftmost node to the header and compares each node's second id (+0x18 / +0x1c) with `id`
 bool CreatureObject::isGroupMissionCriticalObject(const NetworkId &id) const
 {
     for (Archive::AutoDeltaSet<NetworkIdPair, CreatureObject>::const_iterator i = m_missionCriticalObjects.begin(); i != m_missionCriticalObjects.end(); ++i)
@@ -771,7 +773,7 @@ bool CreatureObject::isGroupMissionCriticalObject(const NetworkId &id) const
 float CreatureObject::getMovementScale() const
 {
     if (hasState(S_mountedCreature) && m_isPlayerMount)
-        if (CreatureObject *const player = coHooks().getPlayer() ? coHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
+        if (CreatureObject *const player = clientObjectHooks().getPlayer() ? clientObjectHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
             return player->getMovementScale();
     return m_movementScale.get();
 }
@@ -779,7 +781,7 @@ float CreatureObject::getMovementScale() const
 float CreatureObject::getMovementPercent() const
 {
     if (hasState(S_mountedCreature) && m_isPlayerMount)
-        if (CreatureObject *const player = coHooks().getPlayer() ? coHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
+        if (CreatureObject *const player = clientObjectHooks().getPlayer() ? clientObjectHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
             return player->getMovementPercent();
     return m_movementPercent.get();
 }
@@ -787,16 +789,16 @@ float CreatureObject::getMovementPercent() const
 // returns the extended precision product, scale * percent * speed
 double CreatureObject::getRunSpeedExact(bool ignoreMountOverride) const
 {
-    float speed = m_runSpeed.get();   // +0x674
+    float speed = m_runSpeed.get();
     if (!ignoreMountOverride && hasState(S_mountedCreature))
     {
-        if (GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))
+        if (GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))
         {
             if (const VehicleHoverDynamics *const hover = hoverDynamicsOf(*this))
                 speed = hover->getSpeedMax();   // +0xc: the maximum speed of the hover dynamics
         }
         else if (m_isPlayerMount)
-            if (CreatureObject *const player = coHooks().getPlayer() ? coHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
+            if (CreatureObject *const player = clientObjectHooks().getPlayer() ? clientObjectHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
                 speed = player->m_runSpeed.get();
     }
     return static_cast<double>(getMovementScale()) * static_cast<double>(getMovementPercent()) * static_cast<double>(speed);
@@ -806,16 +808,16 @@ float CreatureObject::getRunSpeed(bool ignoreMountOverride) const { return stati
 
 double CreatureObject::getWalkSpeedExact(bool ignoreMountOverride) const
 {
-    float speed = m_walkSpeed.get();   // +0x660
+    float speed = m_walkSpeed.get();
     if (!ignoreMountOverride && hasState(S_mountedCreature))
     {
-        if (GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))
+        if (GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))
         {
             if (const VehicleHoverDynamics *const hover = hoverDynamicsOf(*this))
                 speed = static_cast<float>(static_cast<double>(hover->getSpeedMax()) * 0.5);   // the maximum speed of the hover dynamics times 0.5 (stored to the float local)
         }
         else if (m_isPlayerMount)
-            if (CreatureObject *const player = coHooks().getPlayer() ? coHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
+            if (CreatureObject *const player = clientObjectHooks().getPlayer() ? clientObjectHooks().getPlayer()->asClientObject()->asCreatureObject() : 0)
                 if (player->getMountedCreature() == this)   // the player rides this mount
                     speed = player->m_walkSpeed.get();
     }
@@ -834,12 +836,12 @@ float CreatureObject::getMinimumMovementSpeed(bool ignoreMountOverride) const
 double CreatureObject::getTurnRateExact(float speed, bool ignoreMountOverride) const
 {
     const SharedCreatureObjectTemplate *const t = dynamic_cast<const SharedCreatureObjectTemplate *>(getObjectTemplate());
-    if (hasState(S_mountedCreature) && !ignoreMountOverride && GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))
+    if (hasState(S_mountedCreature) && !ignoreMountOverride && GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))
         if (const VehicleHoverDynamics *const hover = hoverDynamicsOf(*this))
-            return hover->getTurnRateForSpeedDegreesExact(speed) * static_cast<double>(m_turnScale.get());   // the turn rate of the dynamics * turn scale (+0x6b0)
+            return hover->getTurnRateForSpeedDegreesExact(speed) * static_cast<double>(m_turnScale.get());   // the turn rate of the hover dynamics at this speed times the turn scale (+0x6b0)
     if (!t)
         return 0.0;
-    const double scale = static_cast<double>(m_turnScale.get());   // +0x6b0
+    const double scale = static_cast<double>(m_turnScale.get());
     if (static_cast<double>(speed) <= getWalkSpeedExact(false))
         return static_cast<double>(t->getTurnRateMax(1)) * scale;
     return static_cast<double>(t->getTurnRateMax(0)) * scale;
@@ -850,13 +852,13 @@ float CreatureObject::getTurnRate(float speed, bool ignoreMountOverride) const {
 double CreatureObject::getAccelerationExact(float speed, bool ignoreMountOverride) const
 {
     const SharedCreatureObjectTemplate *const t = dynamic_cast<const SharedCreatureObjectTemplate *>(getObjectTemplate());
-    if (hasState(S_mountedCreature) && !ignoreMountOverride && GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))
+    if (hasState(S_mountedCreature) && !ignoreMountOverride && GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))
         if (const VehicleHoverDynamics *const hover = hoverDynamicsOf(*this))
-            return hover->getAccelForSpeedExact(speed) * static_cast<double>(m_accelPercent.get());   // the acceleration of the dynamics * acceleration percent (+0x69c); no acceleration scale
+            return hover->getAccelForSpeedExact(speed) * static_cast<double>(m_accelPercent.get());   // the acceleration of the hover dynamics at this speed times the acceleration percent (+0x69c); no acceleration scale
     if (!t)
         return 0.0;
-    const double percent = static_cast<double>(m_accelPercent.get());   // +0x69c
-    const double scale = static_cast<double>(m_accelScale.get());       // +0x688
+    const double percent = static_cast<double>(m_accelPercent.get());
+    const double scale = static_cast<double>(m_accelScale.get());
     if (static_cast<double>(speed) <= getWalkSpeedExact(false))
         return static_cast<double>(t->getAccelerationMax(1)) * percent * scale;
     return static_cast<double>(t->getAccelerationMax(0)) * percent * scale;
@@ -896,7 +898,7 @@ int CreatureObject::getLevel() const
     if (Object *const groupObject = m_group.get().getObject())
     {
         int groupLevel = 0;
-        if (cbHooks().getGroupLevel(*groupObject, groupLevel))   // *(short *)(group + 0x328)
+        if (creatureBuildingHooks().getGroupLevel(*groupObject, groupLevel))   // *(short *)(group + 0x328)
             return groupLevel;
     }
     return m_level.get();
@@ -911,15 +913,15 @@ void CreatureObject::setLevel(int level)
 
 void CreatureObject::setLookAtTarget(const CachedNetworkId &target)
 {
-    if (coHooks().getPlayer() == this)
+    if (clientObjectHooks().getPlayer() == this)
     {
         s_localPlayerLookAtTarget = target;   // assignment
         if (CreatureController *const controller = dynamic_cast<CreatureController *>(getController()))
             controller->setLookAtTarget(target);
     }
-    m_lookAtTarget.set(target);   // vtable +0x1c on +0x588
+    m_lookAtTarget.set(target);
     setLookAtTargetFlags(0x70);
-    // the ship the player pilots learns the target -- ships are out of scope
+    // in the original the ship the player pilots learns the target; that call is not made here
 }
 
 void CreatureObject::setLookAtTargetFlags(int flags)
@@ -942,11 +944,11 @@ void CreatureObject::lookAtTargetChanged(const CachedNetworkId &oldTarget, const
 }
 
 // the group changed.  The registry entry is updated for every creature; GroupChanged (the group window refreshes on it) is emitted only when the creature is the
-// local player (Game::getPlayer() == this) and the group id really changed (the CachedNetworkId != test).
+// local player (Game::getPlayer == this) and the group id really changed (the CachedNetworkId != test).
 void CreatureObject::groupChanged(const CachedNetworkId &oldGroup, const CachedNetworkId &newGroup)
 {
     updateGroupMembership(this, oldGroup.getNetworkId(), newGroup.getNetworkId());
-    if (coHooks().getPlayer() == this && oldGroup.getNetworkId() != newGroup.getNetworkId())
+    if (clientObjectHooks().getPlayer() == this && oldGroup.getNetworkId() != newGroup.getNetworkId())
         once<GroupChangedTransceiver>().emitMessage(*this);
 }
 
@@ -954,16 +956,16 @@ void CreatureObject::groupInviterChanged(const NetworkIdPair &oldValue, const Ne
 {
     (void)oldValue;
     (void)newValue;
-    cbHooks().groupInviterChanged(*this);                           // GroupManager (the invitation window / auto rejection), then the message
+    creatureBuildingHooks().groupInviterChanged(*this);                           // GroupManager (the invitation window / auto rejection), then the message
     once<GroupInviterChangedTransceiver>().emitMessage(*this);
 }
 
 void CreatureObject::performanceTypeChanged(int newType)
 {
     if (newType > 0)
-        cbHooks().startPerformance(*this);   // PlayerMusicManager::startPerformance
+        creatureBuildingHooks().startPerformance(*this);   // PlayerMusicManager::startPerformance
     else if (newType == 0)
-        cbHooks().stopPerformance(*this);    // PlayerMusicManager::stopPerformance
+        creatureBuildingHooks().stopPerformance(*this);    // PlayerMusicManager::stopPerformance
 }
 
 // the registry entry of the group (the creatures were registered by groupChanged); without a group the creature alone
@@ -1001,7 +1003,17 @@ ClientObject *CreatureObject::getObjectInSlot(const char *slotName) const
 {
     if (!slotName)
         return 0;
-    const SlotId slot = SlotIdManager::findSlotId(std::string(slotName));
+    // improvement ([ClientImprovements] fastAlters): CreatureObject::alter asks for the "ghost" slot of every creature every frame
+    // (getPlayerObject); the slot id of the name comes from SlotIdManager's small cache instead of a normalised copy, its crc and a binary search (the same id)
+    SlotId slot;
+    if (FastAlters::isOnHere())
+    {
+        slot = SlotIdManager::findSlotIdCached(slotName);
+        if (FastAlters::isVerifying())
+            FastAlters::noteVerify(slot == SlotIdManager::findSlotId(std::string(slotName)), "CreatureObject::getObjectInSlot: the slot id of the name");
+    }
+    else
+        slot = SlotIdManager::findSlotId(std::string(slotName));
     if (slot == SlotId::invalid)
     {
         Warning("invalid slot %s", slotName);
@@ -1045,7 +1057,7 @@ bool CreatureObject::hasCommand(const std::string &name) const
     return std::find(commands.begin(), commands.end(), name) != commands.end();
 }
 
-// A creature without a player object has no draft schematics: the static empty vector.
+// returns the static empty vector when the creature has no player object
 const CreatureObject::DraftSchematicVector &CreatureObject::getDraftSchematics() const
 {
     static const DraftSchematicVector s_noSchematics;
@@ -1099,7 +1111,7 @@ int CreatureObject::getCraftingStage() const
 
 ClientObject *CreatureObject::getInventory() const { return getObjectInSlot("inventory"); }
 ClientObject *CreatureObject::getDatapad() const { return getObjectInSlot("datapad"); }
-ClientObject *CreatureObject::getBank() const { return getObjectInSlot("bank"); }             // the slot name pointer at is "bank"
+ClientObject *CreatureObject::getBank() const { return getObjectInSlot("bank"); }             // the slot name pointer is "bank"
 
 // the mount creature that contains this creature (only mountable creatures count)
 CreatureObject *CreatureObject::getMountedCreature() const
@@ -1155,7 +1167,7 @@ void CreatureObject::setAlternateAppearance(const std::string &sharedTemplateNam
     }
     else
     {
-        const ObjectTemplate *const found = ObjectTemplateList::fetch(sharedTemplateName.c_str());   // fetch(CrcString)
+        const ObjectTemplate *const found = ObjectTemplateList::fetch(sharedTemplateName.c_str());
         m_alternateTemplate = dynamic_cast<const SharedCreatureObjectTemplate *>(found);
         if (found && !m_alternateTemplate)
         {
@@ -1213,10 +1225,10 @@ void CreatureObject::setPlayerSpecificCallbacks()
     m_lookAtTarget.setSourceObject(this);                                      // +0x5bc
     m_groupInviter.setSourceObject(this);                                      // +0x814
 
-    if (coHooks().getSinglePlayer() && coHooks().getPlayer() == this)
+    if (clientObjectHooks().getSinglePlayer() && clientObjectHooks().getPlayer() == this)
     {
-        // The original creates an object from "object/player/shared_player.iff", sets up the PlayerObject from the template slot arrangement, and grants the
-        // starter skills combat_marksman_novice, combat_rangedspecialize_pistol and combat_general (commands)
+        // single player startup: a PlayerObject from "object/player/shared_player.iff" set up from the template slot arrangement, and the starter skills
+        // combat_marksman_novice, combat_rangedspecialize_pistol and combat_general (commands)
         unimplemented("CreatureObject::setPlayerSpecificCallbacks: single player startup (shared_player.iff PlayerObject, starter skills)");
     }
 
@@ -1258,7 +1270,7 @@ void CreatureObject::containedByModified(const NetworkId &oldValue, const Networ
         {
             // leaving the droid seat does nothing (an empty function)
         }
-        else if (oldSeatType > 3 && oldSeatType < 0xc)
+        else if (oldSeatType > 3 && oldSeatType < 12)
             leaveShipGunnerSeat(oldValue, oldSeatType - 4);
         setLookAtTarget(CachedNetworkId());                    // this, &cms_invalid
     }
@@ -1280,11 +1292,11 @@ void CreatureObject::arrangementModified(int oldValue, int newValue, bool local)
             enterShipDroidSeat();
         else if (newSeatType == 3)
             enterShipOperationsSeat();
-        else if (newSeatType > 3 && newSeatType < 0xc)
+        else if (newSeatType > 3 && newSeatType < 12)
         {
-            if (oldSeatType > 3 && oldSeatType < 0xc)
+            if (oldSeatType > 3 && oldSeatType < 12)
             {
-                // moving between gunner seats of one container: the old seat is left towards the container (vtable +0x24 getContainedByProperty)
+                // moving between gunner seats of one container: the old seat is left towards the container (getContainedByProperty)
                 if (const ContainedByProperty *const containedBy = getContainedByProperty())
                     leaveShipGunnerSeat(containedBy->getContainedByNetworkId(), oldSeatType - 4);
             }
@@ -1337,7 +1349,7 @@ void CreatureObject::addedToContainer(ClientObject &containedObject, int arrange
         attachContainedObject(containedObject, arrangement);           // ClientObject::addedToContainer, wear / attach, OnEquipped, slot 39
     TangibleObject::addedToContainer(containedObject, arrangement);   // the original emits it a second time
     updateDefaultClothing();
-    if (coHooks().getSinglePlayer() && coHooks().getPlayer() == this)
+    if (clientObjectHooks().getSinglePlayer() && clientObjectHooks().getPlayer() == this)
     {
         if (WeaponObject *const weapon = dynamic_cast<WeaponObject *>(&containedObject))
         {
@@ -1355,7 +1367,7 @@ void CreatureObject::removedFromContainer(ClientObject &containedObject)
     detachContainedObject(containedObject);
     TangibleObject::removedFromContainer(containedObject);
     updateDefaultClothing();
-    if (coHooks().getSinglePlayer() && coHooks().getPlayer() == this)
+    if (clientObjectHooks().getSinglePlayer() && clientObjectHooks().getPlayer() == this)
     {
         if (m_currentWeapon.get().getNetworkId() == containedObject.getNetworkId() && m_currentWeapon.get().getNetworkId().isValid())
             m_currentWeapon.set(CachedNetworkId());
@@ -1367,7 +1379,7 @@ void CreatureObject::filterLocalizedName(Unicode::String &localizedName) const
 {
     TangibleObject::filterLocalizedName(localizedName);
     if (m_visualPosture.get() == P_dead)
-        coHooks().tangibleDecorateName(*this, "obj_n", "corpse_name_prose", localizedName);   // prose formatter: StringId("obj_n", "corpse_name_prose")
+        clientObjectHooks().tangibleDecorateName(*this, "obj_n", "corpse_name_prose", localizedName);   // prose formatter: StringId("obj_n", "corpse_name_prose")
 }
 
 // slot 43: the mountable condition bit (bit 12) toggles the mount appearance
@@ -1419,16 +1431,16 @@ void CreatureObject::endBaselines()
         const float collisionRadius = creatureTemplate->getCollisionRadius();
         if (collisionRadius > 0.0f)
         {
-            const double scaledRadius = static_cast<double>(m_scaleFactor.get()) * static_cast<double>(collisionRadius);   // fld [this+0x734]; fmul radius
-            Object *const blob = cbHooks().createShadowBlob(static_cast<float>(scaledRadius + scaledRadius));            // fadd st(0), st(0)
+            const double scaledRadius = static_cast<double>(m_scaleFactor.get()) * static_cast<double>(collisionRadius);   // the scale factor (+0x734) times the radius
+            Object *const blob = creatureBuildingHooks().createShadowBlob(static_cast<float>(scaledRadius + scaledRadius));            // twice the scaled radius
             if (blob)                                                                                                       // (the original's operator new does not fail)
                 addChildObject_o(blob);
         }
     }
-    doPostContainerChangeProcessing();   // vtable +0x9c, before the worn objects are created
+    doPostContainerChangeProcessing();   // before the worn objects are created
 
     // the worn objects of other creatures are created from the wearable list (the player's own come with the container baselines)
-    if (coHooks().getPlayer() != this)
+    if (clientObjectHooks().getPlayer() != this)
     {
         if (!createWearableDataObjects())   // a crc that is not in the template table leaves endBaselines (nothing after it runs)
             return;
@@ -1439,27 +1451,27 @@ void CreatureObject::endBaselines()
     m_wearableData.setOnInsert(this, &CreatureObject::wearableDataInserted);
     m_wearableData.setOnChanged(this, &CreatureObject::applyWearableData);
 
-    // the visual posture starts as the server posture of the baseline (vtable +0x1c of the +0x3c8 variable with this + 0x3ec; the callback
+    // the visual posture starts as the server posture of the baseline (the callback
     // runs).  setVisualPosture is not used here: no posture lockout, no chair / corpse handling
     m_visualPosture.set(m_serverPosture.get());
 
     if (m_visualPosture.get() == P_sitting && hasState(S_sittingOnChair))
     {
         m_sittingOnChairAnimation = true;
-        // push 0 / push esi / push esi / call -- GamePlaybackScript::sitCreatureOnChair(this, this, 0): a creature that comes into view (or
-        // the player at login) already sitting on a chair has no chair object to align to, the original passes the creature itself (it was UNIMPLEMENTED here)
-        cbHooks().sitCreatureOnChair(*this, *this);
+        // GamePlaybackScript::sitCreatureOnChair(this, this, 0): a creature that comes into view (or
+        // the player at login) already sitting on a chair has no chair object to align to, the original passes the creature itself
+        creatureBuildingHooks().sitCreatureOnChair(*this, *this);
     }
     if (CreatureController *const controller = dynamic_cast<CreatureController *>(getController()))   // *(this + 0x2c), RTTI
     {
         controller->setAnimationPosture(m_visualPosture.get(), true, false);
-        controller->slot15(0.0f);                                              // vtable +0x3c
+        controller->slot15(0.0f);
     }
     scaleRiderSaddle();
     if (hasState(S_mountedCreature))
         if (CreatureObject *const rider = getRider())
             rider->riderMounted();
-    applyShowMesh();                                                     // +0x64 of the skeletal appearance
+    applyShowMesh();                                                     // skeletal appearance +0x64
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------
@@ -1467,7 +1479,7 @@ void CreatureObject::endBaselines()
 
 float CreatureObject::alter(float time)
 {
-    if (GameObjectTypes::isTypeOf(getGameObjectType(), 0x10000))   // a vehicle shows no mesh of its own (its saddle appearance is drawn); turns it on again
+    if (GameObjectTypes::isTypeOf(getGameObjectType(), GameObjectTypes::GOT_vehicle))   // a vehicle shows no mesh of its own (its saddle appearance is drawn); turns it on again
         if (Appearance *const appearance = getAppearance())
             if (SkeletalAppearance2 *const skeletal = static_cast<SkeletalAppearance2 *>(appearance->asSkeletalAppearance2()))
                 skeletal->setShowMesh(false);                    // *(skeletal + 0x64) = 0
@@ -1482,7 +1494,7 @@ float CreatureObject::alter(float time)
     if ((getCondition() & 0x1000) != 0)
     {
         // mountable creature: is it the local player's mount?
-        Object *const player = coHooks().getPlayer();
+        Object *const player = clientObjectHooks().getPlayer();
         const ClientObject *const playerClient = player ? player->asClientObject() : 0;
         const CreatureObject *const playerCreature = playerClient ? const_cast<ClientObject *>(playerClient)->asCreatureObject() : 0;
         m_isPlayerMount = playerCreature && playerCreature->m_hasMount && playerCreature->getMountedCreature() == this;
@@ -1513,7 +1525,7 @@ float CreatureObject::alter(float time)
     else if (m_woundsTakenOfFrame[0] != 0 || m_woundsTakenOfFrame[1] != 0 || m_woundsTakenOfFrame[2] != 0)
     {
         // wounds without damage only matter for the local player's screen flash
-        if (this == coHooks().getPlayer())
+        if (this == clientObjectHooks().getPlayer())
         {
             int maximum = 0;
             for (int i = 0; i < 3; ++i)
@@ -1525,7 +1537,7 @@ float CreatureObject::alter(float time)
         m_woundsTakenOfFrame[0] = m_woundsTakenOfFrame[1] = m_woundsTakenOfFrame[2] = 0;
     }
 
-    Object *const localPlayer = coHooks().getPlayer();
+    Object *const localPlayer = clientObjectHooks().getPlayer();
     if (this == localPlayer)
     {
         // an unset look-at target is replaced by the first defender when it exists
@@ -1541,7 +1553,7 @@ float CreatureObject::alter(float time)
     if (CollisionProperty *const collision = getCollisionProperty())
         collision->setInCombat(hasState(S_combat));
 
-    if (!coHooks().getSinglePlayer() && !s_disableCreaturePostureRevert && m_visualPosture.get() != m_serverPosture.get())
+    if (!clientObjectHooks().getSinglePlayer() && !s_disableCreaturePostureRevert && m_visualPosture.get() != m_serverPosture.get())
     {
         m_postureRevertTimer -= time;
         if (m_postureRevertTimer <= 0.0f)

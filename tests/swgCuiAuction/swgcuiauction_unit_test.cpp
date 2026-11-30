@@ -1,6 +1,6 @@
-// swgcuiauction_unit_test -- behaviour of the bazaar browse windows (CuiAuctionManager, SwgCuiAuctionPaneTableModel, SwgCuiAuctionListBase / SwgCuiAuctionList,
-// SwgCuiAuctionFilter, the AuctionManagerClient host recording) with expectations derived by hand from the behaviour of the original client.  The commodities client
-// is the real AuctionManagerClient (its transceivers drive the windows); the list panes and the type tree are recording stand-ins.
+// swgcuiauction_unit_test -- behaviour of the bazaar browse windows (CuiAuctionManager, SwgCuiAuctionPaneTableModel, SwgCuiAuctionListBase / SwgCuiAuctionList, SwgCuiAuctionFilter,
+// the AuctionManagerClient host recording) with expectations derived by hand.  The commodities client is the real AuctionManagerClient (its transceivers drive
+// the windows); the list panes and the type tree are recording stand-ins.
 #include "TestHarness.h"
 #include "Fatal.h"
 #include "AuctionTestSupport.h"
@@ -267,7 +267,7 @@ namespace
         CuiAuctionManager::TestAccess::resetForTests();
     }
 
-    // ---- the column tables -------------------------------------------------------------------------------------------------------------------------------
+    // ---- the column tables ---------------------------------------------------------------------------------------------------------------------------
     void testColumnTables()
     {
         // the column counts of the ten list types
@@ -276,8 +276,7 @@ namespace
             CHECK_EQ(SwgCuiAuctionPaneTableModel::getColumnCount(t), counts[t]);
         CHECK_EQ(SwgCuiAuctionPaneTableModel::getColumnCount(10), 0);
         CHECK_EQ(SwgCuiAuctionPaneTableModel::getColumnId(10, 0), 0);
-
-        // the cell types: ids 3 / 4 / 5 / 7 are integers, 12 is an image
+        // the cell types of the column ids (3 / 4 / 5 / 7 integers, 12 an image)
         CHECK(SwgCuiAuctionPaneTableModel::getCellTypeOfColumnId(3) == UITableTypes::CT_integer);
         CHECK(SwgCuiAuctionPaneTableModel::getCellTypeOfColumnId(7) == UITableTypes::CT_integer);
         CHECK(SwgCuiAuctionPaneTableModel::getCellTypeOfColumnId(12) == UITableTypes::CT_image);
@@ -442,7 +441,7 @@ namespace
             CHECK(!c[6].constant);
             CHECK(c[1].proportion == 0.5f && c[6].proportion == 0.5f);
         }
-        // the sort history: name up, then premium down (twice)
+        // the sort history: name up, then premium down
         const std::list<std::pair<int, int> > &history = model->getSortHistory();
         CHECK_EQ(static_cast<int>(history.size()), 2);
         table->SetTableModel(nullptr);
@@ -525,7 +524,7 @@ namespace
         CHECK(f.has("createPane:SwgCuiAuctionListPaneMySales:1:0"));
         CHECK(f.has("createPane:SwgCuiAuctionListPaneAvailable:3:0"));
         CHECK(f.has("createPane:SwgCuiAuctionListPaneLocation:9:1"));
-        // sets the tabs (five panes) before the base activation asks for the terminal range: RadialMenuManager::getRangeForMenuType(0x2d)
+        // the activation sets the tabs (five panes) before the base activation asks for the terminal range: RadialMenuManager::getRangeForMenuType(0x2d)
         CHECK(f.host.log.size() > 5 && f.host.log[5] == "range:45");
         CHECK_EQ(N(list->getCaption()->GetLocalText()), loc("cpt_auction_list") + "mos_eisley");
         const std::vector<int> expectedTypes = { 0, 2, 1, 3, 9 };

@@ -1,6 +1,6 @@
 // SuiMessages.h -- the SUI (server user interface) network messages, SuiEventNotification and VerifyPlayerNameResponseMessage.
 //
-// Same conventions as ChatMessages.h (wire = u16 memberCount, u32 Crc(name), members).
+// Same conventions as ChatMessages.h (wire = u16 memberCount, u32 Crc(name), members; the offsets are those of the original object).
 //
 // Two generations of SUI messages coexist in this client:
 //   * SuiCreatePageMessage / SuiUpdatePageMessage  -- one AutoDeltaVariable<SuiPageData> member (the page description is a
@@ -9,21 +9,23 @@
 //     protocol: SUIMessage is a GameNetworkMessage with ONE extra i32 member (+0x38, default -1) and the message name passed
 //     in by the subclass; the subclasses add their members after it.
 //
-// SUIMessage       ctor(const char *name);  +0x38 AutoVariable<i32> pageId (name is a hint: the only use of the value is by
-//                  the subclasses' owner), initialised to -1 (0xFFFFFFFF) by the ctor.
-// SuiCreatePage    members after SUIMessage's: +0x40 std::string pageName, +0x50 AutoArray<Command> commands
-//                  (element = 16 bytes {u32 type; vector<Unicode> parameters}: wire u32
-//                  type, u32 count, count Unicode), +0x60 NetworkId associatedObject, +0x70 float maxRangeFromObject (default
-//                  0x42000000 = 32.0f).
-// SuiClosedOk      wire order: +0x50 Unicode text FIRST, then +0x40 AutoArray<Property>
-//                  (element = 36 bytes {std::string widget; std::string property; Unicode value}).
-//                  There is a getter of the Unicode text (a copy of +0x54..+0x58).
-// SuiForceClosePage  no members beyond SUIMessage's.
-// SuiSetProperty   +0x40 std::string widget, +0x50 std::string property, +0x60 Unicode value.
+// SUIMessage
+//                  ctor(const char *name).  +0x38 AutoVariable<i32> pageId (the name is a guess: the only use of the value is by
+//                  the subclasses' owner), initialised to -1 by the ctor.
+// SuiCreatePage
+//                  members after SUIMessage's: +0x40 std::string pageName, +0x50 AutoArray<Command> commands (element = 16 bytes
+//                  {u32 type; vector<Unicode> parameters}: wire u32 type, u32 count, count Unicode), +0x60 NetworkId
+//                  associatedObject, +0x70 float maxRangeFromObject (default 32.0f).
+// SuiClosedOk
+//                  wire order: +0x50 Unicode text FIRST, then +0x40 AutoArray<Property> (element = 36 bytes
+//                  {std::string widget; std::string property; Unicode value}).
+// SuiForceClosePage
+//                  no members beyond SUIMessage's.
+// SuiSetProperty
+//                  +0x40 std::string widget, +0x50 std::string property, +0x60 Unicode value.
 // SuiCreatePageMessage, SuiUpdatePageMessage
-//                  +0x38 AutoDeltaVariable<SuiPageData> (pack = SuiPageData::put,
-//                  unpack = SuiPageData::get then clearDelta); the two messages differ only
-//                  in the name ("SuiCreatePageMessage" / "SuiUpdatePageMessage").
+//                  +0x38 AutoDeltaVariable<SuiPageData> (pack = SuiPageData::put, unpack = SuiPageData::get then clearDelta);
+//                  the two messages differ only in the name ("SuiCreatePageMessage" / "SuiUpdatePageMessage").
 // SuiEventNotification
 //                  +0x38 AutoDeltaVariable<i32> pageId, +0x4C AutoDeltaVariable<i32> subscribedEventIndex, +0x60
 //                  AutoDeltaVector<Unicode> subscribedProperties; build ctor (pageId, eventIndex, reserveCount) reserves the
@@ -31,8 +33,8 @@
 // VerifyPlayerNameResponseMessage
 //                  +0x38 bool valid, +0x40 Unicode playerName.
 //
-// SuiPageData / SuiCommand (sharedGame in the original; the full classes are in src/shared/game/packaging): only the WIRE form is needed here.
-// It lives in namespace SuiWire so that it cannot clash with the full classes:
+// SuiPageData / SuiCommand (sharedGame in the original; the full classes are src/shared/game/packaging/SuiPageData.h and SuiCommand.h): only the
+// WIRE form is needed here.  It lives in namespace SuiWire so that it cannot clash with the full classes:
 //   SuiPageData::put / get:  i32 pageId, std::string pageName, u32 commandCount + commands (element 28
 //   bytes), NetworkId associatedObjectId, float maxRangeFromObject, NetworkId (put writes NetworkId::cms_invalid,
 //   get reads and discards it).
@@ -115,7 +117,11 @@ class SuiCreatePage : public SUIMessage
 public:
     static constexpr const char *kMessageName = "SuiCreatePage";
     SuiCreatePage() : SUIMessage(kMessageName), m_maxRangeFromObject(32.0f) { init(); }
-    explicit SuiCreatePage(Archive::ReadIterator &source) : SUIMessage(kMessageName), m_maxRangeFromObject(32.0f) { init(); unpack(source); }
+    explicit SuiCreatePage(Archive::ReadIterator &source) : SUIMessage(kMessageName), m_maxRangeFromObject(32.0f)
+    {
+        init();
+        unpack(source);
+    }
     const std::string &getPageName() const { return m_pageName.get(); }
     void setPageName(const std::string &v) { m_pageName.set(v); }
     const std::vector<SuiCreatePageCommand> &getCommands() const { return m_commands.get(); }
@@ -126,7 +132,13 @@ public:
     void setMaxRangeFromObject(float v) { m_maxRangeFromObject.set(v); }
 
 private:
-    void init() { addVariable(m_pageName); addVariable(m_commands); addVariable(m_associatedObjectId); addVariable(m_maxRangeFromObject); }
+    void init()
+    {
+        addVariable(m_pageName);
+        addVariable(m_commands);
+        addVariable(m_associatedObjectId);
+        addVariable(m_maxRangeFromObject);
+    }
     Archive::AutoVariable<std::string> m_pageName;
     Archive::AutoArray<SuiCreatePageCommand> m_commands;
     Archive::AutoVariable<int64_t> m_associatedObjectId;
@@ -138,14 +150,23 @@ class SuiClosedOk : public SUIMessage
 public:
     static constexpr const char *kMessageName = "SuiClosedOk";
     SuiClosedOk() : SUIMessage(kMessageName) { init(); }
-    explicit SuiClosedOk(Archive::ReadIterator &source) : SUIMessage(kMessageName) { init(); unpack(source); }
+    explicit SuiClosedOk(Archive::ReadIterator &source) : SUIMessage(kMessageName)
+    {
+        init();
+        unpack(source);
+    }
     const std::u16string &getText() const { return m_text.get(); }
     void setText(const std::u16string &v) { m_text.set(v); }
     const std::vector<SuiClosedOkProperty> &getProperties() const { return m_properties.get(); }
     void setProperties(const std::vector<SuiClosedOkProperty> &v) { m_properties.set(v); }
 
 private:
-    void init() { addVariable(m_text); addVariable(m_properties); }   // wire order: Unicode first, then the array (despite the layout)
+    // wire order: Unicode first, then the array (despite the layout)
+    void init()
+    {
+        addVariable(m_text);
+        addVariable(m_properties);
+    }
     Archive::AutoArray<SuiClosedOkProperty> m_properties;
     Archive::AutoVariable<std::u16string> m_text;
 };
@@ -163,7 +184,11 @@ class SuiSetProperty : public SUIMessage
 public:
     static constexpr const char *kMessageName = "SuiSetProperty";
     SuiSetProperty() : SUIMessage(kMessageName) { init(); }
-    explicit SuiSetProperty(Archive::ReadIterator &source) : SUIMessage(kMessageName) { init(); unpack(source); }
+    explicit SuiSetProperty(Archive::ReadIterator &source) : SUIMessage(kMessageName)
+    {
+        init();
+        unpack(source);
+    }
     const std::string &getWidget() const { return m_widget.get(); }
     void setWidget(const std::string &v) { m_widget.set(v); }
     const std::string &getProperty() const { return m_property.get(); }
@@ -172,7 +197,12 @@ public:
     void setValue(const std::u16string &v) { m_value.set(v); }
 
 private:
-    void init() { addVariable(m_widget); addVariable(m_property); addVariable(m_value); }
+    void init()
+    {
+        addVariable(m_widget);
+        addVariable(m_property);
+        addVariable(m_value);
+    }
     Archive::AutoVariable<std::string> m_widget, m_property;
     Archive::AutoVariable<std::u16string> m_value;
 };
@@ -185,7 +215,11 @@ public:
 
 protected:
     SuiPageMessage(const char *name, const SuiWire::PageData &pageData) : GameNetworkMessage(name), m_pageData(pageData) { addVariable(m_pageData); }
-    SuiPageMessage(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name), m_pageData() { addVariable(m_pageData); unpack(source); }
+    SuiPageMessage(const char *name, Archive::ReadIterator &source) : GameNetworkMessage(name), m_pageData()
+    {
+        addVariable(m_pageData);
+        unpack(source);
+    }
 
 private:
     Archive::AutoDeltaVariable<SuiWire::PageData> m_pageData;
@@ -230,12 +264,20 @@ class VerifyPlayerNameResponseMessage : public GameNetworkMessage
 public:
     static constexpr const char *kMessageName = "VerifyPlayerNameResponseMessage";
     VerifyPlayerNameResponseMessage(bool valid, const std::u16string &playerName) : GameNetworkMessage(kMessageName), m_valid(valid), m_playerName(playerName) { init(); }
-    explicit VerifyPlayerNameResponseMessage(Archive::ReadIterator &source) : GameNetworkMessage(kMessageName), m_valid(false) { init(); unpack(source); }
+    explicit VerifyPlayerNameResponseMessage(Archive::ReadIterator &source) : GameNetworkMessage(kMessageName), m_valid(false)
+    {
+        init();
+        unpack(source);
+    }
     bool isValid() const { return m_valid.get(); }
     const std::u16string &getPlayerName() const { return m_playerName.get(); }
 
 private:
-    void init() { addVariable(m_valid); addVariable(m_playerName); }
+    void init()
+    {
+        addVariable(m_valid);
+        addVariable(m_playerName);
+    }
     Archive::AutoVariable<bool> m_valid;
     Archive::AutoVariable<std::u16string> m_playerName;
 };

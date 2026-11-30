@@ -36,8 +36,8 @@ void ParticleEmitter::alter(float deltaTime)
 
     m_extent_w.setNegative();     // the box min := +REAL_MAX, max := -REAL_MAX (direct stores in the original, the sphere is recalculated below)
 
-    bool createNew = false;       // local_6
-    bool endOfLoop = false;       // local_5
+    bool createNew = false;
+    bool endOfLoop = false;
 
     m_enabled = getParentParticleEffectAppearance().isEnabled();
     m_timeElapsed = deltaTime + m_timeElapsed;

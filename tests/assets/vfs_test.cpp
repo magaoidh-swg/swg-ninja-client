@@ -1,5 +1,5 @@
-// vfs_test -- startup semantics of ConfigFile + TreeFile on a synthetic client directory that the test builds in a
-// temporary directory (no game installation is touched).
+// vfs_test -- the startup semantics of ConfigFile + TreeFile on a SYNTHETIC client dir (a temp dir; no game installation
+// is touched).
 #include "InstallVfs.h"
 #include <cstdio>
 #include <filesystem>

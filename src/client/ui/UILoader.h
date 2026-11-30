@@ -45,7 +45,7 @@ public:
     UIPage *LoadRootPage(const UINarrowString &);
     void Lint() const {}                                                             // empty in the release build
 
-    // Tick source for the " :: UI_LOAD_TIME" log lines (the original calls timeGetTime through UISystemDependancies). Default: std::chrono.
+    // Tick source for the " :: UI_LOAD_TIME" log lines (the original calls timeGetTime, 0x1184... UISystemDependancies). Default: std::chrono.
     static void SetTickSource(std::function<unsigned long()> source);
 
     // The raw-token store of a <Template> container (UITemplate::AddToken): called with the template object on top of the container stack and the token.

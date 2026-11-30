@@ -11,7 +11,7 @@ using SkeletalAnimationEvaluators::ftolCeil;
 
 namespace
 {
-    typedef KeyframeSkeletalAnimationTemplate KFAT;
+    typedef KeyframeSkeletalAnimationTemplate AnimationTemplate;
 
     // ---- rotation operations ----
     class StaticQuaternionOperation : public KeyframeSkeletalAnimation::QuaternionOperation
@@ -27,13 +27,13 @@ namespace
     class KeyframeRotationOperation : public KeyframeSkeletalAnimation::QuaternionOperation
     {
     public:
-        explicit KeyframeRotationOperation(const KFAT::QuaternionKeyDataVector &keys) : m_keys(&keys), m_startKeyIndex(0) {}
+        explicit KeyframeRotationOperation(const AnimationTemplate::QuaternionKeyDataVector &keys) : m_keys(&keys), m_startKeyIndex(0) {}
         virtual void evaluateCurrentTime(float animationFrameNumber, Quaternion &result)
         {
-            result = KFAT::computeQuaternionFromKeys(*m_keys, animationFrameNumber, m_startKeyIndex);
+            result = AnimationTemplate::computeQuaternionFromKeys(*m_keys, animationFrameNumber, m_startKeyIndex);
         }
     private:
-        const KFAT::QuaternionKeyDataVector *m_keys;
+        const AnimationTemplate::QuaternionKeyDataVector *m_keys;
         int m_startKeyIndex;
     };
 
@@ -42,7 +42,7 @@ namespace
     class StaticEvaluator
     {
     public:
-        StaticEvaluator(int component, const KFAT &t, const KFAT::TransformInfo &info) : m_value(0.0f)
+        StaticEvaluator(int component, const AnimationTemplate &t, const AnimationTemplate::TransformInfo &info) : m_value(0.0f)
         {
             switch (component)
             {
@@ -61,7 +61,7 @@ namespace
     class KeyframeEvaluator
     {
     public:
-        KeyframeEvaluator(int component, const KFAT &t, const KFAT::TransformInfo &info) : m_keys(nullptr), m_startKeyIndex(0)
+        KeyframeEvaluator(int component, const AnimationTemplate &t, const AnimationTemplate::TransformInfo &info) : m_keys(nullptr), m_startKeyIndex(0)
         {
             switch (component)
             {
@@ -76,10 +76,10 @@ namespace
         {
             if (!m_keys)
                 return 0.0f;
-            return KFAT::computeFloatFromKeys(*m_keys, frameNumber, m_startKeyIndex);
+            return AnimationTemplate::computeFloatFromKeys(*m_keys, frameNumber, m_startKeyIndex);
         }
     private:
-        const KFAT::RealKeyDataVector *m_keys;
+        const AnimationTemplate::RealKeyDataVector *m_keys;
         int m_startKeyIndex;
     };
 
@@ -88,7 +88,7 @@ namespace
     class KeyframeTranslationOperation : public KeyframeSkeletalAnimation::VectorOperation
     {
     public:
-        KeyframeTranslationOperation(const KFAT &t, const KFAT::TransformInfo &info) : m_x(0, t, info), m_y(1, t, info), m_z(2, t, info) {}
+        KeyframeTranslationOperation(const AnimationTemplate &t, const AnimationTemplate::TransformInfo &info) : m_x(0, t, info), m_y(1, t, info), m_z(2, t, info) {}
         virtual void evaluateCurrentTime(float animationFrameNumber, Vector &result)
         {
             result.x = m_x.evaluate(animationFrameNumber);
@@ -112,7 +112,7 @@ namespace
     typedef KeyframeEvaluator K;
 
     // creator table, index = x animated | y animated << 1 | z animated << 2
-    KeyframeSkeletalAnimation::VectorOperation *createTranslationOperation(unsigned index, const KFAT &t, const KFAT::TransformInfo &info)
+    KeyframeSkeletalAnimation::VectorOperation *createTranslationOperation(unsigned index, const AnimationTemplate &t, const AnimationTemplate::TransformInfo &info)
     {
         switch (index)
         {
@@ -157,7 +157,7 @@ KeyframeSkeletalAnimation::KeyframeSkeletalAnimation(const KeyframeSkeletalAnima
         }
         else
         {
-            const KFAT::TransformInfo &info = skeletalAnimationTemplate->getTransformInfo(animationTransformIndex);
+            const AnimationTemplate::TransformInfo &info = skeletalAnimationTemplate->getTransformInfo(animationTransformIndex);
             if (skeletalAnimationTemplate->hasAnimatedRotation(info))
                 m_rotationOperations[static_cast<size_t>(i)].reset(new KeyframeRotationOperation(skeletalAnimationTemplate->getAnimatedRotationData(info)));
             else

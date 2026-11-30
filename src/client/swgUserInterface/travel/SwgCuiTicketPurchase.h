@@ -69,7 +69,7 @@ public:
     // MessageDispatch::Receiver
     virtual void receiveMessage(const MessageDispatch::Emitter &source, const MessageDispatch::MessageBase &message);
 
-    void processMessage(const PlanetTravelPointListResponse &message);
+    void processMessage(const PlanetTravelPointListResponse &response);
     bool setData(const std::string &planetName, const std::string &travelPointName);
     void setTravelType(TravelType type);
     void setTerminalId(const NetworkId &terminalId);                                  // also limits the distance to the terminal to 16 metres

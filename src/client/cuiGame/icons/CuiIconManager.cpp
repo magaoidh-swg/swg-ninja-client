@@ -59,7 +59,7 @@ namespace
     const std::string s_cmdClientSocial("CMD_clientSocial");
     const std::string s_cmdClientMood("CMD_clientMood");
 
-    // the crc of "jedi"; computed on first use so that the crc table of another TU exists
+    // the crc of "jedi" (a static initialiser in the original); computed on first use so that the crc table of another TU exists
     uint32_t jediDisplayGroup()
     {
         static const uint32_t value = Crc::normalizeAndCalculate("jedi");
@@ -227,9 +227,10 @@ namespace
         const NetworkId &id = obj.getNetworkId();
         if (id == NetworkId::cms_invalid || ClientObject::isFakeNetworkId(id))
             return false;
-        const unsigned int got = static_cast<unsigned int>(obj.getGameObjectType());
-        return GameObjectTypes::isTypeOf(got, 0x20000) || GameObjectTypes::isTypeOf(got, 0x100) || GameObjectTypes::isTypeOf(got, 0x200000) ||
-               GameObjectTypes::isTypeOf(got, 0x1000000) || GameObjectTypes::isTypeOf(got, 0x8000) || GameObjectTypes::isTypeOf(got, 0x4000c);
+        const unsigned int gameObjectType = static_cast<unsigned int>(obj.getGameObjectType());
+        return GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_weapon) || GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_armor) ||
+               GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_jewelry) || GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_clothing) ||
+               GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_tool) || GameObjectTypes::isTypeOf(gameObjectType, GameObjectTypes::GOT_component_saber_crystal);
     }
 
     void fillStyleMap(int scene, const char *const (&paths)[CuiIconManager::isl_count])
@@ -823,17 +824,61 @@ void CuiIconManager::update(float)
                         {
                             const std::string &name = i->first;
                             const int value = std::atoi(Unicode::wideToNarrow(i->second).c_str());
-                            if (ms_entangleResistance && name == "entangle_resistance") { ++count; sum += value; }
-                            if (ms_coldResist && name == "res_cold_resist") { ++count; sum += value; }
-                            if (ms_conductivity && name == "res_conductivity") { ++count; sum += value; }
-                            if (ms_decayResist && name == "res_decay_resist") { ++count; sum += value; }
-                            if (ms_flavor && name == "res_flavor") { ++count; sum += value; }
-                            if (ms_heatResist && name == "res_heat_resist") { ++count; sum += value; }
-                            if (ms_malleability && name == "res_malleability") { ++count; sum += value; }
-                            if (ms_potentialEnergy && name == "res_potentialEnergy") { ++count; sum += value; }
-                            if (ms_overallQuality && name == "res_quality") { ++count; sum += value; }
-                            if (ms_shockResistance && name == "res_shock_resistance") { ++count; sum += value; }
-                            if (ms_toughness && name == "res_toughness") { ++count; sum += value; }
+                            if (ms_entangleResistance && name == "entangle_resistance")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_coldResist && name == "res_cold_resist")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_conductivity && name == "res_conductivity")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_decayResist && name == "res_decay_resist")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_flavor && name == "res_flavor")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_heatResist && name == "res_heat_resist")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_malleability && name == "res_malleability")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_potentialEnergy && name == "res_potentialEnergy")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_overallQuality && name == "res_quality")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_shockResistance && name == "res_shock_resistance")
+                            {
+                                ++count;
+                                sum += value;
+                            }
+                            if (ms_toughness && name == "res_toughness")
+                            {
+                                ++count;
+                                sum += value;
+                            }
                         }
                         if (count)
                         {
@@ -850,9 +895,11 @@ void CuiIconManager::update(float)
             }
             else
             {
-                const int got = clientObject->getGameObjectType();
-                const bool stackable = got == 0x200a || got == 0x2018 || got == 0x200d || got == 0x20003 || got == 0x20005 || got == 0x2011 || got == 0x8001 ||
-                                       (tangible && tangible->getCount() > 0);
+                const int gameObjectType = clientObject->getGameObjectType();
+                const bool stackable = gameObjectType == GameObjectTypes::GOT_misc_food || gameObjectType == GameObjectTypes::GOT_misc_drink ||
+                                       gameObjectType == GameObjectTypes::GOT_misc_pharmaceutical || gameObjectType == GameObjectTypes::GOT_weapon_ranged_thrown ||
+                                       gameObjectType == GameObjectTypes::GOT_weapon_heavy_mine || gameObjectType == GameObjectTypes::GOT_misc_factory_crate ||
+                                       gameObjectType == GameObjectTypes::GOT_tool_crafting || (tangible && tangible->getCount() > 0);
                 if (stackable)
                 {
                     if (tangible)
@@ -868,7 +915,7 @@ void CuiIconManager::update(float)
                         }
                     }
                 }
-                else if (got != 0x802)
+                else if (gameObjectType != GameObjectTypes::GOT_data_manufacturing_schematic)
                 {
                     const VolumeContainer *const volumeContainer = static_cast<const VolumeContainer *>(clientObject->getVolumeContainerProperty());
                     if (volumeContainer)

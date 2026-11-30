@@ -7,6 +7,7 @@
 #include "CuiMessageBox.h"
 #include "DebugFlags.h"
 #include "Fatal.h"
+#include "FrameStutter.h"
 #include "NetworkId.h"
 #include "Object.h"
 #include "UIBaseObject.h"
@@ -33,7 +34,7 @@ namespace
 
     const char *const popupHelpEnabledName = "popupHelpEnabled";    // the string global
 
-    CuiMediatorHost::Services &svc() { return CuiMediatorHost::services(); }
+    CuiMediatorHost::Services &hostServices() { return CuiMediatorHost::services(); }
 }
 
 const char *const CuiMediator::ButtonPaths::Close = "ButtonClose";
@@ -193,8 +194,8 @@ CuiMediator::CuiMediator(const char *const mediatorDebugName, UIPage &newPage)
         m_buttonMinimize->Attach(nullptr);
     if (m_checkboxPopupHelp)
     {
-        if (svc().checkboxSetChecked)
-            svc().checkboxSetChecked(*m_checkboxPopupHelp, false, false);
+        if (hostServices().checkboxSetChecked)
+            hostServices().checkboxSetChecked(*m_checkboxPopupHelp, false, false);
         else
             CuiMediatorHost::reportUnimplemented("CuiMediator: UICheckbox::SetChecked (checkboxSetChecked hook not installed)");
         m_checkboxPopupHelp->Attach(nullptr);
@@ -302,8 +303,8 @@ void CuiMediator::activate(const char *previousMediator)
         // a focused text box selects its text and puts the caret at the end
         if (m_widgetToFocus->IsA(TUITextbox))
         {
-            if (svc().textboxSelectAllAtEnd)
-                svc().textboxSelectAllAtEnd(*m_widgetToFocus);
+            if (hostServices().textboxSelectAllAtEnd)
+                hostServices().textboxSelectAllAtEnd(*m_widgetToFocus);
             else
                 CuiMediatorHost::reportUnimplemented("CuiMediator::activate: UITextbox::SelectAll / MoveCaratToEndOfLine (textboxSelectAllAtEnd hook not installed)");
         }
@@ -331,7 +332,7 @@ void CuiMediator::activate(const char *previousMediator)
             m_states |= MS_settingsLoaded;
     }
 
-    const bool showPopupHelp = svc().getShowPopupHelp ? svc().getShowPopupHelp() : false;
+    const bool showPopupHelp = hostServices().getShowPopupHelp ? hostServices().getShowPopupHelp() : false;
     if (m_popupHelpData && hasState(MS_popupHelpOk) && m_popupHelpIndex < 0 && showPopupHelp)
         startPopupHelp();
     else if (m_popupHelp)
@@ -371,8 +372,8 @@ void CuiMediator::deactivate()
         m_states &= ~static_cast<unsigned int>(MS_active);
 
     // UIManager::FindAssociatedPopupMenu + PopContextWidgets
-    if (svc().popContextWidgetsFor)
-        svc().popContextWidgetsFor(m_thePage);
+    if (hostServices().popContextWidgetsFor)
+        hostServices().popContextWidgetsFor(m_thePage);
     else
         CuiMediatorHost::reportUnimplemented("CuiMediator::deactivate: UIManager popup menu release (popContextWidgetsFor hook not installed)");
 
@@ -391,8 +392,8 @@ void CuiMediator::deactivate()
         saveSettings();
         if (m_popupHelpData || (m_states & (MS_settingsAutoSize | MS_settingsAutoLoc)) != 0)
         {
-            if (svc().settingsSetDirty)
-                svc().settingsSetDirty(true);
+            if (hostServices().settingsSetDirty)
+                hostServices().settingsSetDirty(true);
             else
                 CuiMediatorHost::reportUnimplemented("CuiSettings::setDirty (settingsSetDirty hook not installed)");
         }
@@ -400,8 +401,8 @@ void CuiMediator::deactivate()
 
     if (m_popupHelp)
     {
-        if (svc().popupHelpSetForceClose)
-            svc().popupHelpSetForceClose(*m_popupHelp, true);
+        if (hostServices().popupHelpSetForceClose)
+            hostServices().popupHelpSetForceClose(*m_popupHelp, true);
         else
             CuiMediatorHost::reportUnimplemented("CuiMediator::deactivate: CuiPopupHelp::setForceClose (popupHelpSetForceClose hook not installed)");
         m_popupHelp->closeNextFrame();
@@ -479,7 +480,7 @@ void CuiMediator::setPointerInputActive(bool b)
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// state bits (returns whether the bit changed)
+// state bits: each function returns whether the bit changed
 bool CuiMediator::setOrRemoveState(MediatorStates s, bool b)
 {
     return b ? setState(s) : removeState(s);
@@ -552,7 +553,7 @@ void CuiMediator::setIcon(UIWidget *icon, UIEventCallback *iconCallback)
     }
     if (m_icon)
     {
-        // the original removes the NEW icon's callback from the OLD icon (icon + 0x128, or null when clearing)
+        // the original removes the NEW icon's callback from the OLD icon (null when clearing)
         m_icon->RemoveCallback(iconCallback);
         m_icon->Detach(nullptr);
     }
@@ -617,8 +618,8 @@ void CuiMediator::openNextFrame()
 void CuiMediator::open()
 {
     CuiWorkspaceHost *workspace = m_containingWorkspace;
-    if (!workspace && svc().getGameWorkspace)
-        workspace = svc().getGameWorkspace();
+    if (!workspace && hostServices().getGameWorkspace)
+        workspace = hostServices().getGameWorkspace();
     if (workspace)
     {
         if (!workspace->hasMediator(*this))
@@ -706,6 +707,20 @@ int CuiMediator::getRemainingMediatorCount()
     return static_cast<int>(s_mediators.size());
 }
 
+void CuiMediator::getMediatorCensus(std::vector<std::string> &result)
+{
+    for (MediatorVector::size_type i = 0; i < s_mediators.size(); ++i)
+    {
+        const CuiMediator *const mediator = s_mediators[i];
+        char counts[64];
+        std::snprintf(counts, sizeof(counts), " refs=%d active=%d", mediator->m_refcount, mediator->isActive() ? 1 : 0);
+        std::string line = mediator->m_thePage.GetName();
+        if (!mediator->m_mediatorDebugName.empty())
+            line += "[" + mediator->m_mediatorDebugName + "]";
+        result.push_back(line + counts);
+    }
+}
+
 size_t CuiMediator::getPendingMediatorCount()
 {
     return s_mediatorsToAdd.size() + s_mediatorsToAddNext.size();
@@ -734,6 +749,7 @@ void CuiMediator::updateAll(float deltaTimeSecs)
         else if (mediator->hasState(MS_openNextFrame))
         {
             mediator->m_states &= ~static_cast<unsigned int>(MS_openNextFrame);
+            FrameStutter::Scope stutterScope("uiOpen", mediator->m_mediatorDebugName.c_str());   // diagnostics (no original counterpart): a window opened in a long frame
             mediator->open();
         }
         else
@@ -741,11 +757,13 @@ void CuiMediator::updateAll(float deltaTimeSecs)
             if (mediator->m_popupHelp)
                 mediator->updatePopupHelp(deltaTimeSecs);
             if (mediator->hasState(MS_updating))
-                mediator->update(deltaTimeSecs);                                        // vtable +0x10
+            {
+                FrameStutter::Scope stutterScope("uiUpdate", mediator->m_mediatorDebugName.c_str());   // diagnostics (no original counterpart): the windows' updates, the longest named
+                mediator->update(deltaTimeSecs);
+            }
         }
     }
 
-    // the mediators queued for the next pass join the add list
     s_mediatorsToAdd.insert(s_mediatorsToAdd.end(), s_mediatorsToAddNext.begin(), s_mediatorsToAddNext.end());
     s_mediatorsToAddNext.clear();
 
@@ -791,21 +809,21 @@ void CuiMediator::update(float)
     if (!m_associatedObjectId->isValid() || !m_containingWorkspace)
         return;
 
-    const float now = svc().getElapsedTime ? svc().getElapsedTime() : 0.0f;
-    // the subtraction is done in x87 extended precision (no rounding to float before the compare with 1.0).  The original's fcomp 1.0 / test ah,5 / jnp returns only
-    // for "less than"; an unordered compare (a NaN time) falls through to the check
+    const float now = hostServices().getElapsedTime ? hostServices().getElapsedTime() : 0.0f;
+    // the subtraction is done in x87 extended precision (no rounding to float before the compare with 1.0).  The original's fcomp 1.0 / test ah,5 / jnp: only
+    // "less than" returns; an unordered compare (a NaN time) falls through to the check
     if (static_cast<double>(now) - static_cast<double>(m_lastObjectCheckTime) < 1.0)
         return;
     m_lastObjectCheckTime = now;
 
-    Object *const player = svc().getPlayer ? svc().getPlayer() : nullptr;
+    Object *const player = hostServices().getPlayer ? hostServices().getPlayer() : nullptr;
     Object *object = nullptr;
     bool lost = false;
     if (!player || (object = m_associatedObjectId->getObject()) == nullptr)
         lost = true;
     else if (std::isnan(m_maxRangeFromObject) || m_maxRangeFromObject > 0.0f)
     {
-        const Object *const parent = svc().getFirstParentInWorld ? svc().getFirstParentInWorld(*object) : object;
+        const Object *const parent = hostServices().getFirstParentInWorld ? hostServices().getFirstParentInWorld(*object) : object;
         const Vector objPos = parent->findPosition_w();
         const Vector playerPos = player->findPosition_w();
         const double dx = static_cast<double>(objPos.x) - static_cast<double>(playerPos.x);
@@ -821,8 +839,8 @@ void CuiMediator::update(float)
     if (!lost)
         return;
 
-    if (svc().reportObjectOutOfRange)
-        svc().reportObjectOutOfRange(object);
+    if (hostServices().reportObjectOutOfRange)
+        hostServices().reportObjectOutOfRange(object);
     else
         CuiMediatorHost::reportUnimplemented("CuiMediator::update: out-of-range message (reportObjectOutOfRange hook not installed)");
     closeThroughWorkspace();
@@ -865,16 +883,16 @@ bool CuiMediator::isRegisteredMediatorObject(UIBaseObject &obj)
 // settings
 void CuiMediator::saveSettings() const
 {
-    if (svc().settingsClearDataForOwner)
-        svc().settingsClearDataForOwner(m_mediatorDebugName);
+    if (hostServices().settingsClearDataForOwner)
+        hostServices().settingsClearDataForOwner(m_mediatorDebugName);
     else
         CuiMediatorHost::reportUnimplemented("CuiSettings::clearDataForOwner (hook not installed)");
-    if (m_popupHelpData && svc().settingsSaveBoolean)
-        svc().settingsSaveBoolean(m_mediatorDebugName, popupHelpEnabledName, hasState(MS_popupHelpOk));
-    if (hasState(MS_settingsAutoSize) && svc().settingsSaveSize)
-        svc().settingsSaveSize(m_mediatorDebugName, m_thePage.GetSize());
-    if (hasState(MS_settingsAutoLoc) && svc().settingsSaveLocation)
-        svc().settingsSaveLocation(m_mediatorDebugName, m_thePage.GetLocation());
+    if (m_popupHelpData && hostServices().settingsSaveBoolean)
+        hostServices().settingsSaveBoolean(m_mediatorDebugName, popupHelpEnabledName, hasState(MS_popupHelpOk));
+    if (hasState(MS_settingsAutoSize) && hostServices().settingsSaveSize)
+        hostServices().settingsSaveSize(m_mediatorDebugName, m_thePage.GetSize());
+    if (hasState(MS_settingsAutoLoc) && hostServices().settingsSaveLocation)
+        hostServices().settingsSaveLocation(m_mediatorDebugName, m_thePage.GetLocation());
 }
 
 void CuiMediator::loadSettings()
@@ -882,8 +900,8 @@ void CuiMediator::loadSettings()
     if (m_popupHelpData)
     {
         bool popupHelpOk = hasState(MS_popupHelpOk);
-        if (svc().settingsLoadBoolean)
-            svc().settingsLoadBoolean(m_mediatorDebugName, popupHelpEnabledName, popupHelpOk);
+        if (hostServices().settingsLoadBoolean)
+            hostServices().settingsLoadBoolean(m_mediatorDebugName, popupHelpEnabledName, popupHelpOk);
         setOrRemoveState(MS_popupHelpOk, popupHelpOk);
     }
     loadSizeLocation(hasState(MS_settingsAutoSize), hasState(MS_settingsAutoLoc));
@@ -896,10 +914,10 @@ void CuiMediator::loadSizeLocation(bool doSize, bool doLocation)
 
     UISize size = m_thePage.GetSize();
     UIPoint loc = m_thePage.GetLocation();
-    if (doSize && svc().settingsLoadSize)
-        svc().settingsLoadSize(m_mediatorDebugName, size);
-    if (doLocation && svc().settingsLoadLocation)
-        svc().settingsLoadLocation(m_mediatorDebugName, loc);
+    if (doSize && hostServices().settingsLoadSize)
+        hostServices().settingsLoadSize(m_mediatorDebugName, size);
+    if (doLocation && hostServices().settingsLoadLocation)
+        hostServices().settingsLoadLocation(m_mediatorDebugName, loc);
 
     UIRect rect(loc.x, loc.y, size.x + loc.x, size.y + loc.y);
     rect.left = rect.left > 0 ? rect.left : 0;
@@ -952,16 +970,16 @@ void CuiMediator::onPopupHelpClose(CuiMediator &popupHelp, bool okNext)
             if (m_popupHelp)
             {
                 m_popupHelp->fetch();
-                if (svc().popupHelpSetData)
-                    svc().popupHelpSetData(*m_popupHelp, *this, *(*m_popupHelpData)[m_popupHelpIndex]);
+                if (hostServices().popupHelpSetData)
+                    hostServices().popupHelpSetData(*m_popupHelp, *this, *(*m_popupHelpData)[m_popupHelpIndex]);
                 else
                     CuiMediatorHost::reportUnimplemented("CuiMediator::onPopupHelpClose: CuiPopupHelp::setData (hook not installed)");
             }
         }
     }
 
-    if (m_checkboxPopupHelp && svc().checkboxSetChecked)
-        svc().checkboxSetChecked(*m_checkboxPopupHelp, hasState(MS_popupHelpOk), false);
+    if (m_checkboxPopupHelp && hostServices().checkboxSetChecked)
+        hostServices().checkboxSetChecked(*m_checkboxPopupHelp, hasState(MS_popupHelpOk), false);
 
     saveSettings();
 }
@@ -976,14 +994,14 @@ void CuiMediator::startPopupHelp()
     if (m_popupHelpData && !m_popupHelpData->empty())
     {
         setState(MS_popupHelpOk);
-        if (m_checkboxPopupHelp && svc().checkboxSetChecked)
-            svc().checkboxSetChecked(*m_checkboxPopupHelp, true, false);
+        if (m_checkboxPopupHelp && hostServices().checkboxSetChecked)
+            hostServices().checkboxSetChecked(*m_checkboxPopupHelp, true, false);
         m_popupHelp = CuiMediatorFactory::activateInWorkspace("PopupHelp", true, false);
         if (m_popupHelp)
         {
             m_popupHelp->fetch();
-            if (svc().popupHelpSetData)
-                svc().popupHelpSetData(*m_popupHelp, *this, *(*m_popupHelpData)[m_popupHelpIndex]);
+            if (hostServices().popupHelpSetData)
+                hostServices().popupHelpSetData(*m_popupHelp, *this, *(*m_popupHelpData)[m_popupHelpIndex]);
             else
                 CuiMediatorHost::reportUnimplemented("CuiMediator::startPopupHelp: CuiPopupHelp::setData (hook not installed)");
         }
@@ -993,8 +1011,8 @@ void CuiMediator::startPopupHelp()
 void CuiMediator::stopPopupHelp()
 {
     removeState(MS_popupHelpOk);
-    if (m_checkboxPopupHelp && svc().checkboxSetChecked)
-        svc().checkboxSetChecked(*m_checkboxPopupHelp, false, false);
+    if (m_checkboxPopupHelp && hostServices().checkboxSetChecked)
+        hostServices().checkboxSetChecked(*m_checkboxPopupHelp, false, false);
 
     if (m_popupHelp)
     {
@@ -1019,8 +1037,8 @@ void CuiMediator::updatePopupHelp(float)
     const UIRect rect = m_thePage.GetRect();
     if (rect != m_lastRect)
     {
-        if (svc().popupHelpAutoPosition)
-            svc().popupHelpAutoPosition(*m_popupHelp);
+        if (hostServices().popupHelpAutoPosition)
+            hostServices().popupHelpAutoPosition(*m_popupHelp);
         m_lastRect = rect;
     }
 }
@@ -1030,7 +1048,7 @@ void CuiMediator::raisePopupHelp()
     if (!m_popupHelp)
         return;
     if (UIPage *const parent = dynamic_cast<UIPage *>(m_popupHelp->getPage().GetParent()))
-        parent->MoveChild(&m_popupHelp->getPage(), UIBaseObject::Top);                  // vtable +0x64 (MoveChild, direction 2)
+        parent->MoveChild(&m_popupHelp->getPage(), UIBaseObject::Top);                  // direction 2
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
@@ -1044,9 +1062,10 @@ bool CuiMediator::getCodeDataString(const char *name, UIString &value) const
 
 namespace
 {
-    // The UI widget classes this client does not have: the loader makes a UIUnknown carrying the tag name for them.  In the real client a typed CodeData request for such a class finds the real object; here the request would be FATAL for every window that
-    // contains one.  The placeholder of the requested class is accepted instead (each class is reported once), and the window drives it through its host seams
-    // as the packages that wrote them expect.
+    // A widget class the UI library has no real class for is loaded as a UIUnknown carrying the tag name.  In the real client a typed CodeData request for such a
+    // class finds the real object; here the request would be FATAL for every window that contains one.  The placeholder of the requested class is accepted instead
+    // (each class is reported once), and the window drives it through its host seams.  UIRunner and UIPie are real widgets now (src/client/ui): their tags load as
+    // the real widget and never reach this list.
     bool isUnreconstructedClassPlaceholder(const UIBaseObject &object, UITypeID id)
     {
         static const struct { UITypeID id; const char *tag; } classes[] = {

@@ -13,8 +13,8 @@ namespace SwgCuiAuctionTypeTreeBuilder
     // the top level nodes (and the "All" node first when includeAllNode)
     void buildTree(UIDataSourceContainer &root, bool includeAllNode);
 
-    // the sub types of `gameObjectType` and the item types of the server list under `node`
-    void buildSubtree(UIDataSourceContainer &node, int gameObjectType);
+    // the sub types of `parentType` and the item types of the server list under `node`
+    void buildSubtree(UIDataSourceContainer &node, int parentType);
 
     // the sorted vector (always empty in this build)
     const std::vector<int> &getAlwaysListedTypes();

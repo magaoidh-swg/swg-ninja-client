@@ -2,7 +2,7 @@
 //
 //
 // RECONSTRUCTION SEAM: the engine pieces this class touches (TreeFile, AppearanceTemplateList, Appearance/SpriteAppearance/StaticShader/Texture,
-// Object + Watcher, AsynchronousLoader) belong to other packages.  They are reached through IconAssetProvider; the integrator installs one that
+// Object + Watcher, AsynchronousLoader) belong to other libraries.  They are reached through IconAssetProvider; the integrator installs one that
 // forwards to the real classes.  All decision logic (caching, class fallback, warnings) is reconstructed here and tested with a fake provider.
 #ifndef SWG_CLIENT_GAME_CRAFTING_RESOURCEICONMANAGER_H
 #define SWG_CLIENT_GAME_CRAFTING_RESOURCEICONMANAGER_H
@@ -32,10 +32,10 @@ public:
     virtual bool isAsynchronousLoaderEnabled() = 0;
     virtual void disableAsynchronousLoader() = 0;
     virtual void enableAsynchronousLoader() = 0;
-    virtual void *createAppearance(const void *appearanceTemplate) = 0;                            // AppearanceTemplate::createAppearance (vtable +4)
+    virtual void *createAppearance(const void *appearanceTemplate) = 0;                            // AppearanceTemplate::createAppearance
     virtual void destroyAppearance(void *appearance) = 0;
     virtual void *createObjectWithAppearance(void *appearance) = 0;                                // new Object; setAppearance(appearance)
-    virtual void destroyObject(void *object) = 0;                                                  // virtual deleting dtor (vtable slot 0)
+    virtual void destroyObject(void *object) = 0;                                                  // deletes the object
     virtual bool isObjectAlive(void *object) = 0;                                                  // false once the Watcher<Object> was cleared by an outside delete
     virtual TextureStatus getMainTexture(void *appearance, const void *&texture) = 0;              // see fetchTextureForClass
     virtual std::string getAppearanceTemplateNameOf(void *appearance) = 0;                         // appearance->getAppearanceTemplate()->getName()

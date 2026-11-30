@@ -11,6 +11,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ObjectTemplate;
 
@@ -76,8 +77,6 @@ private:
     const ObjectTemplate *m_sharedObjectTemplate;   // +0x30
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(ShipComponentDescriptor) == 0x34, "ShipComponentDescriptor is 0x34 bytes (operator new(0x34))");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShipComponentDescriptor) == 0x34, "ShipComponentDescriptor is 0x34 bytes (operator new(0x34))");
 
 #endif

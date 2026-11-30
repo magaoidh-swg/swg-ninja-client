@@ -7,8 +7,8 @@
 // the Listener, the ping socket, installed, canCreateRegular, canCreateJedi, ping interval (the
 // [ClientUserInterface] connectionServerPingPeriodMs), last ping, connected cluster id, previous cluster id, ping buffer.
 //
-// Every message the manager sends is a process-wide MessageDispatch::Transceiver<bool, Messages::X> (AvatarListChanged, ClusterStatusChanged
-// ClusterListChanged.. ClusterConnection), as in the original.
+// Every message the manager sends is a process-wide MessageDispatch::Transceiver<bool, Messages::X> (AvatarListChanged, ClusterStatusChanged,
+// ClusterListChanged, ClusterConnection), as in the original.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CUILOGINMANAGER_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CUILOGINMANAGER_H
 
@@ -63,7 +63,7 @@ class CuiLoginManagerClusterInfo
 {
 public:
     CuiLoginManagerClusterInfo();
-    CuiLoginManagerClusterInfo(uint32_t id, const std::string &name);
+    CuiLoginManagerClusterInfo(uint32_t clusterId, const std::string &clusterName);
     CuiLoginManagerClusterInfo(const CuiLoginManagerClusterInfo &rhs);  // deep copy of the ping tracker
     CuiLoginManagerClusterInfo &operator=(const CuiLoginManagerClusterInfo &rhs);
 
@@ -188,7 +188,7 @@ namespace CuiLoginManager
     void update();                                                  // reads the ping responses, sends new pings every connectionServerPingPeriodMs
     void sendPings();
     void sendPing(ClusterInfo &cluster);
-    void setPingEnabled(bool enabled);                              // all clusters; disablePings is setPingEnabled(false)
+    void setPingEnabled(bool enabled);                              // all clusters
     void setPingEnabled(uint32_t clusterId, bool enabled);
     void disablePings();
 }

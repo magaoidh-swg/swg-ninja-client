@@ -1,6 +1,6 @@
-// w23_03_unit_test -- unit tests of the space radar, the group window, the fly out page, the launch invitation, the formation window and
-// the comm window.  The groups of tests live in the w23_03_*_tests.cpp files of this directory; every expectation is derived by hand from the behaviour of
-// the original client.  No client assets are needed.
+// w23_03_unit_test -- unit tests of the space radar and group windows (the space radar, the group window, the fly out page, the launch invitation, the formation window and
+// the comm window).  The groups of tests live in the w23_03_*_tests.cpp files of this directory; every expectation is derived by hand.
+// No client assets are needed.
 #include "TestHarness.h"
 
 #include "Callback.h"

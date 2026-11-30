@@ -6,6 +6,7 @@
 #include "DebugFlags.h"
 #include "CreatureObject.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "Transform.h"
 #include "Fatal.h"
 #include "ShipChassis.h"
@@ -41,12 +42,28 @@ namespace
         virtual void updateFlybySounds(ShipObject &, float) { ShipObjectExternals::unimplemented("ShipObjectEffects::updateFlybySounds"); }
         virtual void updateGlowLists(ShipObject &) { ShipObjectExternals::unimplemented("ShipObjectEffects::updateGlowLists: engine / booster glow objects"); }
         virtual void releaseEffectsForSlot(ShipObject &, int) { ShipObjectExternals::unimplemented("ShipObjectEffects::releaseEffectsForSlot"); }
-        virtual Object *createTargetAppearanceObject(ShipObject &, bool) { ShipObjectExternals::unimplemented("ShipObjectEffects: target appearance object (with its tables)"); return 0; }
-        virtual Object *createTargetAcquiredObject(ShipObject &, bool) { ShipObjectExternals::unimplemented("ShipObjectEffects: target acquired appearance object (with its tables)"); return 0; }
-        virtual bool createAcquiringEffect(ShipObject &) { ShipObjectExternals::unimplemented("ShipObjectEffects: target acquiring ClientEffect (with its tables)"); return false; }
+        virtual Object *createTargetAppearanceObject(ShipObject &, bool)
+        {
+            ShipObjectExternals::unimplemented("ShipObjectEffects: target appearance object (with its tables)");
+            return 0;
+        }
+        virtual Object *createTargetAcquiredObject(ShipObject &, bool)
+        {
+            ShipObjectExternals::unimplemented("ShipObjectEffects: target acquired appearance object (with its tables)");
+            return 0;
+        }
+        virtual bool createAcquiringEffect(ShipObject &)
+        {
+            ShipObjectExternals::unimplemented("ShipObjectEffects: target acquiring ClientEffect (with its tables)");
+            return false;
+        }
         virtual void destroyAcquiringEffect(ShipObject &) {}
         virtual void playTargetAppearanceEffect(ShipObject &, bool, bool) { ShipObjectExternals::unimplemented("ShipObjectEffects: target on / off ClientEffect (with its tables)"); }
-        virtual Object *createComponentBlip(ShipObject &, Object &, const Transform *, float) { ShipObjectExternals::unimplemented("ShipObjectEffects: component target blip"); return 0; }
+        virtual Object *createComponentBlip(ShipObject &, Object &, const Transform *, float)
+        {
+            ShipObjectExternals::unimplemented("ShipObjectEffects: component target blip");
+            return 0;
+        }
         virtual void playTargetSound(ShipObject &, TargetSound sound)
         {
             ShipObjectExternals::unimplemented(sound == TS_targetOn ? "ShipTargetAppearanceManager target on sound"
@@ -61,7 +78,7 @@ namespace
         return s_backend ? *s_backend : nullBackend;
     }
 
-    void killWatched(ShipObjectEffects::ObjectWatcher &watcher)   // (**(vtable + 0x18))() on the watched object, then the watcher is nulled
+    void killWatched(ShipObjectEffects::ObjectWatcher &watcher)   // kills the watched object, then the watcher is nulled
     {
         Object *const object = watcher.getPointer();
         if (object)
@@ -102,7 +119,7 @@ ShipObjectEffects::ShipObjectEffects(ShipObject &ship)
 ShipObjectEffects::~ShipObjectEffects()
 {
     if (m_ship)
-        backend().destroy(*m_ship);   // the effect half's objects of (thrusters, booster sound, fly by template, contrail / glow lists)
+        backend().destroy(*m_ship);   // the effect half's objects (thrusters, booster sound, fly by template, contrail / glow lists)
     m_ship = 0;
     removeThrusterEffects();
     delete m_contrails;
@@ -149,7 +166,12 @@ void ShipObjectEffects::resetEngineEffects(ClientObject *child, int chassisSlot)
         backend().resetEngineEffects(*m_ship, *child, chassisSlot);
 }
 
-void ShipObjectEffects::removeThrusterEffects() { if (m_ship) backend().removeThrusterEffects(*m_ship); }
+void ShipObjectEffects::removeThrusterEffects()
+{
+    if (m_ship)
+        backend().removeThrusterEffects(*m_ship);
+}
+
 void ShipObjectEffects::removeBoosterEffect() { backend().removeBoosterEffect(*m_ship); }
 
 void ShipObjectEffects::clearContrails()   // every contrail object is killed, the list emptied
@@ -180,7 +202,7 @@ void ShipObjectEffects::setTargetAppearanceObjectActive(bool active)
     {
         Object *const object = backend().createTargetAppearanceObject(*m_ship, wholeShip);
         m_targetAppearanceObject = object;
-        backend().getTargetAppearanceParameters(*m_ship, m_targetAppearanceSilhouetteDistance, m_targetAppearanceUseParentOrientation);   // +0x2c, +0x28
+        backend().getTargetAppearanceParameters(*m_ship, m_targetAppearanceSilhouetteDistance, m_targetAppearanceUseParentOrientation);
     }
 }
 
@@ -202,8 +224,8 @@ void ShipObjectEffects::setTargetAppearanceActive(bool active)
 void ShipObjectEffects::setTargetAppearanceSlot(int chassisSlot)
 {
     ShipObject &ship = *m_ship;
-    const int got = ship.getGameObjectType();
-    if ((got == 0x20000002 || got == 0x20000003) && chassisSlot != kNoSlot)
+    const int gameObjectType = ship.getGameObjectType();
+    if ((gameObjectType == GameObjectTypes::GOT_ship_capital || gameObjectType == GameObjectTypes::GOT_ship_station) && chassisSlot != kNoSlot)
     {
         if (m_targetComponentAppearances == 0 || chassisSlot != m_targetComponentSlot)
         {
@@ -330,42 +352,42 @@ void ShipObjectEffects::removeAllTargetingEffects()
 // The countdown of the acquiring effect runs on the frame time.
 void ShipObjectEffects::updateTargetAppearance(float elapsedTime)
 {
-    const Appearance *const appearance = m_ship->getAppearance();                                  // +0x28
+    const Appearance *const appearance = m_ship->getAppearance();
     if (appearance && appearance->getRenderedThisFrame())
     {
         const Vector intercept_w = ShipObject::getTargetInterceptPosition_w(0.0f, *m_ship);
-        Object *const target = m_targetAppearanceObject.getPointer();                               // +0x18
+        Object *const target = m_targetAppearanceObject.getPointer();
         const Object *const player = Game::getPlayerCreature();
         if (target && player)
         {
             const Transform &playerTransform = player->getTransform_o2w();
-            const Vector playerPosition(playerTransform.matrix[0][3], playerTransform.matrix[1][3], playerTransform.matrix[2][3]);   // +0xc / +0x1c / +0x2c
+            const Vector playerPosition(playerTransform.matrix[0][3], playerTransform.matrix[1][3], playerTransform.matrix[2][3]);
             Vector toward(static_cast<float>(r(static_cast<double>(intercept_w.x) - playerPosition.x)), static_cast<float>(r(static_cast<double>(intercept_w.y) - playerPosition.y)),
                           static_cast<float>(r(static_cast<double>(intercept_w.z) - playerPosition.z)));
             Vector position = intercept_w;
             if (toward.normalize())
             {
-                const double s = m_targetAppearanceSilhouetteDistance;                             // +0x2c
-                const float y = static_cast<float>(r(static_cast<double>(toward.y) * s));            // stored
-                const float z = static_cast<float>(r(static_cast<double>(toward.z) * s));            // stored
+                const double s = m_targetAppearanceSilhouetteDistance;
+                const float y = static_cast<float>(r(static_cast<double>(toward.y) * s));            // stored as a float (the x product stays in the register)
+                const float z = static_cast<float>(r(static_cast<double>(toward.z) * s));            // stored as a float
                 position = Vector(static_cast<float>(r(static_cast<double>(intercept_w.x) + r(static_cast<double>(toward.x) * s))),
                                   static_cast<float>(r(static_cast<double>(intercept_w.y) + y)), static_cast<float>(r(static_cast<double>(intercept_w.z) + z)));
             }
-            if (const Object *const parent = target->getAttachedTo())                               // +0x34
+            if (const Object *const parent = target->getAttachedTo())
                 position = parent->getTransform_o2w().rotateTranslate_p2l(position);
             target->setPosition_p(position);
-            if (!m_targetAppearanceUseParentOrientation)                                            // +0x28
+            if (!m_targetAppearanceUseParentOrientation)
             {
-                Transform transform = target->getTransform_o2p();                                   // the rotation reset, the cache flag, rotationChanged (+0x54)
+                Transform transform = target->getTransform_o2p();                                   // the rotation reset
                 transform.resetRotate_l2p();
                 target->setTransform_o2p(transform);
                 target->lookAt_w(playerPosition);
             }
         }
-        if (Object *const acquired = m_targetAcquiredAppearanceObject.getPointer())                 // +0x34
+        if (Object *const acquired = m_targetAcquiredAppearanceObject.getPointer())
         {
             if (const Object *const parent = acquired->getAttachedTo())
-                acquired->setPosition_p(parent->getTransform_o2w().rotateTranslate_p2l(intercept_w));   // positionChanged (+0x50)
+                acquired->setPosition_p(parent->getTransform_o2w().rotateTranslate_p2l(intercept_w));
             else
                 acquired->setPosition_p(intercept_w);
         }

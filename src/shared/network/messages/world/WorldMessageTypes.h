@@ -1,4 +1,5 @@
 // WorldMessageTypes.h -- wire value types shared by the "world / space / misc" game messages.
+//
 #ifndef SWG_NETWORKMESSAGES_WORLD_WORLDMESSAGETYPES_H
 #define SWG_NETWORKMESSAGES_WORLD_WORLDMESSAGETYPES_H
 
@@ -13,16 +14,16 @@
 // ---- the "Packed*" helpers of sharedUtility (compact ship-space values) ------------------------------------------------
 // The compress paths are x87 code in the client: float inputs are widened, multiplied in 53-bit precision (control word
 // 0x27F) by a float constant and converted with __ftol (truncation); the clamp is the ordered/unordered compare sequence
-// "x < lo ? lo : (x <= hi || unordered ? x : hi)". The code here replays exactly that with double arithmetic.
+// "x < lo ? lo : (x <= hi || unordered ? x : hi)". This code replays exactly that with double arithmetic.
 
-// Three int16 values; set() stores clamp(+-8000) * 4.0958748 for each coordinate.
+// set: 3 x clamp(+-8000) * 4.0958748 -> int16.
 struct PackedPosition
 {
     int16_t x = 0, y = 0, z = 0;
     PackedPosition() = default;
     explicit PackedPosition(const Vector &v) { set(v); }
     void set(const Vector &v);
-    Vector get() const; // scales each coordinate back by 8000/32767
+    Vector get() const; // scale 8000/32767
 };
 void put(Archive::ByteStream &target, const PackedPosition &v);
 void get(Archive::ReadIterator &source, PackedPosition &v);
@@ -58,7 +59,7 @@ struct PackedVelocity
 void put(Archive::ByteStream &target, const PackedVelocity &v);
 void get(Archive::ReadIterator &source, PackedVelocity &v);
 
-// int8 rate: clamp(+-pi/2) * (127 / (pi/2)).  ShipUpdateTransformMessage packs its rotation rates this way.
+// int8 rate: clamp(+-pi/2) * (127 / (pi/2)). Set by the ShipUpdateTransformMessage constructor.
 struct PackedRotationRate
 {
     int8_t value = 0;
@@ -66,7 +67,7 @@ struct PackedRotationRate
     float get() const;
 };
 
-// NebulaLightningData (CreateNebulaLightningMessage member; pack, unpack)
+// NebulaLightningData (CreateNebulaLightningMessage member)
 struct NebulaLightningData
 {
     uint16_t lightningId = 0;
@@ -79,17 +80,17 @@ struct NebulaLightningData
 void put(Archive::ByteStream &target, const NebulaLightningData &v);
 void get(Archive::ReadIterator &source, NebulaLightningData &v);
 
-// StringId on the wire (AutoVariable vtable, pack)
+// StringId on the wire
 struct StringIdWire
 {
     std::string table;
-    uint32_t textIndex = 0; // written as given, but ignored by the unpack (always 0 on the wire in captures/Core3)
+    uint32_t textIndex = 0; // written as given, but ignored by the unpack (always 0 on the wire)
     std::string text;
 };
 void put(Archive::ByteStream &target, const StringIdWire &v);
 void get(Archive::ReadIterator &source, StringIdWire &v);
 
-// AIPathInfo node: u32 + u8 (element of AutoArray, pack, unpack)
+// AIPathInfo node: u32 + u8 (element of AutoArray)
 struct AIPathNode
 {
     uint32_t nodeId = 0;

@@ -53,4 +53,9 @@ void UtilityDiag::setRecording(bool enable)
 const std::vector<std::string> &UtilityDiag::recordedWarnings() { return s_warnings; }
 const std::vector<std::string> &UtilityDiag::recordedUnimplemented() { return s_unimplemented; }
 unsigned UtilityDiag::warningCount() { return static_cast<unsigned>(FoundationDebug::getWarningCount()); }
-void UtilityDiag::resetRecorded() { std::lock_guard<std::mutex> g(s_lock); s_warnings.clear(); s_unimplemented.clear(); }
+void UtilityDiag::resetRecorded()
+{
+    std::lock_guard<std::mutex> g(s_lock);
+    s_warnings.clear();
+    s_unimplemented.clear();
+}

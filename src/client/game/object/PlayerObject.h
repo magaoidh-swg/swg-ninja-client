@@ -41,7 +41,7 @@ public:
         // the callback of the variable +0x51c: the "game_language:language_current" system message, then SpokenLangaugeChanged(1)
         void (*spokenLanguageChanged)(const PlayerObject &);
         void (*jediStateChanged)(const PlayerObject &);                           // the callback of the variable +0x6a4: JediStateChanged
-        // the waypoint maps (they emit Messages::WaypointsChanged) and the quest callbacks (CompletedQuestsChanged,
+        // the waypoint maps (emit Messages::WaypointsChanged) and the quest callbacks (CompletedQuestsChanged
         // ActiveQuestsChanged, QuestsChanged); their listeners are the datapad screens
         void (*waypointsChanged)(const PlayerObject &);
         void (*completedQuestsChanged)(const PlayerObject &);
@@ -65,8 +65,8 @@ public:
     static bool getHasAdminCommand();
 
     // the callback classes of the AutoDeltaVariableCallback members (Callbacks::MatchMakingCharacterIdChanged,
-    // SpokenLanguageChanged, JediStateChanged, DefaultCallback<Messages::ExperienceChanged, int>)
-    // the draft schematic vector callbacks (erase / insert) emit these MessageDispatch messages with
+    // SpokenLanguageChanged, JediStateChanged, DefaultCallback<Messages::ExperienceChanged, int>).
+    // The draft schematic vector callbacks (erase / insert) emit these MessageDispatch messages with
     // the player and the crc pair; DraftSchematicManager listens for the local player.  Connect with Callback::connect(object, method, (tag *)0).
     struct Messages
     {
@@ -79,7 +79,7 @@ public:
         struct DraftSchematicAdded {};
         struct DraftSchematicRemoved {};
         // Transceiver<const PlayerObject &, DraftSchematicsChanged>, emitted by the onChanged callback of the +0x2d8 vector (installed by the constructor,
-        // removed by endBaselines).  The original client connects nothing to it.
+        // removed by endBaselines).  The image connects nothing to it (its type descriptor is referenced by the emitter and the transceiver's own members only)
         struct DraftSchematicsChanged {};
     };
 
@@ -105,7 +105,7 @@ public:
     void alterPlayer(float time);
 
     // the waypoint objects of the player's waypoint maps that the datapad does not hold yet are made (GroundScene::processEvent at the end of loading, for
-    // the local player).  The per-frame alterPlayer does the same as soon as the datapad exists (replayBaselineWaypoints); this is the original's own call
+    // the local player).  The per-frame alterPlayer of this code base does the same as soon as the datapad exists (replayBaselineWaypoints); this is the original's own call
     void createMissingWaypointObjects();
 
     // ---- commands (the "abilities" of the player)
@@ -115,8 +115,8 @@ public:
     const std::vector<std::string> &getCommands() const { return m_commands.get(); }
 
     // draft schematics and experience (CreatureObject forwards to these)
-    void addDraftSchematic(uint32_t serverCrc, uint32_t sharedCrc);       // push_back (vtable +0x2c) of the pair
-    void removeDraftSchematic(uint32_t serverCrc, uint32_t sharedCrc);    // erase (vtable +0x24) of the first equal pair
+    void addDraftSchematic(uint32_t serverCrc, uint32_t sharedCrc);       // push_back of the pair
+    void removeDraftSchematic(uint32_t serverCrc, uint32_t sharedCrc);    // erase of the first equal pair
     void setExperience(const std::string &name, int amount);              // m_experience.set(name, amount)
     bool getExperience(const std::string &name, int &amount) const;       // false and `amount` untouched without an entry
 
@@ -127,7 +127,7 @@ public:
     const Unicode::String &getLocalizedTitle() const { return m_localizedTitle; }                       // +0x414
     int getBirthDate() const { return m_birthDate.get(); }                                              // +0x540
     int getPlayedTime() const { return m_playedTime.get(); }                                            // +0x554
-    float getPlayedTimeTimer() const { return m_timer; }                                                // +0x56c: seconds since +0x554 last changed
+    float getPlayedTimeTimer() const { return m_timer; }                                                // 0x56c: seconds since +0x554 last changed
     uint8_t getPrivilegeFlag() const { return m_privilegeFlag.get(); }                                  // +0x5e8
     const Archive::AutoDeltaMap<std::string, int, PlayerObject> &getExperience() const { return m_experience; }   // +0x310
     const Archive::AutoDeltaMap<NetworkId, PlayerWaypoint, PlayerObject> &getWaypoints() const { return m_waypoints; }   // +0x538
@@ -173,8 +173,8 @@ public:
     // character page receive)
     void requestBadges() const;
 
-    // role play / match making flags.  The bits are the ones of the +0x44c variable (the value is at +0x458); the toggles are commands to the server that act only
-    // on the local player's own object (Game::getPlayerObject() == this) and carry no target (NetworkId::cms_invalid) and no parameters.
+    // ---- role play / match making flags.  The bits are the ones of the +0x44c variable (the value is at +0x458); the toggles are commands to the server that act only
+    // on the local player's own object (Game::getPlayerObject == this) and carry no target (NetworkId::cms_invalid) and no parameters.
     const PlayerBitSet128 &getMatchMakingPersonalId() const { return m_profileBits.get(); }   // the address of the value of the +0x420 variable (+0x42c); getProfileBits is the same
     void toggleAnonymous() const;                                      // command "anon"
     bool isAnonymous() const;                                          // bit 0x7f
@@ -190,22 +190,22 @@ public:
     bool isDisplayingFactionRank() const;                              // bit 9
     bool isLinkDead() const;                                           // bit 8
 
-    // title and languages
+    // ---- title and languages
     // nothing when the title is the current one, else the "setCurrentSkillTitle" command (no target, the title as the parameter)
     void setTitle(const std::string &title);
     // a valid language (GameLanguageManager::isLanguageValid) that differs from the current one sends "setSpokenLanguage" with the id as text.  "Differs" is the
-    // original's own test: the machine code (neg / sbb / inc / cmp) compares (current language == 0 ? 1 : 0) with the id, not the language with the id
+    // original's own test: it compares (current language == 0 ? 1 : 0) with the id, not the language with the id
     void setSpokenLanguage(int languageId);
-    int getSpokenLanguage() const { return m_language.get(); }         // +0x528, the value of the +0x51c variable
+    int getSpokenLanguage() const { return m_language.get(); }         // +0x528 (the value of the +0x51c variable)
     // only for the local player's object; the skill mod "<language>_speak" / "<language>_comprehend" (GameLanguageManager) of the player
     // creature (Game::getPlayerCreature) must be above zero (base + bonus); comprehension falls back to "language_all_comprehend"
     bool speaksLanguage(int languageId) const;
     bool comprehendsLanguage(int languageId) const;
 
     // the other accessors
-    void setLastSitOnAttemptUniqueId(uint32_t id) { m_lastSitOnAttemptUniqueId = id; }         // +0x600; the chair the player tried to sit on, CommandCppFuncs::sitClient
+    void setLastSitOnAttemptUniqueId(uint32_t id) { m_lastSitOnAttemptUniqueId = id; }         // +0x600 (the chair the player tried to sit on, CommandCppFuncs::sitClient)
     uint32_t getLastSitOnAttemptUniqueId() const { return m_lastSitOnAttemptUniqueId; }
-    // __ftol (truncation, the low dword) of the float timer + the played time variable: the seconds the character has played, counted up between the server's updates
+    // the truncated float timer plus the played time variable: the seconds the character has played, counted up between the server's updates
     int getPlayedSeconds() const { return playedSecondsOf(m_playedTime.get(), m_timer); }
     static int playedSecondsOf(int playedTime, float timer);
     void clientSetMaxForcePower(int value);                            // sets the variable when it differs
@@ -214,18 +214,18 @@ public:
     int getMaxFood() const { return m_foodMax.get(); }
     int getDrink() const { return m_drinkFilling.get(); }
     int getMaxDrink() const { return m_drinkMax.get(); }
-    int getMeds() const { return m_medsFilling.get(); }                // +0x5cc; no caller in the original client
-    int getMaxMeds() const { return m_medsMax.get(); }                 // +0x5e0; no caller in the original client
+    int getMeds() const { return m_medsFilling.get(); }                // +0x5cc
+    int getMaxMeds() const { return m_medsMax.get(); }                 // +0x5e0
     // the virtual PlayerObject adds to the IntangibleObject vtable: the jedi state value (+0x6b0) is exactly 2, 4 or 8 (a compare chain, not a mask)
     virtual bool isJedi() const;
-    bool isNormalPlayer() const { return m_privilegeFlag.get() == 0; }                     // +0x5f4 == 0; no caller in the original client
+    bool isNormalPlayer() const { return m_privilegeFlag.get() == 0; }                     // +0x5f4 == 0
     bool isCustomerServiceRepresentative() const { return m_privilegeFlag.get() == 1; }
     bool isDeveloper() const { return m_privilegeFlag.get() == 2; }
 
-    // quests: the bit arrays are indexed by the row of the quest table, the quest map by the quest's crc
+    // ---- quests: the bit arrays are indexed by the row of the quest table, the quest map by the quest's crc
     bool isQuestActive(uint32_t row) const { return m_activeQuests.get().test(row); }
     bool isQuestComplete(uint32_t row) const { return m_completedQuests.get().test(row); }
-    // The active quests (the entries whose flags byte is 0: not completed, not failed) / all entries: QuestManager::getQuest(crc) of every key in key order, a
+    // the active quests (the entries whose flags byte is 0: not completed, not failed) / all entries: QuestManager::getQuest(crc) of every key in key order, a
     // quest that the manager does not know is skipped; the quests are appended to `result`
     void questGetActiveQuests(std::vector<const Quest *> &result) const;
     void questGetAllQuests(std::vector<const Quest *> &result) const;
@@ -251,7 +251,7 @@ private:
     Archive::AutoDeltaVariable<int> m_craftingStage;                                    // +0x3b0
     Archive::AutoDeltaVariable<NetworkId> m_nearestCraftingStation;                     // +0x3c8
     Unicode::String m_biography;                                                        // +0x3f8 (client side, not an AutoDelta variable)
-    mutable bool m_biographyRequested;                                                  // +0x410: the local player's biography was asked for (requestBiography sets it)
+    mutable bool m_biographyRequested;                                                  // 0x410: the local player's biography was asked for (sets it)
     bool m_biographyRetrieved;                                                          // +0x411
     Archive::AutoDeltaVariable<PlayerBitSet128> m_profileBits;                          // +0x420
     Archive::AutoDeltaVariableCallback<PlayerBitSet128, Callbacks::WhoStatusChanged, PlayerObject> m_matchmakingBits;   // +0x44c (owner at +0x47c)
@@ -265,7 +265,7 @@ private:
     Archive::AutoDeltaVariable<int> m_playedTime;                                       // +0x554
     bool m_baselineWaypointsReplayed;                                                   // not in the original (see replayBaselineWaypoints)
     bool m_waypointCallbacksInstalled;                                                  // not in the original
-    uint32_t m_timerKey;                                                                // +0x568: copy of the counter at +0x560
+    uint32_t m_timerKey;                                                                // 0x568: copy of the counter at +0x560
     float m_timer;                                                                      // +0x56c
     Archive::AutoDeltaVariable<int> m_foodFilling;                                      // +0x570
     Archive::AutoDeltaVariable<int> m_foodMax;                                          // +0x584
@@ -274,14 +274,14 @@ private:
     Archive::AutoDeltaVariable<int> m_medsFilling;                                      // +0x5c0
     Archive::AutoDeltaVariable<int> m_medsMax;                                          // +0x5d4
     Archive::AutoDeltaVariableCallback<uint8_t, Callbacks::PrivilegeChanged, PlayerObject> m_privilegeFlag;   // +0x5e8 (owner at +0x5fc, set by the constructor)
-    uint32_t m_lastSitOnAttemptUniqueId;                                                // +0x600
-    Unicode::String m_localizedTitle;                                                   // +0x414: the title as the skill title table localizes it
+    uint32_t m_lastSitOnAttemptUniqueId;                                                // 0x600
+    Unicode::String m_localizedTitle;                                                   // 0x414: the title as the skill title table localizes it
     Archive::AutoDeltaVariableCallback<PlayerByteBitArray, Callbacks::CompletedQuestsChanged, PlayerObject> m_completedQuests;   // +0x604 (owner at +0x634)
     Archive::AutoDeltaVariableCallback<PlayerByteBitArray, Callbacks::ActiveQuestsChanged, PlayerObject> m_activeQuests;         // +0x638 (owner at +0x668)
     Archive::AutoDeltaMap<uint32_t, PlayerQuestData, PlayerObject> m_quests;            // +0x66c
     Archive::AutoDeltaVariableCallback<int, Callbacks::JediStateChanged, PlayerObject> m_jediState;     // +0x6a4 (owner at +0x6bc)
 
-    // the change callbacks that setPlayerSpecificCallbacks installs
+    // the change callbacks of the variables
     void experienceEntryChanged(const std::string &, const int &);
     void experienceEntrySet(const std::string &, const int &, const int &);
     void commandsModified();
@@ -303,7 +303,7 @@ private:
     void questEntryChanged(const uint32_t &, const PlayerQuestData &);
     void questEntrySet(const uint32_t &, const PlayerQuestData &, const PlayerQuestData &);
     bool replayBaselineWaypoints();                                                               // not in the original: the baseline entries get their waypoint objects
-    void recomputeAdminFlag();                                                          // scans the command list for "admin"
+    void recomputeAdminFlag();                                                          // the scan
     friend struct Callbacks::TitleChanged;
     friend struct Callbacks::PrivilegeChanged;
     friend struct Callbacks::CompletedQuestsChanged;

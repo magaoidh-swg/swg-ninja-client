@@ -1,4 +1,4 @@
-// TreeFileName.cpp -- see TreeFileName.h.  Moved unchanged from TreeFile::fixUpFileNameImpl (src/shared/sharedFile/TreeFile.cpp).
+// TreeFileName.cpp -- see TreeFileName.h.  The one implementation behind TreeFile::fixUpFileNameImpl (src/shared/sharedFile/TreeFile.cpp).
 #include "TreeFileName.h"
 
 namespace
@@ -11,34 +11,36 @@ namespace
 void TreeFileName::fixUp(char *output, const char *fileName)
 {
     bool previousIsSlash = false;
-    const char *p = fileName;
-    while (*p == '\\' || *p == '/')
-        ++p;
+    const char *input = fileName;
+    while (*input == '\\' || *input == '/')
+        ++input;
 
-    char c = *p;
+    char c = *input;
     bool inDotDotRun = false;
     while (c == '.')
     {
-        if (!isSlash(p[1]))
+        if (!isSlash(input[1]))
         {
-            inDotDotRun = true;     // *p == '.'
+            inDotDotRun = true;     // a '.' that does not start a "./" prefix
             break;
         }
-        p += 2;
-        c = *p;
+        input += 2;
+        c = *input;
     }
     while (inDotDotRun)
     {
-        if (p[1] != '.')
+        // skip "../" prefixes
+        if (input[1] != '.')
             break;
-        if (!isSlash(p[2]))
+        if (!isSlash(input[2]))
             break;
-        p += 3;
-        if (*p != '.')
+        input += 3;
+        if (*input != '.')
             break;
     }
 
-    c = *p;
+    // copy the rest
+    c = *input;
     if (c == '\0')
     {
         *output = 0;
@@ -65,7 +67,7 @@ void TreeFileName::fixUp(char *output, const char *fileName)
             previousIsSlash = currentIsSlash;
             ++output;
         }
-        c = *++p;
+        c = *++input;
         if (c == '\0')
         {
             *output = 0;

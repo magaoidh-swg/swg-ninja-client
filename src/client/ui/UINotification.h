@@ -40,7 +40,7 @@ public:
     void SendNotification(UINotification::Code code, UIBaseObject *context, bool repeating = false);
     bool HasListener(const UINotification &, bool &pendingAdd, bool &pendingRemove) const;
     bool IsNotifying() const { return mNotifying; }
-    // reconstruction diagnostics, no original counterpart: the listeners (UIClock: the per frame listeners of the UI), for the "[perf]" probe
+    // Reconstruction diagnostics, no original counterpart: the listeners (UIClock: the per frame listeners of the UI), for the "[perf]" probe
     size_t GetListenerCount() const { return (mListeners ? mListeners->size() : 0) + (mListenersPendingAdd ? mListenersPendingAdd->size() : 0); }
 
 private:

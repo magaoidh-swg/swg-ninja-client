@@ -10,6 +10,7 @@
 #include "EnvironmentMath.h"
 #include "Fatal.h"
 #include "Game.h"
+#include "MathCommon.h"
 #include "PortalProperty.h"
 #include "Random.h"
 #include "ShipChassis.h"
@@ -20,6 +21,7 @@
 #include "ShipTurretManager.h"
 #include "StringId.h"
 #include "X87Precision.h"
+#include "X87Instructions.h"   // the x87 idioms as ml64 routines on x64
 
 #include <algorithm>
 #include <cfloat>
@@ -48,7 +50,7 @@ namespace
         return request;
     }
 
-    uint32_t s_lastOpenWingsTimeMs = 0;   // the low 32 bits of Clock::timeMs (compare them unsigned, cmp / jb / jbe)
+    uint32_t s_lastOpenWingsTimeMs = 0;   // the low 32 bits of Clock::timeMs (compare them unsigned)
     const std::string s_spaceInteractionTable("space/space_interaction");
 
     // the space_interaction messages of failed weapon fire (static StringIds ..)
@@ -73,23 +75,14 @@ namespace
     }
 
     const float cs_minimumTargetLeadProjectSpeed = 0.001f;
-    const float kPiTimes2 = 6.2831855f;   // PI + PI evaluated by the static initialiser
+    // 2 pi is SharedMath::PI_TIMES_2 (PI + PI evaluated by the static initialiser)
 
-    // fld y; fld x; fpatan; fstp: the transcendental is not affected by the precision control (CameraMath::x87Atan2 with register operands)
+    // atan2 as the x87 fpatan instruction computes it, stored as a float: the transcendental is not affected by the precision control (CameraMath::x87Atan2
+    // with register operands)
     float x87Atan2(double y, double x)
     {
         float result = 0.0f;
-#if defined(_M_IX86)
-        __asm
-        {
-            fld qword ptr [y]
-            fld qword ptr [x]
-            fpatan
-            fstp dword ptr [result]
-        }
-#else
-        result = static_cast<float>(std::atan2(y, x));
-#endif
+        result = X87::Instr::fpatanToFloat(y, x);   // fpatan itself (ml64)
         return result;
     }
 
@@ -184,17 +177,17 @@ void ShipObject::orientShipTurret(int weaponIndex, float &yaw, float &pitch)
     const float minPitch = ShipTurretManager::getTurretMinPitch(chassis, weaponIndex);
     const float maxPitch = ShipTurretManager::getTurretMaxPitch(chassis, weaponIndex);
 
-    if (r(r(static_cast<double>(maxYaw) - static_cast<double>(minYaw)) + 0.001) < static_cast<double>(kPiTimes2))
+    if (r(r(static_cast<double>(maxYaw) - static_cast<double>(minYaw)) + 0.001) < static_cast<double>(SharedMath::PI_TIMES_2))
     {
-        // fcomp min (test ah,5 / jp) then fcomp max (test ah,0x41 / jne): an unordered (NaN) angle is kept
+        // compared with the minimum, then with the maximum: an unordered (NaN) angle is kept
         if (yaw < minYaw)
             yaw = minYaw;
         else if (maxYaw < yaw)
             yaw = maxYaw;
     }
-    if (r(r(static_cast<double>(maxPitch) - static_cast<double>(minPitch)) + 0.001) < static_cast<double>(kPiTimes2))
+    if (r(r(static_cast<double>(maxPitch) - static_cast<double>(minPitch)) + 0.001) < static_cast<double>(SharedMath::PI_TIMES_2))
     {
-        // fcomp min (test ah,5 / jp) then fcomp max (test ah,0x41 / jne): an unordered (NaN) angle is kept
+        // compared with the minimum, then with the maximum: an unordered (NaN) angle is kept
         if (pitch < minPitch)
             pitch = minPitch;
         else if (maxPitch < pitch)
@@ -263,7 +256,8 @@ void ShipObject::orientShipTurret(int weaponIndex, const Vector &targetPosition_
 }
 
 // the zone map display objects of the cockpit cell (the hardpoints "display1" and "display2" of the appearance; each gets a slowly
-// rotating zone map in the "cockpit" cell, the second one rotating the other way).  The zone map object belongs to the user interface package.
+// rotating zone map in the "cockpit" cell, the second one rotating the other way).  The zone map object (ZoneMapObject, src/client/game/spaceVisuals) is
+// created through the attachZoneMapObject hook.
 void ShipObject::attachDisplayObjects()
 {
     PortalProperty *const portalProperty = static_cast<PortalProperty *>(getPortalProperty());
@@ -635,7 +629,7 @@ double ShipObject::getTargetLeadTimeOfFlight(const Vector &headingTargetToPlayer
             }
         }
     }
-    // fld distance; fdiv speed; ret: the quotient is returned in st0 without a store, so it keeps the precision of the control word
+    // distance / speed: the original returns the quotient on the x87 stack without storing it, so it keeps the precision of the control word
     return r(static_cast<double>(distanceToTarget) / static_cast<double>(projectileSpeed));
 }
 
@@ -694,7 +688,7 @@ bool ShipObject::getTargetLeadPosition_w(Vector &targetPosition_w, const Object 
                     Vector direction = lookAtShip->getShipVelocity_w();
                     if (direction.approximateNormalize())
                     {
-                        // fld 0.001; fchs; fcomp speed / fld speed; fcomp 0.001: the lead is computed for speed < -0.001 or speed > 0.001
+                        // the lead is computed for speed < -0.001 or speed > 0.001
                         // (an unordered speed passes the first test)
                         if (!(-0.001f <= projectileSpeed) || 0.001f < projectileSpeed)
                         {
@@ -897,7 +891,7 @@ float ShipObject::getTimeUntilMissileTargetAcquisition() const
     ShipObjectExternals::Hooks &h = ShipObjectExternals::hooks();
     int weaponIndex = 0;
     if (h.getWeaponIndexFromCurrentGroup)
-        weaponIndex = h.getWeaponIndexFromCurrentGroup(1);
+        weaponIndex = h.getWeaponIndexFromCurrentGroup(1);   // 1 = GT_Missile
     else
         ShipObjectExternals::unimplemented("ShipWeaponGroupManager::getWeaponIndexFromCurrentGroup");
     if (isMissile(weaponIndex))
@@ -912,9 +906,15 @@ float ShipObject::getTimeUntilMissileTargetAcquisition() const
 void ShipObject::updateMissiles(float elapsedTime)
 {
     if (getPlayerContainingShip() != this)
+    {
+        // New code, no counterpart in the original: the timers do not run here; their pacing still takes the scheduler's count, so that the first alter in which
+        // they run gets that frame as the original's code path does (on the original's code path this returns the time and changes nothing)
+        bool ended = true;
+        static_cast<void>(m_refireFrames.step(elapsedTime, ended));
         return;
+    }
     ShipObjectExternals::Hooks &h = ShipObjectExternals::hooks();
-    Object *const target = m_pilotLookAtTarget.get().getObject();   // (0xc30)
+    Object *const target = m_pilotLookAtTarget.get().getObject();
 
     // the weapon group manager: current missile weapon index / group
     if (getPlayerPilotedShip() == this)
@@ -936,19 +936,47 @@ void ShipObject::updateMissiles(float elapsedTime)
     m_hasTargetAcquiring = false;
     m_hasTargetAcquired = false;
 
+    const float refireTime = refireTimerTime(elapsedTime);
     for (int weaponIndex = 0; weaponIndex < cms_numWeaponIndices; ++weaponIndex)
     {
-        ShipWeaponStatus &status = m_shipWeaponStatusMap[weaponIndex];
-        const float refire = getWeaponActualRefireRate(weaponIndex + ShipChassisSlotType::SCST_weapon_first);
-        // expire = refire + 0.1f (float constant, biased so the server expires first) and time += elapsed are both
-        // stored (fst) but compared in the registers
-        const double expire = r(static_cast<double>(refire) + static_cast<double>(0.1f));
-        const double time = r(static_cast<double>(elapsedTime) + static_cast<double>(status.refireTimer.getElapsedTime()));
-        status.refireTimer.setExpireTime(static_cast<float>(expire));
-        status.refireTimer.setElapsedTime(static_cast<float>(time));
-        const bool ready = time >= expire;   // test ah, 1: an unordered compare is not ready
+        const bool ready = advanceRefireTimer(weaponIndex, refireTime);
         updateTargetAcquisition(target, elapsedTime, weaponIndex, currentMissileIndex == weaponIndex, ready);
     }
+}
+
+// New code, no counterpart in the original: the time the refire timers get in this alter.  The original's updateMissiles adds the alter time, and fireWeapon resets a timer
+// to 0 when it fires (the time past the refire time is lost), so a weapon's period is a whole number of frames and would shorten at a higher frame rate.  With
+// the original's pacing emulated (HighFrameRate.h) the timers count the frames of that pacing as the DataTransform timers do (OriginalSchedulerFrames: the
+// scheduler's 33 ms of every one that ended since the last alter), so the weapons fire on the original's frames; otherwise this is the alter time, as in the
+// original.  The missile acquisition keeps the alter time (it is not reset by a shot).
+float ShipObject::refireTimerTime(float elapsedTime)
+{
+    bool ended = true;
+    return m_refireFrames.step(elapsedTime, ended);
+}
+
+// the refire timer of the weapon `weaponIndex` (part): ready to fire when its time reaches its expire time
+bool ShipObject::advanceRefireTimer(int weaponIndex, float refireTime)
+{
+    ShipWeaponStatus &status = m_shipWeaponStatusMap[weaponIndex];
+    const float refire = getWeaponActualRefireRate(weaponIndex + ShipChassisSlotType::SCST_weapon_first);
+    // expire = refire + 0.1f (float constant, biased so the server expires first) and time += elapsed are both
+    // stored as floats but compared at the precision of the x87 registers
+    const double expire = r(static_cast<double>(refire) + static_cast<double>(0.1f));
+    const double time = r(static_cast<double>(refireTime) + static_cast<double>(status.refireTimer.getElapsedTime()));
+    status.refireTimer.setExpireTime(static_cast<float>(expire));
+    status.refireTimer.setElapsedTime(static_cast<float>(time));
+    return time >= expire;   // an unordered compare (a NaN) is not ready
+}
+
+bool ShipObject::stepRefireTimerForTesting(int weaponIndex, float elapsedTime)
+{
+    return advanceRefireTimer(weaponIndex, refireTimerTime(elapsedTime));
+}
+
+void ShipObject::resetRefireTimerForTesting(int weaponIndex)
+{
+    m_shipWeaponStatusMap[weaponIndex].refireTimer.reset();   // fireWeapon after a shot
 }
 
 // per weapon missile lock state: is the target inside the lock cone of the missile type and within range; the acquiring countdown runs while it is
@@ -1034,7 +1062,7 @@ void ShipObject::updateTargetAcquisition(const Object *target, float elapsedTime
             if (missile.acquiring)
             {
                 // an acquired lock stays acquired and its countdown is no longer advanced; otherwise time += elapsed is stored
-                // (fst) and the register sum is compared with the expire time
+                // as a float and the register sum is compared with the expire time
                 if (!missile.acquired)
                 {
                     ShipTimer &timer = missile.missileTargetAcquisitionTimer;

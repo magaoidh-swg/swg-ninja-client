@@ -49,8 +49,8 @@ void SwgCuiCoreBindings::install()
 
     Game::hooks().disconnectFromCluster = []() { CuiLoginManager::disconnectFromCluster(); };    // the scene cleanup timer of Game::runGameLoopOnce
 
-    // the three manager updates of CuiManager::update that nothing ran
-    // CuiLoginManager::update (the cluster pings: answers are read, new pings go out every connectionServerPingPeriodMs; CuiRuntime::update called it itself until now),
+    // three manager updates of CuiManager::update:
+    // CuiLoginManager::update (the cluster pings: answers are read, new pings go out every connectionServerPingPeriodMs),
     // CuiConsoleHelper::update (the paused commands of the chat window's console helper count down and run) and ClientRegionManager::update (every five seconds
     // the region the player stands in is checked, which announces entering and leaving a named region)
     CuiManager::setUpdateStep(0x89a4c0, [](float) { CuiLoginManager::update(); });
@@ -59,7 +59,7 @@ void SwgCuiCoreBindings::install()
 
     // ---- the managers the scene change resets / starts ---------------------------------------------------------------------------------------------------
     // CuiChatRoomManager::reset: the entered rooms and the room tree are forgotten when the connection closes (SwgCuiManager::onConnectionClosed)
-    s.resetLoginState = []() { CuiChatRoomManager::reset(); };
+    s.resetChatRooms = []() { CuiChatRoomManager::reset(); };
     s.resetResourceIcons = []() { ResourceIconManager::reset(); };
     s.resetDraftSchematics = []() { DraftSchematicManager::reset(); };
     s.clearLastRegion = []() { ClientRegionManager::clearLastRegion(); };
@@ -84,15 +84,15 @@ void SwgCuiCoreBindings::install()
     s.loadMatchMakingSettings = []() { MatchMakingManager::loadUserSettings(); };
     s.alterAudio = [](float elapsedSeconds) { Audio::alter(elapsedSeconds, nullptr); };
     // SwgCuiAvatarCreationHelper::stopMusic starts with Audio::stopSound(id, fade) over the creation music's SoundId.  Nothing in the
-    // original ever writes that static (it is only constructed, destroyed and read), so it is the default SoundId (id 0)
+    // original ever writes that static (its only references are construction, destruction and reads), so it is the default SoundId (id 0)
     // and the call stops nothing; SwgCuiManager adds the fade wait (waitFading) itself.
     s.stopSounds = []() { Audio::stopSound(SoundId(), 1.0f); };
     // SwgCuiManager::install / remove call SwgCuiAvatarCreationHelper::install / remove
     s.installAvatarCreationHelper = []() { SwgCuiCreationSetup::installHelper(); };
     s.removeAvatarCreationHelper = []() { SwgCuiCreationSetup::removeHelper(); };
 
-    // the player's input scheme
-    // GroundScene (SwgCuiHudFactory::createHud): the scene's ground input map is fetched again with the profile of the player (InputScheme::fetchGroundInputMap,
+    // ---- the player's input scheme ----------------------------------------------------------------------------------------------------------------
+    // GroundScene (SwgCuiHudFactory::createHud): the scene's ground input map is fetched again with the profile of the player (InputScheme::fetchGroundInputMap
     // which reads Game::getPlayerPath through its hook)
     s.resetGroundInputScheme = []() {
         if (GroundScene *const scene = dynamic_cast<GroundScene *>(Game::getScene()))
@@ -104,13 +104,13 @@ void SwgCuiCoreBindings::install()
             return Game::getPlayerPath(path.station, path.cluster, playerName, path.characterId);
         };
 
-    // UIManager::SetCursorSet (the UIManager) on the canvas "ui_rebel_final" with the texture of the interface
+    // UIManager::SetCursorSet on the canvas "ui_rebel_final" with the texture of the interface
     // kind, "ui_rebel_final_space" in space else "ui_rebel_final"; the original asks Game itself, the callers pass it
     s.updateHudCursor = [](bool space) {
         UIManager::gUIManager().SetCursorSet("ui_rebel_final", space ? "ui_rebel_final_space" : "ui_rebel_final");
     };
 
-    // names the IME indicator window of the interface kind (vtable +0x44) and shows it (CuiIMEManager)
+    // CuiIMEManager: the first call names the IME indicator window of the interface kind, the second shows it
     s.setImeIndicator = [](const char *name, bool activate) {
         CuiIMEIndicator::setIndicator(name);
         CuiIMEIndicator::activate(activate);
@@ -150,7 +150,7 @@ std::vector<std::string> SwgCuiCoreBindings::getUnboundHooks()
 #define SWG_UNBOUND(field) if (!s.field) result.push_back(#field)
     SWG_UNBOUND(isSpaceInterface); SWG_UNBOUND(isSceneLoading); SWG_UNBOUND(isSameCharacterAsLast); SWG_UNBOUND(setDone); SWG_UNBOUND(cleanupScene);
     SWG_UNBOUND(scheduleSceneCleanup); SWG_UNBOUND(announceSceneChanged); SWG_UNBOUND(getHudSceneType); SWG_UNBOUND(isSpaceSceneId);
-    SWG_UNBOUND(resetInventoryState); SWG_UNBOUND(resetLoginState); SWG_UNBOUND(resetResourceIcons); SWG_UNBOUND(resetDraftSchematics);
+    SWG_UNBOUND(resetInventoryState); SWG_UNBOUND(resetChatRooms); SWG_UNBOUND(resetResourceIcons); SWG_UNBOUND(resetDraftSchematics);
     SWG_UNBOUND(clearLastRegion); SWG_UNBOUND(saveUserOptions); SWG_UNBOUND(setUserOptionsFileName); SWG_UNBOUND(customerServiceGameStart);
     SWG_UNBOUND(communityGameStart); SWG_UNBOUND(chatLogGameStart); SWG_UNBOUND(resetShipWeaponGroups); SWG_UNBOUND(setActionManagerSceneType);
     SWG_UNBOUND(resetAwayFromKeyboard); SWG_UNBOUND(loadClientText); SWG_UNBOUND(loadMatchMakingSettings); SWG_UNBOUND(stopSounds); SWG_UNBOUND(alterAudio);

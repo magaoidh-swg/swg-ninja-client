@@ -45,7 +45,7 @@ namespace HyperspaceStages
 {
     namespace
     {
-        // the statics of the translation unit (enter, leave, third person: zero until the file is read; the disable delay: the
+        // the statics of the translation unit (enter, leave, third person: zero until the file is read; the disable delay: the image's
         // initial value is 0x40a00000 = 5.0f, which the DATA chunk of the file replaces)
         CockpitStageData s_enterCockpitStageData;
         CockpitStageData s_leaveCockpitStageData;
@@ -60,7 +60,7 @@ namespace HyperspaceStages
         void d_deactivateSpaceEnvironment()
         {
             SpaceControlExternals::unimplemented("HyperspaceStages::deactivateSpaceEnvironmentObjects: TerrainObject::getInstance->getAppearance as a ClientSpaceTerrainAppearance "
-                                                 "-> getSpaceEnvironment() -> disableEnvironmentForHyperspace() (the space terrain belongs to another library)");
+                                                 "-> getSpaceEnvironment().disableEnvironmentForHyperspace() is not bound (the space terrain belongs to the space scene code)");
         }
         Object *d_getPlayer() { return Game::getPlayer(); }
         const SoundTemplate *d_fetchSoundTemplate(const char *path) { return SoundTemplateList::fetch(path); }
@@ -96,15 +96,15 @@ namespace HyperspaceStages
         // transitions off, active.
         void placeCameraAtCockpit(GameCamera &camera, CellProperty *cell, const Transform &offset)
         {
-            camera.setParentCell(cell);                                                    // vtable +0x34
+            camera.setParentCell(cell);
             CellProperty::setPortalTransitionsEnabled(false);
-            camera.setTransform_o2p(offset);                                               // the 12 floats copied to +0x50, then positionAndRotationChanged (+0x58)
+            camera.setTransform_o2p(offset);
             CellProperty::setPortalTransitionsEnabled(true);
-            camera.setActive(true);                                                        // vtable +0x30
+            camera.setActive(true);
         }
 
-        // SaveCameraParameters (save from the source camera, restore into the stage camera) as the stages inline it: the near plane (+0xf8), far plane (+0xfc) and horizontal field
-        // of view (+0x100) are copied, then GameCamera::setFlag208(false)
+        // SaveCameraParameters (save from the source camera, restore into the stage camera) as the stages inline it: the near plane, far plane and horizontal field
+        // of view are copied, then GameCamera::setFlag208(false)
         void copyCameraParameters(const Camera &source, GameCamera &camera)
         {
             camera.setNearPlane(source.getNearPlane());
@@ -125,7 +125,7 @@ namespace HyperspaceStages
         // the scene render both stages share; the cockpit stage wraps it in the bloom pre / post pass, the third person stage does not
         void clearAndRenderScene(GameCamera &camera)
         {
-            Graphics::clearViewport(false, 0, true, 1.0f, true, 0);                       // the colour is not cleared
+            Graphics::clearViewport(false, 0, true, 1.0f, true, 0);                       // the colour argument is the global: the colour is not cleared
             ClientWorld::addRenderHookFunctions(&camera);
             camera.renderScene();
             ClientWorld::removeRenderHookFunctions();
@@ -157,13 +157,13 @@ namespace HyperspaceStages
     {
         const X87::Rounder r;
         float(&m)[3][4] = transform.matrix;
-        const float radiansToRoll = static_cast<float>(r(static_cast<double>(radianRollsPerSecond) * elapsedTime));   // fld; fmul time; fstp
-        const double distanceToMove = r(static_cast<double>(speed) * elapsedTime);                                     // fld; fmul time (kept on the stack)
+        const float radiansToRoll = static_cast<float>(r(static_cast<double>(radianRollsPerSecond) * elapsedTime));   // the static times the time, stored as a float
+        const double distanceToMove = r(static_cast<double>(speed) * elapsedTime);                                     // the static times the time, kept at register precision
         // the rotation of (0, 0, distance): (m[r][0] + m[r][1]) * 0.0 + m[r][2] * distance -- the z row first, the x row adds m01 to m00 in that order
         const float z = static_cast<float>(r(r(r(static_cast<double>(m[2][0]) + m[2][1]) * 0.0) + r(static_cast<double>(m[2][2]) * distanceToMove)));
         const float y = static_cast<float>(r(r(r(static_cast<double>(m[1][0]) + m[1][1]) * 0.0) + r(static_cast<double>(m[1][2]) * distanceToMove)));
         const float x = static_cast<float>(r(r(r(static_cast<double>(m[0][1]) + m[0][0]) * 0.0) + r(static_cast<double>(m[0][2]) * distanceToMove)));
-        // fld v.x; fadd tx; fstp tx (each component)
+        // each component is added to the translation and stored
         m[0][3] = static_cast<float>(r(static_cast<double>(x) + m[0][3]));
         m[1][3] = static_cast<float>(r(static_cast<double>(y) + m[1][3]));
         m[2][3] = static_cast<float>(r(static_cast<double>(z) + m[2][3]));
@@ -278,7 +278,7 @@ namespace HyperspaceStages
         {
             for (Object *parent = topObject->getParent(); parent; parent = topObject->getParent())
                 topObject = parent;
-            ContainedByProperty *containedBy = topObject->getContainedByProperty();         // vtable +0x24
+            ContainedByProperty *containedBy = topObject->getContainedByProperty();
             while (containedBy)
             {
                 Object *const container = containedBy->getContainedBy();
@@ -320,7 +320,7 @@ namespace HyperspaceStages
         camera->getViewport(minimumX, minimumY, maximumX, maximumY);                         // x0, y0, width, height in the image: the stores of the original are kept
         const int originalWidth = maximumY - minimumX;
         const int originalHeight = maximumY - minimumX;
-        const int newHeight = static_cast<int>(static_cast<float>(originalWidth) * 0.42553192f);   // fild; fmul (0x3ed9df52, 1 / 2.35f); __ftol
+        const int newHeight = static_cast<int>(static_cast<float>(originalWidth) * 0.42553192f);   // the float constant (0x3ed9df52, 1 / 2.35f); truncated
         const int heightDifferenceHalf = (originalHeight - newHeight) / 2;
         camera->setViewport(minimumX, minimumY + heightDifferenceHalf, maximumX, maximumY - heightDifferenceHalf);
     }
@@ -346,7 +346,7 @@ namespace HyperspaceStages
         delete m_camera;
         if (m_particleObject.getPointer())
         {
-            delete m_particleObject.getPointer();                                            // vtable slot 0 with 1
+            delete m_particleObject.getPointer();
             m_particleObject = nullptr;
         }
     }
@@ -358,7 +358,7 @@ namespace HyperspaceStages
     {
         if (!m_sourceCamera.getPointer() || !m_playerShip.getPointer())
             return;
-        const CockpitStageData &data = getStageData();                                       // vtable slot 6
+        const CockpitStageData &data = getStageData();
 
         services().playSound(data.hyperspaceCockpitSoundPath.c_str());
         CellProperty *const cell = findShipCameraCell(m_playerShip.getPointer());
@@ -376,7 +376,7 @@ namespace HyperspaceStages
             ParticleEffectAppearance *const particleEffectAppearance = ParticleEffectAppearance::asParticleEffectAppearance(appearance);
             if (!particleEffectAppearance)
             {
-                delete appearance;                                                           // vtable slot 0 with 1
+                delete appearance;
             }
             else
             {
@@ -386,13 +386,13 @@ namespace HyperspaceStages
                 particleEffectAppearance->setEnabled(true);
                 RenderWorld::addObjectNotifications(*particleObject);
                 SetupClientParticle::addNotifications(*particleObject);
-                particleObject->addToWorld();                                                // vtable +8
-                particleObject->scheduleForAlter();                                          // vtable +0x3c
+                particleObject->addToWorld();
+                particleObject->scheduleForAlter();
                 // the identity moved along its z axis by the offset: rotate (0, 0, offset) with the copy and add it to the translation
                 Transform transform;
                 const Vector moved = CameraMath::rotateL2P_4361f0(transform, Vector(0.0f, 0.0f, data.particleOffset));
                 transform.move_p(moved);
-                particleObject->setTransform_o2p(transform);                                 // 12 floats copied to +0x50, positionAndRotationChanged (+0x58)
+                particleObject->setTransform_o2p(transform);
                 m_camera->addChildObject_o(particleObject);
             }
         }
@@ -400,10 +400,10 @@ namespace HyperspaceStages
         // the client effect played at the camera
         if (const ClientEffectTemplate *const effectTemplate = services().fetchClientEffectTemplate(data.clientEffectTemplatePath.c_str()))
         {
-            const Vector position(m_camera->getPosition_p());                               // +0x5c / +0x6c / +0x7c
-            ClientEffect *const effect = effectTemplate->createClientEffect(cell, position, Vector::unitY);        // template, cell, position
-            effect->execute();                                                               // vtable +4
-            delete effect;                                                                   // vtable +0
+            const Vector position(m_camera->getPosition_p());
+            ClientEffect *const effect = effectTemplate->createClientEffect(cell, position, Vector::unitY);
+            effect->execute();
+            delete effect;
             effectTemplate->release();
         }
     }
@@ -411,7 +411,7 @@ namespace HyperspaceStages
     void CockpitStage::alter(float time)
     {
         const X87::Rounder r;
-        m_elapsedTime = static_cast<float>(r(static_cast<double>(time) + m_elapsedTime));   // fld time; fadd +0x18; fstp
+        m_elapsedTime = static_cast<float>(r(static_cast<double>(time) + m_elapsedTime));
     }
 
     const char *CockpitStage::getName() const { return "CockpitStage"; }
@@ -420,7 +420,7 @@ namespace HyperspaceStages
     {
         if (!m_sourceCamera.getPointer() || !m_playerShip.getPointer())
             return;
-        if (hideOtherObjects() && s_secondsToDisableOtherObjects < m_elapsedTime)           // vtable +0x1c; the disable delay < elapsed
+        if (hideOtherObjects() && s_secondsToDisableOtherObjects < m_elapsedTime)
         {
             if (!m_deactivatedEnvironment)
             {
@@ -444,7 +444,7 @@ namespace HyperspaceStages
     {
         ClientWorld::removeCamera(m_camera);
         if (Object *const particleObject = m_particleObject.getPointer())
-            particleObject->removeFromWorld();                                               // vtable +0xc
+            particleObject->removeFromWorld();
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------------------------------- CockpitLeaveStage
@@ -502,10 +502,10 @@ namespace HyperspaceStages
         if (!m_sourceCamera.getPointer() || !m_playerShip.getPointer())
             return;
         const X87::Rounder r;
-        m_elapsedTime = static_cast<float>(r(static_cast<double>(time) + m_elapsedTime));   // fld time; fadd +0x18; fstp
-        Transform transform_o(m_playerShip->getTransform_o2p());                             // 12 floats from ship + 0x50
+        m_elapsedTime = static_cast<float>(r(static_cast<double>(time) + m_elapsedTime));
+        Transform transform_o(m_playerShip->getTransform_o2p());
         advanceThirdPersonTransform(transform_o, time, s_thirdPersonStageData.hyperspaceSpeed, s_thirdPersonStageData.hyperspaceRadianRollsPerSecond);
-        m_playerShip->setTransform_o2p(transform_o);                                         // the 12 floats back, positionAndRotationChanged (+0x58)
+        m_playerShip->setTransform_o2p(transform_o);
         if (ShipController *const controller = dynamic_cast<ShipController *>(m_playerShip->getController()))
             controller->setShipDynamicsModelTransform(transform_o);
     }

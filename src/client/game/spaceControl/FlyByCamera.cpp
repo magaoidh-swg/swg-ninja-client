@@ -59,7 +59,7 @@ void FlyByCamera::calculateCameraPosition()
     if (!lookAtObject)
         return;
 
-    const CollisionProperty *const collisionProperty = lookAtObject->getCollisionProperty();   // +0x8c
+    const CollisionProperty *const collisionProperty = lookAtObject->getCollisionProperty();
     const float collisionRadius = collisionProperty ? collisionProperty->getBoundingSphere_l().getRadius() : 5.0f;
 
     if (m_lookAtObjectMoving)
@@ -148,7 +148,7 @@ float FlyByCamera::alter(float elapsedTime)
         i.normalize();
         Vector j = k.cross(i);
         j.normalize();
-        setTransformIJK_o2p(i, j, k);   // on the transform and rotationChanged (vtable +0x54)
+        setTransformIJK_o2p(i, j, k);   // on the transform
     }
 
     float alterResult = GameCamera::alter(elapsedTime);

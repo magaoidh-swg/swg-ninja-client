@@ -9,6 +9,7 @@
 #include "Appearance.h"
 #include "Clock.h"
 #include "CuiWidget3dObjectListViewer.h"
+#include "HighFrameRate.h"
 #include "Log.h"
 #include "Object.h"
 #include "SkeletalAppearance2.h"
@@ -114,7 +115,19 @@ void CuiFadeProbe::afterDraw(bool avatarPageCurrent, CuiWidget3dObjectListViewer
         state = static_cast<int>(skeletal->getFadeState());
         fade = skeletal->getFadeFraction();
     }
-    const float frameTime = Clock::frameTime();
+    // Above the original's 30 frames a second the viewer alters on the frames of the original's pacing with that frame's time (the UI clock's
+    // update sees it as Clock::frameTime, HighFrameRate::beginOriginalPacedUpdate): that is the time the replay through the original handleFade needs.  It is the
+    // time the update really used (HighFrameRate::getUiUpdateTime): a frame of the original's pacing whose update reached no UI tick waits for a later real frame,
+    // where it is not the frame that ended
+    float frameTime = Clock::frameTime();
+    if (HighFrameRate::isActive())
+    {
+        float uiTime = 0.0f;
+        if (HighFrameRate::getUiUpdateTime(uiTime))
+            frameTime = uiTime;
+        else if (HighFrameRate::originalFrameEnded())
+            frameTime = HighFrameRate::originalFrameTime();
+    }
     char line[320];
     std::snprintf(line, sizeof(line), "frame=%d;t=%.4f;dt=%08x;dts=%.9g;ui=%lu;limit=%.3f;state=%d;fade=%08x;fades=%.9g;page=%d", s_frame, milliseconds, bitsOf(frameTime),
                   static_cast<double>(frameTime), static_cast<unsigned long>(UIClock::gUIClock().GetTime()), static_cast<double>(Clock::getFrameRateLimit()), state,

@@ -88,7 +88,7 @@ namespace
         const int pendingBefore = static_cast<int>(CuiMediator::getPendingMediatorCount());
         const int listedBefore = CuiMediator::getRemainingMediatorCount();
         TestMediator *m = new TestMediator(*page);
-        CHECK_EQ(m->getStates(), 0x101001bu);                        // constant
+        CHECK_EQ(m->getStates(), 0x101001bu);                        // the initial states
         CHECK(!page->IsVisible());                                   // the constructor hides the page
         CHECK_EQ(m->getRefCount(), 0);
         CHECK_EQ(static_cast<int>(CuiMediator::getPendingMediatorCount()), pendingBefore + 1);      // pushed on the "add next" list
@@ -120,7 +120,7 @@ namespace
         // activate again: settings are loaded only once
         m->activate();
         CHECK_EQ(m->loadCalls, 1);
-        // a disabled workspace defers the activation (first lines)
+        // a disabled workspace defers the activation
         m->deactivate();
         RecordingWorkspace ws(*page);
         ws.enabled = false;
@@ -707,7 +707,7 @@ namespace
         CHECK_EQ(static_cast<int>(upd.size()), 11);
         CHECK(inst[3] == 0x883ba0 && inst[14] == 0x895780 && rem[34] == 0x883cd0 && rem[23] == 0x895960 && rem[36] == 0);
 
-        // handlers by original address; unknown addresses are refused
+        // handlers are set by step id; unknown ids are refused
         StepLog log;
         CHECK(!CuiManagerManager::setHandler(CuiManagerManager::Install, 0x123456, [](const CuiManagerManager::StepArgs &) {}));
         CHECK(!CuiManagerManager::setHandler(CuiManagerManager::Remove, 0, [](const CuiManagerManager::StepArgs &) {}));
@@ -842,7 +842,7 @@ namespace
         {
             // the cache is keyed by the BUILT path and filled once per path with SoundTemplateList::fetch, whose result is null while
             // audio is disabled (its first test, Audio::isEnabled) -- the null entry is kept, so "click", "sound\\click" and "click.snd" share one
-            // entry, and only non-null entries are released.  Audio is not installed here: enabled, the template list would be used uninstalled.
+            // entry; only non-null entries are released.  Audio is not installed here: enabled, the template list would be used uninstalled.
             const bool audioWasEnabled = Audio::isEnabled();
             Audio::setEnabled(false);
             CuiLayer::SoundCanvas canvas;
@@ -967,7 +967,7 @@ namespace
         s.getMouseModeDefault = []() { return false; };
         s.isScreenCenterFixed = [&]() { return fixed; };
 
-        // the configured size equals the initial 101: zeroes the size, so it is not skipped as unchanged and the
+        // the configured size equals the initial 101: the size is zeroed before setDeadZoneSize runs, so it is not skipped as unchanged and the
         // odd 101 is rounded up to 102
         CuiIoWin::setConfiguredDeadZone(101);
         CuiIoWin *w = new CuiIoWin;

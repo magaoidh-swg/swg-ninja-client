@@ -37,7 +37,7 @@ namespace
     void removeAtExit() { FormManager::remove(); }
 
     int parseInt(const std::string &s) { return std::atoi(s.c_str()); }
-    float parseFloat(const std::string &s) { return static_cast<float>(std::atof(s.c_str())); } // atof returns a double; the original's callers narrow it to float
+    float parseFloat(const std::string &s) { return static_cast<float>(std::atof(s.c_str())); } // a double in the original, narrowed to float by the callers
 }
 
 // ======================================================================
@@ -130,7 +130,7 @@ float FormManager::Field::getMaximumFloatValue(const std::map<std::string, std::
     return result;
 }
 
-// One `validationField` is shared by the minimum and the maximum check (local_20): a name left behind by a passed minimum check
+// One `validationField` is shared by the minimum and the maximum check (one local): a name left behind by a passed minimum check
 // that referenced another field is still there when a numeric maximum fails, and then selects the "<= \"field\"" wording.
 bool FormManager::Field::isValidValue(int value, const std::map<std::string, std::string> &pendingData, std::string &errorString) const
 {
@@ -152,8 +152,8 @@ bool FormManager::Field::isValidValue(int value, const std::map<std::string, std
             }
             else
             {
-                const Field *f = m_parentForm->getField(validationField);
-                displayField = f ? f->m_externalName : validationField;
+                const Field *otherField = m_parentForm->getField(validationField);
+                displayField = otherField ? otherField->m_externalName : validationField;
                 errorString = std::string("Field: \"") + m_externalName + std::string("\" must be >= \"") + displayField + std::string("\".");
             }
             return false;
@@ -172,8 +172,8 @@ bool FormManager::Field::isValidValue(int value, const std::map<std::string, std
             }
             else
             {
-                const Field *f = m_parentForm->getField(validationField);
-                displayField = f ? f->m_externalName : validationField;
+                const Field *otherField = m_parentForm->getField(validationField);
+                displayField = otherField ? otherField->m_externalName : validationField;
                 errorString = std::string("Field: \"") + m_externalName + std::string("\" must be <= \"") + displayField + std::string("\".");
             }
             return false;
@@ -192,7 +192,7 @@ bool FormManager::Field::isValidValue(float value, const std::map<std::string, s
     if (m_minimumValueSet)
     {
         const float minimumValue = getMinimumFloatValue(pendingData, validationField);
-        if (value < minimumValue)       // fld value; fcomp min; test ah,5; jp -> passes unless value < min (an unordered compare passes)
+        if (value < minimumValue)       // passes unless value < min (an unordered compare passes, as in the original's x87 compare)
         {
             if (validationField.empty())
             {
@@ -202,8 +202,8 @@ bool FormManager::Field::isValidValue(float value, const std::map<std::string, s
             }
             else
             {
-                const Field *f = m_parentForm->getField(validationField);
-                displayField = f ? f->m_externalName : validationField;
+                const Field *otherField = m_parentForm->getField(validationField);
+                displayField = otherField ? otherField->m_externalName : validationField;
                 errorString = std::string("Field: \"") + m_externalName + std::string("\" must be >= \"") + displayField + std::string("\".");
             }
             return false;
@@ -212,7 +212,7 @@ bool FormManager::Field::isValidValue(float value, const std::map<std::string, s
     if (m_maximumValueSet)
     {
         const float maximumValue = getMaximumFloatValue(pendingData, validationField);
-        if (maximumValue < value)       // fld value; fcomp max; test ah,0x41; jne -> passes unless value > max (an unordered compare passes)
+        if (maximumValue < value)       // passes unless value > max (an unordered compare passes, as in the original's x87 compare)
         {
             if (validationField.empty())
             {
@@ -222,8 +222,8 @@ bool FormManager::Field::isValidValue(float value, const std::map<std::string, s
             }
             else
             {
-                const Field *f = m_parentForm->getField(validationField);
-                displayField = f ? f->m_externalName : validationField;
+                const Field *otherField = m_parentForm->getField(validationField);
+                displayField = otherField ? otherField->m_externalName : validationField;
                 errorString = std::string("Field: \"") + m_externalName + std::string("\" must be <= \"") + displayField + std::string("\".");
             }
             return false;
@@ -375,11 +375,11 @@ void FormManager::loadData()
             if (ms_sharedObjectTemplateToForms->find(sharedTemplateName) != ms_sharedObjectTemplateToForms->end())
                 continue;
 
-            const Form *f = getFormByName(form);
-            if (f)
+            const Form *foundForm = getFormByName(form);
+            if (foundForm)
             {
-                (*ms_serverObjectTemplateToForms)[serverTemplateName] = f;
-                (*ms_sharedObjectTemplateToForms)[sharedTemplateName] = f;
+                (*ms_serverObjectTemplateToForms)[serverTemplateName] = foundForm;
+                (*ms_sharedObjectTemplateToForms)[sharedTemplateName] = foundForm;
             }
         }
     }

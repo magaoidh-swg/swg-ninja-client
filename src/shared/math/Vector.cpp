@@ -91,7 +91,7 @@ bool Vector::isNormalized() const
 Vector Vector::findClosestPointOnLine(const Vector &line0, const Vector &line1, float *t) const
 {
     const X87::Rounder q;                                                 // every x87 operation rounds to the precision control
-    const float dz = f(q(d(line1.z) - line0.z));                          // fstp dword [ebp-4]
+    const float dz = f(q(d(line1.z) - line0.z));                          // stored as a float by the original
     const double dx = q(d(line1.x) - line0.x);
     const double dy = q(d(line1.y) - line0.y);
     const double px = q(d(x) - line0.x);
@@ -117,7 +117,7 @@ Vector Vector::findClosestPointOnLineSegment(const Vector &startPoint, const Vec
 {
     const X87::Rounder q;
     const double dx = q(d(endPoint.x) - startPoint.x);
-    const float dy = f(q(d(endPoint.y) - startPoint.y));                  // fstp dword [ebp-8]
+    const float dy = f(q(d(endPoint.y) - startPoint.y));                  // stored as a float by the original
     const double dz = q(d(endPoint.z) - startPoint.z);
     const double denominator = q(q(q(dz * dz) + q(d(dy) * dy)) + q(dx * dx));
     if (denominator < d(SharedMath::NORMALIZE_THRESHOLD))
@@ -157,12 +157,12 @@ bool Vector::withinEpsilon(const Vector &rhs, float epsilon) const
 
 namespace
 {
-    // One "same side of the edge a->b" test: cross(b-a, p-a) . cross(b-a, q-a) >= 0.
+    // One "same side of the edge a->b" test: cross(b-a, p-a). cross(b-a, q-a) >= 0.
     // x87 evaluation order of the original: every difference and every cross component is stored to a float
     // (Vector ctor / cross take and return float memory) but the cross products themselves
     // (a*b - c*d) are formed in extended precision (= double at PC_53), and the dot product is
     // (z*z' + y*y') + x*x' accumulated in extended precision and compared with 0.0f straight from the stack
-    // (fcomp; "C0 set" = below or unordered fails).  A float-rounded Vector::cross/dot differs from
+    // (fcomp; "C0 set" = below or unordered fails).  The earlier float-rounded Vector::cross/dot differed from
     // the original in about 1 of 36,000 random inputs.
     void crossStored(const X87::Rounder &q, const Vector &a, const Vector &b, float out[3])
     {

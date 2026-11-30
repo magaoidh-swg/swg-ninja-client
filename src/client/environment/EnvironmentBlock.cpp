@@ -17,7 +17,7 @@ namespace
     const float ms_lightScale = 4.0f;
     const float ms_128 = 128.0f;
 
-    // operator new + byte copy loop of (null stays null)
+    // operator new + byte copy loop (null stays null)
     char *duplicate(const char *source)
     {
         if (!source)

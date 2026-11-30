@@ -1,4 +1,5 @@
-// VertexBuffer.h -- base class of every vertex container, with the VTXA loader and writer. Layout: vtable +0, format flags +4, descriptor* +8.
+// VertexBuffer base, VTXA loader, writer
+// VertexBuffer.h -- base class of every vertex container. Layout (verified from the constructors): vtable +0, format flags +4, descriptor* +8.
 // vtable: [0] destructor, [1] preLoad(int numberOfVertices) -> WriteIterator (pure), [2] postLoad() (pure).
 #ifndef SWG_CLIENT_GRAPHICS_CORE_VERTEXBUFFER_H
 #define SWG_CLIENT_GRAPHICS_CORE_VERTEXBUFFER_H
@@ -9,6 +10,8 @@
 
 #include <cstdint>
 #include <vector>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
 class Iff;
 class VertexBufferReadIterator;
@@ -35,7 +38,7 @@ public:
     int  getNumberOfTextureCoordinateSets() const { return m_format.getNumberOfTextureCoordinateSets(); }
     int  getTextureCoordinateSetDimension(int textureCoordinateSet) const { return m_format.getTextureCoordinateSetDimension(textureCoordinateSet); }
 
-    // VTXA ('VTXA' form, versions 0001/0002/0003)
+    // loads a FORM VTXA (versions 0001/0002/0003)
     void load(Iff &iff);
 
     // Serialises `numberOfVertices` vertices starting at `v` as FORM VTXA / FORM 0003 into `out`. The exe writes through its
@@ -59,10 +62,15 @@ private:
     void load_0001(Iff &iff);
     void load_0002(Iff &iff);
     void load_0003(Iff &iff);
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(VertexBuffer, m_format) == EngineObjectLayout::VertexBuffer::format, "VertexBuffer: the format the plugin reads");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VertexBuffer) == 0xc, "VertexBuffer is 12 bytes: vtable, format, descriptor");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(VertexBuffer) == 0xc, "VertexBuffer is 12 bytes: vtable, format, descriptor");
 
 #endif

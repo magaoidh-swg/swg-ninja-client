@@ -58,7 +58,7 @@ public:
 class SwgCuiOptBase::SliderData : public ControlDataBase, public UIEventCallback
 {
 public:
-    // The two value records of the original (the int one at +0x0c, the float one at +0x30); only the one that was registered has `ok` set.
+    // The two value records of the original (an int one and a float one); only the one that was registered has `ok` set.
     struct ValueInt
     {
         bool ok;
@@ -138,11 +138,11 @@ public:
         slider->SetUpperLimit(100, true);
         slider->SetLowerLimit(0, true);
         X87::Rounder q;
-        const double range = q(static_cast<double>(end) - static_cast<double>(start));      // fst: the range is also stored as a float
+        const double range = q(static_cast<double>(end) - static_cast<double>(start));      // the range is also stored as a float
         const float rangeFloat = static_cast<float>(range);
-        if (range > 0.0 && endAllowed < end)                                                   // test ah,0x41 (range <= 0 or NaN: no allowed part) and test ah,5 (endAllowed >= end or NaN: none)
+        if (range > 0.0 && endAllowed < end)                                                   // range <= 0 or NaN: no allowed part; endAllowed >= end or NaN: none either
         {
-            const float allowedRange = static_cast<float>(q(static_cast<double>(endAllowed) - static_cast<double>(start)));   // fstp dword
+            const float allowedRange = static_cast<float>(q(static_cast<double>(endAllowed) - static_cast<double>(start)));   // stored as a float
             slider->SetUpperLimitAllowedEnabled(true);
             const double fraction = q(static_cast<double>(allowedRange) / static_cast<double>(rangeFloat));
             slider->SetUpperLimitAllowed(ftolTrunc(q(fraction * 100.0)), true);

@@ -27,7 +27,7 @@ public:
         static const UILowerString Style;
     };
 
-    // the property names a tab's UIData is read with
+    // the property names a tab's UIData is read with (0x19827c ..)
     struct DataProperties
     {
         static const UILowerString DATA_CONTEXT_CAPABLE;     // = UIWidget "ContextCapable"

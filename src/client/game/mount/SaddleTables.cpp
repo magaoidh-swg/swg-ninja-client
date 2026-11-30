@@ -102,7 +102,7 @@ namespace
     void deleteAndClear(Vector &entries)
     {
         for (size_t i = 0; i < entries.size(); ++i)
-            delete entries[i];                                            // the original calls the deleting destructor (vtable slot 0, argument 1) of every non-NULL element
+            delete entries[i];                                            // the original deletes every non-NULL element
         Vector().swap(entries);
     }
 

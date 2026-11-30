@@ -6,6 +6,7 @@
 #include "SimpleDynamics.h"
 #include "Watcher.h"
 #include <cstddef>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 
@@ -39,8 +40,6 @@ private:
     Vector m_radiansPerSecond;              // +0x24
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TrackingDynamics) == 0x30, "TrackingDynamics is 0x30 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TrackingDynamics) == 0x30, "TrackingDynamics is 0x30 bytes (MemoryBlockManager element size)");
 
 #endif

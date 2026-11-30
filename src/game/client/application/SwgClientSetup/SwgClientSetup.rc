@@ -206,6 +206,36 @@ BEGIN
     CONTROL "", IDC_COMBO_LANGUAGE, "ComboBox", 0x50210003, 68, 96, 120, 62
 END
 
+#ifdef SWG_SETUP_VULKAN_CHOICE
+// No original counterpart: the "Visual quality" page -- the picture upgrades of
+// [ClientImprovements] (VisualQuality.h).  212 x 186 dialog units: the size the main dialog gives a page.  The lists are filled by SetupPages.cpp.
+IDD_PAGE_VISUAL_QUALITY DIALOG 0, 0, 212, 186
+STYLE 0x48C00040
+CAPTION "Visual quality"
+FONT 8, "MS Sans Serif"
+BEGIN
+    CONTROL "Picture upgrades that cost GPU time. Changes take effect the next time the client starts.", IDC_STATIC_VQ_INTRO, "Static", 0x50020000, 7, 4, 198, 16
+    CONTROL "", IDC_STATIC_VQ_RENDERER, "Static", 0x50020000, 7, 21, 198, 16
+    CONTROL "Anisotropic filtering", IDC_LABEL_VQ_ANISOTROPIC, "Static", 0x50020002, 7, 42, 81, 8
+    CONTROL "", IDC_COMBO_VQ_ANISOTROPIC, "ComboBox", 0x50210003, 92, 40, 113, 100
+    CONTROL "Render scale", IDC_LABEL_VQ_RENDER_SCALE, "Static", 0x50020002, 7, 56, 81, 8
+    CONTROL "", IDC_COMBO_VQ_RENDER_SCALE, "ComboBox", 0x50210003, 92, 54, 113, 100
+    CONTROL "Scaling filter", IDC_LABEL_VQ_SCALE_FILTER, "Static", 0x50020002, 7, 70, 81, 8
+    CONTROL "", IDC_COMBO_VQ_SCALE_FILTER, "ComboBox", 0x50210003, 92, 68, 113, 100
+    CONTROL "Multisampling (MSAA)", IDC_LABEL_VQ_MSAA, "Static", 0x50020002, 7, 84, 81, 8
+    CONTROL "", IDC_COMBO_VQ_MSAA, "ComboBox", 0x50210003, 92, 82, 113, 100
+    CONTROL "SMAA edge smoothing (post-process anti-aliasing)", IDC_CHECK_VQ_SMAA, "Button", 0x50010003, 7, 97, 198, 10
+    CONTROL "Soft shadow edges", IDC_LABEL_VQ_SHADOWS, "Static", 0x50020002, 7, 112, 81, 8
+    CONTROL "", IDC_COMBO_VQ_SHADOWS, "ComboBox", 0x50210003, 92, 110, 113, 100
+    CONTROL "HDR output (experimental; needs Windows HDR on)", IDC_CHECK_VQ_HDR, "Button", 0x50010003, 7, 126, 198, 10
+    CONTROL "HDR highlights (bright effects above white)", IDC_CHECK_VQ_HDR_HIGHLIGHTS, "Button", 0x50010003, 17, 139, 188, 10
+    CONTROL "HDR paper white", IDC_LABEL_VQ_PAPER_WHITE, "Static", 0x50020002, 7, 154, 81, 8
+    CONTROL "", IDC_COMBO_VQ_PAPER_WHITE, "ComboBox", 0x50210003, 92, 152, 113, 100
+    CONTROL "HDR peak brightness", IDC_LABEL_VQ_PEAK, "Static", 0x50020002, 7, 168, 81, 8
+    CONTROL "", IDC_COMBO_VQ_PEAK, "ComboBox", 0x50210003, 92, 166, 113, 100
+END
+#endif
+
 IDD_DIALOG_STATIONID DIALOG 0, 0, 280, 156
 STYLE 0x80C000C0
 CAPTION "Include Your Station Id in Crash Logs?"

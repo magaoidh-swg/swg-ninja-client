@@ -4,7 +4,7 @@
 #
 # Integration (top level, after src/client/swgUserInterface/toolbar and hud, cuiGame/managers, shared/game/data and shared/network/messages/world):
 #     add_subdirectory(src/client/swgUserInterface/travel)
-# and SwgCuiMediatorFactorySetup::install calls SwgCuiTravelSetup::installMediators().  The neighbours that are not reconstructed (the scheduler of the offline answers, the space
+# and SwgCuiMediatorFactorySetup::install calls SwgCuiTravelSetup::installMediators().  The neighbours that are not implemented (the scheduler of the offline answers, the space
 # group launch window) go through SwgCuiTravelHost; the game and network side goes through CuiManagersHost.
 cmake_minimum_required(VERSION 3.16)
 

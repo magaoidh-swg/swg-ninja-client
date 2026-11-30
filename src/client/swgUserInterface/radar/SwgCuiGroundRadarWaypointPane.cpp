@@ -18,7 +18,7 @@ SwgCuiGroundRadar::WaypointPane::WaypointPane(const CuiWidgetGroundRadar &ground
     SetName("WaypointPane");                                           // string
     SetAbsorbsInput(false);
 
-    m_arrow->Attach(nullptr);                                          // vtable +0x10
+    m_arrow->Attach(nullptr);
     m_arrowWaypoint->Attach(nullptr);
     m_arrowGroup->Attach(nullptr);
     m_bracket->Attach(nullptr);
@@ -29,7 +29,7 @@ SwgCuiGroundRadar::WaypointPane::~WaypointPane()
     delete m_infoVector;
     m_infoVector = nullptr;
 
-    m_arrow->Detach(nullptr);                                          // vtable +0x14
+    m_arrow->Detach(nullptr);
     m_arrowWaypoint->Detach(nullptr);
     m_arrowGroup->Detach(nullptr);
     m_bracket->Detach(nullptr);
@@ -55,7 +55,7 @@ void SwgCuiGroundRadar::WaypointPane::Render(UICanvas &canvas) const
     if (!Game::getScene())
         return;
 
-    canvas.SetOpacity(1.0f);                                           // +0x78 = 1.0f, +0x77 = 0xff
+    canvas.SetOpacity(1.0f);
 
     const std::vector<Info> &infos = *m_infoVector;
     for (std::vector<Info>::const_iterator it = infos.begin(); it != infos.end(); ++it)
@@ -83,7 +83,7 @@ void SwgCuiGroundRadar::WaypointPane::Render(UICanvas &canvas) const
         canvas.Rotate(arrow->GetRotation());
         canvas.Translate(-arrowHalfWidth, -arrowHalfHeight);
 
-        arrow->Render(canvas);                                         // vtable +0xd0
+        arrow->Render(canvas);
         canvas.PopState();
     }
 }

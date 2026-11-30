@@ -40,8 +40,8 @@ public:
     static float getStaticNonCollidableFloraDistance();
     static int   getMaximumNumberOfChunksAllowed();
 
-    // the two statics behind the config block.  The local machine option [ClientTerrain] waterDetailLevel is registered by SetupClientTerrain::install
-    // with getWaterDetailLevelStorage; its getter, setter and default (0.0f) are the slider of the options window, and nothing else reads
+    // the two statics behind the config block.  The original registers the local machine option [ClientTerrain] waterDetailLevel (SetupClientTerrain::install
+    // does that with getWaterDetailLevelStorage()); its getter, setter and default (0.0f) are the slider of the options window, and nothing else reads
     // the value (the 2005 water draws the same at every detail level).  setWaterDetailReference stores the reference object that GroundScene hands over (the camera, or the player); its getter
     // has no caller in the original.
     static float &getWaterDetailLevelStorage();

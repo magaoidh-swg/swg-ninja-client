@@ -1,6 +1,6 @@
 // DialogsScreenHost.cpp -- the production CuiDialogsHost: the colour picker / hue object (customization palette variables), the volume page widget, the notepad's profile
 // directory, the transition sounds, the backdrop's frame counters and the conversation menu's anchor over the reconstructed customization data, UIVolumePage, Game, Audio, Graphics
-// and CuiObjectTextManager.  The music fade (SoundManager) is not reconstructed and keeps logging.
+// and CuiObjectTextManager.  The music fade (SoundManager) is not bound and keeps logging.
 #include "CuiDialogsHost.h"
 
 #include "CuiObjectTextManager.h"
@@ -32,9 +32,9 @@ namespace
                 m_palette->release();
             m_data->release();
         }
-        virtual int getValue() const { return m_variable->getValue(); }                                // vtable +0x1c
-        virtual void setValue(int value) { m_variable->setValue(value); }                              // vtable +0x20
-        virtual void getRange(int &minimum, int &maximum) const { m_variable->getRange(minimum, maximum); }   // vtable +0x24
+        virtual int getValue() const { return m_variable->getValue(); }
+        virtual void setValue(int value) { m_variable->setValue(value); }
+        virtual void getRange(int &minimum, int &maximum) const { m_variable->getRange(minimum, maximum); }
         virtual int getPaletteEntryCount() const { return m_palette ? m_palette->getEntryCount() : 0; }
         std::string getPaletteName() const override { return m_palette ? m_palette->getName().getString() : std::string(); }
         virtual UIColor getPaletteEntry(int index) const
@@ -96,7 +96,7 @@ namespace
         void volumePageSetSelectedIndex(UIWidget &volumePage, int index) override { if (UIVolumePage *const v = asVolumePage(volumePage)) v->SetSelectionIndex(index); }
         void volumePageSetCellSize(UIWidget &volumePage, const UISize &cellSize) override { if (UIVolumePage *const v = asVolumePage(volumePage)) v->SetCellSize(cellSize); }
         void volumePageSetCellPadding(UIWidget &volumePage, const UISize &padding) override { if (UIVolumePage *const v = asVolumePage(volumePage)) v->SetCellPadding(padding); }
-        void volumePageGetItems(UIWidget &volumePage, std::vector<UIWidget *> &out) override                                                                              // vtable +0x50
+        void volumePageGetItems(UIWidget &volumePage, std::vector<UIWidget *> &out) override
         {
             out.clear();
             UIVolumePage *const v = asVolumePage(volumePage);
@@ -108,7 +108,7 @@ namespace
                 if (UIWidget *const widget = dynamic_cast<UIWidget *>(*i))
                     out.push_back(widget);
         }
-        void volumePageUpdateLayout(UIWidget &volumePage) override { volumePage.Link(); }                                                                                   // vtable +0x68
+        void volumePageUpdateLayout(UIWidget &volumePage) override { volumePage.Link(); }
 
         bool getProfileDirectoryName(std::string &out) override
         {
@@ -130,7 +130,7 @@ namespace
             if (!object)
                 return CAS_noObject;
             if (const ClientObject *const client = object->asClientObject())
-                if (client->asShipObject())                                                              // vtable +0x74 answered true
+                if (client->asShipObject())
                     return CAS_notInWorld;
             const Camera *const cameraObject = static_cast<const Camera *>(camera);
             Vector head = CuiObjectTextManager::getCurrentObjectHeadPoint_o(object);

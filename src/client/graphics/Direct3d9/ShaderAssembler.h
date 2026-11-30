@@ -1,4 +1,7 @@
-// ShaderAssembler.h -- a Direct3D 9 shader assembler that replaces the D3DXAssembleShader the original plugin linked statically.
+// a Direct3D 9 shader assembler that replaces the D3DXAssembleShader the original plugin linked statically
+//         (s207_r.dll).  Its output was compared byte for byte with the original's over every game
+//         assembler program and a mutated corpus.
+// ShaderAssembler.h
 //
 // The interface follows D3DXAssembleShader (source text + macro array + include handler + flags -> token stream), so the plugin can use it in
 // place of the original's D3DX with the same arguments:

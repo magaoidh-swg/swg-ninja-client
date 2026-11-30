@@ -1,6 +1,6 @@
 // UITextbox.h -- the editable text box: single or multi line text with a caret, selection, clipboard, numeric / password modes and IME composition.
 //
-// UNIMPLEMENTED (logged when reached): the IME itself (UIIMEManager implementation).
+// Not reconstructed: the IME itself (a UIIMEManager implementation); the text box talks to the null manager unless one is installed.
 #ifndef SWG_CLIENT_UI_UITEXTBOX_H
 #define SWG_CLIENT_UI_UITEXTBOX_H
 
@@ -166,7 +166,7 @@ private:
     UITextbox &operator=(const UITextbox &);
 
     void MoveCaratVertically(long direction);
-    long GetCaratOffsetFromPoint(const UIPoint &p);
+    long GetCaratOffsetFromPoint(const UIPoint &point);
     void RenderCarat(UICanvas &canvas) const;
     UITextStyle *GetCurrentFont() const;
     void AppendComposition(unsigned char &lastAttribute);

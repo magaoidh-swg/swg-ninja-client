@@ -10,10 +10,10 @@ class Vector;
 namespace SpaceAvoidanceManager
 {
     // Returns true with `out` set when a collider blocks the sweep and a way around it exists.
-    bool getAvoidancePosition(const Transform &start_o2w, float radius, const Vector &velocity, const Vector &end_w, Vector &out, const Object *ignore, bool flag);
+    bool getAvoidancePosition(const Transform &start_o2w, float radius, const Vector &velocity, const Vector &end_w, Vector &out, const Object *ignore, bool includeDynamic);
 
     // `ship` needs a CollisionProperty (the original dereferences it); without one the answer is false.
-    bool getAvoidancePositionForObject(Object &ship, const Vector &velocity, const Vector &end_w, Vector &out, bool flag);
+    bool getAvoidancePositionForObject(Object &ship, const Vector &velocity, const Vector &end_w, Vector &out, bool includeDynamic);
 
     // the two byte flags (useBoundingSphereCenter) and (warnOnFailure); the original has no writer, they exist for the tests
     void setDebugFlags(bool useBoundingSphereCenter, bool warnOnFailure);

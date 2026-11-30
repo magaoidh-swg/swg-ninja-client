@@ -10,6 +10,7 @@
 #include "Vector.h"
 #include "clientGraphics/DynamicVertexBuffer.h"
 #include "clientGraphics/ShaderPrimitive.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Shader;
 class ShaderTemplate;
@@ -70,7 +71,7 @@ public:
     // advances the visibility timer; when the interval has passed and the glow was rendered last frame and the camera is in front of it, a line of sight test sets
     // `blocked`; then the fade moves towards 0 (blocked, 4 per second) or 1 (visible, 8 per second)
     void updateVisibility(float time);
-    // the test of updateVisibility, replaceable for tests (default: logs UNIMPLEMENTED (ClientWorld::collide is not reconstructed) and reports a clear line of sight)
+    // the test of updateVisibility, replaceable for tests (default: logs UNIMPLEMENTED and reports a clear line of sight; the game setup installs the ClientWorld::collide test)
     typedef bool (*LineOfSightFunction)(const Object &camera, const Vector &cameraPosition_w, const Vector &glowPosition_w);
     static void setLineOfSightFunction(LineOfSightFunction function);
     static LineOfSightFunction getLineOfSightFunction();   // reconstruction addition (tests)
@@ -93,9 +94,7 @@ private:
     float                 m_visibilityTimer;        // +0x68
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(GlowAppearance) == 0x6c, "GlowAppearance is 0x6c bytes");
-static_assert(sizeof(GlowAppearance::LocalShaderPrimitive) == 0x58, "GlowAppearance::LocalShaderPrimitive is 0x58 bytes (operator new 0x58)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(GlowAppearance) == 0x6c, "GlowAppearance is 0x6c bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(GlowAppearance::LocalShaderPrimitive) == 0x58, "GlowAppearance::LocalShaderPrimitive is 0x58 bytes (operator new 0x58)");
 
 #endif

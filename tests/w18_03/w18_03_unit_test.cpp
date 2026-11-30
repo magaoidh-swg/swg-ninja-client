@@ -1,4 +1,4 @@
-// w18_03_unit_test -- hand-derived expectations (no client install) for the locations file and the widget tooltips:
+// w18_03_unit_test -- hand-derived expectations (no client install) for:
 //   * CuiLocationManager, the "locations.txt" reader of the Locations dialog: planet / location / snapshot / camera path lines, the include line, the
 //     comment line, the end of the file at an unknown line type, the x / z only location, the malformed line Warning, the underscore to space rule, bad indices;
 //   * the UIWidget tooltip callback slot (+0xfc, GetLocalTooltipAt) and the radar's default store of it (SwgCuiGroundRadarHost::setTooltipCallback),

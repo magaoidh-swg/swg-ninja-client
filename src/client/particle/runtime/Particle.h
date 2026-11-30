@@ -10,6 +10,7 @@
 #include "Watcher.h"
 
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ParticleEmitter;
 
@@ -59,8 +60,8 @@ private:
     Particle &operator=(const Particle &);
 };
 
-#if defined(_M_IX86) && defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
-static_assert(sizeof(Particle) == 0x74, "Particle is 0x74 bytes (constructor)");
+#if defined(_ITERATOR_DEBUG_LEVEL) && _ITERATOR_DEBUG_LEVEL == 0
+SWG_ORIGINAL_LAYOUT(sizeof(Particle) == 0x74, "Particle is 0x74 bytes (constructor)");
 #endif
 
 #endif

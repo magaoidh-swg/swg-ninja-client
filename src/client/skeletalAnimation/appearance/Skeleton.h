@@ -2,7 +2,7 @@
 // joint-to-root evaluation from the animation resolver, and what is derived from it (bind pose model-to-root, extent).
 //
 // Objects of the original:
-//   Skeleton (0x44; pool "Skeleton memoryBlockManager")
+//   Skeleton (0x44; constructor, destructor; pool "Skeleton memoryBlockManager")
 //     +0x00 TransformAnimationResolver &   +0x04 transform count   +0x08 vector<Segment *> *   +0x0c / +0x10 joint-to-root store / its 32 byte aligned
 //     array (0x30 per transform)   +0x14 / +0x18 bind pose model-to-root store / aligned array (0x40 per transform)   +0x1c / +0x20 / +0x24 frame numbers
 //     of the last joint-to-root / bind pose / extent pass   +0x28 SkeletonTransformNameMap *   +0x2c BoxExtent *   +0x30 bool modifying
@@ -14,7 +14,7 @@
 //   Skeleton::Hardpoint (0x44; pool "Skeleton::Hardpoint memoryBlockManager")
 //     +0x00 PersistentCrcString name   +0x10 Transform local-to-parent   +0x40 parent-local transform index
 //   SkeletonTransformNameMap: +4 const Skeleton *
-// Not implemented here (draw paths that need ShaderPrimitive / Graphics): Skeleton::LocalShaderPrimitive,
+// Not implemented (draw paths that need ShaderPrimitive / Graphics): Skeleton::LocalShaderPrimitive,
 // Skeleton::addShaderPrimitives, drawNow, drawJointFramesNow, Segment::drawHardpointsNow.
 #ifndef SWG_CLIENT_SKELETALANIMATION_APPEARANCE_SKELETON_H
 #define SWG_CLIENT_SKELETALANIMATION_APPEARANCE_SKELETON_H
@@ -56,25 +56,25 @@ public:
     static void *operator new(size_t requested);
     static void  operator delete(void *block);
 
-    // life cycle (BasicSkeletonTemplate::createSkeleton is "new Skeleton(*this, resolver)") -
-    Skeleton(const BasicSkeletonTemplate &rootSegment, TransformAnimationResolver &owner);
+    // ---- life cycle (BasicSkeletonTemplate::createSkeleton is "new Skeleton(*this, resolver)") ---------------------------------------------
+    Skeleton(const BasicSkeletonTemplate &rootSegment, TransformAnimationResolver &resolver);
     ~Skeleton();
 
     // ---- building: everything between begin and end ------------------------------------------------------------------------------------
     void beginSkeletonModification();                                                     // forgets the transform modifiers too
     void endSkeletonModification();
-    int  attachSkeletonSegment(const BasicSkeletonTemplate &addition, CrcString const &hostJoint);         // the new segment's number
-    void removeSkeletonSegment(int which);
+    int  attachSkeletonSegment(const BasicSkeletonTemplate &segmentTemplate, CrcString const &hostJoint);         // the new segment's number
+    void removeSkeletonSegment(int segment);
     void removeAllSegments();
-    void addHardpoint(CrcString const &label, CrcString const &parentJoint, const Transform &offset);
+    void addHardpoint(CrcString const &name, CrcString const &parentName, const Transform &toParent);
     void removeAllHardpoints();                                                           // Segment::removeAllHardpoints per segment
 
     // ---- names and indices ----------------------------------------------------------------------------------------------------------------
-    void findTransformIndex(CrcString const &wanted, int *slot, bool *hit) const;
-    const Transform *findTransform(CrcString const &wanted) const;
-    int  getTransformIndex(CrcString const &wanted) const;                                // Fatal "failed to find transform named [%s]"
+    void findTransformIndex(CrcString const &name, int *index, bool *found) const;
+    const Transform *findTransform(CrcString const &name) const;
+    int  getTransformIndex(CrcString const &name) const;                                  // Fatal "failed to find transform named [%s]"
     int  getParentTransformIndex(int child) const;
-    CrcString const &getTransformName(int slot) const;                                    // Fatal "failed to find transform name for given index [%d]"
+    CrcString const &getTransformName(int index) const;                                   // Fatal "failed to find transform name for given index [%d]"
     const TransformNameMap &getTransformNameMap() const;
     int  getTransformCount() const { return m_count; }
 
@@ -90,11 +90,11 @@ public:
     TransformAnimationResolver       &getAnimationResolver() { return m_resolver; }
     const TransformAnimationResolver &getAnimationResolver() const { return m_resolver; }
 
-    void  setScale(float factor);
+    void  setScale(float uniformScale);
     float getScale() const { return m_uniformScale; }
 
     void clearAllTransformModifiers();
-    void attachTransformModifier(int joint, TransformModifier *owned);                      // an existing entry for the index stays
+    void attachTransformModifier(int index, TransformModifier *modifier);                   // an existing entry for the index stays
 
     SkeletalAppearance2 *getSkeletalAppearance() const;
 
@@ -112,8 +112,8 @@ private:
     Skeleton(const Skeleton &) = delete;
     Skeleton &operator=(const Skeleton &) = delete;
 
-    int  segmentHolding(int global) const;
-    void locateInSegments(CrcString const &wanted, int &segment, int &local, bool &hit) const;
+    int  segmentHolding(int globalIndex) const;
+    void locateInSegments(CrcString const &name, int &segment, int &local, bool &found) const;
     void relinkSegments();
     void sizeTransformStores(int total);
 

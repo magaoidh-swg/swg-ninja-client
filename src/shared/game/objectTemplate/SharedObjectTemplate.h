@@ -1,6 +1,7 @@
-// SharedObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SHOT   operator new size 0x358
 //   base class: ObjectTemplate   highest known template version: 0009
 //   parameters (name : kind : original offset):
@@ -31,8 +32,8 @@
 //     noBuildRadius                            Float          +0x2fc
 //     onlyVisibleInTools                       Bool           +0x314
 //     locationReservationRadius                Float          +0x328
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 #ifndef SWG_SHARED_GAME_SHAREDOBJECTTEMPLATE_H
 #define SWG_SHARED_GAME_SHAREDOBJECTTEMPLATE_H
 
@@ -124,7 +125,7 @@ public:
     static void setClientDataLoader(ClientDataLoader loader);
     static ClientDataLoader getClientDataLoader();
     const SharedObjectTemplateClientData *getClientData() const;           // +0x350 (null: no client data file, or no loader at postLoad)
-    // +0x348 / +0x34c as postLoad resolved them (null: no file name, or the descriptor lists were not installed)
+    // 0x348 / +0x34c as postLoad resolved them (null: no file name, or the descriptor lists were not installed)
     const class SlotDescriptor *getSlotDescriptor() const { return static_cast<const SlotDescriptor *>(m_slotDescriptor); }
     const class ArrangementDescriptor *getArrangementDescriptor() const { return static_cast<const ArrangementDescriptor *>(m_arrangementDescriptor); }
 
@@ -179,7 +180,7 @@ private:
     mutable std::unique_ptr<ClientAssets> m_clientAssets;             // +0x354
     void *m_slotDescriptor = 0;                             // +0x348 (SlotDescriptor*, resolved in postLoad)
     void *m_arrangementDescriptor = 0;                      // +0x34c (ArrangementDescriptor*, resolved in postLoad)
-    void *m_clientData = 0;                                 // +0x350 (SharedObjectTemplateClientData*, set through the hook)
+    void *m_clientData = 0;                                 // 0x350 (SharedObjectTemplateClientData*, via hook)
 };
 
 #endif

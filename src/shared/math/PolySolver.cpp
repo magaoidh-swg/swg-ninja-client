@@ -9,6 +9,13 @@
 #include <cstdint>
 #include <cstring>
 
+#if defined(_MSC_VER) && defined(_M_X64)
+#include "X87Instructions.h"   // X87::Instr::powPositive, the CRT pow sequence as an ml64 routine
+// x64: the x87 sequence of trigRootsX87 as an ml64 routine (MathX87_x64.asm): constants = {1/3, pi/3}, edge 0 / 1 (arg == +1) / 2 (arg == -1),
+// controlWord the x87 control word to compute under
+extern "C" void swg_math_polysolver_trig_roots(double arg, double p, double *roots, const double *constants, int edge, unsigned controlWord);
+#endif
+
 namespace
 {
     PolySolver::RefineStatistics s_stats = {0.0, 0.0, 0.0, 0.0};
@@ -30,28 +37,9 @@ namespace
 // added at the 53 bit precision control, then fscale).  That rounding is what makes it differ from a correctly rounded pow in the last
 // place, so the sequence is replayed with the same instructions; every other operand (zero, denormal, infinity, NaN, negative) is
 // never passed here by cubeRoot.
-#if defined(_MSC_VER) && defined(_M_IX86)
-double powPositiveNormal(double x, double y)
-{
-    double r;
-    __asm {
-        fld   qword ptr [y]
-        fld   qword ptr [x]
-        fyl2x
-        fld   st(0)
-        frndint
-        fsubr st(1), st
-        fxch  st(1)
-        fchs
-        f2xm1
-        fld1
-        faddp st(1), st
-        fscale
-        fstp  st(1)
-        fstp  qword ptr [r]
-    }
-    return r;
-}
+#if defined(_MSC_VER) && defined(_M_X64)
+// x64: the same instructions (fld y; fld x; fyl2x; ...; fstp qword) as an ml64 routine under the calling thread's software x87 word
+double powPositiveNormal(double x, double y) { return X87::Instr::powPositive(x, y); }
 #else
 double powPositiveNormal(double x, double y) { return std::pow(x, y); }
 #endif
@@ -85,63 +73,19 @@ int PolySolver::solveQuadratic(const double c[3], double roots[2])
 // CRT acos is atan2(sqrt((1 + x)(1 - x)), x) (fpatan) for |x| < 1; for |x| == 1 (reachable when disc < 0 only through
 // rounding) it loads 0 (fldz, x = +1) or the 64 bit pi (fldpi, x = -1) instead.  The transcendental results keep
 // their 64 bit mantissa until the next multiplication rounds them, which only the x87 instructions reproduce.
-#if defined(_MSC_VER) && defined(_M_IX86)
+#if defined(_MSC_VER) && defined(_M_X64)
+// x64: the same instructions as an ml64 routine (MathX87_x64.asm) under the calling thread's software x87 word
 static void trigRootsX87(double arg, double p, double *rootsOut)
 {
-    const double third = kThird, pi3 = kPiThird;
+    static const double constants[2] = {kThird, kPiThird};
     const int edge = (arg == 1.0) ? 1 : ((arg == -1.0) ? 2 : 0);
-    __asm {
-        mov   eax, rootsOut
-        mov   ecx, edge
-        cmp   ecx, 1
-        je    acosPlusOne
-        cmp   ecx, 2
-        je    acosMinusOne
-        fld   qword ptr [arg]
-        fld1
-        fadd  st, st(1)
-        fld1
-        fsub  st, st(2)
-        fmulp st(1), st
-        fsqrt
-        fxch  st(1)
-        fpatan
-        jmp   haveAngle
-    acosPlusOne:
-        fldz
-        jmp   haveAngle
-    acosMinusOne:
-        fldpi
-    haveAngle:
-        fmul  qword ptr [third]
-        fld   qword ptr [p]
-        fchs
-        fsqrt
-        fadd  st, st
-        fld   st(1)
-        fcos
-        fmul  st, st(1)
-        fstp  qword ptr [eax]
-        fld   st(1)
-        fadd  qword ptr [pi3]
-        fcos
-        fmul  st, st(1)
-        fchs
-        fstp  qword ptr [eax + 8]
-        fxch  st(1)
-        fsub  qword ptr [pi3]
-        fcos
-        fmul  st, st(1)
-        fchs
-        fstp  qword ptr [eax + 16]
-        fstp  st(0)
-    }
+    swg_math_polysolver_trig_roots(arg, p, rootsOut, constants, edge, X87::controlWord());
 }
 #endif
 
 static void trigRoots(double arg, double p, double *roots)
 {
-#if defined(_MSC_VER) && defined(_M_IX86)
+#if defined(_MSC_VER) && (defined(_M_IX86) || defined(_M_X64))
     if (std::fabs(arg) <= 1.0)
     {
         trigRootsX87(arg, p, roots);
@@ -267,7 +211,7 @@ int PolySolver::solveQuartic(const double c[5], double roots[4])
     double resolvent[3];
     const int count = solveCubic(k, resolvent);
 
-    double y = 1.0;                                          // [ebp-0x10]: initial value 1.0
+    double y = 1.0;                                          // stays 1.0 when every root of the resolvent is a NaN
     for (int i = 0; i < count; ++i)
         if (resolvent[i] == resolvent[i])                    // the first root that is not a NaN, refined
         {

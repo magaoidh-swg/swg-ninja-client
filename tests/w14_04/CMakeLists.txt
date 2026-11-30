@@ -1,6 +1,6 @@
 # Music and UI sound tests.  Every test name starts with "w14_04_" (ctest -R "^w14_04_").  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
 #   w14_04_music_world_test  GameMusicManager (install, update, remove) over the PRODUCTION world (GameMusicBindings): a real TerrainObject (stub
-#                             appearance) and a real CreatureObject drive the zone / combat / death / incapacitation music through a recorded audio (no client assets)
+#                             appearance) and a real CreatureObject drive the zone / combat / death / incapacitation music through a recorded audio
 #   w14_04_ui_sound_test  CuiSoundManager (play, restart, findSoundPath) over the real Audio library and the recording Miles shim: the Miles calls
 #                             equal those of Audio::playSound for the mapped path; the radial menu / mail / ship / UI canvas seams
 get_filename_component(SWG_W1404_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

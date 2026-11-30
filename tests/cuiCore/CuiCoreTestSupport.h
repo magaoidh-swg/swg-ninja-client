@@ -1,4 +1,4 @@
-// CuiCoreTestSupport.h -- TEST-ONLY helpers shared by cui_core_unit_test and the tests of other directories: stand-ins for the UI widget classes other libraries own (Data,
+// CuiCoreTestSupport.h -- TEST-ONLY helpers of cui_core_unit_test: stand-ins for the UI widget classes other modules own (Data,
 // DataSource, Button, Checkbox), a loader that knows them, a recording CuiWorkspaceHost and a CuiMediator subclass that counts its virtual calls.
 #ifndef SWG_TESTS_CUICORE_SUPPORT_H
 #define SWG_TESTS_CUICORE_SUPPORT_H

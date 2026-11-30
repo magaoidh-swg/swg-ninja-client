@@ -1,6 +1,7 @@
 // math_unit_test.cpp -- behavioural / algebraic tests of the sharedMath + sharedRandom code.
 // Needs no external files.  This file checks mathematical properties, hand computed results, error paths and the
 // invariants of the container-like classes.
+#include "../common/SwgTestPrecision.h"   // swgTestControlfp (_controlfp_s on x86)
 #include "Vector.h"
 #include "Vector2d.h"
 #include "Transform.h"
@@ -91,9 +92,9 @@ static void testX87Precision()
 {
     // control word detection follows _controlfp_s in both directions and is restored
     unsigned int original = 0;
-    _controlfp_s(&original, 0, 0);
+    swgTestControlfp(&original, 0, 0);
     unsigned int ignored = 0;
-    _controlfp_s(&ignored, _PC_24, _MCW_PC);
+    swgTestControlfp(&ignored, _PC_24, _MCW_PC);
     CHECK(X87::precision24());
     CHECK((X87::controlWord() & 0x0300) == 0x0000);
     {
@@ -103,7 +104,7 @@ static void testX87Precision()
         CHECK(r(1.0 + 3.0 / 16777216.0) == 1.0 + 4.0 / 16777216.0);   // 1 + 3 * 2^-24 is a tie: even -> 1 + 2^-22
         CHECK(r(0.1) == static_cast<double>(0.1f));
     }
-    _controlfp_s(&ignored, _PC_53, _MCW_PC);
+    swgTestControlfp(&ignored, _PC_53, _MCW_PC);
     CHECK(!X87::precision24());
     CHECK((X87::controlWord() & 0x0300) == 0x0200);
     {
@@ -147,7 +148,7 @@ static void testX87Precision()
     CHECK(X87::round24(zero) == 0.0 && std::isinf(X87::round24(infinity)) && X87::round24(notANumber) != X87::round24(notANumber));
 
     // Ext replays an fmul / fadd chain: a float product of two floats is exact in double, the sum then rounds once per operation
-    _controlfp_s(&ignored, _PC_24, _MCW_PC);
+    swgTestControlfp(&ignored, _PC_24, _MCW_PC);
     {
         const X87::Rounder r;
         const float a = 1.0000001f, b = 3.3333333f, c = 7.0000007f;
@@ -162,12 +163,12 @@ static void testX87Precision()
         CHECK(X87::acos(r, x) == std::atan2(referenceRound24(std::sqrt(referenceRound24(referenceRound24(1.0 + x) * referenceRound24(1.0 - x)))), x));
         CHECK(X87::acos(r, 1.0) == 0.0 && X87::acos(r, -1.0) > 3.14159 && X87::acos(r, 1.5) != X87::acos(r, 1.5));
     }
-    _controlfp_s(&ignored, _PC_53, _MCW_PC);
+    swgTestControlfp(&ignored, _PC_53, _MCW_PC);
     {
         const X87::Rounder r;
         CHECK(std::fabs(X87::acos(r, 0.3) - std::acos(0.3)) < 1e-15);
     }
-    _controlfp_s(&ignored, original, _MCW_PC);
+    swgTestControlfp(&ignored, original, _MCW_PC);
 }
 
 // ---- single rounding of operands wider than 24 bits (X87::add24 .. sqrt24, Rounder::mul, Ext), against the x87 itself -----------------------------------
@@ -185,7 +186,7 @@ static double x87FildMul(int n, float f) { double r; __asm { fild dword ptr [n] 
 static void testX87SingleRounding()
 {
     unsigned int original = 0, ignored = 0;
-    _controlfp_s(&original, 0, 0);
+    swgTestControlfp(&original, 0, 0);
     uint32_t seed = 0x13579bdfu;
     const auto next = [&seed]() { seed = seed * 1664525u + 1013904223u; return seed; };
     const auto unit53 = [&next]() { return 1.0 + static_cast<double>((static_cast<uint64_t>(next()) << 20) ^ next()) * std::ldexp(1.0, -52); };   // [1, 2)
@@ -195,7 +196,7 @@ static void testX87SingleRounding()
         if (reference != castModel) ++doubleRoundingCases;
     };
 
-    _controlfp_s(&ignored, _PC_24, _MCW_PC);
+    swgTestControlfp(&ignored, _PC_24, _MCW_PC);
     {
         const X87::Rounder r;
         CHECK(r.pc24());
@@ -249,7 +250,7 @@ static void testX87SingleRounding()
                 doubleRoundingCases, mismatches);
 
     // PC_53: Ext and Rounder::mul are the plain double operations, which is what the x87 computes at 53 bits
-    _controlfp_s(&ignored, _PC_53, _MCW_PC);
+    swgTestControlfp(&ignored, _PC_53, _MCW_PC);
     {
         const X87::Rounder r;
         int pc53Mismatches = 0;
@@ -265,7 +266,7 @@ static void testX87SingleRounding()
         }
         CHECK(pc53Mismatches == 0);
     }
-    _controlfp_s(&ignored, original, _MCW_PC);
+    swgTestControlfp(&ignored, original, _MCW_PC);
 }
 #else
 static void testX87SingleRounding() {}
@@ -1126,9 +1127,9 @@ static void testMisc()
     PositionVertexIndexer neg;                                              // bucket = (int)x / 2 with C++ signed division
     CHECK(neg.addVertex(Vector(-3, 0, 0)) == 0 && neg.addVertex(Vector(-3, 0, 0)) == 0 && neg.addVertex(Vector(-2, 0, 0)) == 1);
     {
-        // keeps dx, dx*dx and the sum in x87 registers (53-bit) and compares with the float epsilon^2
+        // the original keeps dx, dx*dx and the sum in x87 registers (53-bit) and compares with the float epsilon^2:
         // a point whose exact squared distance is just above epsilon^2 is NOT merged even when that square would
-        // round down to epsilon^2 in float.  An unordered (NaN) distance passes "test ah,0x41 / jne" and merges.
+        // round down to epsilon^2 in float.  An unordered (NaN) distance passes the comparison and merges.
         bool foundBoundary = false;
         for (int e = 1; e < 200 && !foundBoundary; ++e)
         {
@@ -1195,7 +1196,7 @@ static void testMisc()
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// IndexedTriangleList: the container behaviour that does not need the original code -- load / write round trip
+// IndexedTriangleList: the container behaviour -- load / write round trip
 // through a byte-exact Iff writer stand-in, merging, strips and fans.
 namespace
 {
@@ -1331,7 +1332,7 @@ static void testShapeAlgebra()
 
 int main()
 {
-    FoundationDebug::setThrowOnFatal(true);   // Fatal() throws FatalException instead of terminating (the retired SharedMath adapter did this itself)
+    FoundationDebug::setThrowOnFatal(true);   // Fatal() throws FatalException instead of terminating
     PerThreadData::install();   // the sharedFoundation ExitChain lives in the per-thread data (SetupSharedFoundation order)
     testX87Precision();
     testX87SingleRounding();

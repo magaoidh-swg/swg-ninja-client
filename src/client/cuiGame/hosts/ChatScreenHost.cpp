@@ -119,7 +119,7 @@ namespace
         bool getShowNPCSpeech() override { return CuiPreferences::getShowNPCSpeech(); }
         bool getChatAutoEmote() override { return CuiPreferences::getChatAutoEmote(); }
         uint32_t getChatBubbleFlags() override { return static_cast<uint32_t>(CuiChatBubbleManager::getFlags()); }
-        std::string getUiLocale() override { return UIManager::gUIManager().GetLocale(); }                                  // +0xf0
+        std::string getUiLocale() override { return UIManager::gUIManager().GetLocale(); }
 
         // ---- text services -----------------------------------------------------------------------------------------------------------------------
         Unicode::String processRaw(const Unicode::String &text, CuiChat::ObjectHandle source, CuiChat::ObjectHandle target, CuiChat::ObjectHandle other) override

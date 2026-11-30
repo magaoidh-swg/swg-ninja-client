@@ -623,7 +623,7 @@ namespace
             CHECK(where.x == 5.0f && where.y == 6.0f && where.z == 7.0f);
         }
 
-        // a full inventory: the transfer fails and the warning of is logged
+        // a full inventory: the transfer fails and a warning is logged
         Avatar full = makeAvatar();
         full.inventory->getProperty(VolumeContainer::getClassPropertyId());
         putInventory(full);

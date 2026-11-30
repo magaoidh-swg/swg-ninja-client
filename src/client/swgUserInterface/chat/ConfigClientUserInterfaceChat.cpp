@@ -15,7 +15,7 @@ namespace
     bool s_chatBoxKeyClick = true;
     int s_chatTabMaxTextLines = 1000;
     int s_chatTabMaxOutputTextLines = 500;
-    int s_chatTabOutputAverageCharactersPerLine = 0x50;
+    int s_chatTabOutputAverageCharactersPerLine = 80;
 
     const char *const section = "ClientUserInterface";
     const char *const defaultFontSizes = "12, 13, 14, 16, 18, 20, 22, 24";
@@ -44,7 +44,7 @@ void ConfigClientUserInterfaceChat::install(const ConfigFile &config)
     s_chatBoxKeyClick = config.getKeyBool(section, "chatBoxKeyClick", 0, true);
     s_chatTabMaxTextLines = config.getKeyInt("ClientGame", "chatTabMaxTextLines", 0, 1000);
     s_chatTabMaxOutputTextLines = config.getKeyInt("ClientGame", "chatTabMaxOutputTextLines", 0, 500);
-    s_chatTabOutputAverageCharactersPerLine = config.getKeyInt("ClientGame", "chatTabOutputAverageCharactersPerLine", 0, 0x50);
+    s_chatTabOutputAverageCharactersPerLine = config.getKeyInt("ClientGame", "chatTabOutputAverageCharactersPerLine", 0, 80);
 }
 
 void ConfigClientUserInterfaceChat::installDefaults()
@@ -55,7 +55,7 @@ void ConfigClientUserInterfaceChat::installDefaults()
     s_chatBoxKeyClick = true;
     s_chatTabMaxTextLines = 1000;
     s_chatTabMaxOutputTextLines = 500;
-    s_chatTabOutputAverageCharactersPerLine = 0x50;
+    s_chatTabOutputAverageCharactersPerLine = 80;
 }
 
 int ConfigClientUserInterfaceChat::getChatWindowFontSizeDefaultIndex() { return s_chatWindowFontSizeDefaultIndex; }

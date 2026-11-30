@@ -29,12 +29,12 @@ SwgCuiCommunity::Ignore::Ignore(UIPage &page, const SwgCuiCommunity &communityMe
     getCodeDataObject(TUIButton, m_addButton, "buttonAdd", false);
     registerMediatorObject(*m_addButton, true);
 
-    getCodeDataObject(TUITextbox, m_nameTextBox, "textboxName", false);                           // type 0x24
+    getCodeDataObject(TUITextbox, m_nameTextBox, "textboxName", false);
     registerMediatorObject(*m_nameTextBox, true);
     m_nameTextBox->SetEditable(true);
-    m_nameTextBox->SetLocalText(Unicode::String());                                               // the empty string
+    m_nameTextBox->SetLocalText(Unicode::String());
 
-    getCodeDataObject(TUIList, m_ignoreList, "listIgnore", false);                                // type 0x17
+    getCodeDataObject(TUIList, m_ignoreList, "listIgnore", false);
     registerMediatorObject(*m_ignoreList, true);
     m_ignoreList->SetSelectionAllowedMultiRow(true);
 }
@@ -104,12 +104,12 @@ void SwgCuiCommunity::Ignore::buildIgnoreList()
 {
     const CommunityManager::IgnoreList &ignoreList = CommunityManager::getIgnoreList();
 
-    m_ignoreListPopulated = true;                                                                 // +0xa0
+    m_ignoreListPopulated = true;
     m_ignoreList->Clear();
 
     for (CommunityManager::IgnoreList::const_iterator i = ignoreList.begin(); i != ignoreList.end(); ++i)
     {
-        const Unicode::String &name = i->second;                                                  // node +0x1c
+        const Unicode::String &name = i->second;
         if (!name.empty())
             m_communityMediator.addItemToSortedList(*m_ignoreList, name, Unicode::wideToNarrow(name));
     }

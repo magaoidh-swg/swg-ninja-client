@@ -3,8 +3,8 @@
 // binds, to the original's callers:
 //
 //   * the client command functions of the radial menu / chat commands (the datatable datatables/player/radial_menu.iff names them: TRADE_START "trade", TRADE_ACCEPT "tradeAccept",
-//     TERMINAL_AUCTION_USE "auctionUse"; CommandCppFuncs::install registers the functions)
-//       trade(target, NetworkId::cms_invalid)  = CuiSecureTradeManager::initiateTrade
+//     TERMINAL_AUCTION_USE "auctionUse"; CommandCppFuncs::install registers the functions as forwarders)
+//       trade  CuiSecureTradeManager::initiateTrade(target, NetworkId::cms_invalid)
 //       tradeAccept  the same call (the accept of a pending request is decided by ClientSecureTradeManager::initiateTrade: the target is the requester)
 //       auctionUse  the target object by its game object type: 0x4002 (the bazaar terminal) -> CuiActionManager::performAction("terminalAuctionUse", <id>)
 //                             7 (a vendor) or a tangible with the condition bit 1 (+0x38c, a vendor droid) -> performAction("vendorUse", <id>); any other object does nothing.
@@ -14,7 +14,7 @@
 //     with "WS_Vendor".  Both routes answer true.  The HUD's own router (GroundHudRoutes.cpp, swgUserInterface/core) cannot link this package, so the
 //     routes wrap SwgCuiToolbarHost::Services::routeAction after the HUD has bound it (ClientScreenHosts::installAfterGame).
 //   * the CuiManagerManager update step = AuctionManagerClient::update(elapsed): the one second tick that counts the remaining time of the listed auctions down.
-//   * GroundScene's world entry (the branch that sends CmdSceneReady, and sets +0xa4): AuctionManagerClient::requestItemTypeList.  The captured sessions
+//   * GroundScene's world entry (the branch that sends CmdSceneReady and sets +0xa4 ends with it): AuctionManagerClient::requestItemTypeList.  The captured sessions
 //     of the original client show the CommoditiesItemTypeListRequest right after the scene is ready.
 #include "ScreenHostsInternal.h"
 
@@ -30,6 +30,7 @@
 #include "CuiManagersHost.h"
 #include "CuiSecureTradeManager.h"
 #include "Game.h"
+#include "GameObjectTypes.h"
 #include "GroundScene.h"
 #include "NetworkId.h"
 #include "NetworkIdManager.h"
@@ -59,7 +60,7 @@ namespace
 
     const unsigned int kVendorCondition = 0x2;                        // bit 1 of the tangible condition (+0x38c): the radial menu's C_VENDOR
 
-    // two functions with the same body: both call CuiSecureTradeManager::initiateTrade(target) with the invalid network id
+    // the same body (the compiler folded nothing: two functions that call CuiSecureTradeManager::initiateTrade with the target and the invalid network id)
     void tradeCommand(const Command &, const NetworkId &, const NetworkId &target, const Unicode::String &)
     {
         if (!ClientSecureTradeManager::getHost())
@@ -125,7 +126,7 @@ namespace
 
     // ---- the client commands ----------------------------------------------------------------------------------------------------------------------
     // ClientWorld::update starts with ClientCommandQueue::executeClientCommands: the commands with a C++ function (Command::m_cppHook, CommandCppFuncs) are queued
-    // client side by ClientCommandQueue::enqueueCommand and run here.  The default hook of ClientWorld executes nothing, so without a binding no radial menu / chat command with a
+    // client side by ClientCommandQueue::enqueueCommand and run here.  Without this binding no radial menu / chat command with a
     // client function runs (trade, tradeAccept, auctionUse, examine, pickup, sit ...)
     void executeClientCommandsHook() { ClientCommandQueue::executeClientCommands(); }
     void (*s_previousExecute)() = nullptr;
@@ -192,7 +193,7 @@ bool ScreenHostsInternal::isCommerceFlowInstalled() { return s_commandsBound && 
 // "vendorUse"; anything else is not a market
 const char *ScreenHostsInternal::getAuctionUseAction(int gameObjectType, bool isTangible, bool vendorCondition)
 {
-    if (gameObjectType == 0x4002)
+    if (gameObjectType == GameObjectTypes::GOT_terminal_bazaar)
         return cs_terminalAuctionUse;
     if (gameObjectType == 7)
         return cs_vendorUse;

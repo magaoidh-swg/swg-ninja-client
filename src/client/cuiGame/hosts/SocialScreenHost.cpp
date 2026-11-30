@@ -1,9 +1,9 @@
 // SocialScreenHost.cpp -- the production SocialHost: the mail, group and group loot screens.  The members the library default already answers from the reconstructed classes
 // (the player's group / id / look-at target, the object menu, the ground member status) are inherited; this adds the space interface test, the lottery window's container viewer
 // and the lottery selection message.
-// binds the mail attachment icon (SwgCuiAttachmentList::Renderable::fetchIcon over a host owned list: the Renderable keeps the attachment copy and the client
+// It also binds the mail attachment icon (SwgCuiAttachmentList::Renderable::fetchIcon over a host owned list: the Renderable keeps the attachment copy and the client
 // waypoint object the icon shows), the attachment of a dragged waypoint (AttachmentData::set(Object)) and the datapad waypoint of an attachment.
-// the member status of the space interface is SwgCuiStatusSpace.
+// The member status of the space interface is SwgCuiStatusSpace.
 #include "SocialHost.h"
 
 #include "AttachmentData.h"

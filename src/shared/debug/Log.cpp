@@ -22,10 +22,14 @@ namespace
 bool Log::install(const std::string &filePath)
 {
     std::lock_guard<std::mutex> g(s_lock);
-    if (s_file) { fclose(s_file); s_file = nullptr; }
+    if (s_file)
+    {
+        fclose(s_file);
+        s_file = nullptr;
+    }
     s_path = filePath;
     s_startTick = GetTickCount();
-    // truncate, then write in append mode: every line goes to the current end of the file, so lines another handle appends meanwhile (CrashCapture,
+    // truncate, then write in append mode: every line goes to the current end of the file, so lines another handle appends meanwhile (CrashCapture:
     // crash report, exit trace, filter re-assertion) are never overwritten by the next Log::write (a "w" stream writes at its own offset)
     s_file = fopen(filePath.c_str(), "w");
     if (s_file)
@@ -39,11 +43,19 @@ bool Log::install(const std::string &filePath)
 void Log::remove()
 {
     std::lock_guard<std::mutex> g(s_lock);
-    if (s_file) { fclose(s_file); s_file = nullptr; }
+    if (s_file)
+    {
+        fclose(s_file);
+        s_file = nullptr;
+    }
 }
 
 void Log::setEchoToStderr(bool enable) { s_echo = enable; }
-void Log::setEchoFile(FILE *file) { s_echoFile = file; s_echo = file != nullptr; }
+void Log::setEchoFile(FILE *file)
+{
+    s_echoFile = file;
+    s_echo = file != nullptr;
+}
 const std::string &Log::path() { return s_path; }
 
 void Log::write(const char *format, ...)
@@ -60,7 +72,11 @@ void Log::write(const char *format, ...)
     line[sizeof(line) - 2] = 0;
 
     std::lock_guard<std::mutex> g(s_lock);
-    if (s_file) { fputs(line, s_file); fflush(s_file); }
+    if (s_file)
+    {
+        fputs(line, s_file);
+        fflush(s_file);
+    }
     if (s_echo) fputs(line, s_echoFile ? s_echoFile : stderr);
     OutputDebugStringA(line);
 }

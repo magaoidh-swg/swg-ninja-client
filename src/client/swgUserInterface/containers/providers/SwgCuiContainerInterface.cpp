@@ -21,7 +21,7 @@ namespace SwgCuiContainerInterface
         if (!container)
             container = dynamic_cast<const Container *>(object.getVolumeContainerProperty());
         if (!container)
-            container = dynamic_cast<const Container *>(object.getContainerProperty());                        // the cached property (+0x88)
+            container = dynamic_cast<const Container *>(object.getContainerProperty());                        // the property cached in the object
         return container;
     }
 

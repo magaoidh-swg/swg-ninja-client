@@ -289,7 +289,7 @@ LightningAppearanceTemplate::setLargeBoltPercent(float share)
     m_largeBoltPercent = share;
 }
 
-// The colour setters leave the alpha channel as it is.
+// the alpha channel stays as it is
 void
 LightningAppearanceTemplate::setLargeBoltColor(float red, float green, float blue)
 {
@@ -306,8 +306,7 @@ LightningAppearanceTemplate::setSmallBoltColor(float red, float green, float blu
     m_smallBoltColor.b = blue;
 }
 
-// Amplitude curve readers (base, start amplitude, start until, end from, end amplitude; the large bolt, then the small bolt).
-// The control point is 0 start, 1 base, 2 end-from, 3 end.
+// Amplitude curve readers; the control point is 0 start, 1 base, 2 end-from, 3 end.
 float LightningAppearanceTemplate::getLargeBoltBaseAmplitude() const    { return controlPointAt(m_largeBoltAmplitude, 1).getValue(); }
 float LightningAppearanceTemplate::getLargeBoltStartAmplitude() const   { return controlPointAt(m_largeBoltAmplitude, 0).getValue(); }
 float LightningAppearanceTemplate::getLargeBoltStartUntil() const       { return controlPointAt(m_largeBoltAmplitude, 1).getPercent(); }

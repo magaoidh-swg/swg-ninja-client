@@ -1,5 +1,5 @@
-// ChatScreensTestSupport.h -- TEST-ONLY helpers of the chat screen tests: a page loader that knows the widgets the chat room screens ask for (with a stand-in for
-// UITreeView, which is not implemented), a recording workspace and a tree host that stands in for UITreeView.
+// ChatScreensTestSupport.h -- TEST-ONLY helpers of the tests: a page loader that knows the widgets the chat room screens ask for (with a stand-in for
+// UITreeView), a recording workspace and a tree host that stands in for UITreeView.
 #ifndef SWG_TESTS_SWGCUICHATSCREENS_SUPPORT_H
 #define SWG_TESTS_SWGCUICHATSCREENS_SUPPORT_H
 

@@ -46,14 +46,14 @@ namespace SwgCuiHudServices
         bool hasPlayerObject;                // CreatureObject::getPlayerObject != 0
         int forcePower;                      // PlayerObject +0x380 (the value the Force bar shows)
         int maxForcePower;                   // PlayerObject +0x36c (the bar is shown while it is > 0)
-        // the single bar of a non-creature or of a vehicle (a creature of game object type 0x10000): a ship's chassis values (vtable +0x78 asShipObject,
-        // converted through __ftol), else hitPoints = TangibleObject::getMaxHitPoints - getDamageTaken and maxHitPoints = getMaxHitPoints
+        // the single bar of a non-creature or of a vehicle (a creature of game object type 0x10000): a ship's chassis values (asShipObject,
+        // truncated to int), else hitPoints = TangibleObject::getMaxHitPoints - getDamageTaken and maxHitPoints = getMaxHitPoints
         int hitPoints;
         int maxHitPoints;
         std::set<int> activeStates;          // CreatureObject::hasState for 0 .. 33
         bool onVehicle;                      // CreatureObject (the mounted creature) != 0 and its game object type is a vehicle (0x10000)
         bool isVehicle;                      // ClientObject::getGameObjectType isTypeOf 0x10000 (sends such a target to updateNonCreature)
-        uint32_t pvpFlags;                   // Object vtable +0xa0 (CreatureObject::getPvpFlags): bit 3 = "tef"
+        uint32_t pvpFlags;                   // CreatureObject::getPvpFlags: bit 3 = "tef"
         bool hasDifficultyColor;             // CuiCombatManager (the con colour of the creature for the player)
         UIColor difficultyColor;
         float distanceToPlayer;              // metres between the target and the player
@@ -74,7 +74,7 @@ namespace SwgCuiHudServices
 
     // A mission critical object of the player: every entry of the set (the first id of the pair, node +0x18); exists = the object resolves
     // (CachedNetworkId::getObject and its vtable +0x44 object are set); gameColorIndex = CuiGameColorManager(creature, 1) when that object
-    // is a creature (vtable +0x6c), else 12
+    // is a creature, else 12
     struct TaggedObject
     {
         TaggedObject() : exists(false), gameColorIndex(12) {}
@@ -94,7 +94,7 @@ namespace SwgCuiHudServices
         std::function<bool(float &x, float &y, float &z)> getPlayerPosition;     // Game::getPlayer -> Object::findPosition_w; false without a player
         // Game::getCamera -> the object's transform: position x / z (+0xc / +0x2c) and the frame K vector x / z (+0x8 / +0x28); false without a camera
         std::function<bool(float &x, float &z, float &forwardX, float &forwardZ)> getViewerFrame;
-        std::function<UIString(const std::string &scene)> getPlanetName;    // StringId("planet_n", scene).localize (the string "planet_n" is)
+        std::function<UIString(const std::string &scene)> getPlanetName;    // StringId("planet_n", scene).localize
         // ---- objects ------------------------------------------------------------------------------------------------------------------------------
         std::function<bool(const NetworkId &id, TargetInfo &out)> describeTarget;                       // CachedNetworkId::getObject + the getters above
         std::function<UIString(int attribute)> attributeName;                // StringId("att_n", key).localize (Attributes::getAttributeName)
@@ -106,7 +106,7 @@ namespace SwgCuiHudServices
         std::function<std::string(int posture)> postureIconPath;             // ConfigClientUserInterface + '.' + the posture name
         std::function<std::string(const std::string &key)> stateIconPath;    // ConfigClientUserInterface + '.' + the state name
         // UIImage::SetStyle(UIManager::GetObjectFromPath(path, TUIImageStyle)); a missing style leaves the default style.  For a state icon
-        // the original also tints the icon with the style's "Color" property (through SetColor): the hook applies that tint too.
+        // the original also tints the icon with the style's "Color" property (SetColor): the hook applies that tint too.
         std::function<void(UIWidget &icon, const std::string &stylePath)> setIconStyle;
         // ---- picking and projection (SwgCuiHud) -----------------------------------------------------------------------------------------------------
         // the object under the screen point (Null when there is none / it cannot be selected)
@@ -128,7 +128,7 @@ namespace SwgCuiHudServices
         // the camera (Game) is a CockpitCamera in its cockpit view: the player's own ship gets no group box then
         std::function<bool()> isCockpitView;
         // the player's group (CreatureObject +0x7b8; false: none): the ship of every member in the GroupObject member order (+0x2b8, stride 0x18; GroupObject
-        // member -> ship id; invalid when the ship does not resolve to a ShipObject (vtable +0x40 -> +0x74)) and the ship of the leader (the first member)
+        // member -> ship id; invalid when the ship does not resolve to a ShipObject) and the ship of the leader (the first member)
         std::function<bool(const NetworkId &player, std::vector<NetworkId> &memberShips, NetworkId &leaderShip)> getGroupMemberShips;
         // the two targets, each invalid when it is unset or does not resolve to an object
         std::function<NetworkId(const NetworkId &player)> getLookAtTarget;        // CreatureObject::getLookAtTarget (+0x598, written by setLookAtTarget)
@@ -165,7 +165,7 @@ namespace SwgCuiHudServices
         std::function<bool()> getTargetNothingUntargets;                             // CuiPreferences: a click on nothing clears the target
         // CuiPreferences: the byte while the scene type is not 1, else false; true selects the tab targeting
         std::function<bool()> getShowPlayerNames;
-        // the settings the HUD saves when it goes away
+        // ---- the settings the HUD saves when it goes away ----------------------------------------------------------------------------------------
         // SwgCuiHud::performDeactivate: CuiSettings::save, CurrentUserOptionManager::save and LocalMachineOptionManager::save (in that order)
         std::function<void()> saveUserSettings;
         // the drag and drop onto the world (OnMessage: DragOver / DragEnd fill the CuiDragInfo at +0x1a8 from the dragged object)
@@ -177,9 +177,9 @@ namespace SwgCuiHudServices
         // new chat window at `dropPoint` (the pick point +0x19c / +0x1a0 plus the drag echo offset, UIManager; > SwgCuiChatWindow with the
         // drag info's command value as the tab id); the drag info is cleared afterwards
         std::function<void(const UIWidget &dragObject, const NetworkId &hovered, const UIPoint &dropPoint, bool haveWindowManager)> dropOnWorld;
-        // the chat tab branch of the drop (bound by SwgCuiChatWindowBindings, chat/screens)
+        // the chat tab branch of the world drop (bound by SwgCuiChatWindowBindings, chat/screens)
         // the drag info test of the branch (CuiDragInfo: a command / macro type, a command value, the command string starts with "/ui action chatTab "); `tabId`
-        // receives the command value (__ftol)
+        // receives the command value (truncated to int)
         std::function<bool(const UIWidget &dragObject, int &tabId)> readChatTabDrag;
         // SwgCuiHudWindowManager -> SwgCuiChatWindow: the chat window holding the tab moves it into a new window at the point
         std::function<void(const UIPoint &dropPoint, int tabId)> dropChatTabIntoWorld;

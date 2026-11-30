@@ -70,7 +70,7 @@ namespace
     // the rows of a list in order, as the loops of the original read them (the count is read again every pass)
     int rowCount(const UIList &list) { return list.GetRowCount(); }
 
-    // std::string::find / wstring::find with an explicit length, as the original calls them: npos when the needle is not contained
+    // the std::string::find / the wstring::find with an explicit length: npos when the needle is not contained
     const std::string::size_type npos = std::string::npos;
 }
 
@@ -81,7 +81,7 @@ const float SwgCuiDroidCommand::PendingGiveUpSeconds = 10.0f;
 
 SwgCuiDroidCommand::SwgCuiDroidCommand(UIPage &page)
 : UIEventCallback(),
-  CuiMediator("SwgCuiDroidCommand", page),                                                          // on this + 4 (name)
+  CuiMediator("SwgCuiDroidCommand", page),
   m_callback(new MessageDispatch::Callback),
   m_listLeft(nullptr),
   m_listRight(nullptr),
@@ -117,13 +117,13 @@ SwgCuiDroidCommand::SwgCuiDroidCommand(UIPage &page)
     m_textRight->SetPreLocalized(true);
     m_listLeft->SetRenderSeperatorLines(false);
     m_listRight->SetRenderSeperatorLines(false);
-    m_volumeBar->SetHeight(0);                                                                      // vtable +0x80
+    m_volumeBar->SetHeight(0);
     m_volumeBarDelta->SetHeight(0);
     m_buttonLoad->SetEnabled(false);
     m_buttonUnload->SetEnabled(false);
 
     clearData();
-    setShowFocusedGlowRect(false);                                                                  // CuiMediator +0x80 (this + 0x84)
+    setShowFocusedGlowRect(false);
 
     buildDroidProgrammingChipsInInventory();
     for (std::set<NetworkId>::const_iterator i = globals().droidProgrammingChipsInInventory.begin(); i != globals().droidProgrammingChipsInInventory.end(); ++i)
@@ -142,7 +142,7 @@ SwgCuiDroidCommand::SwgCuiDroidCommand(UIPage &page)
 
 SwgCuiDroidCommand::~SwgCuiDroidCommand()
 {
-    delete m_callback;                                                                              // vtable slot 0 with 1
+    delete m_callback;
     m_callback = nullptr;
     m_listLeft = nullptr;
     m_listRight = nullptr;
@@ -206,7 +206,7 @@ void SwgCuiDroidCommand::performDeactivate()
 
 void SwgCuiDroidCommand::clearData()
 {
-    m_listLeft->Clear();                                                                            // the list's data source (vtable +0x74)
+    m_listLeft->Clear();                                                                            // the list's data source
     m_listRight->Clear();
     CuiDialogsUtil::clearText(*m_textLeft);
     CuiDialogsUtil::clearText(*m_textRight);
@@ -234,7 +234,7 @@ void SwgCuiDroidCommand::rebuildData()
 void SwgCuiDroidCommand::addCommand(UIList &list, const Unicode::String &text, const std::string &name)
 {
     list.AddRow(text, name);
-    OnGenericSelectionChanged(&list);                                                               // vtable +0x6C
+    OnGenericSelectionChanged(&list);
 }
 
 void SwgCuiDroidCommand::removeCommand(UIList &list, unsigned int row)
@@ -274,7 +274,7 @@ void SwgCuiDroidCommand::addChipsInInventoryToLeftList()
     for (std::set<NetworkId>::const_iterator node = g.droidProgrammingChipsInInventory.begin(); node != g.droidProgrammingChipsInInventory.end(); ++node)
     {
         Object *const object = NetworkIdManager::getObjectById(*node);
-        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;             // vtable +0x40
+        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
         if (!clientObject)
             continue;
 
@@ -305,7 +305,7 @@ void SwgCuiDroidCommand::addDroidCommandsToRightList()
     for (std::set<NetworkId>::const_iterator node = g.droidProgrammingChipsInDroidDatapad.begin(); node != g.droidProgrammingChipsInDroidDatapad.end(); ++node)
     {
         Object *const object = NetworkIdManager::getObjectById(*node);
-        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;             // vtable +0x44
+        ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
         if (!clientObject)
             continue;
         if (!H::isAChipInDatapad(clientObject->getNetworkId().getValueString()))
@@ -354,7 +354,7 @@ void SwgCuiDroidCommand::buildDroidProgrammingChipsInInventoryRecursive(const Cl
     for (ContainerConstIterator i = container->begin(); i != container->end(); ++i)
     {
         Object *const child = (*i).getObject();
-        const ClientObject *const clientObject = child ? static_cast<const Object *>(child)->asClientObject() : nullptr;  // vtable +0x44
+        const ClientObject *const clientObject = child ? static_cast<const Object *>(child)->asClientObject() : nullptr;
         if (!clientObject)
             continue;
         buildDroidProgrammingChipsInInventoryRecursive(*clientObject);
@@ -380,7 +380,7 @@ void SwgCuiDroidCommand::buildDroidProgrammingChipsInDroidDatapad()
     for (ContainerConstIterator i = container->begin(); i != container->end(); ++i)
     {
         Object *const child = (*i).getObject();
-        const ClientObject *const clientObject = child ? static_cast<const Object *>(child)->asClientObject() : nullptr;  // vtable +0x44
+        const ClientObject *const clientObject = child ? static_cast<const Object *>(child)->asClientObject() : nullptr;
         if (!clientObject)
             continue;
         if (H::isAChipInDatapad(clientObject->getNetworkId().getValueString()))
@@ -591,7 +591,7 @@ void SwgCuiDroidCommand::removeSelectedRightCommandFromRightList()
     recalculateVolumes(nullptr, std::string());
 }
 
-// the yes / ok of the confirmation boxes (CuiMessageBox +0x2C is the button that ended the box: 4 yes, 1 ok)
+// the yes / ok of the confirmation boxes (the box's completion code is the button that ended it: 4 yes, 1 ok)
 void SwgCuiDroidCommand::addChipCallback(const CuiMessageBox &box)
 {
     if (box.completedAffirmative())
@@ -620,7 +620,7 @@ bool SwgCuiDroidCommand::recalculateVolumes(const UIList *highlighted, const std
     if (!volume)
         return false;
 
-    const int capacity = volume->getTotalVolume();                                                  // +0x24
+    const int capacity = volume->getTotalVolume();
     int used = 0;
     int delta = 0;
     bool fits = true;
@@ -654,15 +654,15 @@ bool SwgCuiDroidCommand::recalculateVolumes(const UIList *highlighted, const std
 
     if (capacity > 0)
     {
-        // the original's x87 sequence: fild capacity; fstp float (capacityF); fild used; fdiv capacityF; fstp float (fraction); fild height; fstp float (heightF); fld heightF; fmul fraction;
-        // __ftol -> the bar's height; fld 1.0; fsub fraction; fmul heightF; __ftol -> its y; fild delta; fdiv capacityF; fmul heightF; __ftol -> the delta bar's height (the delta
-        // fraction stays in the register).  Every arithmetic result is rounded to the precision control (24 bits in the retail client).
+        // The original stores the capacity, the fraction used / capacity and the holster height as floats.  The bar's height is trunc(height * fraction), its y is
+        // trunc((1.0 - fraction) * height) and the delta bar's height is trunc(delta / capacity * height), where the delta fraction stays in the x87 register (it is
+        // not stored as a float).  Every arithmetic result is rounded to the precision control (24 bits in the retail client).
         const X87::Rounder q;
         const float capacityF = static_cast<float>(capacity);
         const float fraction = (q.e(static_cast<double>(used)) / static_cast<double>(capacityF)).toFloat();
-        const float heightF = static_cast<float>(m_volumeHolster->GetSize().y);                     // +0x38
+        const float heightF = static_cast<float>(m_volumeHolster->GetSize().y);
         const X87::Ext barHeight = q.e(static_cast<double>(heightF)) * static_cast<double>(fraction);
-        m_volumeBar->SetHeight(static_cast<UIScalar>(ftolTruncate(barHeight.v)));                   // vtable +0x80
+        m_volumeBar->SetHeight(static_cast<UIScalar>(ftolTruncate(barHeight.v)));
         const X87::Ext barY = (1.0 - q.e(static_cast<double>(fraction))) * static_cast<double>(heightF);
         m_volumeBar->SetLocation(m_volumeBar->GetLocation().x, static_cast<UIScalar>(ftolTruncate(barY.v)), false);
 
@@ -720,7 +720,7 @@ void SwgCuiDroidCommand::update(float deltaTimeSecs)
             while (outer != g.chipsWithUnknownStatus.end())
             {
                 Object *const object = NetworkIdManager::getObjectById(*outer);
-                ClientObject *const clientObject = object ? object->asClientObject() : nullptr;     // vtable +0x40
+                ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
                 if (!clientObject)
                 {
                     ++outer;

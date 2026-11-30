@@ -23,7 +23,7 @@ class NetworkId;
 class Object;
 class Vector;
 
-// The seams of the object stream handlers: pieces of GroundScene::receiveMessage that call into packages this one does not own.  The defaults are the
+// The seams of the object stream handlers: pieces of GroundScene::receiveMessage that call into libraries this one does not own.  The defaults are the
 // reconstructed real functions where they exist, otherwise "UNIMPLEMENTED" (logged once) and the most conservative result.
 namespace GroundSceneExternals
 {
@@ -40,12 +40,12 @@ namespace GroundSceneExternals
         bool (*isWithinTerrainBoundaries)(const Vector &position);
         // WorldSnapshot::removeObject(id) (a client cached object is replaced by the server's).  Default: UNIMPLEMENTED
         void (*worldSnapshotRemoveObject)(int64_t id);
-        // CollisionWorld::objectWarped(object) (the collision property is not reconstructed).  Default: UNIMPLEMENTED when the object has one.
+        // CollisionWorld::objectWarped(object) (bound by SetupClientGame).  Default: UNIMPLEMENTED when the object has a collision property.
         void (*collisionWorldObjectWarped)(Object &object);
-        // ship objects: Game::getPlayerPilotedShip (ShipObject is a class of another library).  Default: false.
+        // ship objects: Game::getPlayerPilotedShip (ShipObject is another library's class).  Default: false.
         bool (*isPlayerPilotedShip)(const Object &object);
-        // the ship parts of the handlers (ShipObject is a class of another library; bound by SpaceLiveBindings, src/client/game/core)
-        //   shipCreated, after beginBaselines of a NEW object that is a ShipObject (Object vtable +0x78): unless it is the ship the
+        // The ship parts of the handlers (ShipObject is another library's class; bound by SpaceLiveBindings, src/client/game/core):
+        //   shipCreated, after beginBaselines of a NEW object that is a ShipObject: unless it is the ship the
         //                                        player is in (Game::getPlayerContainingShip), a ship of a player controlled template (dynamic_cast<SharedShipObjectTemplate>
         //                                        of +0x10, getPlayerControlled) or a create with the hyperspace byte enters by hyperspace (ShipObject)
         //   shipLeaveByHyperspace, SceneDestroyObject with the hyperspace byte: ShipObject::onLeaveByHyperspace
@@ -55,7 +55,7 @@ namespace GroundSceneExternals
         void (*shipLeaveByHyperspace)(Object &ship);
         void (*shipSetKillableByDestructionSequence)(Object &ship, bool killable);
         // CreatureObject mount / ship station handling of UpdateContainmentMessage and of SceneDestroyObject.  Default
-        // UNIMPLEMENTED (CreatureObject is a class of another library).
+        // UNIMPLEMENTED (CreatureObject is another library's class).
         void (*creatureContainmentUpdate)(Object &creature, const NetworkId &newContainer);
         bool (*isMountForThisClientPlayer)(const Object &creature);
         // CellObject::setAccessAllowed (UpdateCellPermissionMessage) and "is this a CellObject" (dynamic_cast typeinfo).
@@ -123,7 +123,7 @@ public:
     // The names of the message types this dispatcher handles (its own and the external ones registered when it was built): what the MessageDispatch router
     // (GameMessageRouter) connects to.  Sorted, no duplicates.
     std::vector<std::string> handledNames() const;
-    // the handled names whose entry only parses and counts the message (regNoop, not replaced by an external handler): the store keeps no state for them (audit)
+    // the handled names whose entry only parses and counts the message (regNoop, not replaced by an external handler): the store keeps no state for them (used by the routing audit)
     std::vector<std::string> parseOnlyNames() const;
     // Feed one application message (u16 count, u32 type, ...). Never throws.
     Result handleMessage(const uint8_t *data, size_t size);
@@ -144,10 +144,10 @@ public:
     size_t realObjectCount() const { return m_realObjects.size(); }
     // number of real objects created by their C++ class name (typeid), for the tests
     const std::map<std::string, uint64_t> &createdPerClass() const { return m_createdPerClass; }
-    // the ids queued for destruction by a create (GroundScene::m_destroyObjectSet, +0xd8)
+    // the ids queued for destruction by a create (GroundScene::m_destroyObjectSet)
     size_t destroyQueueSize() const { return m_destroyObjectSet.size(); }
     uint64_t realCreatedCount() const { return m_realCreated; }
-    uint64_t realNotCreatedCount() const { return m_realNotCreated; }       // template known but no object (class of another library)
+    uint64_t realNotCreatedCount() const { return m_realNotCreated; }       // template known but no object (no create function for its class)
     uint64_t templateNotFoundCount() const { return m_templateNotFound; }  // SceneCreateObjectByCrc crc not in the template list
     uint64_t realWorldAddedCount() const { return m_realAddedToWorld; }    // objects that handleEndBaselines added to the World
     uint64_t realReplacedCount() const { return m_realReplaced; }          // creates for an existing object: placed again, no new object

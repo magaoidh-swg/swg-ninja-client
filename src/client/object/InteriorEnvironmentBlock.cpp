@@ -96,7 +96,7 @@ InteriorEnvironmentBlock::~InteriorEnvironmentBlock()
 
 void InteriorEnvironmentBlock::clear()
 {
-    m_name->set("", false);                                 // vtable slot 4 with the empty string
+    m_name->set("", false);                                 // the empty string
     m_dayAmbientSoundTemplateName->set("", false);
     m_nightAmbientSoundTemplateName->set("", false);
     m_firstMusicSoundTemplateName->set("", false);

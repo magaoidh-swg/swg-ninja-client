@@ -1,4 +1,4 @@
-// MissionTestSupport.h -- TEST-ONLY helpers of the mission terminal tests: a page loader with the real control widgets (UITable, UITabbedPane, UIButton, UIText, UIData...), a recording
+// MissionTestSupport.h -- TEST-ONLY helpers of the tests: a page loader with the real control widgets (UITable, UITabbedPane, UIButton, UIText, UIData...), a recording
 // CuiMissionHost (message boxes, controller messages, viewer, game state), in-memory string tables, and a builder of ClientMissionObjects from baseline bytes.
 #ifndef SWG_TESTS_SWGCUIMISSION_SUPPORT_H
 #define SWG_TESTS_SWGCUIMISSION_SUPPORT_H

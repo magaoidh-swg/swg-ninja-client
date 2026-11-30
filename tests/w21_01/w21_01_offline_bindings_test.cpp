@@ -1,10 +1,10 @@
-// w21_01_offline_bindings_test -- the single player hooks of the client application
-//   * SinglePlayerBindings (ClientScreenHosts::installAll): SwgCuiLoginHost's startGroundScene (SwgCuiSceneSelection::loadScene -> GroundScene
-//     Game::setScene) and its single player flag, which now is Game's (the login screen's "local" button stores it; the
+// w21_01_offline_bindings_test -- the single player hooks of the client application:
+//   * SinglePlayerBindings (ClientScreenHosts::installAll): SwgCuiLoginHost's startGroundScene (SwgCuiSceneSelection::loadScene -> GroundScene ->
+//     Game::setScene) and its single player flag, which is Game's (the login screen's "local" button stores it; the
 //     GroundScene, the chat, combat and every other reader ask Game);
-//   * the datapad host's offline teleport of the Locations dialog (single player branch) goes to OfflineScene::teleport
+//   * the datapad host's offline teleport of the Locations dialog (single player branch) goes to OfflineScene::teleport;
 //   * nothing is installed or built when the scene file is not available (the scene file test), and nothing moves without a player.
-// This test needs no game installation: the scene construction itself needs the real client and terrain and is not covered here.
+// This test needs no client install.
 #include "TestHarness.h"
 
 #include "ClientScreenHosts.h"

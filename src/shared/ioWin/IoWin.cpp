@@ -16,7 +16,7 @@ IoWin::IoWin(const char *debugName)
     }
 }
 
-// frees the name and clears ioNext
+// frees the name, clears ioNext.
 IoWin::~IoWin()
 {
     delete[] ioDebugName;
@@ -24,7 +24,7 @@ IoWin::~IoWin()
     ioNext = nullptr;
 }
 
-// mov eax,1; ret 4
+// the base class passes every event on (returns 1 = IOR_Pass)
 IoResult IoWin::processEvent(IoEvent *)
 {
     return IOR_Pass;

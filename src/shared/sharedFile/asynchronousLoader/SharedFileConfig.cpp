@@ -1,5 +1,5 @@
 // SharedFileConfig.cpp -- the [SharedFile] configuration source and the heap helpers of SharedFileSupport.h (../SharedFileSupport.h).
-// Moved here from SharedFileSupport.cpp so that both file libraries can link them: the binary-bound sharedFile library
+// They live here, not in SharedFileSupport.cpp, so that both file libraries can link them: the binary-bound sharedFile library
 // (swg_shared_file_bound) and the client's file library (src/shared/file) through the asynchronous loader (swg_shared_asynchronous_loader).
 #include "../SharedFileSupport.h"
 #include <cstring>

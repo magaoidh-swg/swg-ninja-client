@@ -1,7 +1,8 @@
-# Tests of the player profile: the PlayerObject profile functions -- biography / badge requests,
-# role play and match making flags, title, spoken language, quests, draft schematics, experience -- the CreatureObject forwards and the host bindings
-# that call them.  Every test name starts with "w20_03_" (ctest -R ^w20_03_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
-#   w20_03_player_profile_test   hand-derived behaviour of the PlayerObject members over a creature with a real "ghost" slot container (no assets)
+# Tests (the PlayerObject profile functions: biography / badge requests, role play and match making flags, title, spoken language, quests, draft
+# schematics, experience; the CreatureObject forwards and the host bindings).  Every test name starts with "w20_03_" (ctest -R ^w20_03_).  Part of
+# the test build: tests/CMakeLists.txt add_subdirectory.
+#   w20_03_player_profile_test   hand-derived behaviour of the PlayerObject members over a creature with a real "ghost" slot container
+#   w20_03_biography_flow_test   the biography of a player end to end: the editBiography action, Core3's Biography packet through the controller, the editor
 #   w20_03_hosts_test            the production hosts (character sheet, community window, chat, overlay, match making, prose variable, datapad quest hooks) over a scripted
 #                                world whose player creature holds a PlayerObject: the commands reach the server through the real ClientCommandQueue
 cmake_minimum_required(VERSION 3.16)

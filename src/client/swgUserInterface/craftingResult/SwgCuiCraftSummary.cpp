@@ -55,7 +55,7 @@ SwgCuiCraftSummary::SwgCuiCraftSummary(UIPage &page)
     getCodeDataObject(TUIButton, m_buttonNext, "buttonNext", false);
     getCodeDataObject(TUITable, m_table, "table", false);
     getCodeDataObject(TUIPage, m_pageSampleBar, "pageSampleBar", false);
-    getCodeDataObject(TUIText, m_textSuccess, "textSuccess", false);                 // type 0x23 (FATAL without it)
+    getCodeDataObject(TUIText, m_textSuccess, "textSuccess", false);
 
     m_textSuccess->SetPreLocalized(true);
     m_textSuccess->SetLocalText(UIString());                                         // UIText::Clear (pre localized: SetLocalText of the empty string)
@@ -65,9 +65,9 @@ SwgCuiCraftSummary::SwgCuiCraftSummary(UIPage &page)
     m_mediatorInfo = new SwgCuiInventoryInfo(*pageMediatorInfo, false);
     m_mediatorInfo->fetch();
 
-    m_pageSampleBar->SetVisible(false);                                              // vtable +0xb4
+    m_pageSampleBar->SetVisible(false);
 
-    setState(MS_closeable);                                                          // states |= 4
+    setState(MS_closeable);
 }
 
 SwgCuiCraftSummary::~SwgCuiCraftSummary()
@@ -168,7 +168,7 @@ void SwgCuiCraftSummary::performActivate()
                     lowerId.localize(name);
                     data->SetProperty(UITableModelDefault::DataProperties::Value, name);
                     data->SetProperty(UITableModelDefault::DataProperties::LocalTooltip, tooltip);
-                    nameColumn->AddChild(data);                                      // vtable +0x40
+                    nameColumn->AddChild(data);
                 }
 
                 {
@@ -188,17 +188,17 @@ void SwgCuiCraftSummary::performActivate()
                         bar = (*m_bars)[static_cast<size_t>(i)];
                     else
                     {
-                        bar = dynamic_cast<UIPage *>(m_pageSampleBar->DuplicateObject());   // vtable +0x6c
+                        bar = dynamic_cast<UIPage *>(m_pageSampleBar->DuplicateObject());
                         bar->SetVisible(false);
-                        bar->Attach(nullptr);                                        // vtable +0x10
+                        bar->Attach(nullptr);
                         m_bars->push_back(bar);
-                        getPage().AddChild(bar);                                     // vtable +0x40
-                        bar->Link();                                                 // vtable +0x68
+                        getPage().AddChild(bar);
+                        bar->Link();
                     }
 
                     bar->SetName(debugString);
-                    UIWidget *const valueWidget = dynamic_cast<UIWidget *>(bar->GetObjectFromPath("value", TUIWidget));   // 0x18..fac "value"
-                    bar->SetWidth(valueWidget->GetLocation().x * 2 + 100);           // vtable +0x7c
+                    UIWidget *const valueWidget = dynamic_cast<UIWidget *>(bar->GetObjectFromPath("value", TUIWidget));
+                    bar->SetWidth(valueWidget->GetLocation().x * 2 + 100);
                     bar->SetLocation(UIPoint::zero, false);
                     // always show a little of the bar, even at 0%
                     valueWidget->SetWidth(5 - SharedMath::ftolLow32(r(static_cast<double>(percent) * static_cast<double>(-0.95f))));
@@ -235,8 +235,8 @@ void SwgCuiCraftSummary::performDeactivate()
 
     for (std::vector<UIPage *>::iterator it = m_bars->begin(); it != m_bars->end(); ++it)
     {
-        getPage().RemoveChild(*it);                                                  // vtable +0x44
-        (*it)->Detach(nullptr);                                                      // vtable +0x14
+        getPage().RemoveChild(*it);
+        (*it)->Detach(nullptr);
     }
     m_bars->clear();
 }

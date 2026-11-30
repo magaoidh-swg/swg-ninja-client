@@ -2,12 +2,12 @@
 //
 //   SetupSharedThread::install  PerThreadData::install then Thread::install
 //   SetupSharedThread::remove  PerThreadData::remove
-//   Thread::install  implindex = TlsAlloc(); mainThread = new MainThread("Main");
-//                                           mainThread->attach(); ExitChain::add("Thread::remove", 0, 0); Mutex::install and
-//                                           RecursiveMutex::install are empty in this build
-//   Thread::remove (the ExitChain callback)  delete mainThread (virtual deleting dtor, no refcount check);
-//                                           TlsFree(implindex); Mutex::remove / RecursiveMutex::remove are empty; mainThread = 0
-//   MainThread::run  empty
+//   Thread::install  implindex = TlsAlloc; mainThread = new MainThread("Main")
+//                                           mainThread->attach; ExitChain::add("Thread::remove", 0, 0); Mutex::install and
+//                                           RecursiveMutex::install are `ret` in this build
+//   Thread::remove (ExitChain callback)  delete mainThread (virtual deleting dtor, no refcount check)
+//                                           TlsFree(implindex); Mutex::remove / RecursiveMutex::remove are `ret`; mainThread = 0
+//   MainThread::run (empty)
 //   Thread::Thread  refcount = 1, name = new std::string (8 byte buffer, "")
 //   Thread::Thread(const std::string &)  refcount = 1, name = new std::string(copy)
 //   Thread deleting destructor Thread::~Thread  CloseHandle(handle); delete name
@@ -19,16 +19,16 @@
 //                                           if (this == getCurrentThread) _endthreadex(1) else TerminateThread(h, 1)
 //   Thread::wait  WaitForSingleObject(handle, INFINITE)
 //   Thread::setName  *name = new; Os::setThreadName(id, name)
-//   Thread::setPriority  SetThreadPriority(handle, priorities[p]); the table is { -15, -2, 0, 2, 15 }
+//   Thread::setPriority  SetThreadPriority(handle, priorities[p]); table = { -15, -2, 0, 2, 15 }
 //   runThread(func)  new FuncPtrThreadZero(func); handle = ref + start  (TypedThreadHandle<T>(T *))
 //   runNamedThread(name, func)  same with the named constructor
 //   FuncPtrThreadZero::run  jmp [this + 0x14]
 // Object layout (x86, vtable first): +0 vptr  +4 HANDLE handle  +8 uint id  +0xc InterlockedInteger refcount  +0x10 std::string *name
 //   FuncPtrThreadZero: sizeof 0x18, +0x14 function pointer;  MainThread: sizeof 0x14.
-//   Thread::done  WaitForSingleObject(handle, 0) == WAIT_OBJECT_0
-//   Thread::suspend  SuspendThread(handle);  Thread::resume  ResumeThread(handle)
+//   Thread::done  WaitForSingleObject(handle, 0) == WAIT_OBJECT_0 (neg / sbb / inc)
+//   Thread::suspend  SuspendThread(handle) Thread::resume  ResumeThread(handle)
 //   Thread::getName  return name (the std::string * at +0x10)
-//   (Nothing in the client calls done / suspend / resume / getName.)
+//   (nothing in the client calls done / suspend / resume / getName, but the linker kept their code)
 #ifndef SWG_SHARED_THREAD_THREAD_H
 #define SWG_SHARED_THREAD_THREAD_H
 

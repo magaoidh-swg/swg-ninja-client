@@ -1,5 +1,5 @@
-// netconn_unit_test.cpp -- behaviour tests of the sharedNetwork connection layer.  The real-socket scenarios are in
-// netconn_loopback_test.cpp.
+// netconn_unit_test.cpp -- behaviour tests of the sharedNetwork connection layer, written from the behaviour of the
+// original client.  The real-socket scenarios are in netconn_loopback_test.cpp.
 #include "NetconnTest.h"
 #include "PerThreadData.h"
 
@@ -90,7 +90,7 @@ namespace
     }
 
     // ---------------------------------------------------------------------------------------------------------------------------
-    // ConfigSharedNetwork and its getters
+    // ConfigSharedNetwork (getters)
     // ---------------------------------------------------------------------------------------------------------------------------
     struct ConfigRow
     {
@@ -101,7 +101,7 @@ namespace
     };
 #define ROW_I(key, getter, def) { key, []() -> long { return ConfigSharedNetwork::getter(); }, def, false }
 #define ROW_B(key, getter, def) { key, []() -> long { return ConfigSharedNetwork::getter() ? 1 : 0; }, def, true }
-    // key, getter, default exactly as (decimal value of the hex literal)
+    // key, getter and default of every setting (the decimal value of the original's hex literal)
     const ConfigRow kRows[] = {
         ROW_B("logAllNetworkTraffic", getLogAllNetworkTraffic, 0),
         ROW_I("crcBytes", getCrcBytes, 2),
@@ -171,7 +171,7 @@ namespace
             CHECK_EQ(kRows[i].get(), kRows[i].defaultValue);
         }
         CHECK_EQ(ConfigSharedNetwork::getClockSyncDelay(), 45000);
-        CHECK(ConfigSharedNetwork::getUseTcp());                       // default true (push 1)
+        CHECK(ConfigSharedNetwork::getUseTcp());                       // default true
         CHECK(!ConfigSharedNetwork::getUseNetworkThread());
         CHECK(!ConfigSharedNetwork::getIsPortReserved(1234));
 
@@ -193,7 +193,7 @@ namespace
         }
         CHECK_EQ(ConfigSharedNetwork::getClockSyncDelay(), 123);
 
-        // reservedPort[0..] is read until the first 0 (loop inside)
+        // reservedPort[0..] is read until the first 0
         installConfig("reservedPort=5000\nreservedPort=5001\nreservedPort=61000\n");
         CHECK(ConfigSharedNetwork::getIsPortReserved(5000));
         CHECK(ConfigSharedNetwork::getIsPortReserved(5001));
@@ -313,7 +313,7 @@ namespace
         CHECK(!(a < a) && !(a > a));
 
         // ordering is by the RAW (network order) s_addr then the RAW port
-        Address lo("1.0.0.2", 80), hi("2.0.0.1", 80);           // s_addr is read as a little endian dword (1.0.0.2 is 02 00 00 01): the expected order is computed from the data
+        Address lo("1.0.0.2", 80), hi("2.0.0.1", 80);           // s_addr is compared as a little endian dword: the expected order is computed from the data
         const bool expectLess = lo.getSockAddr4().sin_addr.s_addr < hi.getSockAddr4().sin_addr.s_addr;
         CHECK_EQ(lo < hi, expectLess);
         CHECK_EQ(lo > hi, !expectLess);
@@ -518,7 +518,7 @@ namespace
         CHECK_EQ(h->OnUserSuppliedDecrypt(0, dec.data(), garbage, 5), -1);
         CHECK(anyReportContains("Failed to decompress a compressed buffer"));
 
-        // the Encrypt2/Decrypt2 pass-through of UdpManagerHandlerMT (are inherited, not overridden)
+        // the Encrypt2/Decrypt2 pass-through of UdpManagerHandlerMT (inherited, not overridden)
         unsigned char o[8];
         const unsigned char i8[8] = { 1, 2, 3, 4, 5, 6, 7, 8 };
         CHECK_EQ(h->UdpManagerHandlerMT::OnUserSuppliedEncrypt2(0, o, i8, 8), 8);
@@ -795,7 +795,7 @@ namespace
         installConfig("");
         installFakeClock(0);
         clearCapture();
-        TcpClient *t = new TcpClient("127.0.0.1", 1);                // the real transport (its session test is w21_04_tcp_test); here only recvRaw feeds the framing
+        TcpClient *t = new TcpClient("127.0.0.1", 1);                // the real transport; here only recvRaw feeds the framing
         CHECK(t != 0);
         TestConnection c(0, t);
         CHECK(c.getTcpClient() == t);

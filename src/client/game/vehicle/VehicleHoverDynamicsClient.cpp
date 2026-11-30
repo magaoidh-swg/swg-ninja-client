@@ -33,7 +33,7 @@
 using X87Math::d;
 using X87Math::f;
 
-namespace { inline double di(int v) { return static_cast<double>(v); } }   // fild
+namespace { inline double di(int v) { return static_cast<double>(v); } }   // an integer loaded onto the x87 stack (exact)
 
 namespace
 {
@@ -94,7 +94,7 @@ void VehicleHoverDynamicsClient::EngineSoundSet::startSound(SoundId &slot, float
     if (slot.getPath().isEmpty())
         return;
     m_synced = false;
-    m_startOffsetSeconds = f(di(startOffsetMilliseconds) * d(0.001f));   // fild; fmul
+    m_startOffsetSeconds = f(di(startOffsetMilliseconds) * d(0.001f));   // the float constant 0.001
     m_fadeProgress = 0.0f;
     if (Sound2 *const sound = Audio::getSoundById(slot))
     {
@@ -145,7 +145,7 @@ void VehicleHoverDynamicsClient::EngineSoundSet::setSoundName(SoundId &slot, con
             startSound(slot, 1.0f, current);
             return;
         }
-        const int offset = static_cast<int>(d(m_startOffsetSeconds) * d(1000.0f));   // __ftol
+        const int offset = static_cast<int>(d(m_startOffsetSeconds) * d(1000.0f));   // truncated toward zero
         Audio::stopSound(slot, 3.0f);
         slot = SoundId(0, name.c_str());
         startSound(slot, 1.0f, offset);
@@ -231,15 +231,15 @@ void VehicleHoverDynamicsClient::EngineSoundSet::reverseTransition()
     if (total <= 0)
         return;
     m_length[state == ES_accelerating ? 0 : 1] = total;
-    const float fraction = f(di(current) / di(total));                       // fild; fidiv; fstp
+    const float fraction = f(di(current) / di(total));
     int &cached = m_length[reverse == ES_accelerating ? 0 : 1];
     if (cached == 0)
         Audio::getTotalSoundTime(reverseSlot, cached);
     const int length = cached;
-    const int played = static_cast<int>(d(fraction) * di(length));          // __ftol
-    const int cap = static_cast<int>(di(length) * d(0.75f));                // __ftol of the unrounded length * 0.75
+    const int played = static_cast<int>(d(fraction) * di(length));          // truncated toward zero
+    const int cap = static_cast<int>(di(length) * d(0.75f));                // the unrounded length * 0.75, truncated toward zero
     int half = length - played;
-    half = half / 2;                                                       // cdq; sub eax, edx; sar eax, 1
+    half = half / 2;                                                       // signed division, rounding toward zero
     const int startOffset = (half < cap) ? half : cap;
     const float scaled = f(d(fraction) * d(1.5f));
     const float fadeIn = (scaled < 1.0f) ? scaled : 1.0f;
@@ -262,7 +262,7 @@ void VehicleHoverDynamicsClient::EngineSoundSet::update(float time, float speed)
             int total = 0, current = 0;
             if (Audio::getCurrentSoundTime(m_fadingIn, total, current) && total > 0)
             {
-                const int offset = static_cast<int>(d(m_startOffsetSeconds) * d(1000.0f));   // __ftol
+                const int offset = static_cast<int>(d(m_startOffsetSeconds) * d(1000.0f));   // truncated toward zero
                 Audio::setCurrentSoundTime(m_fadingIn, (offset < total) ? offset : total);
                 m_synced = true;
             }
@@ -319,7 +319,7 @@ VehicleHoverDynamicsClient::GroundEffect::GroundEffect(Object *owner, const Vehi
     {
         const TemporaryCrcString hardpoint(data->m_hardpointName.c_str(), true);
         if (Appearance *const appearance = owner->getAppearance())
-            appearance->findHardpoint(hardpoint, m_transform);                     // vtable +0x38
+            appearance->findHardpoint(hardpoint, m_transform);
     }
 }
 
@@ -327,7 +327,7 @@ void VehicleHoverDynamicsClient::GroundEffect::setActive(Object *owner, bool act
 {
     if (m_cachedObject && m_cachedParticles && m_cachedParticles->isDeletable())
     {
-        m_cachedObject->kill();                                                      // vtable +0x18
+        m_cachedObject->kill();
         m_cachedObject = 0;
         m_cachedParticles = 0;
     }
@@ -348,7 +348,7 @@ void VehicleHoverDynamicsClient::GroundEffect::setActive(Object *owner, bool act
     {
         if (!m_cachedObject)
         {
-            m_object = new Object();                                                 // operator new(0xa0)
+            m_object = new Object();
             if (const AppearanceTemplate *const appearanceTemplate = m_data->m_appearanceTemplate)
             {
                 Appearance *const appearance = appearanceTemplate->createAppearance();
@@ -360,7 +360,7 @@ void VehicleHoverDynamicsClient::GroundEffect::setActive(Object *owner, bool act
                     {
                         if (const BoxExtent *const box = dynamic_cast<const BoxExtent *>(ownerAppearance->getExtent()))
                         {
-                            const float half = f((d(box->getMax().x) - d(box->getMin().x)) * 0.5);   // extent + 0x28 - extent + 0x1c, * 0.5
+                            const float half = f((d(box->getMax().x) - d(box->getMin().x)) * 0.5);   // half the width of the box
                             const float lower = (half <= 1.5f) ? half : 1.5f;
                             m_scale = (lower <= 0.5f) ? 0.5f : lower;
                             m_particles->setScale(Vector(m_scale, m_scale, m_scale));
@@ -420,7 +420,7 @@ void VehicleHoverDynamicsClient::GroundEffect::alter(Object *owner, float speedF
         effect.matrix[1][3] = f(d(effect.matrix[1][3]) + d(dy));
         effect.matrix[2][3] = f(d(effect.matrix[2][3]) + d(dz));
         const Transform local = owner->getTransform_o2w().rotateTranslate_p2l(effect);
-        m_object->setTransform_o2p(local);                                               // the 12 dword copy + vtable +0x58
+        m_object->setTransform_o2p(local);
         Audio::setSoundVolume(m_sound, f(d(intensity) * d(speedFraction)));
         if (m_particles)
         {
@@ -452,7 +452,7 @@ VehicleHoverDynamicsClient::VehicleHoverDynamicsClient(Object *owner, float yaw,
             for (size_t i = 0; i < thrusters.size(); ++i)
                 if (ParticleEffectAppearance *const particles = particlesOf(thrusters[i]))
                     m_thrusterParticles.push_back(particles);
-            if (const std::vector<VehicleGroundEffectData *> *const groundEffects = m_clientData->getVehicleGroundEffectsData())   // +0x64
+            if (const std::vector<VehicleGroundEffectData *> *const groundEffects = m_clientData->getVehicleGroundEffectsData())
                 for (size_t i = 0; i < groundEffects->size(); ++i)
                     m_groundEffects.push_back(GroundEffect(owner, (*groundEffects)[i]));
         }
@@ -463,7 +463,7 @@ VehicleHoverDynamicsClient::~VehicleHoverDynamicsClient()
 {
     if (m_clientData)
     {
-        ClientDataTemplateList::release(*m_clientData);                                  // vtable +8 (releaseReference)
+        ClientDataTemplateList::release(*m_clientData);                                  // releaseReference
         m_clientData = 0;
     }
 }
@@ -487,8 +487,8 @@ void VehicleHoverDynamicsClient::copySoundNames(const VehicleThrusterSoundData &
 
 void VehicleHoverDynamicsClient::updateEngineSounds(float targetSpeed, float time)
 {
-    m_engineA.update(time, targetSpeed);       // this + 0xc4, time, speed
-    m_engineB.update(time, targetSpeed);       // this + 0xb24, time, speed
+    m_engineA.update(time, targetSpeed);
+    m_engineB.update(time, targetSpeed);
 }
 
 void VehicleHoverDynamicsClient::alterGroundEffects(float, float speedFraction)
@@ -509,7 +509,7 @@ float VehicleHoverDynamicsClient::alter(float time)
         m_speedMax = parentCreature->getMinimumMovementSpeed(true);
         m_accelMin = f(parentCreature->getAccelerationExact(0.0f, true));
         m_accelMax = f(parentCreature->getAccelerationExact(m_speedMax, true));
-        m_turnRateMin = f(parentCreature->getTurnRateExact(0.0f, true) * d(3.1415927f) * d(0.0055555557f));   // * pi * (1 / 180)
+        m_turnRateMin = f(parentCreature->getTurnRateExact(0.0f, true) * d(3.1415927f) * d(0.0055555557f));   // degrees to radians: * pi * (1 / 180)
         m_turnRateMax = f(parentCreature->getTurnRateExact(m_speedMax, true) * d(3.1415927f) * d(0.0055555557f));
     }
     ++m_alterCount;
@@ -524,7 +524,7 @@ float VehicleHoverDynamicsClient::alter(float time)
     }
     ClientController *const clientController = dynamic_cast<ClientController *>(controller);
     if (clientController)
-        setCurrentSpeed(clientController->getTransformSendSpeed());                // vtable +0x30
+        setCurrentSpeed(clientController->getTransformSendSpeed());
 
     // the damage level of the vehicle changes the thruster effects and the engine sounds
     if (parent)
@@ -569,12 +569,12 @@ float VehicleHoverDynamicsClient::alter(float time)
     {
         const float scale = f(d(speedFraction) * d(0.9f) + d(0.1f));
         for (size_t i = 0; i < m_thrusterParticles.size(); ++i)
-            m_thrusterParticles[i]->setScale(Vector(scale, scale, scale));         // vtable +0x48
+            m_thrusterParticles[i]->setScale(Vector(scale, scale, scale));
     }
     if (controller)
     {
         CreatureController *const creatureController = dynamic_cast<CreatureController *>(controller);
-        const float targetSpeed = creatureController ? creatureController->getTargetSpeed() : 0.0f;   // vtable +0x40
+        const float targetSpeed = creatureController ? creatureController->getTargetSpeed() : 0.0f;
         updateEngineSounds(targetSpeed, time);
     }
     m_speedFraction = speedFraction;

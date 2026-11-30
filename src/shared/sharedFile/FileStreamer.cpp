@@ -5,10 +5,11 @@
 #include "MemoryBlockManager.h"
 #include "PerThreadData.h"
 #include <cstring>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
-// The foundation Gate only exposes open/close/isOpen; File::read has to block on it
-// (WaitForSingleObject(event, INFINITE)).  Gate is a single HANDLE, so the event is read back from it.
-static_assert(sizeof(Gate) == sizeof(HANDLE), "Gate must be a lone event handle");
+// File::read blocks on the per-thread Gate (the wait is WaitForSingleObject(event, INFINITE)).  Gate is a single HANDLE, so the
+// event is read back from it.
+SWG_PORTABLE_LAYOUT(sizeof(Gate) == sizeof(HANDLE), "Gate must be a lone event handle");
 static void gateWait(Gate *gate) { WaitForSingleObject(*reinterpret_cast<HANDLE *>(gate), INFINITE); }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -106,7 +107,7 @@ FileStreamer::File *FileStreamer::open(const char *fileName, bool randomAccess)
 
 void FileStreamer::File::install(bool useThread)
 {
-    s_fileMemoryBlockManager = new MemoryBlockManager("FileStreamer::File::memoryBlockManager", true, 8, 0, 0, 0);
+    s_fileMemoryBlockManager = new MemoryBlockManager("FileStreamer::File::memoryBlockManager", true, memoryBlockElementSize<FileStreamer::File>(8), 0, 0, 0);
     ExitChain::add(&File::remove, "FileStreamer::File", 0, false);
     s_fileUseThread = useThread;
 }
@@ -181,7 +182,7 @@ bool FileStreamerThread::isInstalled() { return s_threadInstalled; }
 
 void FileStreamerThread::Request::install()
 {
-    s_requestMemoryBlockManager = new MemoryBlockManager("FileStreamerThread::Request::memoryBlockManager", true, 0x28, 0, 0, 0);
+    s_requestMemoryBlockManager = new MemoryBlockManager("FileStreamerThread::Request::memoryBlockManager", true, memoryBlockElementSize<FileStreamerThread::Request>(0x28), 0, 0, 0);
     ExitChain::add([] { delete s_requestMemoryBlockManager; s_requestMemoryBlockManager = nullptr; }, "FileStreamerThread::Request", 0, false);
 }
 
@@ -251,16 +252,40 @@ void FileStreamerThread::requeueAtFront(Request *request)
     switch (request->priority)
     {
         case AbstractFile::PriorityAudioVideo:
-            if (s_firstAudioVideo) { request->next = s_firstAudioVideo; s_firstAudioVideo = request; }
-            else { s_firstAudioVideo = request; s_lastAudioVideo = request; }
+            if (s_firstAudioVideo)
+            {
+                request->next = s_firstAudioVideo;
+                s_firstAudioVideo = request;
+            }
+            else
+            {
+                s_firstAudioVideo = request;
+                s_lastAudioVideo = request;
+            }
             break;
         case AbstractFile::PriorityData:
-            if (s_firstData) { request->next = s_firstData; s_firstData = request; }
-            else { s_firstData = request; s_lastData = request; }
+            if (s_firstData)
+            {
+                request->next = s_firstData;
+                s_firstData = request;
+            }
+            else
+            {
+                s_firstData = request;
+                s_lastData = request;
+            }
             break;
         case AbstractFile::PriorityLow:
-            if (s_firstLow) { request->next = s_firstLow; s_firstLow = request; }
-            else { s_firstLow = request; s_lastLow = request; }
+            if (s_firstLow)
+            {
+                request->next = s_firstLow;
+                s_firstLow = request;
+            }
+            else
+            {
+                s_firstLow = request;
+                s_lastLow = request;
+            }
             break;
         default: break;
     }
@@ -277,12 +302,12 @@ void FileStreamerThread::processQuit(Request *request)
     gate->open();
 }
 
-// reads of more than 0x20000 bytes are served in 0x20000 slices
+// reads of more than 131072 bytes (128 KiB) are served in slices of that size
 void FileStreamerThread::processRead(Request *request)
 {
     OsFile *osFile = request->osFile;
     osFile->seek(request->offset);
-    if (request->bytesToBeRead <= 0x20000)
+    if (request->bytesToBeRead <= 131072)
     {
         const int amountRead = osFile->read(request->buffer, request->bytesToBeRead);
         request->bytesRead += amountRead;
@@ -293,12 +318,12 @@ void FileStreamerThread::processRead(Request *request)
         gate->open();
         return;
     }
-    const int amountRead = osFile->read(request->buffer, 0x20000);
+    const int amountRead = osFile->read(request->buffer, 131072);
     request->offset += amountRead;
     request->bytesRead += amountRead;
     request->bytesToBeRead -= amountRead;
     request->buffer = static_cast<char *>(request->buffer) + amountRead;
-    if (amountRead < 0x20000)
+    if (amountRead < 131072)
     {
         *request->returnValue = request->bytesRead;
         Gate *gate = request->gate;

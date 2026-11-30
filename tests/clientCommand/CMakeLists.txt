@@ -1,5 +1,5 @@
 # clientGame command layer tests.  Standalone:
-#   cmake -S tests/clientCommand -B build/clientCommand -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/clientCommand -B build/clientCommand -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_clientcommand_tests CXX)

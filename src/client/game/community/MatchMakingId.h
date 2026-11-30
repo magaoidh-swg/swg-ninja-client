@@ -45,8 +45,8 @@ public:
     int getSetBitCount() const;
     int getBitCount() const;
     IntVector getInts() const;
-    float getMatchPercent(const MatchMakingId &id) const;               // the result of getMatchRatio stored to a float
-    double getMatchRatio(const MatchMakingId &id) const;                // the unrounded result, at the x87 precision control
+    float getMatchPercent(const MatchMakingId &id) const;               // the x87 result stored to a float
+    double getMatchRatio(const MatchMakingId &id) const;                // the x87 result itself, at the x87 precision control
     std::string getDebugIntString() const;
 
     void unPackBitString(const std::string &value);

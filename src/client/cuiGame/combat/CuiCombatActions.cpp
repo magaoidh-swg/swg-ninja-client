@@ -63,16 +63,16 @@ namespace
 
     CuiCombatActions::World defaultWorld()
     {
-        CuiCombatActions::World w;
-        w.findObjectsInRange = [](const Vector &center, float radius, std::vector<Object *> &out) { ClientWorld::findObjectsInRange(center, radius, out); };
-        w.isSphereVisible = [](const Sphere &sphere) -> bool
+        CuiCombatActions::World defaults;
+        defaults.findObjectsInRange = [](const Vector &center, float radius, std::vector<Object *> &out) { ClientWorld::findObjectsInRange(center, radius, out); };
+        defaults.isSphereVisible = [](const Sphere &sphere) -> bool
         {
             const Camera *const camera = dynamic_cast<const Camera *>(Game::getCamera());
             return camera && camera->getWorldFrustumVolume().intersects(sphere);
         };
-        w.getTargetingRange = []() { return Game::getTargetingRange(); };
-        w.isSpaceInterface = []() { return Game::isSpaceInterface(); };
-        return w;
+        defaults.getTargetingRange = []() { return Game::getTargetingRange(); };
+        defaults.isSpaceInterface = []() { return Game::isSpaceInterface(); };
+        return defaults;
     }
 
     // the look-at history (a std::list of CachedNetworkId)
@@ -93,7 +93,7 @@ namespace
     bool s_installed = false;
     bool s_flagRegistered = false;
 
-    // CuiCombatManagerNamespace::Listener.  CuiCombatManager::reset is an empty function in the original.
+    // CuiCombatManagerNamespace::Listener.  CuiCombatManager::reset is empty in the original.
     class Listener : public MessageDispatch::Receiver
     {
     public:
@@ -154,7 +154,7 @@ const char *CuiCombatActions::getActionId(int index) { return (index >= 0 && ind
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 // predicates
 
-// param->asTangibleObject (vtable +0x70) then its vtable +0xa0 (getPvpFlags) & 1
+// the object is tangible and bit 0 of its pvp flags is set
 bool CuiCombatActions::isTangibleFlagged(const ClientObject *object)
 {
     if (!object)
@@ -174,12 +174,12 @@ bool CuiCombatActions::isVisibleAttackTarget(const TangibleObject *object)
         return false;
     if (static_cast<const Object *>(object) == static_cast<const Object *>(player))
         return false;
-    if (!object->isTargettable())                                                                             // vtable +0x84
+    if (!object->isTargettable())
         return false;
-    if (const ShipObject *const ship = object->asShipObject())                                                // vtable +0x74
+    if (const ShipObject *const ship = object->asShipObject())
         if (ship->getPilot() == player)
             return false;
-    if (const CreatureObject *const creature = object->asCreatureObject())                                    // vtable +0x5c
+    if (const CreatureObject *const creature = object->asCreatureObject())
         if (creature->isDead())                                                                               // posture 14
             return false;
     if (world().isSpaceInterface && world().isSpaceInterface())                                               // no frustum test in space
@@ -199,8 +199,8 @@ namespace
     {
         if (!target)
             return nullptr;
-        const ClientObject *const client = target->asClientObject();                                          // vtable +0x40
-        return client ? client->asTangibleObject() : nullptr;                                                 // vtable +0x6c
+        const ClientObject *const client = target->asClientObject();
+        return client ? client->asTangibleObject() : nullptr;
     }
 }
 
@@ -259,7 +259,7 @@ void CuiCombatActions::selectTargets(const Object *player, Predicate predicate, 
     access.getRootParent = [](CuiCombatManager::ObjectHandle h) -> CuiCombatManager::ObjectHandle { return static_cast<const Object *>(h)->getRootParent(); };
     access.getWorldPosition = [](CuiCombatManager::ObjectHandle h, float out[3])
     {
-        const Vector position = static_cast<const Object *>(h)->getTransform_o2w().getPosition_p();                                                       // +0xc / +0x1c / +0x2c
+        const Vector position = static_cast<const Object *>(h)->getTransform_o2w().getPosition_p();
         out[0] = position.x;
         out[1] = position.y;
         out[2] = position.z;
@@ -353,7 +353,7 @@ const CachedNetworkId &CuiCombatActions::cycleGroupTarget(int step)
     if (!group)
         return invalidId();
 
-    std::vector<NetworkId> ids;                                                                               // +0x2b8 .. +0x2bc, 0x18 bytes each
+    std::vector<NetworkId> ids;
     const GroupObject::GroupMemberVector &members = group->getGroupMembers();
     for (GroupObject::GroupMemberVector::const_iterator i = members.begin(); i != members.end(); ++i)
         ids.push_back(i->first);
@@ -375,7 +375,7 @@ const CachedNetworkId &CuiCombatActions::cycleTargetsPrevious()
         return invalidId();
     std::list<CachedNetworkId> &list = history();
     if (list.size() < 2)
-        return player->getLookAtTarget();                                                                     // this + 0x598
+        return player->getLookAtTarget();
     const CachedNetworkId last = list.back();
     list.pop_back();
     if (last.getObject() != nullptr)
@@ -459,8 +459,8 @@ void CuiCombatActions::cycleComponentTargetForward()
     if (!player)
         return;
     const Object *const target = player->getLookAtTarget().getObject();
-    const ClientObject *const client = target ? target->asClientObject() : nullptr;                           // vtable +0x44
-    const ShipObject *const ship = client ? client->asShipObject() : nullptr;                                 // vtable +0x78
+    const ClientObject *const client = target ? target->asClientObject() : nullptr;
+    const ShipObject *const ship = client ? client->asShipObject() : nullptr;
     if (!ship)
         return;
     const ShipChassisSlotType::Type slot = static_cast<ShipChassisSlotType::Type>(player->getLookAtTargetFlags());
@@ -504,7 +504,7 @@ bool CuiCombatActions::singlePlayerAttack(const NetworkId &target)
     {
         if (!Game::getPlayerCreature())                                                                       // the single player branch returns 0 without a player creature
             return false;
-        unimplemented("CuiCombatActions::singlePlayerAttack: the single player combat playback (ClientCombatPlaybackManager) is not reconstructed");
+        unimplemented("CuiCombatActions::singlePlayerAttack: the single player combat playback (through ClientCombatPlaybackManager) is not reconstructed");
     }
     return true;
 }
@@ -545,18 +545,66 @@ void CuiCombatActions::onLookAtTargetLost(const CreatureObject &creature)
 
 bool CuiCombatActions::dispatch(const std::string &id)
 {
-    if (id == cs_actionIds[0]) { acquireNearestTarget(&isTargetAttackable, &chooseBackward); return true; }
-    if (id == cs_actionIds[1]) { acquireNearestTarget(&isTargetAttackable, &chooseForward); return true; }
-    if (id == cs_actionIds[2]) { cycleTargetsNext(); return true; }
-    if (id == cs_actionIds[3]) { cycleTargetsPrevious(); return true; }
-    if (id == cs_actionIds[4]) { cycleGroupTarget(1); return true; }
-    if (id == cs_actionIds[5]) { cycleGroupTarget(-1); return true; }
-    if (id == cs_actionIds[6]) { cycleComponentTargetForward(); return true; }
-    if (id == cs_actionIds[7]) { cycleComponentTargetBackward(); return true; }
-    if (id == cs_actionIds[8]) { acquireNearestTarget(&isTargetFriendlyCreature, &chooseForward); return true; }
-    if (id == cs_actionIds[9]) { acquireNearestTarget(&isTargetFriendlyCreature, &chooseBackward); return true; }
-    if (id == cs_actionIds[10]) { acquireNearestTarget(&isTargetCreature, &chooseForward); return true; }
-    if (id == cs_actionIds[11]) { acquireNearestTarget(&isTargetCreature, &chooseBackward); return true; }
+    if (id == cs_actionIds[0])
+    {
+        acquireNearestTarget(&isTargetAttackable, &chooseBackward);
+        return true;
+    }
+    if (id == cs_actionIds[1])
+    {
+        acquireNearestTarget(&isTargetAttackable, &chooseForward);
+        return true;
+    }
+    if (id == cs_actionIds[2])
+    {
+        cycleTargetsNext();
+        return true;
+    }
+    if (id == cs_actionIds[3])
+    {
+        cycleTargetsPrevious();
+        return true;
+    }
+    if (id == cs_actionIds[4])
+    {
+        cycleGroupTarget(1);
+        return true;
+    }
+    if (id == cs_actionIds[5])
+    {
+        cycleGroupTarget(-1);
+        return true;
+    }
+    if (id == cs_actionIds[6])
+    {
+        cycleComponentTargetForward();
+        return true;
+    }
+    if (id == cs_actionIds[7])
+    {
+        cycleComponentTargetBackward();
+        return true;
+    }
+    if (id == cs_actionIds[8])
+    {
+        acquireNearestTarget(&isTargetFriendlyCreature, &chooseForward);
+        return true;
+    }
+    if (id == cs_actionIds[9])
+    {
+        acquireNearestTarget(&isTargetFriendlyCreature, &chooseBackward);
+        return true;
+    }
+    if (id == cs_actionIds[10])
+    {
+        acquireNearestTarget(&isTargetCreature, &chooseForward);
+        return true;
+    }
+    if (id == cs_actionIds[11])
+    {
+        acquireNearestTarget(&isTargetCreature, &chooseBackward);
+        return true;
+    }
     return false;
 }
 
@@ -595,7 +643,7 @@ void CuiCombatActions::install()
     {
         LocalMachineOptionManager::registerOption(CuiCombatManager::showDamageOverHeadOthersVariable(), "CuiCombatManager", "showDamageOverHeadOthers");
         LocalMachineOptionManager::registerOption(CuiCombatManager::showDamageOverHeadSelfVariable(), "CuiCombatManager", "showDamageOverHeadSelf");
-        LocalMachineOptionManager::registerOption(CuiCombatManager::damageOverHeadSizeModifierVariable(), "CuiCombatManager", "damageOverHeadSizeModifer");
+        LocalMachineOptionManager::registerOption(CuiCombatManager::damageOverHeadSizeModifierVariable(), "CuiCombatManager", "damageOverHeadSizeModifer");   // sic: the original misspells "Modifer"
     }
     else
         unimplemented("CuiCombatActions::install: LocalMachineOptionManager is not installed; the damage over head options are not registered");

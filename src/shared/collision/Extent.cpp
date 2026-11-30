@@ -5,8 +5,10 @@
 #include "Containment3d.h"
 #include "ExtentList.h"
 #include "Intersect3d.h"
+#include "X87Precision.h"
 
 #include <cmath>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -18,6 +20,7 @@ namespace
     const Tag TAG_0001 = TAG_STR("0001");
 
     inline float f(double v) { return static_cast<float>(v); }
+    inline float f(const X87::Ext &v) { return v.toFloat(); }   // fstp dword of an x87 register value
 
     // the check every Sphere constructor of the original performs (string)
     inline void checkRadius(float radius)
@@ -27,21 +30,33 @@ namespace
     }
 
     // Extent::contains(point) / testSphereOnly(point): x87 evaluation of ((dz*dz + dy*dy) + dx*dx) against r*r, both
-    // kept in registers (asm): true unless r*r < dist^2 (NaN counts as "not contained")
+    // kept in registers: true unless r*r < dist^2 (NaN counts as "not contained").  Every fsub / fmul
+    // faddp is rounded to the precision control (X87::Ext: 24 bits in the retail client's collision update, identity at 53).
     inline bool sphereContainsPoint(const Sphere &s, const Vector &p)
     {
-        const double dx = static_cast<double>(s.getCenter().x) - p.x;
-        const double dy = static_cast<double>(s.getCenter().y) - p.y;
-        const double dz = static_cast<double>(s.getCenter().z) - p.z;
-        const double dist2 = (dz * dz + dy * dy) + dx * dx;
-        const double r2 = static_cast<double>(s.getRadius()) * s.getRadius();
-        return dist2 <= r2;
+        const X87::Rounder q;
+        const X87::Ext dx = q.e(s.getCenter().x) - p.x;
+        const X87::Ext dy = q.e(s.getCenter().y) - p.y;
+        const X87::Ext dz = q.e(s.getCenter().z) - p.z;
+        const X87::Ext dist2 = (dz * dz + dy * dy) + dx * dx;
+        const X87::Ext r2 = q.e(s.getRadius()) * s.getRadius();
+        return dist2.v <= r2.v;
+    }
+
+    // Vector::magnitudeBetweenSquared(this = a, b): d = a - b, ((dz*dz + dy*dy) + dx*dx) returned in a register, every step rounded to
+    // the precision control
+    inline X87::Ext magnitudeBetweenSquared(const X87::Rounder &q, const Vector &a, const Vector &b)
+    {
+        const X87::Ext dx = q.e(a.x) - b.x;
+        const X87::Ext dy = q.e(a.y) - b.y;
+        const X87::Ext dz = q.e(a.z) - b.z;
+        return (dz * dz + dy * dy) + dx * dx;
     }
 }
 
 // compile-time layout checks (recovered offsets)
-static_assert(sizeof(BaseExtent) == 8, "BaseExtent is {vptr, type}");
-static_assert(sizeof(Extent) == 0x1c, "Extent is 0x1c bytes (operator new(0x1c))");
+SWG_ORIGINAL_LAYOUT(sizeof(BaseExtent) == 8, "BaseExtent is {vptr, type}");
+SWG_ORIGINAL_LAYOUT(sizeof(Extent) == 0x1c, "Extent is 0x1c bytes (operator new(0x1c))");
 
 void Extent::install()
 {
@@ -134,13 +149,11 @@ bool Extent::testSphereOnly(const Vector &begin, const Vector &end, Vector *surf
     Vector direction(f(static_cast<double>(end.x) - begin.x), f(static_cast<double>(end.y) - begin.y), f(static_cast<double>(end.z) - begin.z));
     if (!direction.normalize())
     {
-        // the segment is (almost) a point: the original tests the begin point with against a rounded r*r
+        // the segment is (almost) a point: the original tests the begin point with against r*r stored as a float
         // then the end point with the register-precision test of Extent::contains
-        const double dx = static_cast<double>(m_sphere.getCenter().x) - begin.x;
-        const double dy = static_cast<double>(m_sphere.getCenter().y) - begin.y;
-        const double dz = static_cast<double>(m_sphere.getCenter().z) - begin.z;
-        const float r2 = f(static_cast<double>(m_sphere.getRadius()) * m_sphere.getRadius());
-        const bool beginInside = ((dz * dz + dy * dy) + dx * dx) <= r2;
+        const X87::Rounder q;
+        const float r2 = f(q.e(m_sphere.getRadius()) * m_sphere.getRadius());
+        const bool beginInside = magnitudeBetweenSquared(q, m_sphere.getCenter(), begin).v <= r2;
         if (beginInside || sphereContainsPoint(m_sphere, end))
         {
             if (surfaceNormal)
@@ -162,8 +175,11 @@ bool Extent::testSphereOnly(const Vector &begin, const Vector &end, Vector *surf
     Intersect3d::ResultData data(surfaceNormal != nullptr);
     if (!Intersect3d::intersectRaySphereWithData(ray, m_sphere, &data))
         return false;
-    const double ex = static_cast<double>(end.x) - begin.x, ey = static_cast<double>(end.y) - begin.y, ez = static_cast<double>(end.z) - begin.z;
-    const float magnitude = f(std::sqrt((ez * ez + ey * ey) + ex * ex));
+    // the segment's length is the x87 sequence of BoxExtent::realIntersect: the differences, ((dz*dz + dy*dy) + dx*dx) and the fsqrt
+    // rounded to the precision control (X87Precision.h) within the x87's exponent range, the length stored as a float
+    const X87::Rounder rd;
+    const double ex = rd.full(static_cast<double>(end.x) - begin.x), ey = rd.full(static_cast<double>(end.y) - begin.y), ez = rd.full(static_cast<double>(end.z) - begin.z);
+    const float magnitude = f(rd.full(std::sqrt(rd.full(rd.full(rd.full(ez * ez) + rd.full(ey * ey)) + rd.full(ex * ex)))));
     if (!(data.m_length <= magnitude))
         return false;
     if (surfaceNormal)

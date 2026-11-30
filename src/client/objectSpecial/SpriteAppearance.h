@@ -14,6 +14,7 @@
 #include "Vector.h"
 #include "clientGraphics/DynamicVertexBuffer.h"
 #include "clientGraphics/ShaderPrimitive.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Shader;
 class SpriteAppearanceTemplate;
@@ -109,9 +110,7 @@ private:
     LocalShaderPrimitive *m_localShaderPrimitive;   // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SpriteAppearance) == 0x5c, "SpriteAppearance is 0x5c bytes (MemoryBlockManager element size)");
-static_assert(sizeof(SpriteAppearance::LocalShaderPrimitive) == 0x60, "SpriteAppearance::LocalShaderPrimitive is 0x60 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SpriteAppearance) == 0x5c, "SpriteAppearance is 0x5c bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(SpriteAppearance::LocalShaderPrimitive) == 0x60, "SpriteAppearance::LocalShaderPrimitive is 0x60 bytes (operator new)");
 
 #endif

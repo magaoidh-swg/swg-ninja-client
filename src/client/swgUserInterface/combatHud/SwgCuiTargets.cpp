@@ -22,18 +22,18 @@ SwgCuiTargets::SwgCuiTargets(UIPage &page)
   m_workspaceIcon(nullptr)
 {
     // the workspace icon: 32 x 32 at (64, 0) on a faint black background
-    m_workspaceIcon = new CuiWorkspaceIcon(this);                               // operator new(0x148)
+    m_workspaceIcon = new CuiWorkspaceIcon(this);
     m_workspaceIcon->SetName("TargetsIcon");
-    m_workspaceIcon->SetSize(UISize(0x20, 0x20));                               // vtable +0x78
+    m_workspaceIcon->SetSize(UISize(32, 32));
     m_workspaceIcon->SetBackgroundColor(UIColor(0, 0, 0, 0x32));               // alpha is kept, the colour is (0, 0, 0)
-    m_workspaceIcon->SetLocation(0x40, 0, false);
+    m_workspaceIcon->SetLocation(64, 0, false);
     setIcon(m_workspaceIcon, m_workspaceIcon);
 
-    getCodeDataObject(TUIButton, m_buttonCollapse, "buttoncollapse", false);    // type 0xe
+    getCodeDataObject(TUIButton, m_buttonCollapse, "buttoncollapse", false);
     getCodeDataObject(TUIButton, m_buttonExpand, "buttonexpand", false);
-    getCodeDataObject(TUIPage, m_pageToggle, "pagetoggle", false);              // type 0x19
+    getCodeDataObject(TUIPage, m_pageToggle, "pagetoggle", false);
     UIPage *statusPage = nullptr;
-    getCodeDataObject(TUIPage, statusPage, "pagestatus", false);                // type 0x19
+    getCodeDataObject(TUIPage, statusPage, "pagestatus", false);
     if (statusPage)
     {
         m_status = CombatHud::createStatusPanel(m_isSpace, *statusPage);
@@ -41,7 +41,7 @@ SwgCuiTargets::SwgCuiTargets(UIPage &page)
         {
             if (m_status->getMediator())
                 m_status->getMediator()->fetch();
-            m_status->setFullStatus(true);                                      // vtable +0x4c
+            m_status->setFullStatus(true);
         }
     }
     m_action = new SwgCuiTargetsAction(*this);                                  // vptr
@@ -69,7 +69,7 @@ void SwgCuiTargets::performActivate()
     if (m_status && m_status->getMediator())
         m_status->getMediator()->activate(nullptr);
     setIsUpdating(true);
-    update(0.0f);                                                               // vtable +0x10
+    update(0.0f);
 }
 
 void SwgCuiTargets::performDeactivate()
@@ -92,20 +92,20 @@ void SwgCuiTargets::update(float deltaTimeSecs)
         m_pageToggle->SetEnabled(engaged);
 
     // follow the creature's look-at target
-    const CombatHud::ObjectId lookAt = CombatHud::getPlayerLookAtTarget();      // CreatureObject +0x598
-    const CombatHud::ObjectId statusTarget = m_status ? m_status->getTargetId() : CombatHud::InvalidObjectId;      // vtable +0x38
+    const CombatHud::ObjectId lookAt = CombatHud::getPlayerLookAtTarget();
+    const CombatHud::ObjectId statusTarget = m_status ? m_status->getTargetId() : CombatHud::InvalidObjectId;
     if (lookAt != statusTarget && lookAt != CombatHud::InvalidObjectId)
     {
         const CombatHud::ObjectFacts facts = CombatHud::getObjectFacts(lookAt);
         if (facts.exists && facts.isTangible && m_status)
-            m_status->setTarget(lookAt);                                        // vtable +0x34, with the TangibleObject
+            m_status->setTarget(lookAt);                                        // the original passes the TangibleObject
     }
 
     UIPage &page = getPage();
-    if (lookAt == CombatHud::InvalidObjectId)                                   // the CachedNetworkId equals cms_invalid
+    if (lookAt == CombatHud::InvalidObjectId)                                   // no look-at target (is NetworkId::cms_invalid)
     {
         if (page.IsVisible())
-            page.SetVisible(false);                                             // vtable +0xb4
+            page.SetVisible(false);
         return;
     }
     if (!page.IsVisible())
@@ -120,8 +120,8 @@ void SwgCuiTargets::update(float deltaTimeSecs)
         {
             if (m_status)
             {
-                m_status->setBarsVisible(true, true, true);                     // vtable +0x54
-                m_status->updateNow();                                          // vtable +0x10 (0.0f)
+                m_status->setBarsVisible(true, true, true);
+                m_status->updateNow();                                          // update(0.0f) in the original
             }
             return;
         }
@@ -136,7 +136,7 @@ void SwgCuiTargets::OnButtonPressed(UIWidget *context)
     {
         CombatHud::performAction(ActionCollapse);
         if (m_buttonCollapse)
-            m_buttonCollapse->SetVisible(false);                                // vtable +0xb4
+            m_buttonCollapse->SetVisible(false);
         if (m_buttonExpand)
             m_buttonExpand->SetVisible(true);
         return;

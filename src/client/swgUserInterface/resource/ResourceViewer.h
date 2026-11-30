@@ -1,5 +1,5 @@
 // ResourceViewer.h -- the face of the 3D object list viewer widget ("iconresource" of the harvester page, "viewer" of the survey window) the resource screens use.
-// The widget class (CuiWidget3dObjectListViewer, package) is reached the way every screen reaches it: through the interface its bound widget class implements
+// The widget class (CuiWidget3dObjectListViewer) is reached the way every screen reaches it: through the interface its bound widget class implements
 // (CuiWidgets3dBindings: CraftResultHost::ObjectListViewer, which carries the camera and flag setters, setObject / recomputeZoom, clearObjects / setViewDirty and widget()), found
 // with dynamic_cast on the widget (the original: __RTDynamicCast to CuiWidget3dObjectListViewer).  A widget without the face makes the call a no-op and logs
 // UNIMPLEMENTED once (SwgCuiResourceHost::unimplemented).

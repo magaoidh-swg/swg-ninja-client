@@ -62,7 +62,7 @@ bool FireSetupActionTemplate::update(float deltaTime, PlaybackScript &script) co
     (void)script;
     // inspects the attacker's skeletal appearance (muzzle hardpoints "muzzleN"), the weapon and the defender disposition and then
     // appends the per-shot actions (FireProjectile templates, PlaySkeletalAnimation, ...) to the running script.  It needs the
-    // appearance / weapon classes of other libraries, so it is delegated to the integration hook.
+    // appearance/weapon classes of other libraries, so it is delegated to the GamePlaybackServices hook.
     return GamePlaybackServices::fireSetup(*this, script, deltaTime);
 }
 

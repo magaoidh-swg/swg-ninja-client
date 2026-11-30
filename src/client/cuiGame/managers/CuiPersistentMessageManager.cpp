@@ -37,9 +37,8 @@ const float CuiPersistentMessageManager::cs_newMailSoundInterval = 5.0f;
 
 namespace
 {
-    typedef CuiPersistentMessageManager CPMM;
-    typedef CPMM::Data Data;
-    typedef CPMM::Attachments Attachments;
+    typedef CuiPersistentMessageManager::Data Data;
+    typedef CuiPersistentMessageManager::Attachments Attachments;
 
     // the failure bookkeeping of a sent mail (map<uint, MessageInfo>, node 0x48: key, name 0x14, subject 0x20, body 0x2C, oob 0x38, expire 0x44)
     struct MessageInfo
@@ -74,12 +73,12 @@ namespace
 
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CPMM::Messages::HeaderReceived::Payload &, CPMM::Messages::HeaderReceived> headerReceived;
-        MessageDispatch::Transceiver<const CPMM::Messages::BodyReceived::Payload &, CPMM::Messages::BodyReceived> bodyReceived;
-        MessageDispatch::Transceiver<const CPMM::Messages::MessageFailed::Payload &, CPMM::Messages::MessageFailed> messageFailed;
-        MessageDispatch::Transceiver<const ClientObject &, CPMM::Messages::AttachObject> attachObject;
-        MessageDispatch::Transceiver<const CPMM::Messages::StartComposing::Payload &, CPMM::Messages::StartComposing> startComposing;
-        MessageDispatch::Transceiver<const CPMM::Messages::EmailListChanged::Payload &, CPMM::Messages::EmailListChanged> emailListChanged;
+        MessageDispatch::Transceiver<const CuiPersistentMessageManager::Messages::HeaderReceived::Payload &, CuiPersistentMessageManager::Messages::HeaderReceived> headerReceived;
+        MessageDispatch::Transceiver<const CuiPersistentMessageManager::Messages::BodyReceived::Payload &, CuiPersistentMessageManager::Messages::BodyReceived> bodyReceived;
+        MessageDispatch::Transceiver<const CuiPersistentMessageManager::Messages::MessageFailed::Payload &, CuiPersistentMessageManager::Messages::MessageFailed> messageFailed;
+        MessageDispatch::Transceiver<const ClientObject &, CuiPersistentMessageManager::Messages::AttachObject> attachObject;
+        MessageDispatch::Transceiver<const CuiPersistentMessageManager::Messages::StartComposing::Payload &, CuiPersistentMessageManager::Messages::StartComposing> startComposing;
+        MessageDispatch::Transceiver<const CuiPersistentMessageManager::Messages::EmailListChanged::Payload &, CuiPersistentMessageManager::Messages::EmailListChanged> emailListChanged;
     }
 
     void debugPrint(const char *format, ...)
@@ -94,7 +93,7 @@ namespace
         FoundationDebug::report(3, buffer);        // Report::setFlags(3) + Report::printf
     }
 
-    // attachments -
+    // attachments
     void deleteAttachments(Attachments &attachments)
     {
         for (Attachments::iterator i = attachments.begin(); i != attachments.end(); ++i)
@@ -198,14 +197,14 @@ namespace
             {
                 Archive::ReadIterator ri = envelope->getReadIterator();
                 const ChatPersistentMessageToClient msg(ri);
-                CPMM::receiveMessage(msg.getData());
+                CuiPersistentMessageManager::receiveMessage(msg.getData());
             }
             else if (message.isType(cs_chatOnSendPersistentMessage))
             {
                 Archive::ReadIterator ri = envelope->getReadIterator();
                 const ChatOnSendPersistentMessage msg(ri);
                 const int chatResult = static_cast<int>(msg.getResult());
-                if (chatResult != 0 && chatResult != 0x17)                              // CHATRESULT_SUCCESS / ERR_IGNORING
+                if (chatResult != 0 && chatResult != 23)                                // CHATRESULT_SUCCESS / ERR_IGNORING
                 {
                     std::map<uint32_t, MessageInfo>::const_iterator it = s_messageInfoMap.find(msg.getSequence());
                     Unicode::String result;
@@ -222,7 +221,7 @@ namespace
                             const Unicode::String prefix = CuiStringIdsPersistentMessage::returned_mail_prefix().localize();
                             if (subject.compare(0, prefix.size(), prefix) != 0)
                                 subject = prefix + subject;
-                            CPMM::startComposingNewMessage(info.name, subject, info.body, info.oob);
+                            CuiPersistentMessageManager::startComposingNewMessage(info.name, subject, info.body, info.oob);
                         }
                         else
                             CuiStringVariablesManager::process(CuiStringIdsPersistentMessage::failed_unknown_prose(), Unicode::String(), Unicode::narrowToWide(info.name),

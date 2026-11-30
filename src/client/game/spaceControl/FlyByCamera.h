@@ -7,6 +7,7 @@
 #include "ShipTimer.h"
 #include "Vector.h"
 #include "Watcher.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 #pragma pack(push, 4)
 class FlyByCamera : public GameCamera
@@ -42,8 +43,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86)
-static_assert(sizeof(FlyByCamera) == 0x280, "FlyByCamera is 0x280 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(FlyByCamera) == 0x280, "FlyByCamera is 0x280 bytes");
 
 #endif

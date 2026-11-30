@@ -7,6 +7,7 @@
 
 #include "ProceduralTerrainAppearanceTemplate.h"
 #include "SpaceTerrainAppearanceTemplate.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -36,8 +37,6 @@ public:
     virtual Appearance *createAppearance() const;
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ServerSpaceTerrainAppearanceTemplate) == 0x8c, "ServerSpaceTerrainAppearanceTemplate is 0x8c bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ServerSpaceTerrainAppearanceTemplate) == 0x8c, "ServerSpaceTerrainAppearanceTemplate is 0x8c bytes (operator new)");
 
 #endif

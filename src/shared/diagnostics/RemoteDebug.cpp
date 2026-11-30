@@ -1,4 +1,4 @@
-// RemoteDebug.cpp -- remote debug channels (streams, static views, variables) over a transport the host installs.
+// RemoteDebug.cpp -- remote debug channels (streams, static views, variables) over a transport the host installs (see RemoteDebug.h).
 #include "RemoteDebug.h"
 
 #include "ExitChain.h"
@@ -8,7 +8,7 @@
 #include <cstring>
 
 // ======================================================================
-// static data (addresses in RemoteDebug.h)
+// static data
 
 RemoteDebug::RemoveFunction RemoteDebug::ms_removeFunction = nullptr;
 RemoteDebug::OpenFunction RemoteDebug::ms_openFunction = nullptr;

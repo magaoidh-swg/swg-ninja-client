@@ -1,11 +1,11 @@
-// w10i_01_abstractfile_test -- the single AbstractFile class and the chat parser hooks.
+// w10i_01_abstractfile_test -- the shared AbstractFile and the chat parser hooks.
 //   (1) ONE AbstractFile: the class sharedLog (FileLogObserver), the command parser alias files, sharedFile and the localization library all use is the one of
-//       src/shared/sharedFile/abstractFile (the vtable order of the original, sizeof AbstractFile 8 / StdioFile 0x10).  The same .stf is loaded through a StdioFile-backed
+//       src/shared/sharedFile/abstractFile (original vtable, StdioFile, sizeof 8 / 0x10).  The same .stf is loaded through a StdioFile-backed
 //       factory (StdioFileFactory) and through the localization library's in-memory file; both must give the identical table.
 //   (2) StdioFile behaves like the original through the AbstractFile interface (seek/read/write/length/readEntireFileAndClose).
 //   (3) the wiring that needed (1): SwgCuiChatScreensSetup::installParserHooks answers the "chatRoom" and "ui" sub parsers and binds the default parser's
 //       gameOptionChanged (Game) to SwgCuiOptExternals::invokeOptionsChangedCallback; a "help" line typed into the default parser is dispatched.
-// Expectations follow the behaviour of the original and the layout comments of the headers (no client install needed).
+// Expectations come from the layout comments of the headers (no client install needed).
 #include "AbstractFile.h"
 #include "LocalizedStringTable.h"
 #include "NetworkId.h"
@@ -124,7 +124,7 @@ namespace
             CHECK_EQ(base.length(), static_cast<int>(bytes.size()));
         }
 
-        // a truncated file (the last name "beta" lacks 3 bytes) is rejected through both paths: the loaders here need the full count (readExact).
+        // a truncated file (the last name "beta" lacks 3 bytes) is rejected through both paths: the loaders need the full count (readExact).
         // The original only tests read() != 0 and would keep the short read with an uninitialised tail; see readExact in LocalizedStringTable.cpp.
         writeFile(bytes, bytes.size() - 3);
         LocalizedStringTable *cut = LocalizedStringTable::load(stdioFactory, kFile);

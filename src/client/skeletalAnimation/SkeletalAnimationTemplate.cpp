@@ -11,7 +11,7 @@
 
 namespace SkeletalAnimationTemplateListNamespace
 {
-    typedef LessPointerComparator LessCrcStringPointer;   // compares the pointees with CrcString::operator< (src/shared/foundation/LessPointerComparator.h)
+    typedef LessPointerComparator LessCrcStringPointer;   // CrcString::operator< on the pointees (src/shared/foundation/LessPointerComparator.h)
 
     typedef std::map<Tag, SkeletalAnimationTemplateList::CreateFunction>                       CreationFunctionMap;
     typedef std::map<const CrcString *, const SkeletalAnimationTemplate *, LessCrcStringPointer> TemplateMap;
@@ -22,7 +22,7 @@ namespace SkeletalAnimationTemplateListNamespace
     TemplateMap            *s_namedTemplates = nullptr;
     XmlCreationFunctionMap *s_xmlCreationFunctions = nullptr;
 
-    char s_crashReportInfo[0x208];
+    char s_crashReportInfo[520];
 }
 using namespace SkeletalAnimationTemplateListNamespace;
 
@@ -38,9 +38,9 @@ void SkeletalAnimationTemplate::install()
 
 SkeletalAnimationTemplate::SkeletalAnimationTemplate(const CrcString &name) : m_name(name), m_referenceCount(0)
 {
-    // formats the crash report line and terminates the buffer
-    std::snprintf(s_crashReportInfo, 0x207, "SkeletalAnimationTemplate: %s\n", name.getString());
-    s_crashReportInfo[0x207] = '\0';
+    // the original formats the crash text with (size argument 519) and terminates the buffer
+    std::snprintf(s_crashReportInfo, 519, "SkeletalAnimationTemplate: %s\n", name.getString());
+    s_crashReportInfo[519] = '\0';
 }
 
 SkeletalAnimationTemplate::~SkeletalAnimationTemplate() {}
@@ -130,7 +130,7 @@ void SkeletalAnimationTemplateList::deregisterXmlCreateFunction(const char *elem
         throw SkeletalAnimationError(std::string("Failed to deregister animation's xml create function for element [") + elementName + "] --- element not registered.");
 }
 
-// Stands in for the original's fetch(XmlTreeNode const&, int): XML animation templates are not implemented.
+// fetch(XmlTreeNode const&, int): the XML tree reader belongs to the .ash/.lat package.
 const SkeletalAnimationTemplate *SkeletalAnimationTemplateList::fetchXml(const char *elementName)
 {
     Log::write("UNIMPLEMENTED SkeletalAnimationTemplateList::fetch(XmlTreeNode) (element %s)", elementName ? elementName : "");

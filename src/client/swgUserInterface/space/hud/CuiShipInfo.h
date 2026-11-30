@@ -33,7 +33,7 @@ public:
     void setTitle(const char *title, const char *name);                          // "%s: %s", or only the title for a null name
     void setVisible(bool visible);
 
-    // the texts of the formatters (the buffer through _snprintf, size 0x400), public for the tests
+    // the texts of the formatters (the buffer through _snprintf, size 1024), public for the tests
     static std::string formatPair(const char *format, float current, float maximum);       // "%7.2f / %7.2f" of the two floats as doubles
     static std::string formatAmmo(int weaponIndex, int current, int maximum);               // "AMMO [%2d]:  %3d / %3d"
     // the refire bar: `remaining` clamped at 0, the fraction remaining / total clamped to [0, 1] times 10 (__ftol) is the position of the '*'
@@ -51,8 +51,8 @@ protected:
     virtual void performActivate();
     virtual void performDeactivate();
 
-    UIText *cloneSampleLine();                                                   // vtable +0x6c of "textSample", pre-localized, shown
-    void addLine(UIText *line);                                                  // the composite's vtable +0x40 (AddChild)
+    UIText *cloneSampleLine();                                                   // a duplicate of "textSample", pre-localized, shown
+    void addLine(UIText *line);                                                  // AddChild on the composite
     UIText *getSample() const { return m_sample; }
 
 private:

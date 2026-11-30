@@ -1,14 +1,15 @@
-// SharedDraftSchematicObjectTemplate.h -- generated from the object template specification; hand-written additions live in extra/*.inc.
+// SharedDraftSchematicObjectTemplate.h -- generated code (every object template class follows one pattern); the
+// hand-written additions live in extra/*.inc.
 //
-// Original layout:
+// The class in the original:
 //   form tag SDSC   operator new size 0x3a4
 //   base class: SharedIntangibleObjectTemplate   highest known template version: 0003
 //   parameters (name : kind : original offset):
 //     slots                                    List<Struct>   +0x360
 //     attributes                               List<Struct>   +0x370
 //     craftedSharedTemplate                    String         +0x380
-//   Accessors follow the base-template fallback rules: a parameter that was not loaded is taken from the base template; Integer/Float deltas
-//   ("+", "-", "=" (percent up), "_" (percent down)) are applied relative to the base value.
+//   accessors: a parameter that was not loaded is taken from the base template; Integer/Float deltas
+//   "+", "-", "=" (percent up), "_" (percent down) are applied relative to the base value.
 //   nested struct _IngredientSlot: tag SISS ctor load create registerMe size 0x80
 //   nested struct _SchematicAttribute: tag DSSA ctor load create registerMe size 0xc4
 #ifndef SWG_SHARED_GAME_SHAREDDRAFTSCHEMATICOBJECTTEMPLATE_H

@@ -6,6 +6,7 @@
 #include "clientGraphics/Texture.h"
 #include "CrcStrings.h"
 #include "ExitChain.h"
+#include "FrameStutter.h"
 #include "Iff.h"
 
 #include <map>
@@ -57,8 +58,8 @@ void TextureList::remove()
     ms_installed = false;
 }
 
-// if (AsynchronousLoader::isInstalled) bindFetchReleaseFunctions("dds", ...).  The loader library (swg_shared_asynchronous_loader) depends only
-// on foundation core, so the graphics library links it.
+// if (AsynchronousLoader::isInstalled) bindFetchReleaseFunctions("dds").
+// The loader library (swg_shared_asynchronous_loader) depends only on foundation core, so the graphics library links it and calls it directly.
 void TextureList::assignAsynchronousLoaderFunctions()
 {
     if (AsynchronousLoader::isInstalled())
@@ -117,6 +118,7 @@ const Texture *TextureList::create(const CrcString &fileName, bool createTexture
     {
         if (!createTexture)
             return nullptr;
+        FrameStutter::Scope stutterScope("texture", fileName.getString());                  // diagnostics only: names a texture loaded in a long frame
         Texture *const texture = new Texture(fileName);                                     // loads the DDS
         it = ms_namedTextures->insert(NamedContainer::value_type(&texture->getCrcString(), texture)).first;
     }
@@ -177,12 +179,12 @@ void TextureList::removeFromList(const Texture *texture)
     }
 }
 
-// Texture::release's decrement and removeFromList under the section, so the asynchronous loader's worker (create, which
-// finds the texture and counts its reference under the same section) can neither lose an update against the decrement nor pin a texture that is being released
+// New code (see Texture.h): Texture::release's decrement and removeFromList under the section, so the asynchronous loader's worker (create, which
+// finds the texture and counts its reference under the same section) can neither lose an update against the decrement nor pin a texture that is being released.
 bool TextureList::releaseReference(const Texture &texture)
 {
     std::lock_guard<std::recursive_mutex> lock(ms_criticalSection);
-    if (texture.m_referenceCount.fetch_sub(1) - 1 >= 1)                                     // cmp eax, 1; jge (still referenced)
+    if (texture.m_referenceCount.fetch_sub(1) - 1 >= 1)                                     // still referenced while the count stays >= 1
         return false;
     removeFromList(&texture);                                                               // takes the recursive section again
     return true;

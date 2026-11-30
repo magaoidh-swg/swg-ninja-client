@@ -1,5 +1,5 @@
-# manufactureSchematics tests: ManufactureSchematicObject, ClientManufactureSchematicSynchronizedUi,
-# MessageQueueCraftFillSlot and DraftSchematicGroupManager.
+# manufactureSchematics tests: ManufactureSchematicObject, ClientManufactureSchematicSynchronizedUi, MessageQueueCraftFillSlot and
+# DraftSchematicGroupManager.
 #   manufacture_unit_test   behaviour tests, no assets: Core3-layout MSCO 3 / 6 / 7 baselines and deltas written by an independent encoder, the
 #                           notifications, the crafting commands, DraftSchematicGroupManager over synthetic datatables
 # Top-level build only (needs the clientGame object classes):

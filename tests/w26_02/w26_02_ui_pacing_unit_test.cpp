@@ -1,15 +1,15 @@
-// w26_02_ui_pacing_unit_test.cpp -- the UI clock's pacing at the frame rate of the original (30 frames a second, WinMain) and at
-// unlimited frame rates, with the real UIManager::Update, UIClock::Advance and the notification server
+// w26_02_ui_pacing_unit_test.cpp -- the UI clock's pacing at the frame rate of the original (30 frames a second, WinMain) and at the frame
+// rates of a client without a frame limit, with the real UIManager::Update, UIClock::Advance and the notification server
 // driven by a fake millisecond clock.  Expectations derived by hand from the original's arithmetic (ticks = floor(elapsed ms * 0.06f), the time base
-// advances by _ftol(ticks * 16.666666f), ONE notification per update that reaches a tick, every effector steps once per notification, the opacity effector steps an opacity
+// advances by _ftol(ticks * 16.666666f), ONE notification per update that reaches a tick, every effector steps once per notification, steps an opacity
 // by speed / 60):
 //   - 30 frames a second: every frame reaches a tick (33 / 34 ms = 1.98 / 2.04 ticks with the carry), so a listener registered like the 3D viewers (ListenPerFrame,
 //     CuiWidget3dObjectListViewer::setPaused) is notified on every frame
 //   - above 60 frames a second: frames that do not reach a tick notify nobody; the notifications stay near 62.5 a second (the time base advances 16 ms per tick)
-//   - the viewer alters its objects with the frame time once per notification (CuiWidget3dObjectListViewer::Notify), so the preview creature's one second
+//   the viewer alters its objects with the frame time once per notification (CuiWidget3dObjectListViewer::Notify), so the preview creature's one second
 //     fade-in (SkeletalAppearance2::handleFade) takes about one second at 30 frames a second and fps / 62.5 seconds above that
 //   - an opacity effector of speed 1 (60 steps from 0 to 1) takes about 2 s at 30 frames a second (the original's pacing) and about 1 s above 60
-//   - UISystemDependancies' timer period object ran in this process: UIManager.cpp's linker directive pulls UISystemDependancies.cpp in
+//   UISystemDependancies' timer period object ran in this process: UIManager.cpp's linker directive pulls UISystemDependancies.cpp in
 #include "TestHarness.h"
 
 #include "UIClock.h"
@@ -96,7 +96,7 @@ namespace
             }
             if (!fadeDone && notified)
             {
-                const double sum = static_cast<double>(frameTime) + static_cast<double>(fade);   // the arithmetic of handleFade
+                const double sum = static_cast<double>(frameTime) + static_cast<double>(fade);   // the arithmetic
                 fade = static_cast<float>(sum);
                 if (!(sum < 1.0))
                 {

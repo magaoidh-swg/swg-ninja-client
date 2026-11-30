@@ -3,16 +3,16 @@
 //
 // What install() does (each item names the originals):
 //   * CuiActionManager and the CuiPreferences / CuiSettings / ConfigClientUserInterface start-up chain: ConfigClientUserInterface::install (the
-//     start of CuiManager::install) and the CuiManagerManager steps (CuiPreferences::install, CuiSettings::install, CuiSettings::update,
-//     their removal, the action manager);
+//     start of CuiManager::install) and the CuiManagerManager steps CuiPreferences::install, CuiSettings::install and CuiSettings::update,
+//     their removal, and the action manager;
 //   * the SwgCuiCoreHost hooks the HUD and the key bindings use: setActionManagerSceneType, setCuiSettingsPrefix, loadCuiSettings, loadCuiPreferences,
 //     getGameInputMap, getInputMapKeyBinding, mfdStatusUpdate;
-//   * SwgCuiHudGround::hooks(): the window manager and the action handler (the base router) the HUD creates and owns, and the mouse move resend;
+//   * SwgCuiHudGround::hooks: the window manager and the action handler (the base router) the HUD creates and owns, and the mouse move resend;
 //   * SwgCuiHudServices (the player, the picking, the projection, the preferences, the target description of the status windows), SwgCuiToolbarHost (the toolbar / button bar /
 //     window managers: the HUD mediators of the original's factory, the inventory
 //     windows, the inventory transceivers, the preferences, the settings, the action registry) and SwgCuiGroundRadarHost (the radar's preferences, settings and actions);
 //   * the CuiAction registries of the other HUD hosts (CombatHud) and the command parsers' performAction hooks, all over CuiActionManager.
-// Whatever the reconstruction cannot back yet stays unset and is listed by getUnboundHooks() (and logged as UNIMPLEMENTED by the first user).
+// Whatever cannot be backed yet stays unset and is listed by getUnboundHooks() (and logged as UNIMPLEMENTED by the first user).
 //
 // The executable calls install() once, before CuiManager::install (CuiRuntime::install), after the option managers (SetupSharedUtilityServices) and ConfigFile exist.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_CORE_GROUNDHUDBINDINGS_H

@@ -1,7 +1,8 @@
 // CommandHandlers.h -- the client command functions (the "cppHook" column of datatables/command/command_tables_*.iff) that CommandCppFuncs::install registers as
-// forwarders (CommandCppFuncs.cpp) and that this library implements: the radial menu, the toolbar, the command line and the macros run
+// forwarders (CommandCppFuncs.cpp) and that CommandHandlers*.cpp reconstruct: the radial menu, the toolbar, the command line and the macros run
 // them through ClientCommandQueue::executeClientCommands.  The game library cannot link the user interface, so (as CuiChatBindings binds the instant message functions
 // and ResourceCommandBindings binds split / survey / getSample) each function is bound with CommandCppFuncs::setHandler under its original address.
+//
 //
 //   examine  CuiActionManager::performAction("examine", the target's id as text, or the parameters when there is no target)
 //   pickup  CuiInventoryManager::pickupObject(target)  equip -> equipObject  unequip -> unequipObject
@@ -32,8 +33,8 @@
 // Helpers of the image = Unicode::narrowToWide = Unicode::wideToNarrow, getCreatureOrPilot, nextStringParm, nextIntParm.
 //
 // NOT here: the space commands (manageShipComponents, boosterToggle, throttle, matchSpeed, waypointAutopilot, hyperspaceMap
-// openCloseWings, componentDetail, zoneMap, weaponGroupAssignment), which stay forwarders logging UNIMPLEMENTED; the commands that other
-// packages bound (attack, trade, tradeAccept, auctionUse, split, survey, getSample, the tells) and the functions CommandCppFuncs reconstructs itself.
+// openCloseWings, componentDetail, zoneMap, weaponGroupAssignment), which SpaceCommandHandlers reconstructs; the commands that are
+// bound elsewhere (attack, trade, tradeAccept, auctionUse, split, survey, getSample, the tells) and the functions CommandCppFuncs reconstructs itself.
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_COMMANDHANDLERS_H
 #define SWG_CLIENT_CUIGAME_HOSTS_COMMANDHANDLERS_H
 

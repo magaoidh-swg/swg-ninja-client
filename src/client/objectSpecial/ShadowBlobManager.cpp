@@ -95,7 +95,7 @@ int ShadowBlobManagerNamespace::getPooledVertexListCount() { return static_cast<
 
 void ShadowBlobShaderPrimitive::install()
 {
-    s_pool.install("ShadowBlobManagerNamespace::ShadowBlobShaderPrimitive memoryBlockManager", 0x38);
+    s_pool.install("ShadowBlobManagerNamespace::ShadowBlobShaderPrimitive memoryBlockManager", memoryBlockElementSize<ShadowBlobShaderPrimitive>(0x38));
     s_shadowBlobShader = ShaderTemplateList::fetchShader("shader/shadowblob.sht");
     ExitChain::add(&ShadowBlobShaderPrimitive::remove, "ShadowBlobManagerNamespace::ShadowBlobShaderPrimitive::remove", 0, false);
 }
@@ -109,7 +109,7 @@ void ShadowBlobShaderPrimitive::remove()
     s_shadowBlobShader = nullptr;
 }
 
-void ShadowBlobShaderPrimitive::update(float elapsedTime) { s_shadowBlobShader->alter(elapsedTime); }     // Shader slot 4
+void ShadowBlobShaderPrimitive::update(float elapsedTime) { s_shadowBlobShader->alter(elapsedTime); }
 
 void *ShadowBlobShaderPrimitive::operator new(size_t) { return s_pool.allocate("ShadowBlobShaderPrimitive"); }
 void *ShadowBlobShaderPrimitive::operator new(size_t, void *place) { return place; }
@@ -141,7 +141,7 @@ const StaticShader &ShadowBlobShaderPrimitive::prepareToView() const
 {
     if (s_renderShadowBlobGeometry)
         return ShaderTemplateList::get3dVertexColorStaticShader();
-    return s_shadowBlobShader->prepareToView();                                  // Shader slot 5
+    return s_shadowBlobShader->prepareToView();
 }
 
 const Vector ShadowBlobShaderPrimitive::getPosition_w() const { return Vector::zero; }
@@ -244,7 +244,7 @@ void ShadowBlobManager::renderShadowBlobs(const Appearance &appearance)
                 const Vector position_w = appearanceSphereCenter_w(*shadowBlobObject);
                 const float radius = shadowBlobObject->getRadius();
                 if (ShadowManager::simpleShouldRender(camera, position_w, radius))
-                    appearance.renderShadowBlob(worldToOwner(*appearance.getOwner(), position_w), radius);  // Appearance slot 27
+                    appearance.renderShadowBlob(worldToOwner(*appearance.getOwner(), position_w), radius);
             }
         }
 

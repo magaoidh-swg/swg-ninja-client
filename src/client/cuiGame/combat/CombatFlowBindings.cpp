@@ -78,7 +78,7 @@ namespace
     void creaturePostureMessage(const StringId &message) { CuiSystemMessageManager::sendFakeSystemMessage(message.localize(), false); }
 
     // Audio::detachSound(object, fade): only scans the playing sounds for the ones whose object is this one and stops them; it creates nothing.
-    // The sounds of an object are attached to its AudioObject adapter, so an object that never got one has no sound to stop (no adapter is made here any more).
+    // The sounds of an object are attached to its AudioObject adapter, so an object that never got one has no sound to stop (no adapter is made here).
     void creatureDetachSounds(Object &object, float fadeOutTime)
     {
         if (const AudioObject *const audioObject = ObjectAudio::findAdapter(&object))

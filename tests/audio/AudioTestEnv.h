@@ -1,20 +1,21 @@
-// AudioTestEnv.h -- shared test scaffolding for the clientAudio tests: CHECK macros, foundation bring-up, the client install VFS
-// and the recording Miles shim.
+// AudioTestEnv.h -- shared test scaffolding for the clientAudio tests: CHECK macros, foundation bring-up and the recording Miles
+// shim.
 #ifndef SWG_TESTS_AUDIO_AUDIOTESTENV_H
 #define SWG_TESTS_AUDIO_AUDIOTESTENV_H
 
 #include "Audio.h"
 #include "AudioServices.h"
+#include "ConfigFile.h"
 #include "CrcStrings.h"
 #include "ExitChain.h"
 #include "Fatal.h"
-#include "InstallVfs.h"
 #include "MemoryBlockManager.h"
 #include "MilesShim.h"
 #include "PerThreadData.h"
 #include "PerformanceTimer.h"
 #include "Random.h"
 #include "SetupSharedUtility.h"
+#include "TreeFile.h"
 #include "Watcher.h"
 
 #include <cstdarg>
@@ -67,19 +68,6 @@ namespace AudioTest
         FoundationDebug::setFatalHook(&fatalHook);
         FoundationDebug::setReportSink(&reportSink);
     }
-
-    // the installed client (VFS + config); `ok` is false when the install is missing (tests then SKIP)
-    struct Install
-    {
-        InstallVfs vfs;
-        bool ok;
-        std::string dir;
-        Install(int &argc, char **argv) : ok(false)
-        {
-            dir = clientDirFromArgs(argc, argv);
-            ok = vfs.load(dir) && !vfs.vfs.mountOrder().empty();
-        }
-    };
 }
 
 #define ACHECK(cond, ...) AudioTest::check((cond), __FILE__, __LINE__, __VA_ARGS__)

@@ -1,5 +1,5 @@
-// w8_01_game_unit_test -- the Game additions for the user interface game flow: the player path and the path of the previous scene
-// (stored by setScene), the scene kind of the interface, the scene cleanup
+// w8_01_game_unit_test -- the Game additions the user interface game flow needs: the player path and the path of the previous scene
+// (stored by setScene and compared with the new one), the scene kind of the interface, the scene cleanup
 // timer flag, the feature bits and the install argument.  Expected values are derived by hand.
 #include "TestHarness.h"
 
@@ -147,7 +147,7 @@ namespace
         CHECK(s.customerServiceGameStart && s.communityGameStart && s.chatLogGameStart && s.resetShipWeaponGroups && s.resetAwayFromKeyboard && s.loadClientText);
         CHECK(s.loadMatchMakingSettings && s.alterAudio && s.printToChat && s.enqueueCommand && s.formatCurrentDate);
         CHECK(s.installAvatarCreationHelper && s.removeAvatarCreationHelper);     // SwgCuiAvatarCreationHelper::install / remove
-        // the cursor hook is bound: UIManager::SetCursorSet reloads the "ui_rebel_final" canvas with the texture of the interface kind
+        // updateHudCursor is bound: UIManager::SetCursorSet reloads the "ui_rebel_final" canvas with the texture of the interface kind
         CHECK(static_cast<bool>(s.updateHudCursor));
         {
             struct ReloadCanvas : UICanvas
@@ -177,8 +177,8 @@ namespace
                 CHECK(factory.log[2] == "texture/x.dds");
             }
         }
-        // the ones without a target stay unbound and are listed (resetLoginState is bound: it is CuiChatRoomManager::reset)
-        CHECK(!s.resetInventoryState && s.resetLoginState && !s.setActionManagerSceneType && !s.mfdStatusUpdate && !s.getGameInputMap && !s.loadCuiSettings);
+        // the ones this binding does not bind stay unbound and are listed (resetChatRooms is bound: it is CuiChatRoomManager::reset)
+        CHECK(!s.resetInventoryState && s.resetChatRooms && !s.setActionManagerSceneType && !s.mfdStatusUpdate && !s.getGameInputMap && !s.loadCuiSettings);
         // the hooks are the Game functions themselves
         CHECK(s.isSpaceSceneId("space_x") && !s.isSpaceSceneId("naboo"));
         CHECK_EQ(s.getHudSceneType(), Game::getHudSceneType());

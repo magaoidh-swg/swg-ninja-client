@@ -130,7 +130,7 @@ MountValidScaleRangeTable::MountabilityStatus MountValidScaleRangeTable::doesCre
         float scaleMin = 0.0f, scaleMax = 0.0f;
         creature->getSeatConfiguration(i, capacity, scaleMin, scaleMax);
         if (capacity == saddleCapacity)
-            return (scaleMin <= creatureScale && creatureScale <= scaleMax) ? MS_creatureMountable : MS_speciesMountableScaleOutOfRange;   // fcomp/test ah,0x41/jp in the original: inclusive on both ends, NaN fails
+            return (scaleMin <= creatureScale && creatureScale <= scaleMax) ? MS_creatureMountable : MS_speciesMountableScaleOutOfRange;   // inclusive on both ends, NaN fails (as in the original's x87 compares)
     }
     return MS_speciesMountableSeatingCapacityUnsupported;
 }

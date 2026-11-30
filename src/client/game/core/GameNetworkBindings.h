@@ -1,5 +1,5 @@
-// GameNetworkBindings.h -- makes the GameNetwork the client transport: installs the network layer in the order of the original, binds the GameNetwork
-// seams (GameNetworkExternals) and the GameNetwork::send seams of the neighbouring packages, and routes the object stream to GroundSceneMessages through MessageDispatch.
+// GameNetworkBindings.h -- makes GameNetwork the client transport: installs the network layer in the order of the original, binds the GameNetwork
+// seams (GameNetworkExternals) and the GameNetwork::send seams of the neighbouring libraries, and routes the object stream to GroundSceneMessages through MessageDispatch.
 //
 #ifndef SWG_CLIENT_GAME_CORE_GAMENETWORKBINDINGS_H
 #define SWG_CLIENT_GAME_CORE_GAMENETWORKBINDINGS_H

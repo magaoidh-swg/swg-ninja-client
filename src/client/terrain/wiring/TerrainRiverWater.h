@@ -10,7 +10,7 @@ namespace swg { namespace terrain { struct Affector; } }
 
 namespace TerrainRiverWater
 {
-    // one entry of the list that fills (0x38 bytes in the original): the four corner vertices of one river segment's water quad and the flow direction
+    // one entry of the list that createSegments fills (0x38 bytes in the original): the four corner vertices of one river segment's water quad and the flow direction
     // (x, z) of the segment, not yet normalised
     struct Segment
     {

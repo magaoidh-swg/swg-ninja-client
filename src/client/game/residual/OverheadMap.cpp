@@ -109,8 +109,8 @@ void OverheadMap::zoom(bool const in)
     if (m_radarZoomSetting != lastRadarZoomSetting && s_host)
         s_host->playZoomSound(m_radarZoomSetting < lastRadarZoomSetting ? ZS_zoomIn : ZS_zoomOut);
 
-    // fild, fmul 0.1f, clamp to [0, 1] with the compares of the x87 status word, fst (float), then the unrounded register value feeds
-    // fld 750 / fsub 25 / fmul st(1) / fadd 25 / fstp (float)
+    // the zoom setting times 0.1f is clamped to [0, 1] with x87 compares (a NaN passes through) and stored as a float; the unrounded value
+    // then feeds (750 - 25) * zoom + 25, which is stored as a float
     X87::Rounder const r;
     double v = r(static_cast<double>(m_radarZoomSetting) * static_cast<double>(cms_zoomStep));
     if (v < 0.0)
@@ -152,7 +152,7 @@ void OverheadMap::Host::render(OverheadMap &)
 
 void OverheadMap::update(float const elapsedTime)
 {
-    // fld elapsed; fadd timer; fst timer; fcomp maximum: the comparison uses the unstored register value, "timer < maximum" or unordered skips the refresh
+    // the timer is stored as a float, but the comparison uses the unrounded x87 sum; "timer < maximum" or a NaN skips the refresh
     X87::Rounder const r;
     double const sum = r(static_cast<double>(elapsedTime) + static_cast<double>(m_timer));
     m_timer = static_cast<float>(sum);

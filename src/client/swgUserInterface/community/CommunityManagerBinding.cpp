@@ -79,7 +79,7 @@ namespace
             const PlayerObject *const player = Game::getPlayerObject();
             if (!player)
                 return false;
-            id = idOf(player->getMatchmakingBits());                                                  // PlayerObject +0x458 (the bits test)
+            id = idOf(player->getMatchmakingBits());                                                  // the bits the functions test
             return true;
         }
         virtual int getNumberOfTangibleObjects() { return ClientWorld::getNumberOfObjects(WOL_Tangible); }
@@ -94,7 +94,7 @@ namespace
                 return false;
             info.id = creature->getNetworkId();
             info.localizedName = creature->getLocalizedName();
-            info.personalId = idOf(player->getMatchMakingPersonalId());                               // the +0x420 bit set (was the +0x44c character profile bits)
+            info.personalId = idOf(player->getMatchMakingPersonalId());
             return true;
         }
         virtual bool objectExists(const NetworkId &id) { return NetworkIdManager::getObjectById(id) != nullptr; }

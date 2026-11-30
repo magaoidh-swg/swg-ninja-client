@@ -1,5 +1,5 @@
 // CshdTestSupport.h -- byte builders for CSHD / SSHT images and the palette files used by the customizable shader and texture renderer tests.
-// The layouts follow the CSHD / SSHT and .pal file formats, NOT the code under test.
+// The layouts are written from the file formats themselves (CSHD, SSHT, .pal), NOT from the code under test.
 #ifndef SWG_TESTS_CUSTOMIZABLESHADER_SUPPORT_H
 #define SWG_TESTS_CUSTOMIZABLESHADER_SUPPORT_H
 

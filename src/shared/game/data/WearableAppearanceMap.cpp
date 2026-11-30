@@ -71,7 +71,7 @@ namespace
         }
         DataTableManager::close(filename);
 
-        // the STLport introsort inlined at the end of (median, partition, loop, partial_sort
+        // the STLport introsort inlined at the end (median, partition, loop, partial_sort
         // final insertion sort) with the comparator: the same algorithm, so ties (duplicate keys) are ordered as in the binary
         if (!s_entries.empty())
             StlportSort::sort(&s_entries[0], &s_entries[0] + s_entries.size(), [](const MapEntry *a, const MapEntry *b) {

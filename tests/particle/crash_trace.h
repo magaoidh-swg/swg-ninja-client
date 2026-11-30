@@ -7,6 +7,7 @@
 #endif
 #include <windows.h>
 #include <dbghelp.h>
+#include "../common/ContextRegs.h"
 #include <cstdio>
 
 #pragma comment(lib, "dbghelp.lib")
@@ -20,12 +21,12 @@ namespace CrashTrace
         SymInitialize(process, nullptr, TRUE);
         CONTEXT ctx = *ep->ContextRecord;
         STACKFRAME64 frame = {};
-        frame.AddrPC.Offset = ctx.Eip;      frame.AddrPC.Mode = AddrModeFlat;
-        frame.AddrFrame.Offset = ctx.Ebp;   frame.AddrFrame.Mode = AddrModeFlat;
-        frame.AddrStack.Offset = ctx.Esp;   frame.AddrStack.Mode = AddrModeFlat;
+        frame.AddrPC.Offset = SWG_CTX_IP(ctx);      frame.AddrPC.Mode = AddrModeFlat;
+        frame.AddrFrame.Offset = SWG_CTX_BP(ctx);   frame.AddrFrame.Mode = AddrModeFlat;
+        frame.AddrStack.Offset = SWG_CTX_SP(ctx);   frame.AddrStack.Mode = AddrModeFlat;
         for (int i = 0; i < 40; ++i)
         {
-            if (!StackWalk64(IMAGE_FILE_MACHINE_I386, process, GetCurrentThread(), &frame, &ctx, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
+            if (!StackWalk64(SWG_CTX_MACHINE, process, GetCurrentThread(), &frame, &ctx, nullptr, SymFunctionTableAccess64, SymGetModuleBase64, nullptr))
                 break;
             char buf[sizeof(SYMBOL_INFO) + 256];
             SYMBOL_INFO *sym = reinterpret_cast<SYMBOL_INFO *>(buf);

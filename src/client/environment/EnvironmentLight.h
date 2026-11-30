@@ -7,6 +7,7 @@
 #include "Object.h"
 
 #include <cstddef>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class EnvironmentLight : public Object
 {
@@ -75,8 +76,6 @@ public:
     static void verifyLayout();
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(EnvironmentLight) == 0x128, "Light is 0x128 bytes (operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(EnvironmentLight) == 0x128, "Light is 0x128 bytes (operator new)");
 
 #endif

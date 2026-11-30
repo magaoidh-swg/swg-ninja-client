@@ -1,4 +1,4 @@
-// W2305Support.h -- TEST-ONLY helpers of the w23_05 tests: in-memory string tables, a recording ClientCommandQueue host, synthetic UI pages built from text and the engine environment
+// W2305Support.h -- TEST-ONLY helpers of the space navigation tests: in-memory string tables, a recording ClientCommandQueue host, synthetic UI pages built from text and the engine environment
 // (the recipe of tests/shipObject) with a real ShipObject.
 #ifndef SWG_TESTS_W23_05_SUPPORT_H
 #define SWG_TESTS_W23_05_SUPPORT_H
@@ -199,7 +199,7 @@ namespace W2305
     {
         virtual void addToWorld(Object &) const {}
     };
-    // `standalone`: for tests without a graphics device / object system of their own (installs a stub graphics API and the NetworkIdManager hooks)
+    // `standalone`: the unit tests without a graphics device / object system of their own (a stub graphics API and the NetworkIdManager); the assets tests have both
     inline void installPlayerEnvironment(bool standalone = true)
     {
         if (standalone)

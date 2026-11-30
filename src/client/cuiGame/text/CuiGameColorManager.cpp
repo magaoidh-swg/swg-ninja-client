@@ -5,7 +5,7 @@
 
 namespace
 {
-    // the three parallel arrays of (names, ranges, colours) and their guard byte
+    // the three parallel arrays (names, ranges, colours) and their guard byte
     struct Entry
     {
         const char *name;   // the strings
@@ -41,7 +41,7 @@ void CuiGameColorManager::install()
     s_installed = true;
 
     const Entry table[T_numTypes] = {
-        { "default", 1.0f, UIColor::white },                     // colour: the global at (UIColor::white)
+        { "default", 1.0f, UIColor::white },                     // colour: UIColor::white
         { "player", 1.5f, UIColor(0x00, 0xcc, 0xdd) },           // 0xFFDDCC00
         { "group", 1000.0f, UIColor(0x00, 0xff, 0x00) },         // 0xFF00FF00
         { "groupLeader", 1000.0f, UIColor(0xff, 0x44, 0xcc) },   // 0xFFCC44FF

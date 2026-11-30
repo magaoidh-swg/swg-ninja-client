@@ -1,4 +1,4 @@
-// ClientObjectTemplateInstall.cpp -- see ClientObjectTemplateInstall.h.  GENERATED from the table (call order).
+// ClientObjectTemplateInstall.cpp -- generated code (see ClientObjectTemplateInstall.h); the installs are in the original's call order.
 #include "ClientObjectTemplateInstall.h"
 
 #include "ClientObjectTemplate.h"

@@ -3,6 +3,7 @@
 #define SWG_SHARED_IOWIN_IOWIN_H
 
 #include "IoEvent.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class IoWin
 {
@@ -28,8 +29,6 @@ public:
     const IoWin *getNext() const { return ioNext; }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(IoWin) == 0x0c, "IoWin is 0x0c bytes (vptr, name, next)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(IoWin) == 0x0c, "IoWin is 0x0c bytes (vptr, name, next)");
 
 #endif

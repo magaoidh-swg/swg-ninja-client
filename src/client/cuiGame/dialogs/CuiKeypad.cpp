@@ -16,7 +16,7 @@ namespace
         UIString v;
         for (; *value; ++value)
             v.push_back(static_cast<UIChar>(static_cast<unsigned char>(*value)));
-        enter.SetProperty(UILowerString("ButtonPressed"), v);                       // vtable +0x2c with the property name
+        enter.SetProperty(UILowerString("ButtonPressed"), v);                       // the property name is the static
     }
 }
 

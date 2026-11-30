@@ -115,7 +115,7 @@ namespace
         explicit UITreeViewTopics(UITreeView &tree) : m_tree(tree) {}
 
         virtual UIWidget *getWidget() { return &m_tree; }
-        virtual UIDataSourceContainer *getContainer() { return m_tree.GetDataSourceContainer(); }                         // +0x120
+        virtual UIDataSourceContainer *getContainer() { return m_tree.GetDataSourceContainer(); }
         virtual void clear() { m_tree.ClearData(); }
         virtual void setContainer(UIDataSourceContainer *container, bool update) { m_tree.SetDataSourceContainer(container, update); }
         virtual int getSelectedRow() { return static_cast<int>(m_tree.GetLastSelectedRow()); }

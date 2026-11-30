@@ -1,16 +1,17 @@
 // FileStreamer.h -- OsFile, FileStreamer, FileStreamer::File, FileStreamerThread.
 //
-// Overview
-//   FileStreamer::install  (sets installed and useThread; File::install; FileStreamerThread::install when the thread is used;
-//                                                ExitChain "FileStreamer::remove" priority 0 always=true)
-//   FileStreamer::exists -> OsFile::exists;  FileStreamer::getFileSize -> OsFile::getFileSize
+// Functions
+//   FileStreamer::install  (installed, useThread; File::install; thread; ExitChain
+//                                                "FileStreamer::remove" priority 0 always=true)
+//   FileStreamer::exists -> OsFile::exists  FileStreamer::getFileSize -> OsFile::getFileSize
 //   FileStreamer::open (OsFile::open + File ctor)
 //   FileStreamer::File::install (MemoryBlockManager "FileStreamer::File::memoryBlockManager" shared, elementSize 8;
-//                                              ExitChain "FileStreamer::File"; remembers useThread)
-//   File: operator new/delete, ~File/close, isOpen, length (-> OsFile::length), read
-//   OsFile {+0 HANDLE, +4 int offset}: ctor, dtor/close, length, seek, read
-//   FileStreamerThread: install, remove, submitRequest, processQuit, processRead (128 KiB slices)
-//   Request: install, operator new, operator delete, ctor
+//                                              ExitChain "FileStreamer::File"; stores useThread)
+//   File::operator new/delete  File::~File/close
+//   File::isOpen  File::length (-> OsFile::length)  File::read
+//   OsFile ctor {+0 HANDLE, +4 int offset}  dtor/close  length  seek  read
+//   FileStreamerThread::install  remove  submitRequest  processQuit
+//   processRead (128 KiB slices)  Request::install  operator new  delete  ctor
 //   Request layout (sizeof 0x28): +0 next +4 type(0 unknown,1 quit,2 read) +8 OsFile* +0xc buffer +0x10 offset
 //                                 +0x14 bytesToBeRead +0x18 bytesRead +0x1c Gate* +0x20 priority +0x24 int* returnValue
 #ifndef SWG_SHAREDFILE_FILESTREAMER_H

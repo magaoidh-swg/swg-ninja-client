@@ -3,7 +3,7 @@
 //
 // Original layout (0x78 bytes): SwgCuiHudWindowManager 0x68 | +68 SwgCuiSpaceRadar * ("RadarPage") | +6c SwgCuiSpaceFlyOutPage * ("FlyOut") | +70 SwgCuiShipReticle * ("ShipReticle") |
 //   +74 SwgCuiSpaceMissileCount * ("MissileCount").  The all-targets overlay ("AllTargets") and the group window ("GroupStatus") are added to the workspace and not kept.
-// The radar, all-targets, fly out and group mediators belong to other packages (and the space all-targets overlay): they are created through
+// The radar, all-targets, fly out and group mediators belong to other libraries (space/radarGroup and space/allTargets): they are created through
 // SpaceHud::Host::createHudMediator and the window manager works without them (each missing one is reported once).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_HUD_SWGCUIHUDWINDOWMANAGERSPACE_H
 #define SWG_CLIENT_SWGUSERINTERFACE_SPACE_HUD_SWGCUIHUDWINDOWMANAGERSPACE_H

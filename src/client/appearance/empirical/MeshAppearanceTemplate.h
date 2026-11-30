@@ -53,7 +53,11 @@ struct LocalShaderPrimitiveTemplate
     VertexBuffer vertexBuffer;
     bool hasIndices = false;
     std::vector<uint32_t> indices;
-    struct SortedIndices { Vector direction; std::vector<uint32_t> indices; };
+    struct SortedIndices
+    {
+        Vector direction;
+        std::vector<uint32_t> indices;
+    };
     std::vector<SortedIndices> sortedIndices;                // SIDX (direction-sorted index buffers for transparency)
     static const char *primitiveTypeName(int t);
 };

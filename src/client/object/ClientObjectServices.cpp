@@ -25,7 +25,7 @@ namespace
             UtilityDiag::unimplemented(what);
     }
 
-    bool defaultAsynchronousLoaderIsEnabled() { return false; }                      // no asynchronous loader by default
+    bool defaultAsynchronousLoaderIsEnabled() { return false; }                      // the default for a host that has not bound the asynchronous loader
     void defaultAsynchronousLoaderDisable() {}
     void defaultAsynchronousLoaderEnable() {}
     void defaultAsynchronousLoaderAdd(const char *, void (*)(void *), void *)
@@ -42,7 +42,7 @@ namespace
         return ShaderHost::services().fileExists && ShaderHost::services().fileExists(fileName);
     }
     int defaultMemoryManagerGetLimit() { return 2047; }
-    void defaultRenderWorldAddObjectNotification(Object *) {}                         // the default does nothing (the notification does nothing without DPVS)
+    void defaultRenderWorldAddObjectNotification(Object *) {}                         // the default for a host that has not bound RenderWorld (its notification does nothing without DPVS)
     bool defaultFalse() { return false; }
     bool defaultTrue() { return true; }
     void *defaultShadowVolumeCreate(bool, const char *)
@@ -87,9 +87,9 @@ namespace
         h.dataLintIsEnabled = &defaultFalse;
         h.renderWorldAddObjectNotification = &defaultRenderWorldAddObjectNotification;
         h.shadowRenderShadows = &defaultFalse;
-        h.shadowManagerFlag = &defaultTrue;                  // the flag is initialised to 1 in the original
+        h.shadowManagerFlag = &defaultTrue;                  // the original's flag is initialised to 1
         h.shadowMeshShadows = &defaultFalse;
-        h.shadowSkeletalShadowsIsZero = &defaultTrue;              // the skeletal shadow mode is zero until the option is read
+        h.shadowSkeletalShadowsIsZero = &defaultTrue;              // the original's value is zero until the option is read
         h.shadowSkeletalShadowsIsOne = &defaultFalse;
         h.shadowVolumetricUsable = &defaultFalse;
         h.shadowVolumeCreate = &defaultShadowVolumeCreate;

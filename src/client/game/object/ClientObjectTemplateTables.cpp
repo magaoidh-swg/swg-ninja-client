@@ -152,19 +152,19 @@ void ClientObjectTemplateTables::applyComponents(Object &object, const std::set<
         const ObjectTemplate *const objectTemplate = ObjectTemplateList::fetch(component.sharedObjectTemplateName.c_str());
         if (!objectTemplate)
             continue;
-        Object *const created = objectTemplate->createObject();   // vtable slot 6 (+0x18)
+        Object *const created = objectTemplate->createObject();
         if (created)
             ClientObjectExternals::hooks().renderWorldAddObjectNotifications(*created);
-        objectTemplate->releaseReference();   // vtable slot 2 (+8)
+        objectTemplate->releaseReference();
         if (!created)
             continue;
 
         Transform transform;   // identity: 1,0,0,0 / 0,1,0,0 / 0,0,1,0
         if (const Appearance *const appearance = object.getAppearance())
-            (void)appearance->findHardpoint(TemporaryCrcString(component.hardPointName.c_str(), true), transform);   // vtable +0x38 (slot 14)
-        created->setTransform_o2p(transform);   // writes the 12 floats then positionAndRotationChanged(false, oldPosition) (vtable +0x58)
+            (void)appearance->findHardpoint(TemporaryCrcString(component.hardPointName.c_str(), true), transform);
+        created->setTransform_o2p(transform);   // then positionAndRotationChanged(false, oldPosition)
         if (ClientObject *const clientObject = created->asClientObject())
-            clientObject->endBaselines();   // vtable +0x7c (slot 31)
+            clientObject->endBaselines();
         object.addChildObject_o(created);
     }
 }

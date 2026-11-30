@@ -9,6 +9,7 @@
 #include "VertexBufferFormat.h"
 
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class NebulaVisualQuad;
 class Shader;
@@ -65,8 +66,6 @@ private:
     mutable bool m_canDraw;                                                  // +0x29
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(NebulaShellShaderPrimitive) == 0x2c, "NebulaShellShaderPrimitive is 0x2c bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(NebulaShellShaderPrimitive) == 0x2c, "NebulaShellShaderPrimitive is 0x2c bytes (MemoryBlockManager element size)");
 
 #endif

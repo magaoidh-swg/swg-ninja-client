@@ -33,7 +33,7 @@ public:
     const DataTable *getSkillTable() const { return m_skillTable; }
     const DataTable *getXpLimitTable() const { return m_xpLimitTable; }
     const std::unordered_map<std::string, int> &getXpLimitMap() const { return m_xpLimitMap; }
-    // CuiSkillManager::testSkillSystem / getAvailableSkills iterate the skill map: read only access to the loaded skills
+    // read only access to the loaded skills (CuiSkillManager::testSkillSystem / getAvailableSkills iterate the skill map)
     const std::unordered_map<std::string, SkillObject *> &getSkillMap() const { return m_skillMap; }
     static bool isValidSkillName(const std::string &name);           // true for names made only of a-z 0-9 _ -
 

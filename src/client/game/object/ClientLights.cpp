@@ -16,7 +16,7 @@ Object *ClientLights::createCellLight(const CellLightDescription &description)
     switch (description.lightType)
     {
     case 0:
-        light = new Light(Light::T_ambient, diffuseOf(description));                 // operator new(0x128), then the Light constructor (0, colour)
+        light = new Light(Light::T_ambient, diffuseOf(description));                 // operator new(0x128), Light(0, colour)
         break;
 
     case 1:
@@ -53,13 +53,13 @@ void ClientLights::destroyPlayerLight(Object *light, bool removeFromWorld)
     if (!light)
         return;
     if (removeFromWorld)
-        light->removeFromWorld();   // vtable +0xc
-    delete light;                   // vtable +0
+        light->removeFromWorld();
+    delete light;
 }
 
 void ClientLights::setPlayerLightParameters(Object *light, float range, float linearAttenuation)
 {
     Light *const playerLight = static_cast<Light *>(light);
     playerLight->setRange(range);
-    playerLight->setAttenuation(playerLight->getConstantAttenuation(), linearAttenuation, playerLight->getQuadraticAttenuation());   // +0x104
+    playerLight->setAttenuation(playerLight->getConstantAttenuation(), linearAttenuation, playerLight->getQuadraticAttenuation());
 }

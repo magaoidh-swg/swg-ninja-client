@@ -89,7 +89,7 @@ public:
     UIWidget *getDirectionArrow() const { return m_directionArrow; }
 
     // the slots of the base vtable that SwgCuiStatusGround and SwgCuiStatusSpace share with one signature (the callers -- SwgCuiGroup
-    // SwgCuiTargets -- reach both panels through them): 15 / 16 / 19 / 21 are pure, 17 is the base's `ret 4`.  Slots 13, 18, 20, 22 and 23 take
+    // SwgCuiTargets -- reach both panels through them): 15 / 16 / 19 / 21 are pure, 17 is the base's empty function.  Slots 13, 18, 20, 22 and 23 take
     // the ground or space specific object and stay in the derived classes.
     virtual void setNamePrefix(const UIString &prefix) = 0;                    // slot 15 (+0x3c)
     virtual void setNameText(const UIString &name) = 0;                        // slot 16 (+0x40)

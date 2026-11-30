@@ -1,6 +1,6 @@
 // w22_01_template_race_test.cpp -- the reference count of a MeshGeneratorTemplate while the asynchronous loader's worker thread pins it.
 //
-// A Debug run of the client crashed once in ~GroundScene: ~LodMeshGeneratorTemplate released a sub-template that was already freed (access violation reading
+// A Debug run once crashed in ~GroundScene: ~LodMeshGeneratorTemplate released a sub-template that was already freed (access violation reading
 // 0xDDDDDDE1 = the freed CrcString's vtable + 4 in MeshGeneratorTemplateList::stopTracking).  The worker thread of the asynchronous loader (threadRoutine) calls
 // the bound fetch function of every file record of a request -- for ".mgn" MeshGeneratorTemplateList::asynchronousLoaderFetchNoCreate(name, false):
 // under the list's critical section the template is looked up and its count incremented -- and the main thread releases it later (processCallbacks
@@ -179,6 +179,12 @@ namespace
                     std::lock_guard<std::mutex> lock(queueLock);
                     handedOver.push_back(p);
                 }
+#if defined(_DEBUG)
+                // (x64 Debug) the Debug runtime's mutex starves the main thread against this spinning worker (minutes instead of seconds); the yield keeps the race
+                // not the starvation.  (W64E final) x86 Debug too: under load the starved main thread drains the hand-over queue so rarely that the worker's pins
+                // (likely) exhaust the 32-bit Debug heap -- std::terminate, exit code 3 (seen in the integrated tree's Debug runs, alone as well).
+                std::this_thread::yield();
+#endif
             }
             PerThreadData::threadRemove();
         });

@@ -1,5 +1,5 @@
 // ui_controls_test -- behaviour of the control widgets (UIMessage, UIButton, UICheckbox, UITextbox, UIComposite, UICursor / UICursorSet and the three
-// control styles) with hand-derived expectations (no client install needed).
+// control styles) with hand-derived expectations.  These tests pin the documented semantics so that a regression is caught.
 #include "TestHarness.h"
 
 #include "UIButton.h"
@@ -38,7 +38,7 @@ namespace
         return o.GetProperty(UILowerString(name), v) ? N(v) : std::string("<missing>");
     }
 
-    // a 12 pixel high font: glyph c advances 5 + (c * 7) % 6 pixels
+    // a 12 pixel high font: glyph c advances 5 + (c * 7) % 6 pixels (synthetic metrics)
     UITextStyle *makeFont()
     {
         UITextStyle *font = new UITextStyle;
@@ -87,7 +87,9 @@ namespace
     void testMessage()
     {
         // layout the widgets depend on (the binary's UIMessage is 0x28 bytes; the static_assert in the header pins the offsets)
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
         CHECK_EQ(static_cast<int>(sizeof(UIMessage)), 0x28);
+#endif
         // enumeration values the original's switches use
         CHECK_EQ(static_cast<int>(UIMessage::KeyDown), 1);
         CHECK_EQ(static_cast<int>(UIMessage::Character), 4);

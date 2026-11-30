@@ -40,7 +40,7 @@ namespace
         RangedIntCustomizationVariable *const variable = dynamic_cast<RangedIntCustomizationVariable *>(data->findVariable(variableName));
         if (!variable)
             return false;
-        value = variable->getValue();             // vtable +0x1c
+        value = variable->getValue();
         return true;
     }
     bool setRangedIntValue(CustomizationData *data, const char *variableName, int value)
@@ -48,11 +48,11 @@ namespace
         RangedIntCustomizationVariable *const variable = dynamic_cast<RangedIntCustomizationVariable *>(data->findVariable(variableName));
         if (!variable)
             return false;
-        variable->setValue(value);                // vtable +0x20
+        variable->setValue(value);
         return true;
     }
 
-    // operator new(0x159c)
+    // new VehicleHoverDynamicsClient
     Dynamics *createVehicleHoverDynamicsClient(Object &owner, float yaw, float hoverHeight, const char *clientDataFilename)
     {
         return new VehicleHoverDynamicsClient(&owner, yaw, hoverHeight, clientDataFilename);

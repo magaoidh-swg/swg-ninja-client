@@ -1,4 +1,4 @@
-// SwgCuiAuctionTransactionsSetup.h -- the CuiMediatorFactory registrations of the buy / bid / details / sell / vendor windows (package).
+// SwgCuiAuctionTransactionsSetup.h -- the CuiMediatorFactory registrations of the buy / bid / details / sell / vendor windows.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_AUCTION_SWGCUIAUCTIONTRANSACTIONSSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_AUCTION_SWGCUIAUCTIONTRANSACTIONSSETUP_H

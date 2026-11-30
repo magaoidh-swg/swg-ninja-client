@@ -1,15 +1,15 @@
-// w15c_01_hooks_test.cpp -- behaviour tests of the chat, preferences and CUI hooks.  Nothing here is compared against the code under test:
-// the expectations are those of the original functions named next to each group.
-//   1. buildReplyChatText  the startChatReply branch: "/tell " + name + " "; another cluster's sender is "<game>.<cluster>.<name>"
-//   2. ChatLogManager host  gameStart caches "Logging In [<ctime>]", flush appends to profiles/<login>/<cluster>/<id>_chatlog.txt with the UTF-8
-//                                 byte order mark; the host reads [ClientGame] enableChatLogging for install; the SwgCuiCoreHost seam no longer reports the missing host
-//   3. reply hook  a tell received through CuiInstantMessageManager::receiveMessage becomes the last chat id and the reply text
+// w15c_01_hooks_test.cpp -- behaviour tests of the chat, preference and CUI hooks.  Nothing here is compared against the code under test:
+// the expectations are derived by hand.
+//   1. buildReplyChatText         the startChatReply branch: "/tell " + name + " "; another cluster's sender is "<game>.<cluster>.<name>"
+//   2. ChatLogManager host        gameStart caches "Logging In [<ctime>]", flush appends to profiles/<login>/<cluster>/<id>_chatlog.txt with the UTF-8
+//                                 byte order mark; the host reads [ClientGame] enableChatLogging for install; the SwgCuiCoreHost seam does not report a missing host
+//   3. reply hook                 a tell received through CuiInstantMessageManager::receiveMessage becomes the last chat id and the reply text
 //   4. the chat window's strategy the three callouts and the socials parser constructor are bound; chat room send answers false without a room
-//   5. TangibleObject callbacks   the callback manager hook follows the CuiPreferences flag; one receiver is attached to / detached from the interesting appearance callback when
+//   5. TangibleObject callbacks   the interest flag follows the CuiPreferences flag; one receiver is attached / detached on the interesting appearance callback when
 //                                 condition bit 11 / 15 turns on / off, the destructor detaches, the callback reaches updateInterestingObject
-//   5b. disk follow  the TangibleObject::alter tail: the interesting object disk at Vector::unitY * 0.25 + the head point while the appearance
+//   5b. disk follow               the TangibleObject::alter tail: the interesting object disk at Vector::unitY * 0.25 + the head point while the appearance
 //                                 was rendered this frame; the production binding is ChatPrefsHooks -> CuiObjectTextManager::getCurrentObjectHeadPoint_o
-//   6. HUD routes / stopSounds  the inspection line and SwgCuiCoreHost::stopSounds are bound
+//   6. HUD routes / stopSounds    the inspection line and SwgCuiCoreHost::stopSounds are bound
 #include "TestHarness.h"
 
 #include "AbstractFile.h"
@@ -274,7 +274,7 @@ namespace
         CHECK_EQ(static_cast<int>(chat.lines.size()), 1);
         CHECK(!chat.lines.empty() && chat.lines[0] == "a result line");
 
-        // the socials parser constructor for the strategy
+        // the socials parser constructor for the strategy is bound
         SwgCuiChatWindowMediator::Hooks &hooks = SwgCuiChatWindowMediator::hooks();
         CHECK(static_cast<bool>(hooks.createSocialsParser));
         CommandParser *const socials = hooks.createSocialsParser();
@@ -386,8 +386,8 @@ namespace
     }
 
     // 5b. the interesting object disk follows the head point (the TangibleObject::alter tail)
-    // Expectations: when the disk (+0x3b8) and the appearance (+0x28) exist and the appearance was rendered this frame,
-    // the disk's object-to-parent translation becomes Vector::unitY * 0.25 + the head point of the object and positionChanged runs; otherwise the disk stays.
+    // Expectations: when the disk (+0x3b8) and the appearance (+0x28) exist and the appearance was rendered this frame, the disk's
+    // object-to-parent translation becomes Vector::unitY * 0.25 + the head point of the object and positionChanged runs; otherwise the disk stays.
     struct DiskTemplate : AppearanceTemplate
     {
         explicit DiskTemplate(const char *name) : AppearanceTemplate(name) {}

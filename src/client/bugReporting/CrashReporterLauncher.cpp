@@ -22,14 +22,14 @@ unsigned long CrashReporterLauncher::getProcessId() { return ms_processId; }
 
 std::string CrashReporterLauncher::buildEventName(unsigned long processId)
 {
-    char buffer[0x104];
+    char buffer[260];
     _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%s_%d", Os::getShortProgramName(), static_cast<int>(processId));
     return buffer;
 }
 
 std::string CrashReporterLauncher::buildCommandLine(const char *eventName, unsigned long processId)
 {
-    char buffer[0x104];
+    char buffer[260];
     _snprintf_s(buffer, sizeof(buffer), _TRUNCATE, "%s -e %s -i %d -v %s -s %s -p %s -t %s -f %s", ClientBugReporting::getCrashReporterExeName(),
                 Os::getShortProgramName(), static_cast<int>(processId), eventName, ClientBugReporting::getSmtpServer(), ClientBugReporting::getSmtpPort(),
                 ClientBugReporting::getEmailAddress(), ClientBugReporting::getFromEmailAddress());
@@ -59,7 +59,7 @@ bool CrashReporterLauncher::start()
     std::memset(&startupInfo, 0, sizeof(startupInfo));
     startupInfo.cb = 0x44;
 
-    char commandLine[0x104];
+    char commandLine[260];
     std::string const command = buildCommandLine(eventName.c_str(), GetCurrentProcessId());
     std::strncpy(commandLine, command.c_str(), sizeof(commandLine) - 1);
     commandLine[sizeof(commandLine) - 1] = 0;

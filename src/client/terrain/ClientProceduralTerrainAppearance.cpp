@@ -1,5 +1,5 @@
 // the static part of ClientProceduralTerrainAppearance; the appearance
-// object itself is UNIMPLEMENTED
+// object itself is in src/client/terrain/appearance
 #include "ClientProceduralTerrainAppearance.h"
 
 #include "ConfigClientTerrain.h"
@@ -45,13 +45,13 @@ void ClientProceduralTerrainAppearance::install(int systemMemoryMegabytes)
 {
     s_systemMemoryMegabytes = systemMemoryMegabytes;
     s_multiThreadedCopy = ConfigClientTerrain::getTerrainMultiThreaded();
-    if (systemMemoryMegabytes < 0x2ee)
+    if (systemMemoryMegabytes < 750)
     {
-        if (systemMemoryMegabytes < 0x233)
+        if (systemMemoryMegabytes < 563)
         {
-            if (systemMemoryMegabytes < 0x178)
+            if (systemMemoryMegabytes < 376)
             {
-                if (systemMemoryMegabytes < 0x107)
+                if (systemMemoryMegabytes < 263)
                 {
                     s_detailLevelFloraValue0 = 4.0f;            // 0x40800000
                     s_detailLevelFloraValue1 = 2.0f;            // 0x40000000
@@ -140,8 +140,8 @@ ClientProceduralTerrainAppearance::RenderShadowBlobsFunction ClientProceduralTer
 void ClientProceduralTerrainAppearance::setShowShaderPassability(bool enable) { s_showShaderPassability = enable; }
 bool ClientProceduralTerrainAppearance::getShowShaderPassability() { return s_showShaderPassability; }
 
-// Graphics::getShaderCapability > 0x100 and the 'DOT3' shader capability gate and > 0x176 megabytes
+// Graphics::getShaderCapability > 0x100 and the 'DOT3' shader capability gate and more than 374 megabytes
 bool ClientProceduralTerrainAppearance::isDot3Enabled(bool dot3Supported, int shaderCapability, int systemMemoryMegabytes)
 {
-    return dot3Supported && shaderCapability >= 0x101 && systemMemoryMegabytes >= 0x177;
+    return dot3Supported && shaderCapability >= 0x101 && systemMemoryMegabytes >= 375;
 }

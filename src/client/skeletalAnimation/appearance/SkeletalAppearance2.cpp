@@ -6,6 +6,10 @@
 #include "AnimationEnvironment.h"
 #include "AppearanceTemplate.h"
 #include "AppearanceTemplateList.h"
+#include "ClientImprovements.h"   // improved: [ClientImprovements] fastAppearances
+#include "clientGraphics/FastAppearances.h"
+#include "HighFrameRate.h"        // the frames of the original's pacing
+#include "Log.h"
 #include "ClientObjectServices.h"
 #include "CompositeMesh.h"
 #include "ConfigClientSkeletalAnimation.h"
@@ -51,7 +55,7 @@ namespace SkeletalAppearance2Internal
     SkeletalAppearance2::ContainsDestroyedAttachmentWearableCallback s_destroyedAttachmentWearableCallback = nullptr;
     float s_twoOverScreenLength = 0.0f;
     CompositeMesh *s_compositeMesh = nullptr;
-    bool s_disableBatcher = true;                               // initial value 1 in the image
+    bool s_disableBatcher = true;                               // the batcher is off by default, as in the original
     int s_batchRendererTestOverride = -1;                       // test switch (no original counterpart)
     float s_batchRendererStartNearFraction = 0.0f;
     float s_batchRendererStartFarFraction = 0.0f;
@@ -59,6 +63,7 @@ namespace SkeletalAppearance2Internal
     MemoryBlockManager *s_poolManager = nullptr;
     MemoryBlockManager *s_attachedAppearanceManager = nullptr;
     SkeletalAppearance2::Services s_services;
+    bool s_fastAppearances = false;                             // improvement: off until configureFastAppearances
     int s_unimplementedServiceCalls = 0;
     std::set<std::string> s_reportedServices;
 
@@ -74,6 +79,29 @@ void SkeletalAppearance2::setServices(const Services &services) { s_services = s
 const SkeletalAppearance2::Services &SkeletalAppearance2::getServices() { return s_services; }
 void SkeletalAppearance2::clearServices() { s_services = Services(); }
 int SkeletalAppearance2::getUnimplementedServiceCallCount() { return s_unimplementedServiceCalls; }
+
+// ---- fastAppearances (improvement, no original counterpart) ----------------------------------------------------------------------------------------
+// [ClientImprovements] enabled && fastAppearances through the shared reader (ClientImprovements.h; no ConfigFile: on, as configureGpuSkinning)
+void SkeletalAppearance2::configureFastAppearances(const ConfigFile *config)
+{
+    const bool improvements = config ? ClientImprovements::isEnabled(*config) : true;
+    const bool on = config ? ClientImprovements::isOn(*config, "fastAppearances") : true;
+    setFastAppearancesForTesting(on);
+    Log::write("fastAppearances %s%s", on ? "on" : "off", on ? "" : (improvements ? " ([ClientImprovements] fastAppearances=0)" : " ([ClientImprovements] enabled=0)"));
+}
+
+void SkeletalAppearance2::setFastAppearancesForTesting(bool on)
+{
+    s_fastAppearances = on;
+    FastAppearances::setOn(on);                                                          // the sorter's side (clientGraphics/FastAppearances.h)
+}
+
+bool SkeletalAppearance2::isFastAppearancesEnabled() { return s_fastAppearances; }
+
+int SkeletalAppearance2::getLodFrameNumber()
+{
+    return s_fastAppearances ? static_cast<int>(HighFrameRate::getOriginalFrameCount()) : Os::getNumberOfUpdates();   // Os::getNumberOfUpdates is the original's clock
+}
 
 // ----------------------------------------------------------------------------------------------------------------------
 // the animation controller hooks (AnimationControllerHooks) implemented on this class
@@ -151,7 +179,7 @@ Appearance *SkeletalAppearance2::AttachedAppearance::getAppearance() const
 }
 
 // ======================================================================================================================
-// the host the animation resolver uses to reach this appearance
+// the host through which the animation resolver reaches this appearance: its template, its animation environment, the appearance itself and its alter
 // ======================================================================================================================
 
 class SkeletalAppearance2::ResolverHost : public TransformAnimationResolver::Host
@@ -423,7 +451,7 @@ SkeletalAppearance2::SkeletalAppearance2(const SkeletalAppearanceTemplate *appea
     m_highestLoadedLod = static_cast<int>(skeletonLodCount) - 1;
     const size_t lodCount = static_cast<size_t>(m_highestLoadedLod + 1);
     m_lodPrimitives = new std::vector<ShaderPrimitiveVector>(lodCount);
-    m_lodLastUsedFrame->assign(lodCount, Os::getNumberOfUpdates());
+    m_lodLastUsedFrame->assign(lodCount, getLodFrameNumber());                     // (Os::getNumberOfUpdates unless fastAppearances is on)
     m_shownLod = m_highestLoadedLod;
     m_plannedLod = m_highestLoadedLod;
     m_lodNeedsRebuild->assign(lodCount, true);
@@ -910,7 +938,7 @@ void SkeletalAppearance2::attach(Object *object, const CrcString &transformName)
         attached->lookupTransformIndex(lodIndex, *(*m_lodSkeletons)[i]);
 
     if (object->isInWorld())
-        object->removeFromWorld();   // vtable slot 3 (attached objects are drawn through their parent)
+        object->removeFromWorld();   // attached objects are drawn through their parent
 
     updateExtentWithLod(m_boxExtent, m_shownLod);
 }
@@ -1030,7 +1058,6 @@ int SkeletalAppearance2::getWearableCount() const
 
 Object *SkeletalAppearance2::getWearableObject(int index) const { return (*m_wornObjects)[static_cast<size_t>(index)]->getPointer(); }
 
-// vtable +0x74 / +0x78 of the wearable's appearance
 SkeletalAppearance2 *SkeletalAppearance2::getWearableAppearance(int index)
 {
     Object *const object = getWearableObject(index);

@@ -51,14 +51,14 @@ bool ObjectAudioAdapter::hasHardpoints() const
 {
     const Object *const object = m_object.getPointer();
     const Appearance *const appearance = object ? object->getAppearance() : 0;
-    return appearance && appearance->isLoaded();   // vtable slot 1
+    return appearance && appearance->isLoaded();
 }
 
 bool ObjectAudioAdapter::getHardpointTransform(const CrcString &hardpointName, Transform &out) const
 {
     const Object *const object = m_object.getPointer();
     const Appearance *const appearance = object ? object->getAppearance() : 0;
-    return appearance && appearance->findHardpoint(hardpointName, out);   // vtable slot 14
+    return appearance && appearance->findHardpoint(hardpointName, out);
 }
 
 namespace ObjectAudio
@@ -68,7 +68,7 @@ namespace ObjectAudio
         if (!cell || cell == CellProperty::getWorldCellProperty())
             return &AudioCell::world();
         AudioCell &audioCell = cells()[cell];
-        audioCell.ownerBuilding = cell->getPortalProperty();   // CellProperty + 0x20
+        audioCell.ownerBuilding = cell->getPortalProperty();   // the cell's building identity
         return &audioCell;
     }
 

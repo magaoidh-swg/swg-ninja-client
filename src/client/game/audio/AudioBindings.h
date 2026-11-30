@@ -9,7 +9,7 @@ namespace AudioBindings
 {
     void install();
 
-    // the quest timer alarm of (also callable directly): stops a still playing alarm, then plays the alarm loop and keeps its SoundId
+    // the quest timer alarm (also callable directly): stops a still playing alarm, then plays the alarm loop and keeps its SoundId
     void startQuestAlarm();
     void stopQuestAlarm();
     // the alarm's SoundId

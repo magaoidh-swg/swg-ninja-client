@@ -370,7 +370,7 @@ std::vector<QuestJournalManager::QuestRecord *> QuestJournalManager::getGroupQue
         sortFlaggedRecords(list);
     }
 
-    // the second half: the task records of the sharedGame Quest of that name (the tasks the player has completed or is on)
+    //-- the second half: the task records of the sharedGame Quest of that name (the tasks the player has completed or is on)
     const Quest *const quest = QuestManager::getQuest(rootName);
     if (quest)
     {
@@ -401,7 +401,7 @@ std::vector<Unicode::String> QuestJournalManager::getCategories(bool excludeComp
     {
         const QuestRecord *const q = s_rootQuests[i];
         if (q->visible && (isActive(q->row) || hasActiveQuestInGroup(q->name) || (!excludeCompleted && isCompleted(q->row))))
-            categories.insert(q->category);                                       // +0x34
+            categories.insert(q->category);
     }
 
     std::vector<const Quest *> quests;
@@ -448,14 +448,14 @@ Unicode::String QuestJournalManager::getQuestDescription(const std::string &ques
 {
     if (s_table)
     {
-        const int row = s_table->searchColumnString(s_table->findColumnNumber("NAME"), questName);
+        const int row = s_table->searchColumnString(s_table->findColumnNumber("NAME"), questName);       // the original passes the column index it keeps
         if (row >= 0)
-            return localizedCell(*s_table, s_table->findColumnNumber("JOURNAL_ENTRY_DETAILED"), row);
+            return localizedCell(*s_table, s_table->findColumnNumber("JOURNAL_ENTRY_DETAILED"), row);    // the column index the original keeps
     }
     const std::map<std::string, QuestRecord *>::const_iterator i = s_recordsByName.find(questName);
     if (i == s_recordsByName.end())
         return Unicode::String();
-    return i->second->detailed;                                                   // +0x28
+    return i->second->detailed;
 }
 
 QuestJournalManager::QuestRecord *QuestJournalManager::getQuestRecord(const Quest &quest)
@@ -467,13 +467,13 @@ QuestJournalManager::QuestRecord *QuestJournalManager::getQuestRecord(const Ques
     {
         record = new QuestRecord;
         record->row = questId;
-        record->name = quest.getName().getString();                               // CrcString slot +4
+        record->name = quest.getName().getString();
         record->summary = quest.getJournalEntryTitle().localize();
         record->detailed = quest.getJournalEntryDescription().localize();
         record->category = quest.getCategory().localize();
         record->visible = true;
         record->visualOrder = 0;
-        record->task = -1;                                                        // +0x4c = 0xffffffff
+        record->task = -1;                                                        // 0xffffffff: a quest record has no task
         s_questRecords.insert(std::make_pair(questId, record));
         s_recordsByName.insert(std::make_pair(record->name, record));
     }

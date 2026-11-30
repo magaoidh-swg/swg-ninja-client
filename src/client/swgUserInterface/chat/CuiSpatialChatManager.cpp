@@ -308,8 +308,8 @@ void CuiSpatialChatManager::processMessage(const MessageQueueSpatialChat &spatia
 
         if ((spatialChat.flags & MessageQueueSpatialChat::F_ship) == 0)
         {
-            const int cs = CuiChatManager::getChatStyle();
-            if (cs == CuiChatManager::CS_Brief)
+            const int chatStyle = CuiChatManager::getChatStyle();
+            if (chatStyle == CuiChatManager::CS_Brief)
             {
                 if (GameLanguageManager::isLanguageValid(static_cast<int>(spatialChat.language)) &&
                     static_cast<int>(spatialChat.language) != GameLanguageManager::getBasicLanguageId())
@@ -331,12 +331,12 @@ void CuiSpatialChatManager::processMessage(const MessageQueueSpatialChat &spatia
                 }
                 CuiChatFormatter::formatRaw(spatialChat, str);
             }
-            else if (cs == CuiChatManager::CS_Prose)
+            else if (chatStyle == CuiChatManager::CS_Prose)
                 CuiChatFormatter::formatProse(spatialChat, str);
-            else if (cs == CuiChatManager::CS_Diku)
+            else if (chatStyle == CuiChatManager::CS_Diku)
                 CuiChatFormatter::formatDiku(spatialChat, str);
             else
-                Warning("CuiSpatialChatManager unknown chat style %d", cs);
+                Warning("CuiSpatialChatManager unknown chat style %d", chatStyle);
         }
         else
             CuiChatFormatter::formatSpaceComm(spatialChat, str);
@@ -365,7 +365,7 @@ void CuiSpatialChatManager::sendMessage(int64_t targetId, uint32_t chatType, uin
     if (skipSource)
         chatFlags |= MessageQueueSpatialChat::F_skipSource;
 
-    if (mood > 0x4000 || chatType > 0x4000)
+    if (mood > 16384 || chatType > 16384)
     {
         Warning("mood or chatType out of 16 bit range: %d, %d", static_cast<int>(mood), static_cast<int>(chatType));
         return;
@@ -376,10 +376,10 @@ void CuiSpatialChatManager::sendMessage(int64_t targetId, uint32_t chatType, uin
     const CuiChat::ObjectHandle lookAt = player ? host.getLookAtTarget(player) : nullptr;
     Unicode::String actualText = host.processRaw(str, player, lookAt, other);
 
-    if (actualText.size() > 0x100)
+    if (actualText.size() > 256)
     {
         host.sendFakeSystemMessage(host.localize(CuiStringIdsChat::msg_truncated_spatial()));
-        actualText = actualText.substr(0, 0x100);
+        actualText = actualText.substr(0, 256);
     }
 
     if (!host.getSinglePlayer())

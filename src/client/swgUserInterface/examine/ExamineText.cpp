@@ -9,7 +9,7 @@
 
 namespace
 {
-    Unicode::String narrow(const char *s)
+    Unicode::String widen(const char *s)
     {
         Unicode::String result;
         for (; *s; ++s)
@@ -78,18 +78,18 @@ StringId ExamineText::Ids::viewerTooltip() { return ui("tooltip_viewer_3d_contro
 
 const Unicode::String &ExamineText::labelColor()
 {
-    static const Unicode::String s_value = narrow("\\#pcontrast1 ");
+    static const Unicode::String s_value = widen("\\#pcontrast1 ");
     return s_value;
 }
 
 const Unicode::String &ExamineText::labelSeparator()
 {
-    static const Unicode::String s_value = narrow("  \\>024\\#.");
+    static const Unicode::String s_value = widen("  \\>024\\#.");
     return s_value;
 }
 
 const Unicode::String &ExamineText::lineEnd()
 {
-    static const Unicode::String s_value = narrow("\\>000\n");
+    static const Unicode::String s_value = widen("\\>000\n");
     return s_value;
 }

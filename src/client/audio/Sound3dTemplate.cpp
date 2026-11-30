@@ -99,7 +99,7 @@ bool Sound3dTemplate::parse3d(Iff &iff, SoundTemplateData &d, int &data3dVersion
 }
 
 // The 2D part is applied first (forceCacheSample = true, 2D post-load rules included), then the 3D chunk may override the
-// distance (v0), then the attenuation method is forced to AM_3d (`*(this+0x88) = 2`, end).
+// distance (v0), then the attenuation method is forced to AM_3d.
 void Sound3dTemplate::apply3d(const SoundTemplateData &d)
 {
     apply(d, true);

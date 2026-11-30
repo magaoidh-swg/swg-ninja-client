@@ -5,6 +5,7 @@
 #include "CreatureObject.h"
 #include "Crc.h"
 #include "CuiManager.h"
+#include "CuiTextUtils.h"
 #include "DatapadExternals.h"
 #include "PlayerObject.h"
 #include "QuestJournalManager.h"
@@ -43,13 +44,7 @@ namespace
     const char *const cs_keyCompleted = "completed";
     const char *const cs_taskSeparator = ":";
 
-    void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     UIString appendSeparated(UIString a, const char *separator, const UIString &b)
     {
@@ -137,7 +132,7 @@ void SwgCuiQuestJournal::performActivate()
     {
         m_firstActivation = false;
         SwgCuiDatapadHost::get().treeSelectRow(*m_listCategories, 0);
-        OnGenericSelectionChanged(m_listCategories);                                                     // callback slot 27
+        OnGenericSelectionChanged(m_listCategories);
     }
 }
 
@@ -204,7 +199,7 @@ Unicode::String SwgCuiQuestJournal::selectedCategoryName()
     if (!node)
         return Unicode::String();                                                                        // the static empty string
     UIString text;
-    node->GetProperty(cs_propText, text);                                                                // vtable +0x34
+    node->GetProperty(cs_propText, text);
     return SwgCuiDatapadUtil::fromUi(text);
 }
 
@@ -225,7 +220,7 @@ uint32_t SwgCuiQuestJournal::selectedQuestCrc()
     UIBaseObject *const node = host.treeGetNodeAt(*m_treeQuests, host.treeGetSelectedRow(*m_treeQuests));
     UIString text;
     if (node)
-        node->GetProperty(cs_propQuestCrc, text);                                                        // vtable +0x34
+        node->GetProperty(cs_propQuestCrc, text);
     return Crc::normalizeAndCalculate(SwgCuiDatapadUtil::narrow(text).c_str());
 }
 
@@ -250,9 +245,9 @@ void SwgCuiQuestJournal::fillCategories()
     for (std::vector<Unicode::String>::const_iterator c = categories.begin(); c != categories.end(); ++c)
     {
         UIDataSourceContainer *const node = new UIDataSourceContainer;
-        node->SetProperty(cs_propText, SwgCuiDatapadUtil::toUi(*c));                                     // vtable +0x2c
+        node->SetProperty(cs_propText, SwgCuiDatapadUtil::toUi(*c));
         node->SetPropertyBoolean(cs_propSelectable, true);
-        root->AddChild(node);                                                                            // vtable +0x40
+        root->AddChild(node);
     }
     SwgCuiDatapadHost::get().treeSetContainer(*m_listCategories, root, true);
 }
@@ -260,12 +255,12 @@ void SwgCuiQuestJournal::fillCategories()
 void SwgCuiQuestJournal::fillQuests()
 {
     SwgCuiDatapadHost &host = SwgCuiDatapadHost::get();
-    UIDataSourceContainer *const container = host.treeGetContainer(*m_treeQuests);                       // tree +0x120
+    UIDataSourceContainer *const container = host.treeGetContainer(*m_treeQuests);
     if (container)
-        container->Attach(nullptr);                                                                      // vtable +0x10
+        container->Attach(nullptr);
     host.treeSetContainer(*m_treeQuests, nullptr, true);
     if (container)
-        container->Clear();                                                                              // vtable +0x74
+        container->Clear();
     const Unicode::String category = selectedCategoryName();
     if (!DatapadExternals::hooks().getPlayerObject())
     {
@@ -283,22 +278,22 @@ void SwgCuiQuestJournal::fillQuests()
         host.getQuestsOfCategory(category, excludeCompleted, quests);
         for (std::vector<SwgCuiDatapadQuestEntry>::const_iterator q = quests.begin(); q != quests.end(); ++q)
         {
-            if (!q->visible)                                                                             // record +0x40
+            if (!q->visible)
                 continue;
             UIDataSourceContainer *const node = new UIDataSourceContainer;
-            node->SetProperty(cs_propText, SwgCuiDatapadUtil::toUi(q->summary));                         // record +0x1c
+            node->SetProperty(cs_propText, SwgCuiDatapadUtil::toUi(q->summary));
             node->SetPropertyBoolean(cs_propSelectable, true);
-            if (q->isActive)                                                                             // record +0x48
+            if (q->isActive)
                 node->SetPropertyInteger(cs_propColorIndex, 1);
             else
             {
                 node->SetPropertyInteger(cs_propColorIndex, 2);
-                node->SetProperty(cs_propIcon, SwgCuiDatapadUtil::widen(cs_iconGranted));                // vtable +0x2c
+                node->SetProperty(cs_propIcon, SwgCuiDatapadUtil::widen(cs_iconGranted));
             }
             node->SetPropertyBoolean(cs_propExpanded, false);
             node->SetProperty(cs_propQuestName, SwgCuiDatapadUtil::widen(q->name));
             node->SetProperty(cs_propQuestCrc, SwgCuiDatapadUtil::widen(q->name));
-            node->SetPropertyInteger(cs_propTaskId, q->taskId);                                          // record +0x4c
+            node->SetPropertyInteger(cs_propTaskId, q->taskId);
 
             std::vector<SwgCuiDatapadQuestEntry> tasks;
             host.getQuestTasks(q->name, excludeCompleted, tasks);
@@ -334,14 +329,14 @@ void SwgCuiQuestJournal::fillQuests()
     }
     host.treeSetContainer(*m_treeQuests, container, true);
     if (container)
-        container->Detach(nullptr);                                                                      // vtable +0x14
+        container->Detach(nullptr);
 }
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ the details
 void SwgCuiQuestJournal::clearRows()
 {
     for (std::vector<UIWidget *>::iterator i = m_counterRows.begin(); i != m_counterRows.end(); ++i)
-        m_descriptionComp->RemoveChild(*i);                                                              // vtable +0x44
+        m_descriptionComp->RemoveChild(*i);
     m_counterRows.clear();
     for (std::vector<UIWidget *>::iterator i = m_timerRows.begin(); i != m_timerRows.end(); ++i)
         m_descriptionComp->RemoveChild(*i);
@@ -365,21 +360,21 @@ void SwgCuiQuestJournal::updateDetails()
             UIString text = SwgCuiDatapadUtil::toUi(StringId(SwgCuiDatapadUtil::narrow(UIString(c->sourceName.begin(), c->sourceName.end()))).localize());
             text = appendSeparated(text, ": ", SwgCuiDatapadUtil::formatInt("%d", c->counter));
             text = appendSeparated(text, "/", SwgCuiDatapadUtil::formatInt("%d", c->counterMax));
-            UIText *const row = static_cast<UIText *>(m_counterSample->DuplicateObject());               // vtable +0x6c
+            UIText *const row = static_cast<UIText *>(m_counterSample->DuplicateObject());
             if (row)
             {
-                row->SetVisible(true);                                                                   // vtable +0xb4
+                row->SetVisible(true);
                 row->SetLocalText(text);
-                m_descriptionComp->AddChild(row);                                                        // vtable +0x40
+                m_descriptionComp->AddChild(row);
                 m_counterRows.push_back(row);
             }
         }
         const std::vector<QuestJournalManager::TimerData> timers = QuestJournalManager::getTimers(crc, taskId);
         if (!DatapadExternals::hooks().getPlayerObject())
-            return;                                                                                      // this early return skips the Link (vtable +0x68)
+            return;                                                                                      // this early return skips the Link
         for (std::vector<QuestJournalManager::TimerData>::const_iterator t = timers.begin(); t != timers.end(); ++t)
         {
-            const int remaining = t->playedTimeTimerEnd - DatapadExternals::hooks().questPlayedTime();   // +0xc minus the played time
+            const int remaining = t->playedTimeTimerEnd - DatapadExternals::hooks().questPlayedTime();   // the timer's end less the played time
             if (remaining <= 0)
                 continue;
             UIString text = SwgCuiDatapadUtil::toUi(StringId(SwgCuiDatapadUtil::narrow(UIString(t->sourceName.begin(), t->sourceName.end()))).localize());
@@ -396,7 +391,7 @@ void SwgCuiQuestJournal::updateDetails()
             }
         }
     }
-    m_descriptionComp->Link();                                                                           // vtable +0x68
+    m_descriptionComp->Link();
 }
 
 void SwgCuiQuestJournal::updateRows(float deltaTimeSecs)
@@ -439,7 +434,7 @@ void SwgCuiQuestJournal::OnCheckboxSet(UIWidget *context)
 {
     if (context == m_checkShowMission)
     {
-        saveSettings();                                                                                  // vtable +0x14
+        saveSettings();
         refresh();
     }
 }

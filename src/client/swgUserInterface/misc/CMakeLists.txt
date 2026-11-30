@@ -1,4 +1,4 @@
-# swg_client_swgcui_misc -- small screens: SwgCuiNews and SwgCuiIMEIndicator with their
+# swg_client_swgcui_misc -- the small screens SwgCuiNews and SwgCuiIMEIndicator with their
 # registrations (SwgCuiMiscSetup).
 # The other pending non space registrations (Credits, StatMigration, IMEInput, DebugInfoPage, BugSubmission, VehicleProto) have no class yet.
 # Integration (top level): add_subdirectory(src/client/swgUserInterface/misc) before src/client/swgUserInterface/core; SwgCuiMediatorFactorySetup calls

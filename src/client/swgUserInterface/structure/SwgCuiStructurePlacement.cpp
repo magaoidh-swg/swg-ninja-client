@@ -39,7 +39,7 @@ const char *const SwgCuiStructurePlacement::MediatorName = "StructurePlacement";
 const char *const SwgCuiStructurePlacement::PagePath = "/Placement";
 const char *const SwgCuiStructurePlacement::HudMediatorName = "HudGround";
 
-// the page and the cancel button are made selectable (UIWidget vtable +0xac)
+// the page and the cancel button are made selectable
 SwgCuiStructurePlacement::SwgCuiStructurePlacement(UIPage &page)
 : UIEventCallback(),
   CuiMediator("SwgCuiStructurePlacement", page),
@@ -54,11 +54,11 @@ SwgCuiStructurePlacement::SwgCuiStructurePlacement(UIPage &page)
     getPage().SetSelectable(true);
 
     UIButton *button = nullptr;
-    getCodeDataObject(TUIButton, button, "cancelbutton", false);                // the type test (0xe), Fatal("Unable to find CodeData object")
+    getCodeDataObject(TUIButton, button, "cancelbutton", false);                // the type test, Fatal("Unable to find CodeData object")
     button->SetSelectable(true);
 }
 
-// The destructor releases the NetworkId and both bases.
+// nothing to do beyond the NetworkId member and both bases
 SwgCuiStructurePlacement::~SwgCuiStructurePlacement()
 {
 }
@@ -66,7 +66,7 @@ SwgCuiStructurePlacement::~SwgCuiStructurePlacement()
 // the offline path -- the structure object is created from its template at the clicked location
 void SwgCuiStructurePlacement::clientCreate(const ObjectTemplate *objectTemplate, const Vector &createLocation, RotationType rotationType)
 {
-    Object *const object = objectTemplate->createObject();                    // vtable +0x18
+    Object *const object = objectTemplate->createObject();
     if (!object)
         return;
 
@@ -78,7 +78,7 @@ void SwgCuiStructurePlacement::clientCreate(const ObjectTemplate *objectTemplate
     default: break;
     }
 
-    object->setPosition_p(createLocation);                                     // the three stores into the transform and the position notification (vtable +0x50)
+    object->setPosition_p(createLocation);                                     // stores the position into the transform and sends the position notification
     World::snapObjectToTerrain(object, false);
     RenderWorld::addObjectNotifications(*object);
 
@@ -86,8 +86,8 @@ void SwgCuiStructurePlacement::clientCreate(const ObjectTemplate *objectTemplate
         SwgCuiStructureHost::initializePortalSinglePlayer(*object);
 
     if (ClientObject *const clientObject = dynamic_cast<ClientObject *>(object))
-        clientObject->endBaselines();                                          // vtable +0x7c
-    object->addToWorld();                                                      // vtable +8
+        clientObject->endBaselines();
+    object->addToWorld();
 }
 
 // "%s %1.2f %1.2f %i" -- the deed id, the x and z of the location and the rotation
@@ -128,7 +128,7 @@ bool SwgCuiStructurePlacement::updateRotation(RotationType &rotation, const UIMe
 
 bool SwgCuiStructurePlacement::OnMessage(UIWidget *context, const UIMessage &msg)
 {
-    // another context, or no ground scene (Game::ms_scene, is null): the message passes untouched -- Escape included
+    // another context, or no ground scene (Game::ms_scene is null): the message passes untouched -- Escape included
     int currentCamera = 0;
     if (context != &getPage() || !SwgCuiStructureHost::getCurrentCameraIndex(currentCamera))
         return true;
@@ -216,13 +216,13 @@ void SwgCuiStructurePlacement::cleanup()
 
     if (m_structureObjectTemplate)
     {
-        m_structureObjectTemplate->releaseReference();                         // vtable +8
+        m_structureObjectTemplate->releaseReference();
         m_structureObjectTemplate = nullptr;
     }
 
     m_structureFootprint = nullptr;
 
-    delete m_structureObject;                                                  // vtable +0
+    delete m_structureObject;
     m_structureObject = nullptr;
 }
 
@@ -250,10 +250,10 @@ bool SwgCuiStructurePlacement::setData(const NetworkId &deedNetworkId, const cha
     m_structureSharedObjectTemplateName = new char[length + 1];                // the string copy
     std::memcpy(m_structureSharedObjectTemplateName, structureSharedObjectTemplateName, length + 1);
 
-    m_structureFootprint = StructureFootprints::get(m_structureObjectTemplate);   // SharedTangibleObjectTemplate +0x404
+    m_structureFootprint = StructureFootprints::get(m_structureObjectTemplate);   // the tangible template's footprint
 
     TemporaryCrcString appearanceTemplateName;
-    const Tag templateId = tangibleObjectTemplate->getId();                    // vtable +0x2c
+    const Tag templateId = tangibleObjectTemplate->getId();
     if (templateId == SharedBuildingObjectTemplate::tag)                       // 'SBOT' (0x53424f54)
     {
         const std::string &pobName = tangibleObjectTemplate->getPortalLayoutFilename();

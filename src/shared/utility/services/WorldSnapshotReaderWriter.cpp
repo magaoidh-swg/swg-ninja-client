@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdio>
 #include <cstring>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -37,7 +38,7 @@ namespace
 // the block manager is created
 void WorldSnapshotReaderWriter::Node::install()
 {
-    s_nodeMemoryBlockManager = new MemoryBlockManager("WorldSnapshotReaderWriter::Node memoryBlockManager", false, 0x60, 0x80, 0, 0);
+    s_nodeMemoryBlockManager = new MemoryBlockManager("WorldSnapshotReaderWriter::Node memoryBlockManager", false, memoryBlockElementSize<WorldSnapshotReaderWriter::Node>(0x60), 0x80, 0, 0);
     LocalMachineOptionManager::registerOption(s_detailLevelBias, "SharedUtility/WorldSnapshot", "detailLevelBias");
     ExitChain::add(&removeNodeAtExit, "WorldSnapshotReaderWriter::Node::install");
 }
@@ -84,21 +85,19 @@ void WorldSnapshotReaderWriter::Node::operator delete(void *, void *) {}
 
 void WorldSnapshotReaderWriter::Node::verifyLayout()
 {
-#if defined(_M_IX86) || defined(__i386__)
-    static_assert(offsetof(Node, m_deleted) == 0x00, "Node::deleted");
-    static_assert(offsetof(Node, m_networkIdInt) == 0x04, "Node::networkId");
-    static_assert(offsetof(Node, m_containedByNetworkIdInt) == 0x08, "Node::containedBy");
-    static_assert(offsetof(Node, m_objectTemplateNameIndex) == 0x0c, "Node::objectTemplateNameIndex");
-    static_assert(offsetof(Node, m_cellIndex) == 0x10, "Node::cellIndex");
-    static_assert(offsetof(Node, m_transform_p) == 0x14, "Node::transform");
-    static_assert(offsetof(Node, m_radius) == 0x44, "Node::radius");
-    static_assert(offsetof(Node, m_portalLayoutCrc) == 0x48, "Node::portalLayoutCrc");
-    static_assert(offsetof(Node, m_parent) == 0x4c, "Node::parent");
-    static_assert(offsetof(Node, m_nodeList) == 0x50, "Node::children");
-    static_assert(offsetof(Node, m_spatialSubdivisionHandle) == 0x54, "Node::spatialSubdivisionHandle");
-    static_assert(offsetof(Node, m_distanceSquaredTo) == 0x58, "Node::distanceSquaredTo");
-    static_assert(offsetof(Node, m_inWorld) == 0x5c, "Node::inWorld");
-#endif
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_deleted) == 0x00, "Node::deleted");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_networkIdInt) == 0x04, "Node::networkId");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_containedByNetworkIdInt) == 0x08, "Node::containedBy");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_objectTemplateNameIndex) == 0x0c, "Node::objectTemplateNameIndex");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_cellIndex) == 0x10, "Node::cellIndex");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_transform_p) == 0x14, "Node::transform");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_radius) == 0x44, "Node::radius");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_portalLayoutCrc) == 0x48, "Node::portalLayoutCrc");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_parent) == 0x4c, "Node::parent");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_nodeList) == 0x50, "Node::children");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_spatialSubdivisionHandle) == 0x54, "Node::spatialSubdivisionHandle");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_distanceSquaredTo) == 0x58, "Node::distanceSquaredTo");
+    SWG_ORIGINAL_LAYOUT(offsetof(Node, m_inWorld) == 0x5c, "Node::inWorld");
 }
 
 // ---------------------------------------------------------------------------------------------------------------------
@@ -126,7 +125,11 @@ WorldSnapshotReaderWriter::Node::~Node()
     m_spatialSubdivisionHandle = 0;
 }
 
-void WorldSnapshotReaderWriter::Node::setDeleted() { m_spatialSubdivisionHandle = 0; m_deleted = true; }
+void WorldSnapshotReaderWriter::Node::setDeleted()
+{
+    m_spatialSubdivisionHandle = 0;
+    m_deleted = true;
+}
 void WorldSnapshotReaderWriter::Node::setNetworkIdInt(int v) { m_networkIdInt = v; }
 void WorldSnapshotReaderWriter::Node::setContainedByNetworkIdInt(int v) { m_containedByNetworkIdInt = v; }
 void WorldSnapshotReaderWriter::Node::setObjectTemplateNameIndex(int v) { m_objectTemplateNameIndex = v; }
@@ -165,14 +168,14 @@ int WorldSnapshotReaderWriter::Node::getTotalNumberOfNodes() const
 }
 
 // radius below 512 is blended towards 512 by the clamped detail level bias
-//   r + (512 - r) * clamp(bias, 0, 1)         (fld 512; fsub r; fmul bias; faddp -- all float under the retail 24-bit x87)
+//   r + (512 - r) * clamp(bias, 0, 1)         (evaluated in this order, all float under the retail 24-bit x87)
 Sphere WorldSnapshotReaderWriter::Node::getSphere() const
 {
     float radius = getRadius();
     if (radius < 512.0f)
     {
-        // clamp exactly as: "fcomp 0; test ah,5; jp" loads 0 only for an ordered bias < 0, and
-        // "fcomp 1; test ah,41h; jne" loads 1 only for an ordered bias > 1 -- a NaN bias falls through to the bias itself
+        // clamp exactly as the original: 0 only for an ordered bias < 0 and 1 only for an ordered bias > 1 -- a NaN
+        // bias falls through to the bias itself
         float bias;
         if (s_detailLevelBias < 0.0f)
             bias = 0.0f;
@@ -300,7 +303,7 @@ WorldSnapshotReaderWriter::WorldSnapshotReaderWriter()
       m_objectTemplateCrcMap(new std::unordered_map<uint32_t, uint32_t>()),
       m_networkIdNodeMap(new std::map<int, Node *>())
 {
-    m_objectTemplateCrcMap->rehash(100);   // initial bucket count
+    m_objectTemplateCrcMap->rehash(100);   // initial bucket count (the original passes 100)
 }
 
 WorldSnapshotReaderWriter::~WorldSnapshotReaderWriter()

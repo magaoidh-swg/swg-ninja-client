@@ -1,6 +1,6 @@
 # swg_client_game_community -- clientGame's community managers: CommunityManager (friend / ignore lists), ClientTextManager (chat colours),
-# CustomerServiceManager (tickets), MatchMakingManager (+ MatchMakingId / MatchMakingResult) and ProsePackageManagerClient, plus the StringId tables they use
-# (CuiStringIdsCustomerService, CuiStringIdsCommunity).
+# CustomerServiceManager (tickets), MatchMakingManager (+ MatchMakingId / MatchMakingResult) and ProsePackageManagerClient, plus the StringId tables they use:
+# CuiStringIdsCustomerService, CuiStringIdsCommunity.
 #
 # Top-level integration (after src/shared/network [-> messages/commerce], unicode, localization, messageDispatch, utility, utility/services, game/packaging, math):
 #     add_subdirectory(src/client/game/community)

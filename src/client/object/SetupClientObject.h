@@ -1,6 +1,6 @@
 // SetupClientObject.h -- SetupClientObject::install: the "ClientObject" configuration and the installs of the clientObject classes in the original
 // order: the static-object appearances of this directory (DetailAppearance, 'DTLA', 'CMPA', 'MESH', MeshAppearance, HardpointObject, InteriorEnvironmentBlockManager)
-// and the special appearances / objects / shadows of src/client/objectSpecial (SetupClientObjectSpecial: TimerObject, sprites
+// and the special appearances / objects / shadows of src/client/objectSpecial (SetupClientObjectSpecial: TimerObject, sprites,
 // beams, markers, trails, ribbons, ShadowManager / ShadowVolume / ShadowBlobManager and their ClientObjectHost seams).  Built into swg_client_object_setup
 // (src/client/objectSpecial/CMakeLists.txt), which links both libraries.  SystemParametersInfo(SPI_GETMOUSE) -> goes through Data::applyMouseAcceleration (the host passes
 // MouseCursor::setAccelerationFromSystem; logged UNIMPLEMENTED when a host has none); GameCamera::install runs at its place through Data::installGameCamera.

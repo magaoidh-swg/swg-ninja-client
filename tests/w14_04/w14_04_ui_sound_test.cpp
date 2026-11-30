@@ -1,10 +1,10 @@
 // w14_04_ui_sound_test.cpp -- CuiSoundManager (play, restart, findSoundPath, install) over the REAL
 // audio library (Audio / SoundTemplateList / Sound2d) with the recording Miles shim of tests/audio (no audio hardware), and every seam that reaches it.
 //   * synthetic table (an in-memory datatables/player/sounds.iff): the first row of a duplicated name wins (std::map::insert), an unknown or empty name finds "" and plays
-//     nothing (a Warning), play() leaves exactly the Miles calls that Audio::playSound(path) leaves for the mapped path (compared call for call, the
+//     nothing (a Warning, the text), play leaves exactly the Miles calls that Audio::playSound(path) leaves for the mapped path (compared call for call, the
 //     handles and the float bit patterns included), restart() the ones of Audio::restartSound(path);
 //   * the seams: CuiManagersHost::playNewMailSound ("incoming_mail"), the CuiRadialMenuManager host (negative / select), the ship hook of UiSoundHost (negative),
-//     UIMenuContext::PlaySound / UIManager::PlaySound through CuiLayer::SoundCanvas (-> Audio::playSound) and PlaySoundGenericNegative (-> "negative").
+//     UIMenuContext::PlaySound / UIManager::PlaySound through CuiLayer::SoundCanvas (-> Audio::playSound) and PlaySoundGenericNegative.
 #include "AudioTestEnv.h"
 
 #include "AudioBindings.h"

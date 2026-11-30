@@ -23,7 +23,7 @@ void SlotCustomizationVariable::setContainerProvider(ContainerProvider provider)
 
 void SlotCustomizationVariable::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("SlotCustomizationVariable memoryBlockManager", true, 0x18, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("SlotCustomizationVariable memoryBlockManager", true, memoryBlockElementSize<SlotCustomizationVariable>(0x18), 0, 0, 0);
     ExitChain::add(&SlotCustomizationVariable::remove, "SlotCustomizationVariable::remove", 0, false);
 }
 
@@ -60,18 +60,19 @@ SlotCustomizationVariable::~SlotCustomizationVariable()
     m_slotRule = nullptr;
 }
 
-// xor al,al; ret: never persisted
+// never persisted
 bool SlotCustomizationVariable::doesVariablePersist() const
 {
     return false;
 }
 
-// mov al,[ecx+0x14]; neg al; sbb eax,eax; and eax,0xff
+// 255 while the rule holds, otherwise 0
 int SlotCustomizationVariable::getValue() const
 {
-    return m_ruleState ? 0xff : 0;
+    return m_ruleState ? 255 : 0;
 }
 
+// does nothing
 void SlotCustomizationVariable::setValue(int)
 {
 }
@@ -79,7 +80,7 @@ void SlotCustomizationVariable::setValue(int)
 void SlotCustomizationVariable::getRange(int &minRangeInclusive, int &maxRangeExclusive) const
 {
     minRangeInclusive = 0;
-    maxRangeExclusive = 0x100;
+    maxRangeExclusive = 256;
 }
 
 void SlotCustomizationVariable::alter(CustomizationData &owner)
@@ -97,7 +98,7 @@ void SlotCustomizationVariable::alter(CustomizationData &owner)
     if (!container)
         return;
     const bool oldState = m_ruleState;
-    m_ruleState = m_slotRule->test(*container);   // slot 1 of the rule
+    m_ruleState = m_slotRule->test(*container);
     if (oldState != m_ruleState)
         signalVariableModified();
 }

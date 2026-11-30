@@ -114,7 +114,7 @@ void ScreenHostsInternal::installWaypointHost()
     p.questsChanged = &SwgCuiDatapadMessages::emitQuestsChanged;
 
     // the planet map's poi waypoints (PlanetMapManagerClient::getPoiWaypoints -> the vector)
-    DatapadExternals::hooks().getActiveWaypoints = [](std::vector<const ClientWaypointObject *> &out) { ClientWaypointObject::getPoiWaypoints(out); };
+    DatapadExternals::hooks().getPoiWaypoints = [](std::vector<const ClientWaypointObject *> &out) { ClientWaypointObject::getPoiWaypoints(out); };
 
     // the mission waypoints (ClientMissionObject::Callbacks::WaypointChange)
     ObjectSocialExternals::Hooks &s = ObjectSocialExternals::hooks();

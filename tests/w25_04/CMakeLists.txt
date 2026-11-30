@@ -1,8 +1,8 @@
-# tests: vehicles -- the hover vehicle dynamics (speeds, turn rate, acceleration of a ridden vehicle), the condition of a vehicle in the status window (hit points of a
+# Tests of vehicles -- the hover vehicle dynamics (speeds, turn rate, acceleration of a ridden vehicle), the condition of a vehicle in the status window (hit points of a
 # creature that is a vehicle), the vehicle destroyed / disabled and corpse name decorations.
 # Every test name starts with "w25_04_" (ctest -R ^w25_04_).  Part of the top-level build: add_subdirectory in tests/CMakeLists.txt.
-#   w25_04_vehicle_unit_test    VehicleHoverDynamics, CreatureObject::getRunSpeed / getWalkSpeed / getTurnRate / getAcceleration in every branch with hand derived
-#                               expectations, and the bound name decoration over synthetic string tables
+#   w25_04_vehicle_unit_test    VehicleHoverDynamics, CreatureObject::getRunSpeed / getWalkSpeed / getTurnRate / getAcceleration in every branch and
+#                               TangibleObject::filterLocalizedName with hand derived expectations (no assets), and the bound name decoration over synthetic string tables
 #   w25_04_status_test          a Core3 style vehicle baseline, the production describeTarget of the ground HUD and a real SwgCuiStatusGround page: a vehicle shows its hit points
 get_filename_component(SWG_W25_04_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

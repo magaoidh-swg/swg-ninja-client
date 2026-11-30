@@ -41,13 +41,13 @@ namespace
             ext->setTextFadeOut(kTextOriginBottom, fadeOut);
     }
 
-    // fild [iconSize]; x87 24 bit: the preference size (a float) times the integer original size, truncated by _ftol
+    // the preference size (a float) times the integer original size, truncated (x87 at 24 bit precision)
     long scaledIconSize(long originalIconSize)
     {
-        return static_cast<long>(InventoryHost::get().getObjectIconSize() * static_cast<float>(originalIconSize));   // * fimul
+        return static_cast<long>(InventoryHost::get().getObjectIconSize() * static_cast<float>(originalIconSize));
     }
 
-    void applyRotation(CuiIconViewer &viewer)   // sets the rotate speed (1.0 / 0.0) and resets the rotation member +0x4C
+    void applyRotation(CuiIconViewer &viewer)   // rotate speed 1.0 or 0.0, and the rotation reset
     {
         if (InventoryHost::get().getRotateInventoryObjects())
             viewer.setRotateSpeed(1.0f);
@@ -61,8 +61,8 @@ namespace
 
 namespace
 {
-    // InventoryVolumePage over UIVolumePage: the members the icons view reads (+0x12c cell size, +0x158 the last selected
-    // child, +0x15c multi selection).  +0x15d ("do multi selection", the shift state of the last click) is not kept by UIVolumePage: false.
+    // InventoryVolumePage over UIVolumePage: the members the icons view reads (the cell size, the last selected
+    // child, multi selection).  "Do multi selection" (the shift state of the last click) is not kept by UIVolumePage: false.
     class UIVolumePageAdapter : public InventoryVolumePage
     {
     public:
@@ -94,11 +94,11 @@ SwgCuiInventoryContainerIcons::SwgCuiInventoryContainerIcons(UIPage &page)
 {
     m_iconCallback = new IconCallback(*this);
 
-    UIBaseObject *const volume = getCodeDataObject(getCodeData(), TUIVolumePage, "volume", false);   // TUIVolumePage is type 0x27; FATAL when missing
+    UIBaseObject *const volume = getCodeDataObject(getCodeData(), TUIVolumePage, "volume", false);   // FATAL when missing
     m_volume = dynamic_cast<InventoryVolumePage *>(volume);
     if (!m_volume)
     {
-        // the UIVolumePage (toolbar widgets) is the volume of the real pages: the icons view reaches it through this adapter
+        // the UIVolumePage of the toolbar widgets is the volume of the real pages: the icons view reaches it through this adapter
         if (UIVolumePage *const volumePage = dynamic_cast<UIVolumePage *>(volume))
             m_volume = m_ownedVolume = new UIVolumePageAdapter(*volumePage);
     }
@@ -107,8 +107,8 @@ SwgCuiInventoryContainerIcons::SwgCuiInventoryContainerIcons(UIPage &page)
         InventoryHost::unimplemented("SwgCuiInventoryContainerIcons: the \"volume\" widget does not implement InventoryVolumePage (UIVolumePage is not reconstructed)");
         return;
     }
-    m_volume->clear();                                                          // virtual slot 60 (0xF0)
-    m_originalIconSize = static_cast<long>(m_volume->getCellSize().x);          // +0x12C
+    m_volume->clear();
+    m_originalIconSize = static_cast<long>(m_volume->getCellSize().x);
 }
 
 SwgCuiInventoryContainerIcons::~SwgCuiInventoryContainerIcons()
@@ -172,7 +172,7 @@ void SwgCuiInventoryContainerIcons::performDeactivate()
         m_volume->volumePage().RemoveCallback(this);
     }
 
-    m_callback->disconnect(m_containerMediator->getTransceiverListReset(), *this, &SwgCuiInventoryContainerIcons::onListReset);       // 0xFEE... inlined
+    m_callback->disconnect(m_containerMediator->getTransceiverListReset(), *this, &SwgCuiInventoryContainerIcons::onListReset);
     m_callback->disconnect(m_containerMediator->getTransceiverSelection(), *this, &SwgCuiInventoryContainerIcons::onSelection);
 }
 
@@ -191,7 +191,7 @@ void SwgCuiInventoryContainerIcons::OnHoverOut(UIWidget *context)
     CuiIconViewer *const viewer = dynamic_cast<CuiIconViewer *>(context);
     if (viewer)
     {
-        if (!InventoryHost::get().getShowIconNames() && m_volume && context != m_volume->getLastSelectedChild())   // volume +0x158
+        if (!InventoryHost::get().getShowIconNames() && m_volume && context != m_volume->getLastSelectedChild())
             setTextFadeOut(*viewer, true);
     }
 }
@@ -299,7 +299,7 @@ void SwgCuiInventoryContainerIcons::OnVolumePageSelectionChanged(UIWidget *conte
     if (!m_containerMediator || !m_volume || context != &m_volume->volumePage())
         return;
 
-    CuiIconViewer *const selected = dynamic_cast<CuiIconViewer *>(m_volume->getLastSelectedChild());   // +0x158
+    CuiIconViewer *const selected = dynamic_cast<CuiIconViewer *>(m_volume->getLastSelectedChild());
     if (selected)
         setTextFadeOut(*selected, false);
 
@@ -317,26 +317,26 @@ void SwgCuiInventoryContainerIcons::OnVolumePageSelectionChanged(UIWidget *conte
     if (m_updatingSelection)
         return;
 
-    const bool multiSelection = m_volume->getMultiSelection();                   // +0x15C
-    const bool doMultiSelection = multiSelection ? m_volume->getDoMultiSelection() : false;   // +0x15D
+    const bool multiSelection = m_volume->getMultiSelection();
+    const bool doMultiSelection = multiSelection ? m_volume->getDoMultiSelection() : false;
 
     ClientObject *const obj = selected ? dynamic_cast<ClientObject *>(selected->getLastObject()) : nullptr;
 
-    SwgCuiInventoryContainer::ObjectWatcherVector owv = m_containerMediator->getSelection();
+    SwgCuiInventoryContainer::ObjectWatcherVector newSelection = m_containerMediator->getSelection();
     if (!doMultiSelection)
-        owv.clear();
+        newSelection.clear();
 
     if (obj)
     {
         const SwgCuiInventoryContainer::ObjectWatcher watcher(obj);
-        SwgCuiInventoryContainer::ObjectWatcherVector::iterator it = std::find(owv.begin(), owv.end(), watcher);
-        if (it == owv.end())
-            owv.push_back(watcher);
+        SwgCuiInventoryContainer::ObjectWatcherVector::iterator it = std::find(newSelection.begin(), newSelection.end(), watcher);
+        if (it == newSelection.end())
+            newSelection.push_back(watcher);
         else if (multiSelection && it->getPointer() == obj)
-            owv.erase(it);
+            newSelection.erase(it);
     }
 
-    m_containerMediator->setSelection(owv);
+    m_containerMediator->setSelection(newSelection);
 }
 
 void SwgCuiInventoryContainerIcons::reset()
@@ -390,7 +390,7 @@ void SwgCuiInventoryContainerIcons::updateIcons()
         CuiIconViewer *const viewer = it->second;
         if (viewer && viewer->widget().GetParent() == &m_volume->volumePage())
         {
-            m_volume->volumePage().RemoveChild(&viewer->widget());               // virtual slot 17
+            m_volume->volumePage().RemoveChild(&viewer->widget());
             m_containerMediator->removeViewer(it->first, viewer);
             packDirty = true;
         }
@@ -399,7 +399,7 @@ void SwgCuiInventoryContainerIcons::updateIcons()
     if (packDirty)
         m_volume->volumePage().SetPackDirty(true);
 
-    static size_t s_lastReported = static_cast<size_t>(-1);                     // diagnostic (not in the original)
+    static size_t s_lastReported = static_cast<size_t>(-1);                     // diagnostic, not in the original: logs the icon count when it changes
     if (objects.size() != s_lastReported)
     {
         s_lastReported = objects.size();
@@ -430,7 +430,7 @@ void SwgCuiInventoryContainerIcons::updateSelection()
         if (!widget || widget->GetParent() == &m_volume->volumePage())
         {
             m_volume->setSelection(widget, it == selection.begin());             // the first one clears the other selections
-            OnVolumePageSelectionChanged(&m_volume->volumePage());               // virtual slot 24
+            OnVolumePageSelectionChanged(&m_volume->volumePage());
         }
     }
 
@@ -446,8 +446,8 @@ void SwgCuiInventoryContainerIcons::addObjectIcon(ClientObject &obj)
     viewer->setDrawName(InventoryHost::get().getShowIconNames());
     if (!viewer->widget().GetParent())
     {
-        m_volume->volumePage().AddChild(&viewer->widget());                      // virtual slot 16
-        viewer->widget().Link();                                                 // virtual slot 26
+        m_volume->volumePage().AddChild(&viewer->widget());
+        viewer->widget().Link();
         applyRotation(*viewer);
     }
 }
@@ -468,5 +468,5 @@ void SwgCuiInventoryContainerIcons::onIconCallback()
             applyRotation(*viewer);
     }
 
-    OnVolumePageSelectionChanged(&m_volume->volumePage());                       // virtual slot 24
+    OnVolumePageSelectionChanged(&m_volume->volumePage());
 }

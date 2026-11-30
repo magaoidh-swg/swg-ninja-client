@@ -1,5 +1,5 @@
 // ground_radar_unit_test -- behaviour of CuiWidgetGroundRadar, SwgCuiGroundRadar, SwgCuiGroundRadar::BlipPane and ::WaypointPane.
-// Every expected value is derived by hand from the behaviour of the original client; the x87 expressions are exact
+// Every expected value is derived by hand from the behaviour of the original; the x87 expressions are exact
 // for the inputs chosen here (powers of two, integers).
 #include "TestHarness.h"
 #include "../ui/RecordingCanvas.h"
@@ -242,7 +242,7 @@ namespace
         CHECK(g_log.generateCalls == calls + 1);
         CHECK(w->getRadarWorldCenter().x == 300.0f && w->getRadarWorldCenter().z == 400.0f);
         CHECK(w->getRadarShaderInfo().m_origin.x == 300.0f - 64.0f && w->getRadarShaderInfo().m_origin.z == 400.0f - 64.0f);
-        // enabled again without force: the cleared texture still covers [236, 376.8] x [336, 476.8] around the same center, so keeps it (only
+        // enabled again without force: the cleared texture still covers [236, 376.8] x [336, 476.8] around the same center, so the widget keeps it (only
         // SwgCuiGroundRadar::updateRadar forces a new texture when the widget becomes enabled)
         w->SetEnabled(true);
         CHECK(!w->updateRadarShader(Vector(300.0f, 0.0f, 400.0f), 64.0f, fakeAppearance(), false));

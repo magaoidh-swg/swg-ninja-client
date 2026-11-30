@@ -14,7 +14,7 @@ PlayerMusicManager::ParticleSystem::ParticleSystem()
 {
 }
 
-// the particle object leaves its parent, is deleted through its virtual destructor, the watchers are released
+// the particle object leaves its parent and is deleted, the watchers are released
 PlayerMusicManager::ParticleSystem::~ParticleSystem()
 {
     if (m_parentObject.getPointer() != nullptr && m_particleObject.getPointer() != nullptr)
@@ -38,7 +38,7 @@ void PlayerMusicManager::ParticleSystem::create(CreatureObject *parentObject, co
 
     if (m_particleObject.getPointer() == nullptr)
     {
-        Object *const particleObject = new Object();                                    // operator new(0xa0)
+        Object *const particleObject = new Object();
         m_particleObject = particleObject;
         PerformanceExternals::hooks().addObjectNotifications(*particleObject);          // RenderWorld::addObjectNotifications
         m_parentObject->addChildObject_o(particleObject);

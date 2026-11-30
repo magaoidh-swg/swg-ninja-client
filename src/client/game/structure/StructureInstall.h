@@ -1,4 +1,4 @@
-// StructureInstall.h -- binds the structure classes of this package into the seams the neighbouring packages left open.
+// StructureInstall.h -- binds the structure classes of this library into the seams of the neighbouring libraries.
 //
 #ifndef SWG_CLIENT_GAME_STRUCTURE_STRUCTUREINSTALL_H
 #define SWG_CLIENT_GAME_STRUCTURE_STRUCTUREINSTALL_H

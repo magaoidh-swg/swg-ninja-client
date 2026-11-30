@@ -123,7 +123,7 @@ void UIMenuSetup::install()
 
 void UIMenuSetup::installDependencyStandIns()
 {
-    // Button / ButtonStyle are the real classes, registered by the core UILoaderSetup::performSetup since the integration.
-    // Data / DataSource / DataSourceContainer (and the list classes) are the real classes: their own registration (guarded against repeats)
+    // Button / ButtonStyle are registered by the core UILoaderSetup::performSetup.
+    // Data / DataSource / DataSourceContainer (and the list classes) have their own registration (guarded against repeats)
     UIDataLoaders::registerAll();
 }

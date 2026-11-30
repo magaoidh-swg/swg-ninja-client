@@ -104,7 +104,7 @@ namespace
         return found;
     }
 
-    // the inline parent-to-local transform of (getLocalBox) and (getLocalVerts): unlike Transform::rotateTranslate_p2l the three
+    // the inline parent-to-local transform of getLocalBox and getLocalVerts: unlike Transform::rotateTranslate_p2l the three
     // differences are not stored, they stay in x87 registers; each component is ((dz * m2c + dy * m1c) + dx * m0c), rounded once when it is stored
     Vector doorSpace(const Transform &t, const Vector &v)
     {

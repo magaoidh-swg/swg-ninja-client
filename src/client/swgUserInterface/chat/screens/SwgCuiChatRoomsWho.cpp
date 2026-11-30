@@ -154,7 +154,7 @@ void SwgCuiChatRoomsWho::performActivate()
     CuiManager::requestPointer(true);
     m_callback->connect(CuiChatRoomManager::getTransceiver<CuiChatRoomManager::Messages::Modified>(), *this, &SwgCuiChatRoomsWho::onRoomModified);
     onRoomModified(m_roomId);
-    OnGenericSelectionChanged(m_table);                                                     // vtable +0x6c
+    OnGenericSelectionChanged(m_table);
 }
 
 void SwgCuiChatRoomsWho::performDeactivate()
@@ -215,7 +215,7 @@ void SwgCuiChatRoomsWho::OnGenericSelectionChanged(UIWidget *context)
     UITableModelDefault *const model = dynamic_cast<UITableModelDefault *>(m_table->GetTableModel());
     Unicode::String selectedAvatar;
     if (model)
-        model->GetValueAtText(static_cast<int>(m_table->GetLastSelectedRow()), 0, selectedAvatar);       // vtable +0x74
+        model->GetValueAtText(static_cast<int>(m_table->GetLastSelectedRow()), 0, selectedAvatar);
 
     const ChatAvatarId selfId = CuiChatRoomManager::getHost().getSelfAvatarId();
     const bool playerIsOperator = CuiChatRoomAvatar::equals(node->data.owner, selfId) || CuiChatRoomAvatar::equals(node->data.creator, selfId)
@@ -276,9 +276,9 @@ void SwgCuiChatRoomsWho::resetTable()
     const long oldSelectedRow = m_table->GetLastSelectedRow();
     Unicode::String oldSelectedAvatar;
     model->GetValueAtText(static_cast<int>(oldSelectedRow), 0, oldSelectedAvatar);
-    long newSelectedRow = 0;                                                                // mov [ebp-0x20], 0 -- row 0 when the old name is gone
+    long newSelectedRow = 0;                                                                // row 0 when the old name is gone
 
-    model->Attach(nullptr);                                                                 // vtable +0x10
+    model->Attach(nullptr);
     m_table->SetTableModel(nullptr);
     model->ClearData();
 
@@ -316,7 +316,7 @@ void SwgCuiChatRoomsWho::resetTable()
     }
 
     m_table->SetTableModel(model);
-    model->Detach(nullptr);                                                                 // vtable +0x14
+    model->Detach(nullptr);
     m_table->SelectRow(newSelectedRow);
 }
 

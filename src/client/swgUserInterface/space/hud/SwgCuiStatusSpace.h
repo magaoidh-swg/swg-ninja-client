@@ -52,7 +52,7 @@ public:
 
     // the arithmetic on the ship values (x87 order, bit exact at the precision control in effect)
     static void computeShipValues(SpaceHud::ObjectHandle ship, int targetSlot, ShipValues &out);
-    // the distance prefix of updateName: "\#ffffff(%.0fm)\#. " of the distance between the player and the target (in the x87 order of updateName)
+    // the distance prefix of updateName: "\#ffffff(%.0fm)\#. " of the distance between the player and the target (the original's x87 sequence)
     static double computeDistance(const float player[3], const float target[3]);
 
     const UIString &getNamePrefix() const { return m_namePrefix; }

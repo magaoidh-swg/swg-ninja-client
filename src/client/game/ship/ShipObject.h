@@ -7,6 +7,7 @@
 #define SWG_CLIENT_GAME_SHIP_SHIPOBJECT_H
 
 #include "CreatureArchive.h"
+#include "HighFrameRate.h"
 #include "CreatureObject.h"
 #include "ShipBitArray.h"
 #include "ShipChassisSlotType.h"
@@ -26,6 +27,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ClientDataFile;
 class DynamicDebrisObject;
@@ -45,7 +47,7 @@ public:
     };
 
     // The TangibleObject condition bits a ship reads (setCondition, conditionModified).  Bit 14 is the field TangibleObject calls
-    // C_hiddenChild: the ship code treats it as "wings open".  startShipDestructionSequence sets C_destroying; conditionModified
+    // C_hiddenChild: fireWeapon and alter treat it as "wings open".  startShipDestructionSequence sets C_destroying; conditionModified
     // follows bit 16 for the camera.
     enum ShipCondition
     {
@@ -54,7 +56,7 @@ public:
         C_destroying = 1 << 17
     };
 
-    // message tags; the transceiver addresses are those of the emitters
+    // message tags
     struct Messages
     {
         struct ComponentsChanged { using Payload = ShipObject; };
@@ -70,7 +72,7 @@ public:
         struct ShipIdChanged { using Payload = ShipObject; };
     };
 
-    // 's answers, worst first
+    // the answers of getShipLaunchable, worst first
     enum ShipLaunchable
     {
         SL_noReactor, SL_reactorDisabled, SL_reactorDemolished,
@@ -95,7 +97,7 @@ public:
     ~ShipObject() override;
 
     // ======== statics ========
-    static ShipObject *findShipByShipId(uint16_t wanted);
+    static ShipObject *findShipByShipId(uint16_t shipId);
     static ShipObject *getContainingShip(ClientObject &occupant);
     static ShipObject const *getContainingShip(ClientObject const &occupant);
     static Object &getShipTurretMuzzle(Object &turretObject);
@@ -104,10 +106,10 @@ public:
     static ShipVector &shipsTargetingPlayerMutable();
     static ShipVector const &getShipsTargetingPlayer();
     static void enableTargetAppearanceFromObjectId(TangibleObject const *source, CachedNetworkId const &targetId, bool enable, int slot);
-    static Vector getTargetInterceptPosition_w(float elapsed, TangibleObject const &target);
-    // the result is left in st0 (the fallback quotient is never stored, so it keeps the precision of the control word)
-    static double getTargetLeadTimeOfFlight(Vector const &toPlayer, Vector const &targetDirection, float range, float shotSpeed, float targetSpeed);
-    static void generateDebrisSplittingPlanes(Object const &source, int randomPlaneLimit, float severity, PlaneVector &planesOut);
+    static Vector getTargetInterceptPosition_w(float frameTime, TangibleObject const &targetObject);
+    // the result is returned on the x87 stack (the fallback quotient is never stored, so it keeps the precision of the control word)
+    static double getTargetLeadTimeOfFlight(Vector const &headingTargetToPlayer, Vector const &targetHeading, float distanceToTarget, float projectileSpeed, float lookAtShipSpeed);
+    static void generateDebrisSplittingPlanes(Object const &source, int maxRandomPlanes, float severity, PlaneVector &planesOut);
     // Game::getPlayerPilotedShip, Game::getPlayerContainingShip, CreatureObject::getPilotedShip (seat type 1, then
     // getContainingShip)
     static ShipObject *getPlayerPilotedShip();
@@ -115,38 +117,38 @@ public:
     static ShipObject *getPilotedShip(CreatureObject &occupant);
 
     // ======== Object / ClientObject / TangibleObject overrides ========
-    float alter(float elapsed) override;
+    float alter(float elapsedTime) override;
     void addToWorld() override;
     void endBaselines() override;
     void createDefaultController() override;
     ShipObject *asShipObject() override;
     ShipObject const *asShipObject() const override;
     void const *getInteriorLayout() const override;
-    void conditionModified(int previous, int current) override;
+    void conditionModified(int oldCondition, int newCondition) override;
 
     // ======== turrets ========
-    bool getTurretYawAndPitchTo(int weapon, Vector const &aim_w, float &yawOut, float &pitchOut) const;
-    void orientShipTurret(int weapon, float &yawInOut, float &pitchInOut);
-    void orientShipTurret(int weapon, Vector const &aim_w);
-    CachedNetworkId const &getTurretTarget(int weapon) const;
-    bool isTurret(int weapon) const;
+    bool getTurretYawAndPitchTo(int weaponIndex, Vector const &targetPosition_w, float &yawOut, float &pitchOut) const;
+    void orientShipTurret(int weaponIndex, float &yawInOut, float &pitchInOut);
+    void orientShipTurret(int weaponIndex, Vector const &targetPosition_w);
+    CachedNetworkId const &getTurretTarget(int weaponIndex) const;
+    bool isTurret(int weaponIndex) const;
     int getTurretCount() const;
-    bool isCountermeasure(int weapon) const;                                 // the component crc of the weapon's slot
-    bool isWeaponPlayerControlled(int weapon) const;
+    bool isCountermeasure(int weaponIndex) const;                                 // the component crc of the weapon's slot
+    bool isWeaponPlayerControlled(int weaponIndex) const;
     int getCurrentMissileTypeId() const;
     int getCountermeasureCount() const;
-    Object const *getTurret(int weapon) const;
+    Object const *getTurret(int weaponIndex) const;
     void attachDisplayObjects();
 
     // ======== pilot and passengers ========
     void setPilot(CreatureObject *newPilot);
     CreatureObject const *getPilot() const;
     CreatureObject *getPilot();
-    void findAllPassengers(std::vector<CreatureObject *> &found) const;
+    void findAllPassengers(std::vector<CreatureObject *> &passengers) const;
     void onShipPilotMounted(CreatureObject *newPilot);
     void onShipPilotDismounted();
-    void onShipGunnerMounted(CreatureObject const &occupant, int station);
-    void onShipGunnerDismounted(CreatureObject const &occupant, int station);
+    void onShipGunnerMounted(CreatureObject const &gunner, int newWeaponIndex);
+    void onShipGunnerDismounted(CreatureObject const &gunner, int oldWeaponIndex);
     void onEnterByHyperspace();
     void onLeaveByHyperspace();
     bool isPlayerControlled() const;
@@ -155,30 +157,30 @@ public:
     bool isCapitalShip() const;
 
     // ======== motion and state ========
-    float getCurrentSpeed() const;
+    float getCurrentSpeed() const;                                           // the speed the controller reports
     float getSlideDampener() const;
     bool hasWings() const;
     bool wingsOpened() const;
     ShipLaunchable getShipLaunchable() const;
 
     // ======== weapons ========
-    bool fireWeapon(int weapon);
-    void onLocalProjectileFired(int weapon);
-    void onRemoteProjectileFired(int weapon, Vector const &impact_w);
-    void onWeaponHitTarget(int weapon, CachedNetworkId const &victim);
-    bool hasAmmoForAShot(int weapon) const;
-    float getWeaponProjectileSpeed(int weapon) const;                        // the weapon's chassis slot
-    int getProjectileIndexForWeapon(int weapon) const;
-    float getWeaponRange(int weapon) const;
-    float computeWeaponProjectileTimeToLive(int weapon) const;
+    bool fireWeapon(int weaponIndex);
+    void onLocalProjectileFired(int weaponIndex);
+    void onRemoteProjectileFired(int weaponIndex, Vector const &endPosition_w);
+    void onWeaponHitTarget(int weaponIndex, CachedNetworkId const &target);
+    bool hasAmmoForAShot(int weaponIndex) const;
+    float getWeaponProjectileSpeed(int weaponIndex) const;                        // the weapon's chassis slot
+    int getProjectileIndexForWeapon(int weaponIndex) const;
+    float getWeaponRange(int weaponIndex) const;
+    float computeWeaponProjectileTimeToLive(int weaponIndex) const;
     float getMaxProjectileWeaponRange() const;
     void setNextMissileLauncher(int launcher) { m_nextMissileLauncher = launcher; }
     int getNextMissileLauncher() const { return m_nextMissileLauncher; }
-    bool getWeaponRefireTimeRemaining(int weapon, float &left, float &period) const;
+    bool getWeaponRefireTimeRemaining(int weaponIndex, float &remaining, float &totalExpireTime) const;
 
     // ======== target lead ========
-    bool getTargetLeadPosition_w(Vector &lead_w, Object const &target) const;
-    Vector getInterceptPosition_w(float ahead) const;
+    bool getTargetLeadPosition_w(Vector &targetPosition_w, Object const &lookAtObject) const;
+    Vector getInterceptPosition_w(float timeElapsed) const;
     Vector getShipVelocity_w() const;
 
     // ======== missiles ========
@@ -186,12 +188,12 @@ public:
     bool hasMissileTargetAcquisition() const;
     bool isMissileTargetAcquiring() const;
     float getTimeUntilMissileTargetAcquisition() const;
-    bool isMissile(int weapon) const;
+    bool isMissile(int weaponIndex) const;
     int findFirstUsableMissileWeaponId() const;                              // for the controlling station
     int findFirstUsableMissileWeaponIndex() const;
     void resetMissileAcquisitionTimers();
     void onCreateMissileMessage(NetworkId const &missileTargetId);
-    void updateTargetAcquisition(Object const *target, float elapsed, int weapon, bool currentWeapon, bool readyToFire);
+    void updateTargetAcquisition(Object const *target, float elapsedTime, int weaponIndex, bool isCurrentWeapon, bool isReadyToFire);
 
     // the componentized flight model: the "actual" values the server computes and replicates
     float getShipActualAccelerationRate() const;
@@ -275,9 +277,9 @@ public:
     // ======== client side setters ========
     void clientSetComponentCrc(int slot, uint32_t crc);                      // a zero crc erases the entry
     bool clientSetComponentFlags(int slot, int newFlags);
-    bool clientSetComponentDisabled(int slot, bool on);
-    bool clientSetComponentLowPower(int slot, bool on);
-    bool clientSetComponentActive(int slot, bool on);
+    bool clientSetComponentDisabled(int slot, bool disabled);
+    bool clientSetComponentLowPower(int slot, bool lowPower);
+    bool clientSetComponentActive(int slot, bool active);
     bool clientSetComponentHitPoints(int slot, float current, float maximum);
     bool clientSetComponentArmorHitPoints(int slot, float current, float maximum);
     void clientSetChassisHitPoints(float current, float maximum);
@@ -293,24 +295,24 @@ public:
     void setPilotLookAtTarget(NetworkId const &targetId);
     ShipChassisSlotType::Type getPilotLookAtTargetSlot() const;
     void setPilotLookAtTargetSlot(ShipChassisSlotType::Type targetSlot);
-    ShipChassisSlotType::Type getPreviousValidTargetableSlot(ShipChassisSlotType::Type from) const;
-    ShipChassisSlotType::Type getNextValidTargetableSlot(ShipChassisSlotType::Type from) const;
-    void setSlotTargetable(ShipChassisSlotType::Type which);
-    void clearSlotTargetable(ShipChassisSlotType::Type which);
-    bool getSlotTargetable(ShipChassisSlotType::Type which) const;
-    bool isValidTargetableSlot(ShipChassisSlotType::Type which) const;
+    ShipChassisSlotType::Type getPreviousValidTargetableSlot(ShipChassisSlotType::Type currentlyTargetedSlotType) const;
+    ShipChassisSlotType::Type getNextValidTargetableSlot(ShipChassisSlotType::Type currentlyTargetedSlotType) const;
+    void setSlotTargetable(ShipChassisSlotType::Type slot);
+    void clearSlotTargetable(ShipChassisSlotType::Type slot);
+    bool getSlotTargetable(ShipChassisSlotType::Type slot) const;
+    bool isValidTargetableSlot(ShipChassisSlotType::Type slot) const;
     void updateTargetedSlot();
 
     // ======== destruction ========
-    void handleComponentDestruction(int slot, float severity, bool eraseCrc = true);
+    void handleComponentDestruction(int slot, float severity, bool removeComponentCrc = true);
     void startShipDestructionSequence(float severity);
     void handleFinalShipDestruction(float severity, DestructionDebrisList *debrisOut = nullptr);
     void handleFinalShipDestruction(float severity, PlaneVector const &planes, DestructionDebrisList *debrisOut = nullptr);
     void hideShipPostDestruction();
     bool isShipKillableByDestructionSequence() const;
     void setShipKillableByDestructionSequence(bool killable);
-    void splitShipComponent(Object &piece, int randomPlaneLimit, float severity, DestructionDebrisList *debrisOut = nullptr) const;
-    void splitShipComponent(Object &piece, PlaneVector const &planes, DestructionDebrisList *debrisOut = nullptr) const;
+    void splitShipComponent(Object &object, int maxRandomPlanes, float severity, DestructionDebrisList *debrisOut = nullptr) const;
+    void splitShipComponent(Object &object, PlaneVector const &planes, DestructionDebrisList *debrisOut = nullptr) const;
 
     // shield hit effect throttles
     bool isTimerShieldHitClientExpired() const;
@@ -337,6 +339,12 @@ public:
 
     // the AutoDelta packages, for tests and diagnostics
     Archive::AutoDeltaByteStream const *getPackageForTesting(uint8_t which) const { return getPackage(which); }
+
+    // Test support: the refire timer step of updateMissiles for the weapon `weaponIndex` exactly as it runs it (refireTimerTime, then the expire time and
+    // the time of the timer), without the missile acquisition; answers whether the weapon is ready to fire.  fireWeapon fires a ready weapon and resets its
+    // timer to 0 (resetRefireTimerForTesting: that reset)
+    bool stepRefireTimerForTesting(int weaponIndex, float elapsedTime);
+    void resetRefireTimerForTesting(int weaponIndex);
 
 protected:
     // The change callbacks of the replicated variables (DefaultCallback<Message, T> in the binary: each one runs a single handler).  As nested classes
@@ -376,10 +384,13 @@ private:
 
     void updateAllComponentAttachments();
     void updateComponentAttachment(int slot);
-    void updateComponentStatesForSlot(int slot, float elapsed);
-    void updateComponentStates(float elapsed);
-    void updateNebulas(float elapsed);
-    void updateMissiles(float elapsed);
+    void updateComponentStatesForSlot(int slot, float elapsedTime);
+    void updateComponentStates(float elapsedTime);
+    void updateNebulas(float elapsedTime);
+    void updateMissiles(float elapsedTime);
+    // the time the refire timers of this alter get (adds the alter time; new code paces it, see m_refireFrames); the refire timer of one weapon (part
+    float refireTimerTime(float elapsedTime);
+    bool advanceRefireTimer(int weaponIndex, float refireTime);
     void pushCustomizationToChildren();
     void resetAfterDestruction();
     void setBaselineDefaultsForSinglePlayer();             // the Game::getSinglePlayer tail of the constructor
@@ -483,6 +494,8 @@ private:
     bool m_shipKillableByDestructionSequence;                                // +0xd8c
     Vector m_lastPositionAtDestruction_w;                                    // +0xd90
     ShipTimer m_timerShieldHitClient, m_timerShieldHitServer, m_timerShieldEventServer;   // +0xd9c / +0xda4 / +0xdac
+    // New code, no counterpart in the original: the weapons' refire timers count the frames of the original's 30 frames a second pacing (see refireTimerTime)
+    OriginalSchedulerFrames m_refireFrames;
 };
 
 // ---- the inline accessors -------------------------------------------------------------------------------------------------------------------------
@@ -552,11 +565,11 @@ inline std::string const &ShipObject::getFaction() const { return m_faction.get(
 inline int ShipObject::getGuildId() const { return m_guildId.get(); }
 
 // the layout facts that do not depend on the STL implementation
-static_assert(sizeof(ShipMissileUpdate) == 0xc, "missile update element");
-static_assert(sizeof(ShipTimer) == 8, "Timer is {expire, time}");
+SWG_ORIGINAL_LAYOUT(sizeof(ShipMissileUpdate) == 0xc, "missile update element");
+SWG_ORIGINAL_LAYOUT(sizeof(ShipTimer) == 8, "Timer is {expire, time}");
 
 // Adapter: the ShipObject accessors as a ShipComponentDataSource (the client component data classes read a ship through it).
-// readDataFromShip of the original is handed the ShipObject itself; the ShipComponentData of this code takes the interface instead.
+// readDataFromShip of the original is handed the ShipObject itself; the ShipComponentData of this code base takes the interface instead.
 #include "ShipComponentDataSource.h"
 
 class ShipObjectDataSource : public ShipComponentDataSource

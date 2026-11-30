@@ -1,7 +1,8 @@
 // ClientSecureTradeManager.h -- the client side of the player-to-player secure trade (request, item/money offers, accept, verify).
 //
+//
 // Seams (the Host): the original reaches Game::getPlayer()->getController()->appendMessage (CM_secureTrade 0x115, flags 0x23),
-// GameNetwork::send, NetworkIdManager::getObjectById with the ClientObject virtuals asCreatureObject (slot 0x5C) /
+// GameNetwork::send, NetworkIdManager::getObjectById with the ClientObject virtuals asCreatureObject (slot 0x5C)
 // asShipObject (slot 0x74) / getLocalizedName, CuiStringVariablesManager::process and
 // CuiSystemMessageManager::sendFakeSystemMessage directly.
 #ifndef SWG_CLIENT_GAME_COMMERCE_CLIENTSECURETRADEMANAGER_H
@@ -55,8 +56,8 @@ public:
     {
         ObjectInfo() : exists(false), isCreature(false), isShip(false), localizedName() {}
         bool exists;                      // getObjectById returned an object
-        bool isCreature;                  // asCreatureObject() != 0   (vtable slot 0x5C)
-        bool isShip;                      // asShipObject() != 0       (vtable slot 0x74)
+        bool isCreature;                  // asCreatureObject() != 0
+        bool isShip;                      // asShipObject() != 0
         Unicode::String localizedName;    // ClientObject::getLocalizedName
     };
 
@@ -120,7 +121,7 @@ public:
     static void onObjectCreated(const CachedNetworkId &id);
 
     // The receiver the manager registers with the message dispatcher (ClientSecureTradeManager::TestReceiver).
-    // GameNetworkMessage is not a MessageBase in this build, so the dispatcher hands the raw packed message through
+    // GameNetworkMessage is not a MessageBase in this reconstruction, so the dispatcher hands the raw packed message through
     // the GameMessageEnvelope below (the original safe_casts the MessageBase to the GameNetworkMessage and reads its byte stream).
     class TestReceiver : public MessageDispatch::Receiver
     {

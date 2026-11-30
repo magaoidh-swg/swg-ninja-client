@@ -2,7 +2,8 @@
 #
 # Tests
 #   appearance_unit_test    LodDistanceTable, SkeletalAppearanceTemplate (0001/0002/0003, errors, tools interface, write), Skeleton (segments, hardpoints, pose, scale, modifiers,
-#                           extent), SkeletalAppearance2 (attachments, wearables, lod selection, planned lods, fade), CharacterLodManager on synthetic files
+#                           extent), SkeletalAppearance2 (attachments, wearables, lod selection, planned lods, fade), CharacterLodManager on SYNTHETIC files; the expectations
+#                           are derived by hand
 get_filename_component(SWG_APP_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 add_executable(appearance_unit_test appearance_unit_test.cpp)

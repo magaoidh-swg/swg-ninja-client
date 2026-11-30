@@ -350,8 +350,8 @@ bool UITableModel::GetTooltipAt(int row, int col, UIString &tooltip) const
         if (GetValueAtWidget(row, col, widget) && widget)
         {
             // the original calls the widget's virtual slot 39, GetLocalTooltip(UIPoint::zero), which first lets the widget's tooltip callback (+0xfc)
-            // rewrite mLocalTooltip.  UIWidget has that callback slot now (GetLocalTooltipAt); a slot-39 override of a widget class (UITable's per cell one) is
-            // still not reached through here
+            // rewrite mLocalTooltip.  UIWidget::GetLocalTooltipAt runs that callback; a slot-39 override of a widget class (UITable's per cell one) is
+            // not reached through here
             tooltip = widget->GetLocalTooltipAt(UIPoint::zero);
             return true;
         }

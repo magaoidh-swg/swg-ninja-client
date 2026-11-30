@@ -41,7 +41,7 @@ PlayerShipTurretController::~PlayerShipTurretController()
 // the seat types 4 .. 11 are the gunner stations of weapons 0 .. 7
 int PlayerShipTurretController::getWeaponIndexForGunnerStation(int seatType)
 {
-    return (seatType < 4 || seatType > 0xb) ? -1 : seatType - 4;
+    return (seatType < 4 || seatType > 11) ? -1 : seatType - 4;
 }
 
 float PlayerShipTurretController::realAlter(float elapsedTime)

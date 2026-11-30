@@ -41,7 +41,7 @@ private:
     SwgCuiLocations &operator=(const SwgCuiLocations &);
 
     void fillPlanets();
-    void addRows(UIWidget &volumePage, int count, int planet);         // the common tail of (duplicate "sample" per row, add, link)
+    void addRows(UIWidget &volumePage, int count, int planet);         // the common tail (duplicate "sample" per row, add, link)
 
     UIWidget *m_buttonOk;                                              // +0x88
     UIWidget *m_buttonCancel;                                          // +0x8c

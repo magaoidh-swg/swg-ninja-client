@@ -73,7 +73,7 @@ void AsynchronousLoaderBindings::bindHooks()
 std::string AsynchronousLoaderBindings::getDataFileName(int shaderCapability)
 {
     char buffer[64];   // the 64 byte stack buffer
-    std::snprintf(buffer, sizeof(buffer), "misc/asynchronous_loader_data_%d.iff", (shaderCapability >> 8) & 0xff);   // xor edx, edx; mov dl, ah
+    std::snprintf(buffer, sizeof(buffer), "misc/asynchronous_loader_data_%d.iff", (shaderCapability >> 8) & 0xff);   // the major version byte
     return buffer;
 }
 
@@ -112,7 +112,7 @@ void AsynchronousLoaderBindings::install(int shaderCapability)
     AsynchronousLoader::install(getDataFileName(shaderCapability).c_str());
     MeshGeneratorTemplateList::assignAsynchronousLoaderFunctions();
     assignPaletteArgbListFunctions();
-    TextureList::assignAsynchronousLoaderFunctions();                          // one body, the graphics library's; final
+    TextureList::assignAsynchronousLoaderFunctions();                          // one body, the graphics library's
     assignVertexShaderFunctions();
     assignPixelShaderProgramFunctions();
     assignShaderEffectListFunctions();

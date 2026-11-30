@@ -1,8 +1,8 @@
 // CuiRenderCheck.h -- the screen shots of the login / character select render check (SwgClient_r.exe --cui-selftest-server with SWG_SMOKE_SHOTS=<directory>).
 //
-// The fault this check was written for: the login screen showed black instead of its backdrop, the character select page smeared its old frames (nothing covered the frame: the
-// backdrop page was not up), a thin dark line ran from the top-left to the bottom-right corner and the preview creature's face and hair were black.  This module is the
-// in-process half of the render check.  Test support of the client, not a function of the original.
+// The render faults it looks for: the login screen black instead of its backdrop, the character select page smearing its old frames (nothing covers the frame
+// when the backdrop page is not up), a thin dark line from the top-left to the bottom-right corner, a black face and hair on the preview creature.  This module is the
+// in-process half of the check (the shots and the text file it writes are examined afterwards).  Test support of the client, not a reconstruction of a function of the original.
 //
 //   loginStep()  once per frame while the login page is up, before the dummy account is typed:
 //     w25_login        the login page once it has been up for 2.5 s (the backdrop textures are loaded asynchronously)

@@ -2,7 +2,7 @@
 // SkyBoxAppearance.h -- a unit cube drawn around the camera with a cube-mapped sky shader.
 //
 //
-// Functions:
+// Function map (original -> here):
 //   LocalShaderPrimitive(owner, shaderTemplateName) LocalShaderPrimitive(owner, texture)  (shader "shader/skybox.sht", texture 'MAIN')
 //   LocalShaderPrimitive::init  (8 vertices {position, 3d texture coordinates = position}, 36 indices)
 //   deleting destructor / destructor (texture release, shader release, index buffer, vertex buffer, ShaderPrimitive)
@@ -16,6 +16,7 @@
 #define SWG_CLIENT_ENVIRONMENT_SKY_SKYBOXAPPEARANCE_H
 
 #include "Appearance.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ShaderPrimitive;
 class Texture;
@@ -55,8 +56,6 @@ private:
     float                 m_alpha;                  // +0x5c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SkyBoxAppearance) == 0x60, "SkyBoxAppearance is 0x60 bytes (Appearance 0x54 + 3 members)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SkyBoxAppearance) == 0x60, "SkyBoxAppearance is 0x60 bytes (Appearance 0x54 + 3 members)");
 
 #endif

@@ -1,4 +1,4 @@
-// StateDynamics.cpp -- see StateDynamics.h.  All behaviour read from the assembly.
+// StateDynamics.cpp -- see StateDynamics.h.  All behaviour follows the assembly.
 #include "StateDynamics.h"
 #include "DynamicsCommon.h"
 
@@ -25,7 +25,7 @@ void StateDynamics::realAlter(float)
 {
 }
 
-// The timer update keeps the unrounded sum (fst + fcomp on the same x87 register): the compare uses the extended value, the stored
+// The timer update keeps the unrounded sum in its x87 register: the compare uses the extended value, the stored
 // elapsed time is the float rounding of it.
 float StateDynamics::alter(float time)
 {
@@ -39,7 +39,7 @@ float StateDynamics::alter(float time)
     {
         const double sum = d(time) + d(m_timerElapsed);
         m_timerElapsed = f(sum);
-        if (sum >= d(m_timerDuration))   // not C0 after fcomp (C0 = less or unordered)
+        if (sum >= d(m_timerDuration))   // false when less or unordered (NaN)
         {
             m_timerElapsed = 0.0f;
             m_state = S_on;

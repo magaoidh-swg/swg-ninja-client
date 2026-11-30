@@ -1,6 +1,6 @@
 // ClientScreenHosts.h -- the production hosts the client application installs for the game screens.
 //
-// The screen libraries (inventory, chat, overlays, datapad, social, dialogs, trade, crafting, mission, character, community, alarm ...) reach the client through small Host
+// The screen libraries (inventory, chat, overlays, datapad, social, dialogs, trade, crafting, mission, character, community, alarm ...) reach the live client through small Host
 // interfaces whose defaults answer like a client with no game world and log "UNIMPLEMENTED" once.  installAll() replaces those defaults by hosts backed by the reconstructed
 // Game, the object classes and the managers (CuiPreferences / CuiSettings, CuiChatBubbleManager, CuiSocialsManager, CuiSystemMessageManager, ClientCommandQueue ...).  A seam
 // whose original function is not reconstructed keeps the library default (the production host forwards it) so that it still logs instead of failing silently.

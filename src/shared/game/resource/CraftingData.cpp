@@ -19,7 +19,7 @@ Crafting::IngredientSlot::IngredientSlot(IngredientType _ingredientType, const S
     : ingredientType(_ingredientType), name(_name), ingredients(), complexity(_complexity), draftSlotOption(_draftSlotOption),
       draftSlotIndex(_draftSlotIndex)
 {
-    const int count = static_cast<int>(slotIngredients.size());       // (end - begin) >> 3
+    const int count = static_cast<int>(slotIngredients.size());
     for (int i = 0; i < count; ++i)
     {
         const int c = i < static_cast<int>(slotIngredientsCount.size()) ? slotIngredientsCount[static_cast<size_t>(i)] : 0;
@@ -56,7 +56,7 @@ bool operator==(const Crafting::IngredientSlot &x, const Crafting::IngredientSlo
 // ---------------------------------------------------------------------------------------------------------------------
 namespace
 {
-    // a static table built by an initialiser in the original; entries 20..30 are empty strings
+    // static table built by the initialiser at the top (guard bit & 1); entries 20..30 are empty strings
     const char *const s_craftingTypeNames[32] =
     {
         "weapon", "armor", "food", "clothing", "vehicle", "droid", "chemical", "plant_breeding", "animal_breeding", "furniture",
@@ -64,7 +64,7 @@ namespace
         "mandalorian_droid_engineer", "space", "reverse_engineering", "misc", "", "", "", "", "", "", "", "", "", "", "", "mission"
     };
 
-    // the 9 result names, and "internal_failure"
+    // 9 names and "internal_failure"
     const char *const s_craftingResultNames[Crafting::CR_numResults] =
     {
         "critical_success", "great_success", "good_success", "moderate_success", "success", "failure", "moderate_failure", "big_failure",
@@ -101,7 +101,7 @@ const std::string &Crafting::getResourceAttributeName(int attr)
     static const std::string empty;
     static std::string names[RA_numResourceAttributes];
     static bool initialised = false;
-    if (attr < 0 || attr > 0xb)
+    if (attr < 0 || attr > 11)
         return empty;
     if (!initialised)
     {

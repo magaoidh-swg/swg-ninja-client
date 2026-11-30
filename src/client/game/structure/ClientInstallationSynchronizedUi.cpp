@@ -13,7 +13,7 @@ namespace
     template <class M>
     MessageDispatch::Transceiver<const ClientInstallationSynchronizedUi &, M> &transceiver()
     {
-        // the statics of the original are namespace-scope objects; a function-local pointer keeps the
+        // the statics of the original are namespace-scope objects (vtables ..); a function-local pointer keeps the
         // lifetime independent of the static destruction order
         static MessageDispatch::Transceiver<const ClientInstallationSynchronizedUi &, M> *const t =
             new MessageDispatch::Transceiver<const ClientInstallationSynchronizedUi &, M>;
@@ -58,7 +58,7 @@ ClientInstallationSynchronizedUi::ClientInstallationSynchronizedUi(ClientObject 
     m_uiPackage.addVariable(m_hopperContents);
     m_uiPackage.addVariable(m_condition);
 
-    // the nine callback variables learn their source object (stores of `this` at +0x3c, +0x144, +0x15c, +0x194, +0x238, +0x178, +0x1b0, +0x1cc, +0x1e4)
+    // the nine callback variables learn their source object
     m_resourcePoolsModified.setSourceObject(this);
     m_resourcePoolId.setSourceObject(this);
     m_active.setSourceObject(this);
@@ -69,7 +69,7 @@ ClientInstallationSynchronizedUi::ClientInstallationSynchronizedUi(ClientObject 
     m_hopperContentsMax.setSourceObject(this);
     m_hopperContentsModified.setSourceObject(this);
 
-    // setOnInsert / setOnErase (the 8 byte {owner, member function} pairs at +0x70, +0xa8, +0xe0, +0x118 and the erase pairs)
+    // setOnInsert / setOnErase: each list variable keeps an {owner, member function} pair for inserts and one for erases
     m_resourcePools.setOnInsert(this, &ClientInstallationSynchronizedUi::onPoolsInserted);
     m_resourceTypesId.setOnInsert(this, &ClientInstallationSynchronizedUi::onTypeIdsInserted);
     m_resourceTypesName.setOnInsert(this, &ClientInstallationSynchronizedUi::onNameInserted);
@@ -86,7 +86,7 @@ ClientInstallationSynchronizedUi::~ClientInstallationSynchronizedUi() {}
 void ClientInstallationSynchronizedUi::setProfileNetworkTraffic(bool enabled) { s_profileNetworkTraffic = enabled; }
 bool ClientInstallationSynchronizedUi::getProfileNetworkTraffic() { return s_profileNetworkTraffic; }
 
-// the inlined Transceiver::emitMessage of the eight Callbacks::*::modified bodies and of onBaselinesRecieved
+// emits the message of the given kind on its transceiver; the eight Callbacks::*::modified bodies and endBaselines use it
 void ClientInstallationSynchronizedUi::emitMessage(int kind, const ClientInstallationSynchronizedUi &source)
 {
     switch (kind)

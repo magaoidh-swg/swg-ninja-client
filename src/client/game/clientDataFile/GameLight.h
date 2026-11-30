@@ -5,6 +5,7 @@
 
 #include "Colors.h"
 #include "Light.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -70,8 +71,6 @@ private:
 };
 #pragma pack(pop)
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(GameLight) == 0x168, "GameLight is 0x168 bytes (allocation)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(GameLight) == 0x168, "GameLight is 0x168 bytes (allocation)");
 
 #endif

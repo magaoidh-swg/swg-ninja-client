@@ -90,6 +90,29 @@ private:
     std::wstring m_fontLocale;                 // +0x1FC
 };
 
+#ifdef SWG_SETUP_VULKAN_CHOICE
+// No original counterpart: the "Visual quality" page, the tab after Graphics -- the GPU-heavy picture
+// upgrades of [ClientImprovements] (VisualQuality.h).  Like the other pages it writes every change straight into
+// Options; the lists offer only values inside the plugin's ranges.  Only the HDR settings are greyed out while Direct3D 9 is the renderer (the Graphics page's
+// choice, read again on every activation), everything with enabled=0 in options.cfg, the scaling filter at 100 %, the HDR details with HDR off.
+class PageVisualQuality : public SetupPage
+{
+public:
+    PageVisualQuality();
+    void onSetActive() override;
+    void onKillActive() override;
+
+protected:
+    BOOL onInitDialog() override;
+    bool onCommand(WORD id, WORD code, HWND control) override;
+
+private:
+    void fill();      // the lists and check boxes from Options
+    void apply();     // the controls into Options
+    void update();    // which controls are usable, the renderer line
+};
+#endif
+
 class PageAdvanced : public SetupPage         // vtable, IDD 109
 {
 public:

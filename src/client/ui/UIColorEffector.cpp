@@ -219,7 +219,7 @@ UIEffector::EffectResult UIColorEffector::Effect(UIBaseObject *theObject)
     return Continue;
 }
 
-// with RestoreColor the colour the widget has now is remembered
+// with RestoreColor set, the colour the widget has now is remembered
 UIEffector::EffectResult UIColorEffector::OnCreate(UIBaseObject *theObject)
 {
     if (mRestoreColor)
@@ -230,7 +230,7 @@ UIEffector::EffectResult UIColorEffector::OnCreate(UIBaseObject *theObject)
     return UIEffector::OnCreate(theObject);
 }
 
-// With RestoreColor the remembered colour is put back when the effector is cancelled.
+// with RestoreColor that colour is put back when the effector is cancelled
 void UIColorEffector::OnDestroy(UIBaseObject *theObject)
 {
     UIEffector::OnDestroy(theObject);

@@ -1,10 +1,9 @@
 // no original counterpart
 // StandInAppearance.h
 //
-// The appearance kinds that no package reconstructed yet (skeletal creature appearances 'SMAT', particle effects, sprites, beams, lightning, trails, ...) have no
-// binding in AppearanceTemplateList; fetching one is a Fatal there.  The world replay needs the objects that use them to exist (a creature is an object with
-// containers, a position and a skeleton nobody can draw yet), so they get an appearance with nothing to draw (NoRenderAppearance).  Every replaced kind is logged
-// UNIMPLEMENTED once with its tag and counted; the report lists the counts.
+// An appearance kind that has no binding in AppearanceTemplateList is a Fatal there when it is fetched.  The world replay needs the objects that use such a
+// kind to exist, so they get an appearance with nothing to draw (NoRenderAppearance).  Every replaced kind is logged UNIMPLEMENTED once with its tag and
+// counted; the report lists the counts.
 #ifndef SWG_CLIENT_GAME_CORE_STANDINAPPEARANCE_H
 #define SWG_CLIENT_GAME_CORE_STANDINAPPEARANCE_H
 

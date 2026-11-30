@@ -38,7 +38,7 @@ namespace
 // the manager is created
 namespace
 {
-    // ParticleEffectAppearanceTemplate::createAppearance is "new ParticleEffectAppearance(template)"; the template package keeps it behind a seam
+    // ParticleEffectAppearanceTemplate::createAppearance is "new ParticleEffectAppearance(template)"; the template library reaches it through this factory
     Appearance *createParticleEffectAppearance(const ParticleEffectAppearanceTemplate *appearanceTemplate) { return new ParticleEffectAppearance(appearanceTemplate); }
 }
 
@@ -46,7 +46,7 @@ void ParticleEffectAppearance::install()
 {
     ParticleEffectAppearanceTemplate::setCreateAppearanceFunction(&createParticleEffectAppearance);
     s_memoryBlockManager = new MemoryBlockManager("ParticleEffectAppearance memoryBlockManager", true, static_cast<int>(std::max<size_t>(sizeof(ParticleEffectAppearance), 0xd8)), 0, 0, 0);
-    // the user option, registered with the OptionManager
+    // the user option "ParticleEffectAppearance" / "globalLodBias", registered with the OptionManager
     AudioOptions::registerFloat(&s_globalLodBias, "ParticleEffectAppearance", "globalLodBias");
     setGlobalLodBias(s_globalLodBias);                                                    // clamps the loaded value
     ExitChain::add(&ParticleEffectAppearance::remove, "ParticleEffectAppearance::remove");
@@ -282,7 +282,7 @@ float ParticleEffectAppearance::alter(float deltaTime)
             box = AxialBox(position, position);
         }
 
-        if (!m_extent.getBox().contains(box) || ++m_accumulatedSmallerRadiusChanges > 0x10)
+        if (!m_extent.getBox().contains(box) || ++m_accumulatedSmallerRadiusChanges > 16)
         {
             m_accumulatedSmallerRadiusChanges = 0;
             m_extent.setBox(box);

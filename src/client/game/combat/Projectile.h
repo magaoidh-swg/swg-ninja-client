@@ -7,6 +7,7 @@
 #include "Object.h"
 #include "Vector.h"
 #include "Watcher.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AppearanceTemplate;
 class CellProperty;
@@ -53,8 +54,6 @@ private:
     unsigned                    m_unusedDc;                         // +0xdc (not touched by the original constructor)
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(Projectile) == 0xe0, "Projectile is 0xe0 bytes (the members of NonTracking / TrackingProjectile start at +0xe0)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(Projectile) == 0xe0, "Projectile is 0xe0 bytes (the members of NonTracking / TrackingProjectile start at +0xe0)");
 
 #endif

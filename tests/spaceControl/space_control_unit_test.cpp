@@ -1,5 +1,5 @@
-// space_control_unit_test -- ship controllers, cockpit cameras and hyperspace.  Asset free behaviour tests; the expectations describe the original (they are not
-// taken from the implementation): layout sizes, initial preference values, the pure kernels' defining properties and constants.
+// space_control_unit_test -- ship controllers, cameras, targeting and effect managers.  Asset free behaviour tests; the expectations come from the behaviour
+// of the original (not from the implementation): layout sizes, initial preference values, the pure kernels' defining properties and constants.
 #include "CockpitCamera.h"
 #include "CockpitCameraDampener.h"
 #include "PlayerShipTurretController.h"

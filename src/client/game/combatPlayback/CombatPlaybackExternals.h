@@ -1,4 +1,4 @@
-// CombatPlaybackExternals.h -- the seams between the client combat playback (this package) and the game / object layer / config it reaches into.
+// CombatPlaybackExternals.h -- the seams between the client combat playback (this library) and the game / object layer / config it reaches into.
 //
 #ifndef SWG_CLIENT_GAME_COMBATPLAYBACK_COMBATPLAYBACKEXTERNALS_H
 #define SWG_CLIENT_GAME_COMBATPLAYBACK_COMBATPLAYBACKEXTERNALS_H
@@ -25,12 +25,12 @@ namespace CombatPlaybackExternals
 
     struct Hooks
     {
-        // Game::getPlayer.  Default: ClientObjectExternals::hooks.getPlayer (NULL until the game package installs one).
+        // Game::getPlayer.  Default: ClientObjectExternals::hooks.getPlayer (NULL until the game library installs one).
         Object *(*getPlayer)();
         // dynamic_cast<SkeletalAppearance2 *>(appearance) != NULL.  Default: the same dynamic_cast against the reconstructed SkeletalAppearance2
         // (src/client/skeletalAnimation/appearance).
         bool (*isSkeletalAppearance)(const Appearance &appearance);
-        // CreatureObject: the "timed flag" at +0x980 (set for six seconds when the creature goes down) / its setter with true: start it
+        // CreatureObject: the "timed flag" at +0x980 (set for six seconds when the creature goes down) / its setter (creature, true): start it
         // (only when it is not already running: duration 6.0, elapsed 0).  Default: UNIMPLEMENTED log, false / nothing.
         bool (*getCreatureTimedFlag)(const Object &creature);
         void (*startCreatureTimedFlag)(Object &creature);
@@ -40,7 +40,7 @@ namespace CombatPlaybackExternals
         // ClientCombatPlaybackManagerNamespace::queueSpecialMoveEffect: GameScheduler::addCallback(setupSpecialMoveEffect, watcher + effect id
         // 0.75 s); the callback looks the visual up (CombatSpecialMoveVisualData::lookupVisualData), creates the appearance (AppearanceTemplateList
         // createAppearance), a TimerObject (time to live from the table) with RenderWorld notifications and attaches it to the target
-        // Default: UNIMPLEMENTED log (GameScheduler, CombatSpecialMoveVisualData and TimerObject are not reconstructed).
+        // Default: UNIMPLEMENTED log; CombatVisualsInstall binds it.
         void (*queueSpecialMoveEffect)(Object &targetObject, int effectId);
     };
 

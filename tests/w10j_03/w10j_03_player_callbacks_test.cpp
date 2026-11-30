@@ -1,6 +1,6 @@
-// w10j_03_player_callbacks_test.cpp -- PlayerObject::setPlayerSpecificCallbacks and the callbacks it installs.  The expectations are those of the original
+// w10j_03_player_callbacks_test.cpp -- PlayerObject::setPlayerSpecificCallbacks and the callbacks it installs.  The expectations are derived by hand
 // (the registration list, which variables get a callback for every player and which only for
-// the local player, the emit order) and are not taken from the code under test.  No client assets are needed.
+// the local player, the emit order) and not from the implementation.  No client assets are needed.
 #include "TestHarness.h"
 
 #include "CellProperty.h"
@@ -226,7 +226,7 @@ namespace
         CHECK_EQ(joined(), std::string("who"));
         CHECK(p->getMatchmakingBits().test(0) && p->getMatchmakingBits().test(7));
 
-        // the callbacks test Game::getPlayerObject themselves: once the object is no longer the local player nothing is emitted although the owner is still set
+        // test Game::getPlayerObject themselves: once the object is no longer the local player nothing is emitted although the owner is still set
         s_events.clear();
         s_local = false;
         Archive::ByteStream who2;

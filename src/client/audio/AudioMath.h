@@ -47,7 +47,7 @@ namespace AudioMath
         return negative ? -result : result;
     }
 
-    // ((max - min) * r * 2^-31) + min with the x87 rounding sequence of and friends.  `r` is Random::random.
+    // ((max - min) * r * 2^-31) + min with the x87 rounding sequence and friends.  `r` is Random::random.
     inline float randomInterval(float min, float max, int32_t r)
     {
         const float diff = max - min;
@@ -63,7 +63,11 @@ namespace AudioMath
         if (1 < fallOffPower)
         {
             int n = fallOffPower - 1;
-            do { --n; v = v + v; } while (n != 0);
+            do
+            {
+                --n;
+                v = v + v;
+            } while (n != 0);
         }
         return v;
     }

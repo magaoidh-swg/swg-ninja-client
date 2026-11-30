@@ -7,6 +7,7 @@
 #include "Vector.h"
 
 #include <string>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 // DoorInfo (the description of a door, built by Portal::createDoor) is in DoorInfo.h of sharedObject
 
@@ -43,6 +44,6 @@ private:
     int m_event;        // +0x14
 };
 
-static_assert(sizeof(DoorHelper) == 0x18, "DoorHelper is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(DoorHelper) == 0x18, "DoorHelper is 0x18 bytes");
 
 #endif

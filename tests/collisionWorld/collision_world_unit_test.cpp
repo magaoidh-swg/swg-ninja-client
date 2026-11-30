@@ -86,7 +86,7 @@ namespace
         CHECK(ShapeTests::overlapCylinderCylinder(cyl, Cylinder(Vector(3.0f, 3.0f, 0.0f), 1.5f, 2.0f)) != 0);
         CHECK(ShapeTests::overlapCylinderCylinder(cyl, Cylinder(Vector(3.9f, 3.0f, 0.0f), 1.5f, 2.0f)) == 0);
         CHECK(ShapeTests::overlapCylinderCylinder(cyl, Cylinder(Vector(0.0f, 4.5f, 0.0f), 1.5f, 2.0f)) == 0);
-        // the containment codes of the decision table (composed from Containment1d range tests)
+        // the containment codes of the decision table (Containment1d range tests composed)
         CHECK(ShapeTests::overlapSphereCylinder(Sphere(Vector(3.0f, 2.0f, 0.0f), 1.0f), cyl) == CR_TouchingOutside);   // radially touching, centre beside the side
         CHECK(ShapeTests::overlapSphereCylinder(Sphere(Vector(3.0f, 4.5f, 0.0f), 1.0f), cyl) == CR_Outside);           // radially touching, centre above the top
         CHECK(ShapeTests::overlapSphereCylinder(Sphere(Vector(2.5f, 4.5f, 0.0f), 1.0f), cyl) == CR_Overlap);           // corner: rim point (2, 4, 0) inside
@@ -214,19 +214,15 @@ namespace
 
     // the terrain seam of ClientWorld::collide: a hit on the segment is reported with the terrain's point, a miss leaves the result alone
     bool fakeHasTerrain() { return true; }
-    bool fakeTerrainCollide(const float *start, const float *end, float *info)
+    bool fakeTerrainCollide(const float *start, const float *end, CollisionInfo *info)
     {
         // a flat terrain at y = 0
         if (start[1] <= 0.0f || end[1] >= 0.0f)
             return false;
         const float t = start[1] / (start[1] - end[1]);
-        info[0] = 0.0f;
-        info[1] = start[0] + (end[0] - start[0]) * t;
-        info[2] = 0.0f;
-        info[3] = start[2] + (end[2] - start[2]) * t;
-        info[4] = 0.0f;
-        info[5] = 1.0f;
-        info[6] = 0.0f;
+        // through the typed record
+        info->m_point = Vector(start[0] + (end[0] - start[0]) * t, 0.0f, start[2] + (end[2] - start[2]) * t);
+        info->m_normal = Vector(0.0f, 1.0f, 0.0f);
         return true;
     }
 

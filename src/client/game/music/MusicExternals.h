@@ -1,4 +1,4 @@
-// MusicExternals.h -- the seams between the clientGame music managers (this package) and the neighbouring packages that are NOT part of it.
+// MusicExternals.h -- the seams between the clientGame music managers (this library) and the neighbouring libraries that are NOT part of it.
 //
 #ifndef SWG_CLIENT_GAME_MUSIC_MUSICEXTERNALS_H
 #define SWG_CLIENT_GAME_MUSIC_MUSICEXTERNALS_H
@@ -47,20 +47,20 @@ public:
     // 13 incapacitated, 14 dead), inCombat = CreatureObject::getState(States::Combat) with argument 1
     virtual bool getReferenceCreatureState(const Object *referenceObject, int &visualPosture, bool &inCombat) const = 0;
 
-    // the inputs of (space combat music)
+    // the inputs (space combat music)
     // Game::getPlayerContainingShip: false when the player is in no ship
     virtual bool getPlayerContainingShipPosition(Vector &position_w) const = 0;
     // (*(byte*)(playerShip + 0x38f) & 1): TangibleObject::C_spaceCombatMusic
     virtual bool playerShipHasSpaceCombatMusicCondition() const = 0;
     // CachedNetworkId::getObject + Object::getTransform_o2w position: false when the object does not exist (any more)
     virtual bool getObjectPosition(const NetworkId &id, Vector &position_w) const = 0;
-    // the ShipObject vector of (ships targeting the player): ship i, its id, isEnemy and position
+    // the ShipObject vector (ships targeting the player): ship i, its id, isEnemy and position
     virtual int getNumberOfShipsTargetingPlayer() const = 0;
     virtual bool getShipTargetingPlayer(int index, NetworkId &id, bool &isEnemy, Vector &position_w) const = 0;
 
-    // the inputs of (computeWaterVolume)
-    // Object::getTransform_o2w translation (matrix +0xc / +0x1c / +0x2c) of the reference object (Watcher); false without a reference object.
-    // The defaults answer "no terrain" (volume 0), so a world written before keeps working.
+    // the inputs of computeWaterVolume
+    // The translation of Object::getTransform_o2w of the reference object (Watcher); false without a reference object.
+    // The defaults answer "no terrain" (volume 0), so a world that does not override them keeps working.
     virtual bool getReferenceObjectPosition(const Object *referenceObject, Vector &position_w) const { (void)referenceObject; (void)position_w; return false; }
     // TerrainObject::calculateChunkX / calculateChunkZ (slots 61 / 62 of the appearance) and TerrainObject::getWater(chunkX, chunkZ) (slot 51)
     virtual int calculateChunkX(const Vector &position_w) const { (void)position_w; return 0; }
@@ -87,7 +87,7 @@ namespace MusicExternals
         void (*preloadSoundTemplate)(const char *fileName);
         // PreloadedAssetManager (GameMusicManager::install calls it for every sound template it reads): SoundTemplateList::fetch
         // without an existence test, the reference kept in the PreloadedAssetManager's sound template list.  The default keeps it in
-        // a list of this module; releasePreloadedAssetSoundTemplates() is the release half of PreloadedAssetManager::remove (not in this package).
+        // a list of this module; releasePreloadedAssetSoundTemplates() is the release half of PreloadedAssetManager::remove (not in this library).
         void (*preloadAssetSoundTemplate)(const char *fileName);
     };
     AudioHooks &audio();

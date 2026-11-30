@@ -5,6 +5,7 @@
 #define SWG_CLIENT_GAME_COMBAT_NONTRACKINGPROJECTILE_H
 
 #include "Projectile.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class NonTrackingProjectile : public Projectile
 {
@@ -47,8 +48,6 @@ private:
     unsigned                    m_unused134;                        // +0x134
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(NonTrackingProjectile) == 0x138, "NonTrackingProjectile is 0x138 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(NonTrackingProjectile) == 0x138, "NonTrackingProjectile is 0x138 bytes (MemoryBlockManager element size)");
 
 #endif

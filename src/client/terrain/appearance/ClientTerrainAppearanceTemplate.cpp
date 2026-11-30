@@ -11,10 +11,8 @@
 #include "Tag.h"
 #include "Terrain.h"
 
-typedef ClientProceduralTerrainAppearanceTemplate CTAT;
-
 // the preload manager: the appearance templates of the flora group, the shader templates of the shader group and of the radial group
-class CTAT::PreloadManager
+class ClientProceduralTerrainAppearanceTemplate::PreloadManager
 {
 public:
     explicit PreloadManager(const ProceduralTerrainAppearanceTemplate &appearanceTemplate)
@@ -28,7 +26,7 @@ public:
                 const FileName name(FileName::P_shader, shaderFamilies[f].children[c].shader.c_str());
                 m_shaders.push_back(ShaderTemplateList::fetch(name.getString()));
             }
-        // the flora group's families: every child's appearance, FileName type 4 (appearance/), preloaded after the fetch (vtable +0xc)
+        // the flora group's families: every child's appearance, FileName type 4 (appearance/), preloaded after the fetch
         const std::vector<swg::terrain::FloraFamily> &floraFamilies = terrain.flora();
         for (size_t f = 0; f < floraFamilies.size(); ++f)
             for (size_t c = 0; c < floraFamilies[f].children.size(); ++c)
@@ -70,55 +68,55 @@ private:
     std::vector<const ShaderTemplate *> m_shaders;             // +0xc
 };
 
-void CTAT::install()
+void ClientProceduralTerrainAppearanceTemplate::install()
 {
-    AppearanceTemplateList::assignBinding(TAG_STR("MPTA"), &CTAT::create);
-    AppearanceTemplateList::assignBinding(TAG_STR("PTAT"), &CTAT::create);
-    ExitChain::add(&CTAT::remove, "ClientProceduralTerrainAppearanceTemplate::remove", 0, false);
+    AppearanceTemplateList::assignBinding(TAG_STR("MPTA"), &ClientProceduralTerrainAppearanceTemplate::create);
+    AppearanceTemplateList::assignBinding(TAG_STR("PTAT"), &ClientProceduralTerrainAppearanceTemplate::create);
+    ExitChain::add(&ClientProceduralTerrainAppearanceTemplate::remove, "ClientProceduralTerrainAppearanceTemplate::remove", 0, false);
 }
 
-void CTAT::remove() {}
+void ClientProceduralTerrainAppearanceTemplate::remove() {}
 
 // the template is created from the image of the file and preloads at once
-AppearanceTemplate *CTAT::create(const char *fileName, Iff *iff)
+AppearanceTemplate *ClientProceduralTerrainAppearanceTemplate::create(const char *fileName, Iff *iff)
 {
-    CTAT *created = new CTAT(fileName, iff->getData());
-    created->preloadAssets();                                                                       // vtable +0xc
+    ClientProceduralTerrainAppearanceTemplate *created = new ClientProceduralTerrainAppearanceTemplate(fileName, iff->getData());
+    created->preloadAssets();
     return created;
 }
 
-CTAT::ClientProceduralTerrainAppearanceTemplate(const char *name, const std::vector<uint8_t> &fileImage)
+ClientProceduralTerrainAppearanceTemplate::ClientProceduralTerrainAppearanceTemplate(const char *name, const std::vector<uint8_t> &fileImage)
     : ProceduralTerrainAppearanceTemplate(name, fileImage),
       m_preloadManager(nullptr)
 {
 }
 
-CTAT::~ClientProceduralTerrainAppearanceTemplate()
+ClientProceduralTerrainAppearanceTemplate::~ClientProceduralTerrainAppearanceTemplate()
 {
     delete m_preloadManager;
     m_preloadManager = nullptr;
 }
 
-// new ClientProceduralTerrainAppearance(this) -- whose constructor always starts the chunk worker thread (getCreateAppearanceOptions, the
+// new ClientProceduralTerrainAppearance(this) -- whose constructor always starts the chunk worker thread (getCreateAppearanceOptions: the
 // worker thread unless the deterministic walk replay asked for the inline pump)
-Appearance *CTAT::createAppearance() const
+Appearance *ClientProceduralTerrainAppearanceTemplate::createAppearance() const
 {
     return new ClientProceduralTerrainAppearance(this, nullptr, ClientProceduralTerrainAppearance::getCreateAppearanceOptions());
 }
 
-void CTAT::preloadAssets() const
+void ClientProceduralTerrainAppearanceTemplate::preloadAssets() const
 {
     ProceduralTerrainAppearanceTemplate::preloadAssets();
     if (!m_preloadManager)
         m_preloadManager = new PreloadManager(*this);
 }
 
-void CTAT::garbageCollect() const
+void ClientProceduralTerrainAppearanceTemplate::garbageCollect() const
 {
     ProceduralTerrainAppearanceTemplate::garbageCollect();
     delete m_preloadManager;
     m_preloadManager = nullptr;
 }
 
-int CTAT::getPreloadedShaderCount() const { return m_preloadManager ? m_preloadManager->getShaderCount() : 0; }
-int CTAT::getPreloadedAppearanceCount() const { return m_preloadManager ? m_preloadManager->getAppearanceCount() : 0; }
+int ClientProceduralTerrainAppearanceTemplate::getPreloadedShaderCount() const { return m_preloadManager ? m_preloadManager->getShaderCount() : 0; }
+int ClientProceduralTerrainAppearanceTemplate::getPreloadedAppearanceCount() const { return m_preloadManager ? m_preloadManager->getAppearanceCount() : 0; }

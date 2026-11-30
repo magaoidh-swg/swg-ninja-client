@@ -1,5 +1,4 @@
-// w23_02_space_hud_unit_test -- the space HUD screens on synthetic pages through a fake SpaceHud::Host, with expectations derived by hand from the
-// behaviour of the original client:
+// w23_02_space_hud_unit_test -- the space HUD screens on synthetic pages through a fake SpaceHud::Host, with expectations derived by hand:
 //   * CuiArcGuage: the epsilon setters, the arc layout of updateArc (gauge percent + 0.005, overdrive, tick +- 0.0075), the text (ftol of scale * value)
 //   * SwgCuiShipReticle: the reticle selection (clamped, the preference callback), the speed / capacitor / booster gauges, docking and the third person flag
 //   * SwgCuiSpaceMissileCount: the launcher choice (two missile launchers, one countermeasure launcher), the ammunition texts, activate / deactivate

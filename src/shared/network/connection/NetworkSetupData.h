@@ -5,6 +5,7 @@
 
 #include <cstddef>
 #include <string>
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class NetworkSetupData
 {
@@ -49,14 +50,14 @@ public:
     bool            useTcp;
 };
 
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, crcBytes) == 0x04, "NetworkSetupData layout (original +0x04)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, clockSyncDelay) == 0x14, "NetworkSetupData layout (original +0x14)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, processIcmpErrors) == 0x30, "NetworkSetupData layout (original +0x30)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, fragmentSize) == 0x34, "NetworkSetupData layout (original +0x34)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, logAllNetworkTraffic) == 0x48, "NetworkSetupData layout (original +0x48)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, resendDelayPercent) == 0x60, "NetworkSetupData layout (original +0x60)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, maxDataHoldSize) == 0x70, "NetworkSetupData layout (original +0x70)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, port) == 0x74, "NetworkSetupData layout (original +0x74)");
-static_assert(sizeof(void *) != 4 || offsetof(NetworkSetupData, bindInterface) == 0x78, "NetworkSetupData layout (original +0x78)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, crcBytes) == 0x04, "NetworkSetupData layout (original +0x04)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, clockSyncDelay) == 0x14, "NetworkSetupData layout (original +0x14)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, processIcmpErrors) == 0x30, "NetworkSetupData layout (original +0x30)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, fragmentSize) == 0x34, "NetworkSetupData layout (original +0x34)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, logAllNetworkTraffic) == 0x48, "NetworkSetupData layout (original +0x48)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, resendDelayPercent) == 0x60, "NetworkSetupData layout (original +0x60)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, maxDataHoldSize) == 0x70, "NetworkSetupData layout (original +0x70)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, port) == 0x74, "NetworkSetupData layout (original +0x74)");
+SWG_ORIGINAL_LAYOUT(offsetof(NetworkSetupData, bindInterface) == 0x78, "NetworkSetupData layout (original +0x78)");
 
 #endif

@@ -1,14 +1,13 @@
 // TemplateParameter.h -- TemplateBase<> and the simple template parameter types used by every ObjectTemplate.
 //
-// Layout and file format
-//   The parameter classes are IntegerParam, FloatParam, BoolParam, StringParam, VectorParam, StringIdParam, TriggerVolumeParam
-//   and DynamicVariableParam.  Every vtable has slot0 = loadFromIff, slot1 = saveToIff, slot2 = deleting dtor,
-//   slot3 = cleanSingleParam, slot4 = createNewParam.
-//   Layout in the original (x86): TemplateBase<> = { vptr +0, DataType single +4, int dataType +8,
+// Original classes (every vtable: slot0 = loadFromIff, slot1 = saveToIff, slot2 = deleting dtor, slot3 = cleanSingleParam,
+//   slot4 = createNewParam): IntegerParam, FloatParam, BoolParam, StringParam, VectorParam(Data), StringIdParam,
+//   TriggerVolumeParam, DynamicVariableParam(Data).
+//   Layout of the original (x86): TemplateBase<> = { vptr +0, DataType single +4, int dataType +8,
 //     union data* +0xc, bool loaded +0x10 } (0x14 bytes for 4-byte DataType); IntegerParam/FloatParam add char
 //     deltaType at +0x14 (size 0x18); BoolParam is 0x14 bytes.  The in-memory layout of the String/Vector/... based
 //     classes is not reproduced (MSVC std::string differs from STLport).
-//   File format (checked against a census of the installed templates): a parameter is stored
+//   File format: a parameter is stored
 //   as   int8 dataType {0 NONE, 1 SINGLE, 2 WEIGHTED_LIST, 3 RANGE, 4 DIE_ROLL}
 //        [Integer/Float only: int8 deltaType (' ', '+' or '-')]
 //        SINGLE: value | RANGE: min,max | DIE_ROLL(Integer): numDice,dieSides,base |
@@ -45,7 +44,7 @@ public:
 
     virtual void loadFromIff(Iff &file) = 0;
 
-    // TemplateBase::cleanData (inlined at its call sites in the original)
+    // TemplateBase::cleanData (inlined in the original)
     void cleanData()
     {
         switch (m_dataType)
@@ -102,12 +101,22 @@ public:
     void setValue(WeightedList *list) { cleanData(); m_dataType = WEIGHTED_LIST; m_data.weightedList = list; m_loaded = true; }
     void setValue(const DataType &minV, const DataType &maxV)
     {
-        cleanData(); m_dataType = RANGE; m_data.range = new Range; m_data.range->min_value = minV; m_data.range->max_value = maxV; m_loaded = true;
+        cleanData();
+        m_dataType = RANGE;
+        m_data.range = new Range;
+        m_data.range->min_value = minV;
+        m_data.range->max_value = maxV;
+        m_loaded = true;
     }
     void setValue(const DataType &numDice, const DataType &dieSides, const DataType &base)
     {
-        cleanData(); m_dataType = DIE_ROLL; m_data.dieRoll = new DieRoll;
-        m_data.dieRoll->num_dice = numDice; m_data.dieRoll->die_sides = dieSides; m_data.dieRoll->base = base; m_loaded = true;
+        cleanData();
+        m_dataType = DIE_ROLL;
+        m_data.dieRoll = new DieRoll;
+        m_data.dieRoll->num_dice = numDice;
+        m_data.dieRoll->die_sides = dieSides;
+        m_data.dieRoll->base = base;
+        m_loaded = true;
     }
 
 protected:
@@ -220,7 +229,7 @@ struct VectorParamData
     bool ignoreY;
     FloatParam x, y, z, radius;
     VectorParamData() : ignoreY(false) {}
-    // VectorParamData::adjustVector -- needs the engine Vector class; templated so this package does not own one.
+    // VectorParamData::adjustVector -- needs the engine Vector class; templated so this library does not depend on one.
     template <class V> void adjustVector(V &pos) const;
 private:
     VectorParamData(const VectorParamData &);
@@ -238,8 +247,8 @@ protected:
     virtual TemplateBase<VectorParamData, const VectorParamData &> *createNewParam();
 };
 
-// SOE StringId (table, index) -- value type returned by StringIdParam::getValue. (The engine StringId class belongs
-// to another library; this is the plain pair.)
+// StringId (table, index) -- value type returned by StringIdParam::getValue. (The engine StringId class is
+// src/shared/localization/StringId.h; this is the plain pair.)
 struct TemplateStringId
 {
     std::string table;

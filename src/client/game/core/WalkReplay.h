@@ -86,6 +86,12 @@ public:
     static float beginFixedFrameTime();                       // Clock's minimum frame rate := 60 (maxFrameTime 1/60 s); returns the former maximum frame time
     static void endFixedFrameTime(float formerMaxFrameTime);  // restores it
     static void waitForFixedFrame();                          // sleeps until 19 ms of the clock's time have passed since the last Clock::update
+    // Test harness only, no original counterpart: SWG_REPLAY_FIXED_STEP=1 in the environment asks every offline replay (the world replay without --walk, the
+    // offline space flight) for the walk's frame lock: the fixed 1/60 s frame time, the asynchronous loader drained before every frame and the terrain chunks built in the
+    // frame, so that the moment of a shot is a frame count and not a wall-clock moment; the shared random generator seeded with a constant at start-up (ClientMain)
+    // and from the frame's number before every frame; the world snapshot's creates in network id order (WorldSnapshot::setStableCreateOrderForTesting).
+    // Unset (the default) changes nothing: the game runs as before.
+    static bool fixedStepRequested();
 
 private:
     struct Impl;

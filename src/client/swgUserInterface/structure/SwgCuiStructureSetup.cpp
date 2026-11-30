@@ -96,7 +96,7 @@ void SwgCuiStructureSetup::installHudMessageHook()
             return true;
         return previous ? previous(message) : false;
     };
-    // the window manager offers PermissionListCreateMessage with its own workspace first (reads SwgCuiHudWindowManager +0x28)
+    // The window manager offers PermissionListCreateMessage with its own workspace first (reads SwgCuiHudWindowManager +0x28)
     std::function<bool(const MessageDispatch::MessageBase &, CuiWorkspace &)> &workspaceHook = SwgCuiToolbarHost::services().handleWorkspaceMessage;
     const std::function<bool(const MessageDispatch::MessageBase &, CuiWorkspace &)> previousWorkspace = workspaceHook;
     workspaceHook = [previousWorkspace](const MessageDispatch::MessageBase &message, CuiWorkspace &workspace)

@@ -34,7 +34,7 @@ public:
     static bool isInstalled();
 
     static bool performAction(const std::string &id);
-    static bool respond(const NetworkId &id, int response);
+    static bool respond(const NetworkId &id, int responseNum);
     static void getResponses(StringVector &result);
     static const StringVector &getResponses();
     static void setResponses(const StringVector &responses);

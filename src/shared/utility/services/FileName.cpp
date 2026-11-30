@@ -26,7 +26,7 @@ namespace
         { "texture/",      "dds" }    // P_texture
     };
 
-    const size_t kLocalBuffer = 1000;   // char local_3ec[1000] in the stripping routines
+    const size_t kLocalBuffer = 1000;   // size of the original's stack buffer in the stripping routines
 
     size_t slen(const char *s) { return std::strlen(s); }
 
@@ -68,11 +68,15 @@ FileName::FileName(Path path, const char *filename, const char *ext) : fullName(
     {
         const int extLen = static_cast<int>(slen(extension));
         const int nameLen = static_cast<int>(slen(filename));
-        if (extLen + 1 < nameLen)   // (int)(~uVar4) < (int)(~uVar5 - 1)  with ~uVar4 == extLen + 1
+        if (extLen + 1 < nameLen)   // a signed comparison in the original too
         {
             int e = extLen - 1;
             int n = nameLen - 1;
-            while (e >= 0 && extension[e] == filename[n]) { --e; --n; }
+            while (e >= 0 && extension[e] == filename[n])
+            {
+                --e;
+                --n;
+            }
             if (e == -1 && filename[n] == '.')
                 extension = "";
         }
@@ -187,7 +191,11 @@ void FileName::stripPath(char *nameBuffer, int nameBufferLength)
     {
         do
         {
-            if (nameBufferLength <= i) { full = true; break; }
+            if (nameBufferLength <= i)
+            {
+                full = true;
+                break;
+            }
             local[static_cast<size_t>(i)] = *p++;
             ++i;
         } while (i < span);

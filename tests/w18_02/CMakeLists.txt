@@ -1,12 +1,13 @@
-# Tests of the client command functions and the NPC conversation.  Every test name starts with "w18_02_"
+# Tests (the client command functions and the NPC conversation).  Every test name starts with "w18_02_"
 # (ctest -R ^w18_02_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
 #   w18_02_handlers_test        the 48 command functions of CommandHandlers (open, examine, pickup, equip, drop, activate, conversation, map locations, friends, language, the CSR
-#                               commands ...) run through the real ClientCommandQueue the way the radial menu / command line runs them; the binding table; no client install
+#                               commands ...) run through the real ClientCommandQueue the way the radial menu / command line runs them; the binding table
 #   w18_02_conversation_test    the NPC conversation end to end: the bytes Core3 writes (StartNpcConversation, NpcConversationMessage, StringList, StopNpcConversation) through
 #                               the controller dispatch into CuiConversationManager and the conversation menu, the commands the client answers with as Core3 parses them
-#   w18_02_group_test           the group invitation (GroupInviteManager) with Core3's CREO6 delta, /join and /decline, and the bank slot of the
+#   w18_02_group_test  the group invitation (GroupInviteManager) with Core3's CREO6 delta, /join and /decline, and the bank slot of the
 #                               managers host
 #   w18_02_routing_test         ClientOpenContainerMessage, SceneDestroyObject and SuiCreatePageMessage in Core3's layouts reach their receivers
+# W1802Support.h and W1802World.h are also used by tests/w19_04.
 get_filename_component(SWG_W18_02_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_screen_hosts)
     message(STATUS "tests/w18_02: swg_client_screen_hosts not configured -- skipped")

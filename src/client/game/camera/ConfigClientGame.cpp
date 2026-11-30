@@ -35,7 +35,7 @@ namespace
         float       freeChaseCameraZoomSpeed = 0.1f;
         float       mouseSensitivity = 1.0f;
         bool        runWhenMoving = true;
-        // the three keys more than one package read (the HUD's targeting range, the profanity flag Game::install copies)
+        // keys that several libraries read (the HUD's targeting range, the profanity flag Game::install copies)
         bool        profanityFiltered = true;
         float       targetingRangeGround = 160.0f;
         float       targetingRangeSpace = 2048.0f;
@@ -46,7 +46,7 @@ namespace
         bool        debugPortalCameraPathDragPlayer = false;
         bool        forceTrailsOnAllActions = false;
         bool        showClientRegionChanges = true;                // the install's default is TRUE
-        // read by FreeChaseCamera::FreeChaseCamera, not by (see the header)
+        // read by FreeChaseCamera::FreeChaseCamera (see the header)
         bool        hasSpinYawDegreesPerSecond = false;
         float       spinYawDegreesPerSecond = 0.0f;
     };
@@ -96,7 +96,7 @@ void ConfigClientGame::install(const ConfigFile &config)
     v.debugPortalCameraPathConstantStepRate = config.getKeyFloat(section, "debugPortalCameraPathConstantStepRate", 0, 0.0f);
     v.debugPortalCameraPathDragPlayer = config.getKeyBool(section, "debugPortalCameraPathDragPlayer", 0, false);
     v.adminEnabled = config.getKeyBool(section, "0fd345d9", 0, false);
-    v.showClientRegionChanges = config.getKeyBool(section, "showClientRegionChanges", 0, true);   // ConfigFile::getKeyBool(.., true)
+    v.showClientRegionChanges = config.getKeyBool(section, "showClientRegionChanges", 0, true);
     v.forceTrailsOnAllActions = config.getKeyBool(section, "forceTrailsOnAllActions", 0, false);
     v.hasSpinYawDegreesPerSecond = config.getKeyCount(section, "spinYawDegreesPerSecond") > 0;
     v.spinYawDegreesPerSecond = config.getKeyFloat(section, "spinYawDegreesPerSecond", 0, 0.0f);
@@ -158,7 +158,7 @@ bool ConfigClientGame::getAllowDefaultTemplateParams() { return s_values.allowDe
 bool ConfigClientGame::getAdminEnabled() { return s_values.adminEnabled; }
 bool ConfigClientGame::getShowClientRegionChanges() { return s_values.showClientRegionChanges; }
 bool ConfigClientGame::getForceTrailsOnAllActions() { return s_values.forceTrailsOnAllActions; }
-// The install stores 0 unconditionally (between useCustomInputMaps and worldSnapshotIgnorePobChanges), so this is always false.
+// returns the byte; the install stores 0 there unconditionally (between useCustomInputMaps and worldSnapshotIgnorePobChanges)
 bool ConfigClientGame::getSinglePlayerDisableWorldSnapshot() { return false; }
 
 void ConfigClientGame::setFreeCameraSpeeds(float fast, float slow)

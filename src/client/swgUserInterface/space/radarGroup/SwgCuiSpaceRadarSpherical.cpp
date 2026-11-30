@@ -54,7 +54,7 @@ SwgCuiSpaceRadarSpherical::SwgCuiSpaceRadarSpherical(UIPage &page)
     getCodeDataObject(TUIColorEffector, effectorWaypoint, "effectorWaypoint", false);
     arrowWaypointImage->ExecuteEffector(*effectorWaypoint);
 
-    arrowImage->SetVisible(false);                                         // vtable +0xb4
+    arrowImage->SetVisible(false);
     arrowWaypointImage->SetVisible(false);
     arrowBracket->SetVisible(false);
     arrowGroupImage->SetVisible(false);
@@ -86,13 +86,13 @@ SwgCuiSpaceRadarSpherical::SwgCuiSpaceRadarSpherical(UIPage &page)
         blipWaypoint->ExecuteEffector(*effectorWaypoint);
 
         m_blipPane = new BlipPane(*blip, *blipCorpse, *blipWaypoint, *blipStructure, *blipBracket, *blipGroup);       // 0x130 bytes
-        m_pageSquare->InsertChildAfter(m_blipPane, blipPaneParent);                       // vtable +0xe8
+        m_pageSquare->InsertChildAfter(m_blipPane, blipPaneParent);
         blipPaneParent->GetProperty(UIWidget::PropertyName::PackSize, packValue);
-        m_blipPane->SetProperty(UIWidget::PropertyName::PackSize, packValue);             // vtable +0x2c
+        m_blipPane->SetProperty(UIWidget::PropertyName::PackSize, packValue);
         blipPaneParent->GetProperty(UIWidget::PropertyName::PackLocation, packValue);
         m_blipPane->SetProperty(UIWidget::PropertyName::PackLocation, packValue);
-        m_blipPane->SetRect(blipPaneParent->GetRect());                                   // vtable +0x74
-        m_blipPane->Attach(nullptr);                                                      // vtable +0x10
+        m_blipPane->SetRect(blipPaneParent->GetRect());
+        m_blipPane->Attach(nullptr);
     }
 
     {
@@ -115,7 +115,7 @@ SwgCuiSpaceRadarSpherical::SwgCuiSpaceRadarSpherical(UIPage &page)
         m_backArmor->push_back(ellipse);
     }
 
-    getCodeDataObject(TUIEffector, m_shieldOverDriveEffector, "shieldOverDriveEffector", false);     // 0x42
+    getCodeDataObject(TUIEffector, m_shieldOverDriveEffector, "shieldOverDriveEffector", false);
     getCodeDataObject(TUIPage, m_shieldPage, "shieldPage", false);
 
     registerMediatorObject(getPage(), true);
@@ -126,7 +126,7 @@ SwgCuiSpaceRadarSpherical::~SwgCuiSpaceRadarSpherical()
 {
     if (m_blipPane)
     {
-        m_blipPane->Detach(nullptr);                                       // vtable +0x14
+        m_blipPane->Detach(nullptr);
         m_blipPane = nullptr;
     }
     m_pageSquare = nullptr;
@@ -163,7 +163,7 @@ void SwgCuiSpaceRadarSpherical::update(float deltaTimeSecs)
     {
         const UIWidget *const parent = m_pageSquare->GetParentWidget();
         const long smaller = parent->GetSize().y < parent->GetSize().x ? parent->GetSize().y : parent->GetSize().x;
-        m_pageSquare->SetSize(UISize(smaller, smaller));                   // vtable +0x78
+        m_pageSquare->SetSize(UISize(smaller, smaller));
         m_pageSquare->Center();
         m_pageSquare->ForcePackChildren();
         m_lastSize = size;
@@ -195,7 +195,7 @@ void SwgCuiSpaceRadarSpherical::updateEllipseVector(EllipseVector *vec, float nu
         percent = 0.0f;
     else
     {
-        percent = static_cast<float>(r.full(static_cast<double>(num) / den));        // fdiv, fstp dword: rounded to 24 bits with the x87 exponent range, then to a float (a denormal quotient rounds twice)
+        percent = static_cast<float>(r.full(static_cast<double>(num) / den));        // rounded to 24 bits with the x87 exponent range, then to a float (a denormal quotient rounds twice)
         if (percent < 0.0f)
             percent = 0.0f;
         else if (1.0f < percent)
@@ -207,7 +207,7 @@ void SwgCuiSpaceRadarSpherical::updateEllipseVector(EllipseVector *vec, float nu
     {
         if (*i)
         {
-            (*i)->SetVisible(visible);                                     // vtable +0xb4
+            (*i)->SetVisible(visible);
             (*i)->SetPercent(percent);
         }
     }

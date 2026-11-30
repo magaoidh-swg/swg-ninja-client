@@ -3,7 +3,7 @@
 // shared dynamic vertex buffer and drawn as point sprites.
 //
 //
-// Functions:
+// Function map (original -> here):
 //   StarAppearance::install (the LocalShaderPrimitive pool, DebugFlags ClientTerrain/noRenderStars + reportStars
 //            ExitChain, the shared DynamicVertexBuffer of format 9 = position | color0 = 16 byte vertices)
 //   LocalShaderPrimitive(owner, numberOfVertices, maskLow, maskHigh) deleting dtor / dtor
@@ -22,6 +22,7 @@
 
 #include <cstdint>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class DynamicVertexBuffer;
 class Shader;
@@ -79,8 +80,6 @@ private:
     mutable uint32_t m_textureFactor;               // +0x164
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(StarAppearance) == 0x168, "StarAppearance is 0x168 bytes (the size the original passes to operator new)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(StarAppearance) == 0x168, "StarAppearance is 0x168 bytes (operator new in the constructor's caller)");
 
 #endif

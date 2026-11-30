@@ -42,7 +42,7 @@ namespace
         if (!terrainObject)
             return;
 
-        // fild / fmul / fadd 0.05f in the x87 registers, one rounding to float at the store (double keeps the product exact and rounds the sum once)
+        // integer * chunk + 0.05f on the x87 stack, one rounding to float at the store (double keeps the product exact and rounds the sum once)
         const double chunk = static_cast<double>(chunkWidthInMeters);
         const float x0 = static_cast<float>(static_cast<double>(x) * chunk + static_cast<double>(0.05f));
         const float x1 = static_cast<float>(static_cast<double>(x + 1) * chunk + static_cast<double>(0.05f));
@@ -147,7 +147,7 @@ StructurePlacementCamera::~StructurePlacementCamera()
     m_structureFootprint = nullptr;
     m_structureObject = nullptr;
 
-    delete m_light;                                                                // (*vtable)(1)
+    delete m_light;
     m_light = nullptr;
 
     m_lotOccupiedShader->release();
@@ -184,7 +184,7 @@ void StructurePlacementCamera::setActive(bool active)
     }
     else if (!wasActive)
     {
-        m_pivot = m_target.getPointer()->getTransform_o2w().getPosition_p();      // the target's world position (+0xc, +0x1c, +0x2c of its o2w transform)
+        m_pivot = m_target.getPointer()->getTransform_o2w().getPosition_p();      // the target's world position
 
         TerrainObject *const terrainObject = TerrainObject::getInstance();
         if (terrainObject)
@@ -196,7 +196,7 @@ void StructurePlacementCamera::setActive(bool active)
         }
 
         m_rotationType = RT_0;
-        m_fov = getHorizontalFieldOfView();                                        // [this + 0x100]
+        m_fov = getHorizontalFieldOfView();
         setHorizontalFieldOfView(SharedMath::PI_OVER_2);
     }
 
@@ -275,7 +275,7 @@ float StructurePlacementCamera::alter(float elapsedTime)
     t.setPosition_p(m_pivot);
     t.pitch_l(SharedMath::PI_OVER_2 - kPitchOffset);
     t.move_l(Vector(0.0f, 0.0f, -m_zoom));
-    setTransform_o2p(t);                                                        // the 12 floats into +0x50 and vtable +0x58
+    setTransform_o2p(t);
 
     return GameCamera::alter(elapsedTime);
 }
@@ -322,7 +322,7 @@ void StructurePlacementCamera::setRotation(RotationType rotationType)
 
     if (m_structureObject)
     {
-        m_structureObject->resetRotate_o2p();                                   // the identity rotation, counter 0, vtable +0x54
+        m_structureObject->resetRotate_o2p();                                   // the identity rotation, counter 0
         if (rotation != 0.0f)
             m_structureObject->yaw_o(rotation);                                 // the re-orthonormalisation every 255 yaws
     }
@@ -352,7 +352,7 @@ void StructurePlacementCamera::drawScene() const
         if (appearance)
         {
             appearance->setTransform_w(m_structureObject->getTransform_o2w());
-            appearance->objectListCameraRender();                               // vtable +0x60
+            appearance->objectListCameraRender();
         }
         ShaderPrimitiveSorter::disableLight(*m_light);
         ShaderPrimitiveSorter::popCell();
@@ -414,7 +414,7 @@ void StructurePlacementCamera::drawScene() const
     });
 
     // the creation location: just inside the lot under the mouse (0.51 / 0.49 and not 0.5 because 0.5 misses collisions)
-    // fmul 0.51f / fild / fmul / faddp in the x87 registers, one rounding at the store
+    // chunk * 0.51f + integer * chunk on the x87 stack, one rounding at the store
     const double chunk = static_cast<double>(chunkWidthInMeters);
     m_createLocation.x = static_cast<float>(chunk * static_cast<double>(0.51f) + static_cast<double>(x) * chunk);
     m_createLocation.y = 0.0f;

@@ -1,7 +1,7 @@
 # swg_client_crafting_result -- the second half of a crafting session:
 #   SwgCuiCraftExperiment with SwgCuiCraftExperiment::Attrib, SwgCuiCraftCustomize,
-#   SwgCuiCraftOption, SwgCuiCraftSummary, the factory registration of the four mediators (CraftingResultSetup)
-#   and the seams to other parts of the client (CraftResultHost: CuiCraftManager, the UIRunner / UIColorEffector widgets, the 3D object list
+#   SwgCuiCraftOption, SwgCuiCraftSummary, the factory registration of the four mediators (CraftingResultSetup),
+#   the seams to the other parts of the client (CraftResultHost: CuiCraftManager, the UIRunner / UIColorEffector widgets, the 3D object list
 #   viewer, the colour picker, the message boxes), the CuiCraftManager message types (CraftResultMessages.h, namespace CraftMessages) and the UIRunner / colour helpers (CraftWidgets).
 # Top-level integration (after src/client/swgUserInterface/examine, which provides SwgCuiInventoryInfo and ExamineHost, and src/client/cuiGame/overlays):
 #     add_subdirectory(src/client/swgUserInterface/craftingResult)

@@ -3,6 +3,7 @@
 #define SWG_DEBUG_PERFORMANCETIMER_H
 
 #include <cstdint>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class PerformanceTimer
 {
@@ -31,6 +32,6 @@ private:
     int64_t m_stopTime;
 };
 
-static_assert(sizeof(PerformanceTimer) == 0x10, "PerformanceTimer is 0x10 bytes (the plugin allocates 0x10)");
+SWG_ORIGINAL_LAYOUT(sizeof(PerformanceTimer) == 0x10, "PerformanceTimer is 0x10 bytes (the plugin allocates 0x10)");
 
 #endif

@@ -1,13 +1,13 @@
-// MiscServerClientMessages.h -- the block of small server<->client messages.
-// Wire layout conventions as in ShipMessages.h.
+// MiscServerClientMessages.h -- a block of small server<->client messages.
+// Wire layout and member-offset conventions as in ShipMessages.h.
 //
 //   ClientMfdStatusUpdateMessage  std::string sceneName (+0x38), NetworkId sourceId (+0x48),
 //                            Vector worldCoordinates (+0x58)
 //   RequestGalaxyLoopTimes  no members
-//   GalaxyLoopTimesResponse  ctor (lastFrame, currentFrame); wire: uint32 currentFrameMilliseconds (+0x38),
+//   GalaxyLoopTimesResponse  constructor (lastFrame, currentFrame); wire: uint32 currentFrameMilliseconds (+0x38),
 //                            uint32 lastFrameMilliseconds (+0x40) -- the constructor stores its 2nd argument first
-//   PlanetTravelPointListRequest  NetworkId networkId (+0x38), std::string planetName (+0x48).
-//                            The object also has an AutoVariable<int32> at +0x58 set from the constructor's 3rd argument (0 after unpack)
+//   PlanetTravelPointListRequest  NetworkId networkId (+0x38), std::string planetName (+0x48)
+//                            The original object also has an AutoVariable<int32> at +0x58, set from the constructor's 3rd argument (0 after unpack),
 //                            that is never passed to addVariable, so it is not on the wire; the class has no accessor for it. It is omitted here.
 //   PlanetTravelPointListResponse  std::string planetName (+0x38), AutoArray<std::string> names (+0x48),
 //                            AutoArray<Vector> points (+0x58), AutoArray<int32> costs (+0x68), AutoArray<bool> interplanetary (+0x78). Same non-wire
@@ -22,14 +22,14 @@
 //   OpenHolocronToPageMessage  std::string page
 //   EnterTicketPurchaseModeMessage  std::string planetName, std::string travelPointName (no instantTravel flag)
 //   EnterStructurePlacementModeMessage  NetworkId deedNetworkId, std::string structureSharedObjectTemplateName
-//   ResourceHarvesterActivatePageMessage  (name "ResourceHarvesterActivatePageMessage::MESSAGE_TYPE")
+//   ResourceHarvesterActivatePageMessage  name "ResourceHarvesterActivatePageMessage::MESSAGE_TYPE"
 //                            NetworkId harvesterId
 //   ConGenericMessage  std::string message, uint32 id
 //   ExecuteConsoleCommand  std::string command
 //   GetArticleMessage  std::string, std::string (articleId, language)
 //   SearchKnowledgeBaseMessage  Unicode::String searchText, std::string language
-//   LogMessage  a value constructor and a copy constructor (a fresh GameNetworkMessage("LogMessage") + the five values; called by the
-//                            log queue's construct helper)
+//   LogMessage  value constructor and copy constructor (a fresh GameNetworkMessage("LogMessage") plus the five values; called by the
+//                            log queue's construct helper);
 //                            uint64 timestamp (+0x38), std::string procId, std::string channel, std::string text,
 //                            Unicode::String unicodeAttach
 #ifndef SWG_NETWORKMESSAGES_WORLD_MISCSERVERCLIENTMESSAGES_H
@@ -50,7 +50,12 @@ public:
     const NetworkVector &getWorldCoordinates() const { return m_worldCoordinates.get(); }
 
 private:
-    void init() { addVariable(m_sceneName); addVariable(m_sourceId); addVariable(m_worldCoordinates); }
+    void init()
+    {
+        addVariable(m_sceneName);
+        addVariable(m_sourceId);
+        addVariable(m_worldCoordinates);
+    }
     Archive::AutoVariable<std::string> m_sceneName;
     Archive::AutoVariable<int64_t> m_sourceId;
     Archive::AutoVariable<NetworkVector> m_worldCoordinates;
@@ -73,7 +78,11 @@ public:
     uint32_t getCurrentFrameMilliseconds() const { return m_current.get(); }
 
 private:
-    void init() { addVariable(m_current); addVariable(m_last); }
+    void init()
+    {
+        addVariable(m_current);
+        addVariable(m_last);
+    }
     Archive::AutoVariable<uint32_t> m_current;
     Archive::AutoVariable<uint32_t> m_last;
 };
@@ -88,7 +97,11 @@ public:
     const std::string &getPlanetName() const { return m_planetName.get(); }
 
 private:
-    void init() { addVariable(m_networkId); addVariable(m_planetName); }
+    void init()
+    {
+        addVariable(m_networkId);
+        addVariable(m_planetName);
+    }
     Archive::AutoVariable<int64_t> m_networkId;
     Archive::AutoVariable<std::string> m_planetName;
 };
@@ -125,7 +138,14 @@ public:
     }
 
 private:
-    void init() { addVariable(m_planetName); addVariable(m_names); addVariable(m_points); addVariable(m_costs); addVariable(m_interplanetary); }
+    void init()
+    {
+        addVariable(m_planetName);
+        addVariable(m_names);
+        addVariable(m_points);
+        addVariable(m_costs);
+        addVariable(m_interplanetary);
+    }
     Archive::AutoVariable<std::string> m_planetName;
     Archive::AutoArray<std::string> m_names;
     Archive::AutoArray<NetworkVector> m_points;
@@ -178,7 +198,12 @@ public:
     float getBlinkTime() const { return m_blinkTime.get(); }
 
 private:
-    void init() { addVariable(m_name); addVariable(m_enable); addVariable(m_blinkTime); }
+    void init()
+    {
+        addVariable(m_name);
+        addVariable(m_enable);
+        addVariable(m_blinkTime);
+    }
     Archive::AutoVariable<std::string> m_name;
     Archive::AutoVariable<bool> m_enable;
     Archive::AutoVariable<float> m_blinkTime;
@@ -237,7 +262,11 @@ public:
     const std::string &getTravelPointName() const { return m_travelPointName.get(); }
 
 private:
-    void init() { addVariable(m_planetName); addVariable(m_travelPointName); }
+    void init()
+    {
+        addVariable(m_planetName);
+        addVariable(m_travelPointName);
+    }
     Archive::AutoVariable<std::string> m_planetName;
     Archive::AutoVariable<std::string> m_travelPointName;
 };
@@ -252,7 +281,11 @@ public:
     const std::string &getStructureSharedObjectTemplateName() const { return m_templateName.get(); }
 
 private:
-    void init() { addVariable(m_deedNetworkId); addVariable(m_templateName); }
+    void init()
+    {
+        addVariable(m_deedNetworkId);
+        addVariable(m_templateName);
+    }
     Archive::AutoVariable<int64_t> m_deedNetworkId;
     Archive::AutoVariable<std::string> m_templateName;
 };
@@ -279,7 +312,11 @@ public:
     uint32_t getId() const { return m_id.get(); }
 
 private:
-    void init() { addVariable(m_message); addVariable(m_id); }
+    void init()
+    {
+        addVariable(m_message);
+        addVariable(m_id);
+    }
     Archive::AutoVariable<std::string> m_message;
     Archive::AutoVariable<uint32_t> m_id;
 };
@@ -306,7 +343,11 @@ public:
     const std::string &getLanguage() const { return m_language.get(); }
 
 private:
-    void init() { addVariable(m_articleId); addVariable(m_language); }
+    void init()
+    {
+        addVariable(m_articleId);
+        addVariable(m_language);
+    }
     Archive::AutoVariable<std::string> m_articleId;
     Archive::AutoVariable<std::string> m_language;
 };
@@ -321,7 +362,11 @@ public:
     const std::string &getLanguage() const { return m_language.get(); }
 
 private:
-    void init() { addVariable(m_searchText); addVariable(m_language); }
+    void init()
+    {
+        addVariable(m_searchText);
+        addVariable(m_language);
+    }
     Archive::AutoVariable<std::u16string> m_searchText;
     Archive::AutoVariable<std::string> m_language;
 };
@@ -347,7 +392,14 @@ public:
     const std::u16string &getUnicodeAttach() const { return m_unicodeAttach.get(); }
 
 private:
-    void init() { addVariable(m_timestamp); addVariable(m_procId); addVariable(m_channel); addVariable(m_text); addVariable(m_unicodeAttach); }
+    void init()
+    {
+        addVariable(m_timestamp);
+        addVariable(m_procId);
+        addVariable(m_channel);
+        addVariable(m_text);
+        addVariable(m_unicodeAttach);
+    }
     Archive::AutoVariable<uint64_t> m_timestamp;
     Archive::AutoVariable<std::string> m_procId;
     Archive::AutoVariable<std::string> m_channel;
@@ -355,21 +407,25 @@ private:
     Archive::AutoVariable<std::u16string> m_unicodeAttach;
 };
 
-// two messages GroundScene::receiveMessage reads
-//   ClientOpenContainerMessage (the receiver builds one on the stack)
-//                            NetworkId containerId (+0x38), std::string slotName (+0x48)
-//   PlayMusicMessage  std::string fileName (+0x38), NetworkId sourceId (+0x48), int32 (+0x58; 0 = music track, else
-//                            sound track: the receiver branch), bool (+0x60, never read by the receiver)
+// two more messages GroundScene::receiveMessage reads
+//   ClientOpenContainerMessage vtable unpack dtor (the receiver builds one on the stack)
+//                            NetworkId containerId (+0x38, accessor), std::string slotName (+0x48, accessor)  V
+//   PlayMusicMessage  vtable unpack dtor  std::string fileName (+0x38), NetworkId sourceId (+0x48), int32 (+0x58; 0 = music track, else
+//                            sound track: the receiver branch), bool (+0x60, never read by the receiver)  V
 class ClientOpenContainerMessage : public GameNetworkMessage
 {
 public:
     ClientOpenContainerMessage(int64_t containerId, const std::string &slotName) : GameNetworkMessage("ClientOpenContainerMessage"), m_containerId(containerId), m_slotName(slotName) { init(); }
     SWG_WORLDMSG_UNPACK_CTOR(ClientOpenContainerMessage, "ClientOpenContainerMessage")
     int64_t getContainerId() const { return m_containerId.get(); }
-    const std::string &getSlotName() const { return m_slotName.get(); } // returns a copy in the original
+    const std::string &getSlotName() const { return m_slotName.get(); } // returns a copy in the exe
 
 private:
-    void init() { addVariable(m_containerId); addVariable(m_slotName); }
+    void init()
+    {
+        addVariable(m_containerId);
+        addVariable(m_slotName);
+    }
     Archive::AutoVariable<int64_t> m_containerId;
     Archive::AutoVariable<std::string> m_slotName;
 };
@@ -386,7 +442,13 @@ public:
     bool getLoop() const { return m_loop.get(); }
 
 private:
-    void init() { addVariable(m_fileName); addVariable(m_sourceId); addVariable(m_soundId); addVariable(m_loop); }
+    void init()
+    {
+        addVariable(m_fileName);
+        addVariable(m_sourceId);
+        addVariable(m_soundId);
+        addVariable(m_loop);
+    }
     Archive::AutoVariable<std::string> m_fileName;
     Archive::AutoVariable<int64_t> m_sourceId;
     Archive::AutoVariable<int32_t> m_soundId;

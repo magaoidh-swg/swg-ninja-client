@@ -4,7 +4,7 @@
 
 namespace
 {
-    // statics at (zero-initialised in the exe's .bss; every flag is written by install)
+    // statics (zero-initialised in the exe's .bss; every flag is written by install)
     bool  s_useOcclusion;
     bool  s_useClientServerProceduralTerrain;
     bool  s_useRealGeometryForOcclusion;
@@ -49,7 +49,7 @@ void ConfigClientTerrain::install(const ConfigFile &config)
     s_threshold = config.getKeyFloat(cs_clientTerrain, "threshold", 0, 1.0f);
     s_showChunkExtents = config.getKeyBool(cs_clientTerrain, "showChunkExtents", 0, false);
     s_heightBiasDisabled = config.getKeyBool(cs_clientTerrain, "heightBiasDisabled", 0, true);
-    s_heightBiasMax = config.getKeyInt(cs_clientTerrain, "heightBiasMax", 0, 0x32);
+    s_heightBiasMax = config.getKeyInt(cs_clientTerrain, "heightBiasMax", 0, 50);
     s_heightBiasFactor = config.getKeyFloat(cs_clientTerrain, "heightBiasFactor", 0, 8.0f);
     s_enableFlora = config.getKeyBool(cs_clientTerrain, "enableFlora", 0, true);
     s_preloadGroups = config.getKeyBool(cs_clientTerrain, "preloadGroups", 0, true);
@@ -65,7 +65,7 @@ void ConfigClientTerrain::install(const ConfigFile &config)
     s_dynamicFarFloraEnabled = config.getKeyBool(cs_clientTerrain, "dynamicFarFloraEnabled", 0, true);
     s_dynamicNearFloraEnabled = config.getKeyBool(cs_clientTerrain, "dynamicNearFloraEnabled", 0, true);
     s_staticNonCollidableFloraEnabled = config.getKeyBool(cs_clientTerrain, "staticNonCollidableFloraEnabled", 0, true);
-    s_maximumNumberOfChunksAllowed = config.getKeyInt(cs_clientTerrain, "maximumNumberOfChunksAllowed", 0, 0x2800);
+    s_maximumNumberOfChunksAllowed = config.getKeyInt(cs_clientTerrain, "maximumNumberOfChunksAllowed", 0, 10240);
 }
 
 bool  ConfigClientTerrain::getUseOcclusion() { return s_useOcclusion; }

@@ -16,8 +16,8 @@ class ClientObject;
 #include <utility>
 #include <vector>
 
-// Slot payload.  STAND-IN for sharedNetworkMessages' MessageQueueDraftSlotsData / ...Option; same field order
-// and sizes as the original (0x38 / 0x2c bytes).
+// Slot payload.  The client's record of sharedNetworkMessages' MessageQueueDraftSlotsData / ...Option; same field order
+// and sizes as the original (0x38 / 0x2c bytes).  The wire payload is converted into it by CraftSessionBindings (src/client/cuiGame/hosts).
 struct DraftSlotOption
 {
     StringId name;
@@ -63,7 +63,7 @@ public:
     typedef std::map<Unicode::String, CachedAttribWeights> CachedAttribWeightMap;
     typedef std::map<Unicode::String, CachedAttribWeightMap> CachedExpAttribWeightMap;
 
-    // Engine bindings owned by other packages: Game::getLoopCount and the Changed transceiver.  Game::getSinglePlayer
+    // Engine bindings owned by other libraries: Game::getLoopCount and the Changed transceiver.  Game::getSinglePlayer
     // is read from ClientObjectExternals::hooks.getSinglePlayer.
     struct Hooks
     {

@@ -146,8 +146,8 @@ int main()
         UIMenuContext::SetSoundHandler(nullptr);
     }
 
-    // UIManager::ProcessMessage routes the input through the open popup / radial menu and closes it (otherwise the menu stays open after a radial
-    // option was chosen)
+    // live2 fixes 3: UIManager::ProcessMessage routes the input through the open popup / radial menu and closes it (user report: "after choosing
+    // a radial option the menu stays open")
     {
         UIPage *const root = new UIPage;
         root->Attach(0);
@@ -211,7 +211,7 @@ int main()
         root->Detach(0);
     }
 
-    // the tooltip: the walk from the widget under the pointer to the text and the style, and the
+    // live2 fixes 3: the tooltip (user report: "no hover text anywhere") - the walk from the widget under the pointer to the text and the style, and the
     // delay of UIManager::Update / ProcessMessage
     {
         UIMenuSetup::install();   // the tooltip hooks

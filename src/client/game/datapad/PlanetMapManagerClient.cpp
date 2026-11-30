@@ -48,7 +48,7 @@ namespace
         {
             if (message.isType(cs_responseMessage))
             {
-                // the message's byte stream: in this build the received GameNetworkMessage travels as a
+                // The original takes the byte stream out of the message itself; in this build the received GameNetworkMessage travels as a
                 // MessageDispatch::Message<Archive::ByteStream> (GameMessageEnvelope) holding the packed form (count, type, members)
                 const MessageDispatch::Message<Archive::ByteStream> *const envelope = dynamic_cast<const MessageDispatch::Message<Archive::ByteStream> *>(&message);
                 if (envelope)
@@ -84,7 +84,7 @@ namespace
 
     const Container *containerOf(const Object &object)
     {
-        // ContainerInterface::getContainer returns the container property cached in the object (+0x88)
+        // ContainerInterface::getContainer return the container property cached in the object
         return dynamic_cast<const Container *>(object.getContainerProperty());
     }
 
@@ -180,7 +180,7 @@ void PlanetMapManagerClient::getCategories(CategoryVector &sv)
     if (ClientObjectExternals::hooks().getSinglePlayer())
     {
         // testing categories 0..11 exist as (empty) entries in single player mode
-        for (int i = 0; i < 0xc; ++i)
+        for (int i = 0; i < 12; ++i)
             s_locationTypeEntries[static_cast<uint8_t>(i)];
     }
 
@@ -324,13 +324,13 @@ void PlanetMapManagerClient::getPlayerWaypoints(WaypointVector &wv)
 
 void PlanetMapManagerClient::getPoiWaypoints(ConstWaypointVector &wv)
 {
-    std::vector<const ClientWaypointObject *> active;
-    DatapadExternals::hooks().getActiveWaypoints(active);
+    std::vector<const ClientWaypointObject *> poi;
+    DatapadExternals::hooks().getPoiWaypoints(poi);
 
     const std::string &sceneId = DatapadExternals::hooks().getSceneId();
-    for (size_t i = 0; i < active.size(); ++i)
+    for (size_t i = 0; i < poi.size(); ++i)
     {
-        const ClientWaypointObject *const waypoint = active[i];
+        const ClientWaypointObject *const waypoint = poi[i];
         if (waypoint && waypoint->getPlanetName() == sceneId)
             wv.push_back(ConstWatcher<ClientWaypointObject>(waypoint));
     }
@@ -417,7 +417,7 @@ Unicode::String PlanetMapManagerClient::localizeHeadingRange(const Vector2d &pos
     const double dy = r(static_cast<double>(target.y) - static_cast<double>(pos.y));
     const double dx2 = r(dx * dx);
     const double dy2 = r(dy * dy);
-    const int mag = static_cast<int>(r(std::sqrt(r(dx2 + dy2))));    // __ftol: truncation
+    const int mag = static_cast<int>(r(std::sqrt(r(dx2 + dy2))));    // truncated toward zero
     const float theta = static_cast<float>(std::atan2(dx, dy));      // fpatan(dx, dy) stored as a float
 
     static const char *const abbrevs[] = {"S", "SW", "W", "NW", "N", "NE", "E", "SE"};

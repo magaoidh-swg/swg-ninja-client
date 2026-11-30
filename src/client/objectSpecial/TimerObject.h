@@ -4,6 +4,7 @@
 #define SWG_CLIENT_OBJECTSPECIAL_TIMEROBJECT_H
 
 #include "Object.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class TimerObject : public Object
 {
@@ -34,8 +35,6 @@ private:
     float m_time;               // +0xa8
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(TimerObject) == 0xac, "TimerObject: Object + bool + 2 floats (the allocator element size is 0xb0)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(TimerObject) == 0xac, "TimerObject: Object + bool + 2 floats (the allocator element size is 0xb0)");
 
 #endif

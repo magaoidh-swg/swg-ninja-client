@@ -23,6 +23,10 @@ add_library(swg_shared_foundation_core STATIC
     ConfigSharedFoundation.cpp
     FloatingPointUnit.cpp
     Clock.cpp
+    HighFrameRate.cpp     # [ClientImprovements] frameRateLimit / framePacing, the original's 30 frames a second pacing
+    DpiAwareness.cpp      # [ClientImprovements] dpiAware, per monitor DPI awareness (Win32 + CRT only: the plugin links it too)
+    X87ControlWordShadow.cpp     # [ClientImprovements] fastFpuControl, the exact shadow of the main thread's x87 control word
+    FrameStartImprovements.cpp   # [ClientImprovements] fastMessagePump / fastFpuControl, their statistics and verify mode
     Os.cpp
     OsWindow.cpp
     ApplicationVersion.cpp
@@ -30,7 +34,12 @@ add_library(swg_shared_foundation_core STATIC
     ../debug/PerformanceTimer.cpp)
 target_include_directories(swg_shared_foundation_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../debug)
 target_link_libraries(swg_shared_foundation_core PUBLIC swg_shared_foundation swg_shared_config swg_shared_debug advapi32 shell32 user32)
+# HighFrameRate reads [ClientImprovements] through the shared reader (src/shared/clientImprovements, added before this directory)
+target_link_libraries(swg_shared_foundation_core PRIVATE swg_shared_client_improvements)
 target_compile_features(swg_shared_foundation_core PUBLIC cxx_std_17)
 if(MSVC)
     target_compile_options(swg_shared_foundation_core PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
 endif()
+# the x87 routines of X87Instructions.h / X87Precision.h on x64 (ml64, cmake/SwgX87Asm.cmake; nothing on x86)
+swg_target_x87_asm(swg_shared_foundation_core X87Instructions_x64.asm
+                   X87ClientSequences_x64.asm)   # the client sequences of X87ClientSequences.h

@@ -1,6 +1,11 @@
 // TriangleTests.cpp -- see TriangleTests.h.
-// x87 note: the original runs under PC_53; every statement is replayed in double and rounded to float exactly where the
-// original stores a float (see the per-function comments).
+// x87 note: the original is x87 code that the retail client runs at precision control 24 bits (CollisionWorld::update sets it through
+// FloatingPointUnit::setPrecision).  TestPointPlaneInside, intersectTriangleBox
+// (used by CollisionBuckets::build), IntersectLinePlane and TestSkewOriented (the line / ray / segment against
+// plane / triangle tests have no arithmetic of their own and reach them) replay their x87 chains
+// with X87::Ext, rounded to the precision control of the calling thread (identity at 53 bits), and round to float exactly where the original
+// stores a float (see the per-function comments).  The segment helpers (one fsub per stored float) are exact in double
+// at either precision.
 #include "TriangleTests.h"
 
 #include "Plane.h"
@@ -11,6 +16,7 @@
 namespace
 {
     inline float f(double v) { return static_cast<float>(v); }
+    inline float f(const X87::Ext &v) { return v.toFloat(); }   // fstp dword of an x87 register value
 
     // "a < b" lexicographically on (x, y, z) with the original's comparison structure: components that compare exactly equal
     // defer to the next one, anything else (including NaN) decides on the strict ordered "less" test (flags C0 && !C2).
@@ -96,33 +102,42 @@ HitResult Overlap3d::TestSegPlane(const Segment3d &seg, const Plane3d &plane)
 
 // sign of the (ordered) twist of two lines.  The directions are normalised with float stores (length is the float
 // square root of the float sum), the cross product components are stored as floats except the last one, which stays in a register.
+// Every register step is rounded to the precision control (X87::Ext), in the order
+//   a|^2 = (az*az + ay*ay) + ax*ax stored as a float, its fsqrt stored, 1.0f / |a| in a register, a's direction components
+//   multiplied by it and stored;
+//   b the same, but b's normalised components stay in registers;
+//   cx = ay*bz - by*az and cy = az*bx - bz*ax are stored as floats, cz = by*ax - ay*bx stays in a register;
+//   (cz*dz + dy*cy) + dx*cx with d = b.point - a.point, compared with +-5e-5 (a NaN gives 0).
 int Overlap3d::TestSkewOriented(const Line3d &a, const Line3d &b)
 {
-    // direction of a
+    typedef X87::Ext E;
+    const X87::Rounder q;
+
+    // direction of a (stored)
     float ax = a.getNormal().x, ay = a.getNormal().y, az = a.getNormal().z;
-    const float sa = f(std::sqrt(static_cast<double>(f((static_cast<double>(az) * az + static_cast<double>(ay) * ay) + static_cast<double>(ax) * ax))));
-    const double invA = 1.0 / sa;
-    ax = f(ax * invA);
-    ay = f(ay * invA);
-    az = f(az * invA);
+    const float sa = f(q.sqrt(q.e(f((q.e(az) * az + q.e(ay) * ay) + q.e(ax) * ax))));
+    const E invA = q.e(1.0) / sa;
+    ax = f(q.e(ax) * invA);
+    ay = f(q.e(ay) * invA);
+    az = f(q.e(az) * invA);
 
-    // direction of b (kept in extended precision, not stored)
+    // direction of b (register values)
     const float bx0 = b.getNormal().x, by0 = b.getNormal().y, bz0 = b.getNormal().z;
-    const float sb = f(std::sqrt(static_cast<double>(f((static_cast<double>(bz0) * bz0 + static_cast<double>(by0) * by0) + static_cast<double>(bx0) * bx0))));
-    const double invB = 1.0 / sb;
-    const double bxn = bx0 * invB, byn = by0 * invB, bzn = bz0 * invB;
+    const float sb = f(q.sqrt(q.e(f((q.e(bz0) * bz0 + q.e(by0) * by0) + q.e(bx0) * bx0))));
+    const E invB = q.e(1.0) / sb;
+    const E bxn = q.e(bx0) * invB, byn = q.e(by0) * invB, bzn = q.e(bz0) * invB;
 
-    const float cx = f(static_cast<double>(ay) * bzn - byn * static_cast<double>(az));
-    const float cy = f(static_cast<double>(az) * bxn - bzn * static_cast<double>(ax));
-    const double cz = byn * static_cast<double>(ax) - static_cast<double>(ay) * bxn;
+    const float cx = f(q.e(ay) * bzn - byn * az);
+    const float cy = f(q.e(az) * bxn - bzn * ax);
+    const E cz = byn * ax - q.e(ay) * bxn;
 
-    const double dx = static_cast<double>(b.getPoint().x) - a.getPoint().x;
-    const double dy = static_cast<double>(b.getPoint().y) - a.getPoint().y;
-    const double dz = static_cast<double>(b.getPoint().z) - a.getPoint().z;
-    const double v = (cz * dz + dy * cy) + dx * cx;
-    if (v > 4.999999873689376e-05)
+    const E dx = q.e(b.getPoint().x) - a.getPoint().x;
+    const E dy = q.e(b.getPoint().y) - a.getPoint().y;
+    const E dz = q.e(b.getPoint().z) - a.getPoint().z;
+    const E v = (cz * dz + dy * cy) + dx * cx;
+    if (v.v > 4.999999873689376e-05)
         return 1;
-    if (v < -4.999999873689376e-05)
+    if (v.v < -4.999999873689376e-05)
         return -1;
     return 0;
 }
@@ -203,23 +218,32 @@ bool Overlap3d::TestSegPlaneUnsided(const Segment3d &seg, const Plane3d &plane)
 }
 
 // t = ((pz-oz)nz + (py-oy)ny + (px-ox)nx) / (dz*nz + dy*ny + dx*nx); the point is o + t*d with float stores (the z
-// product is stored first, then added)
+// product is stored first, then added).  The x87 sequence, every fsub / fmul / faddp / fdivp rounded to the
+// precision control (X87::Ext: 24 bits in the retail client's collision update, identity at 53):
+//   n.d = (n.z*d.z + n.y*d.y) + n.x*d.x stays in a register and is compared with the float 0.0 (only an exact 0 -- not a NaN --
+//   returns false);
+//   the numerator ((p.z-o.z)*n.z + (p.y-o.y)*n.y) + (p.x-o.x)*n.x and the denominator (d.z*n.z + d.y*n.y) + d.x*n.x are formed again in
+//   registers and divided (fdivp); t stays in a register;
+//   t*d.x, t*d.y, t*d.z are three register products: the z product is stored as a float first, x and y get o.x / o.y added in the register
+//   and are stored, z is the stored product plus o.z; the parameter is t stored as a float.
 bool Intersect3d::IntersectLinePlane(const Line3d &line, const Plane3d &plane, Vector &outPoint, float &outParam)
 {
+    typedef X87::Ext E;
+    const X87::Rounder q;
     const Vector &o = line.getPoint();
     const Vector &d = line.getNormal();
     const Vector &p = plane.point;
     const Vector &n = plane.normal;
-    const double denominator = (static_cast<double>(n.z) * d.z + static_cast<double>(n.y) * d.y) + static_cast<double>(n.x) * d.x;
-    if (denominator == 0.0)
+    const E denominator = (q.e(n.z) * d.z + q.e(n.y) * d.y) + q.e(n.x) * d.x;
+    if (denominator.v == 0.0)
         return false;
-    const double numerator = ((static_cast<double>(p.z) - o.z) * n.z + (static_cast<double>(p.y) - o.y) * n.y) + (static_cast<double>(p.x) - o.x) * n.x;
-    const double denominator2 = (static_cast<double>(d.z) * n.z + static_cast<double>(d.y) * n.y) + static_cast<double>(d.x) * n.x;
-    const double t = numerator / denominator2;
+    const E numerator = ((q.e(p.z) - o.z) * n.z + (q.e(p.y) - o.y) * n.y) + (q.e(p.x) - o.x) * n.x;
+    const E denominator2 = (q.e(d.z) * n.z + q.e(d.y) * n.y) + q.e(d.x) * n.x;
+    const E t = numerator / denominator2;
     const float tz = f(t * d.z);
     outPoint.x = f(t * d.x + o.x);
     outPoint.y = f(t * d.y + o.y);
-    outPoint.z = f(static_cast<double>(tz) + o.z);
+    outPoint.z = f(q.e(tz) + o.z);
     outParam = f(t);
     return true;
 }
@@ -273,39 +297,43 @@ bool Intersect3d::IntersectSegTriUnsided(const Segment3d &seg, const Triangle3d 
     return IntersectSegPlane(seg, Overlap3d::TriangleToPlane(tri), outPoint, outParam);
 }
 
-// Vector::inPolygon(v0, v1, v2): the point is on the inner side of all three edges.  The collision library's copy of this sharedMath
-// function forwards to it (Vector::inPolygon is x87 faithful).
+// Vector::inPolygon(v0, v1, v2): the point is on the inner side of all three edges.  Forwards to sharedMath's Vector::inPolygon, which is
+// x87 faithful.
 bool Intersect3d::pointInTriangle(const Vector &p, const Vector &v0, const Vector &v1, const Vector &v2)
 {
     return p.inPolygon(v0, v1, v2);
 }
 
-// see the header.  Arithmetic follows the asm: the triangle normal is (p1 - p3) x (p2 - p1) with the p1 - p3 x/y
-// differences stored as floats and everything else in extended precision; the plane offset, the box centre and the half extents are
-// float stores; Vector::dot sums z, y, x in that order.
+// see the header.  The arithmetic follows the original: the triangle normal is (p1 - p3) x (p2 - p1) with the p1 - p3
+// x/y differences stored as floats and everything else in x87 registers; the plane offset, the box centre and the half extents are float stores;
+// Vector::dot sums z, y, x in that order, Vector::magnitudeSquared z, x, y.  Every register step is rounded to the
+// precision control (X87::Ext: 24 bits in the retail client, where CollisionBuckets::build sorts the mesh triangles into its buckets
+// with this test -- at 24 bits a triangle nearly tangent to a bucket lands in other buckets than at 53).
 bool Intersect3d::intersectTriangleBox(const AxialBox &box, const Vector &p1, const Vector &p2, const Vector &p3)
 {
     if (box.contains(p1) || box.contains(p2) || box.contains(p3))
         return true;
 
-    const double dx = static_cast<double>(p2.x) - p1.x, dy = static_cast<double>(p2.y) - p1.y, dz = static_cast<double>(p2.z) - p1.z;
-    const float ex = f(static_cast<double>(p1.x) - p3.x), ey = f(static_cast<double>(p1.y) - p3.y);
-    const double ez = static_cast<double>(p1.z) - p3.z;
-    Vector n(f(ey * dz - ez * dy), f(ez * dx - dz * ex), f(dy * ex - ey * dx));
+    typedef X87::Ext E;
+    const X87::Rounder q;
+    const E dx = q.e(p2.x) - p1.x, dy = q.e(p2.y) - p1.y, dz = q.e(p2.z) - p1.z;
+    const float ex = f(q.e(p1.x) - p3.x), ey = f(q.e(p1.y) - p3.y);
+    const E ez = q.e(p1.z) - p3.z;
+    Vector n(f(q.e(ey) * dz - ez * dy), f(ez * dx - dz * ex), f(dy * ex - q.e(ey) * dx));
     if (!n.normalize())
         return false;
 
-    const float planeD = f(-((static_cast<double>(n.z) * p1.z + static_cast<double>(n.y) * p1.y) + static_cast<double>(n.x) * p1.x));
+    const float planeD = f(-((q.e(n.z) * p1.z + q.e(n.y) * p1.y) + q.e(n.x) * p1.x));
     const Plane trianglePlane(n, planeD);
 
     const Vector &mn = box.getMin(), &mx = box.getMax();
-    // centre = (min + max) / 2, half extent = (max - min) / 2
+    // centre = (min + max) / 2, half extent = (max - min) / 2: one rounded operation per stored float
     const Vector center(f(0.5 * f(static_cast<double>(mn.x) + mx.x)), f(0.5 * f(static_cast<double>(mn.y) + mx.y)), f(0.5 * f(static_cast<double>(mn.z) + mx.z)));
     const Vector half(f(0.5 * f(static_cast<double>(mx.x) - mn.x)), f(0.5 * f(static_cast<double>(mx.y) - mn.y)), f(0.5 * f(static_cast<double>(mx.z) - mn.z)));
-    const float dist = f(((static_cast<double>(n.z) * center.z + static_cast<double>(n.y) * center.y) + static_cast<double>(n.x) * center.x) + planeD);
-    const double radiusSquared = (static_cast<double>(half.z) * half.z + static_cast<double>(half.x) * half.x) + static_cast<double>(half.y) * half.y;
-    const float distSquared = f(static_cast<double>(dist) * dist);
-    if (!(radiusSquared >= distSquared))
+    const float dist = f(((q.e(n.z) * center.z + q.e(n.y) * center.y) + q.e(n.x) * center.x) + planeD);
+    const E radiusSquared = (q.e(half.z) * half.z + q.e(half.x) * half.x) + q.e(half.y) * half.y;
+    const float distSquared = f(q.e(dist) * dist);
+    if (!(radiusSquared >= static_cast<double>(distSquared)))
         return false;
 
     // the 12 box edges against the triangle (edge table)
@@ -318,7 +346,8 @@ bool Intersect3d::intersectTriangleBox(const AxialBox &box, const Vector &p1, co
             return true;
     }
 
-    // the triangle edges against the six box faces (normals cs_boxPlaneNormals, offsets as in the asm)
+    // the triangle edges against the six box faces (normals cs_boxPlaneNormals, offsets as in the asm; the normals are unit
+    // axes, so every product and sum is exact and the offsets need no rounding model)
     static const float kN[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
     auto dot = [](const float *a, const Vector &v) { return (static_cast<double>(a[2]) * v.z + static_cast<double>(a[1]) * v.y) + static_cast<double>(a[0]) * v.x; };
     float faceD[6];

@@ -1,29 +1,30 @@
 // MeshGeneratorTemplate.h -- MeshGeneratorTemplate (shared, ref-counted mesh template), BasicMeshGeneratorTemplate, MeshGenerator (per-instance),
 // MeshGeneratorTemplateList (registry / cache keyed by .mgn / .lmg path) and LodMeshGeneratorTemplate (.lmg).
 //
-// MeshGeneratorTemplate (sizeof 0x18): +0 vptr, +4 PersistentCrcString name, +0x14 int referenceCount.
-//   release: --ref < 1 -> MeshGeneratorTemplateList::stopTracking + virtual delete (slot 5).
-//   FIX (a deliberate deviation): the reference count is shared with the asynchronous loader's worker thread, whose fetch function finds
+// MeshGeneratorTemplate (vtable, sizeof 0x18): +0 vptr, +4 PersistentCrcString name, +0x14 int referenceCount.
+//   ctor  dtor  release (--ref < 1 -> MeshGeneratorTemplateList::stopTracking + virtual delete, slot 5)
+//   DELIBERATE DEVIATION (a fix): the reference count is shared with the asynchronous loader's worker thread, whose fetch function finds
 //   the template and increments its count under the list's critical section, while the original's main thread increments (the inline fetch) and decrements
-//   (release: `mov edx, [esi+0x14]; dec edx; mov [esi+0x14], edx`, then stopTracking) without it.  Both races are real in the original as well:
-//   a lost update (the count ends one too low: a template is freed under a holder -- the Debug crash in ~LodMeshGeneratorTemplate -- or one too high: a leak) and
+//   (release: `mov edx, [esi+0x14]; dec edx; mov [esi+0x14], edx`, then stopTracking) without it.  The original therefore has two races:
+//   a lost update (the count ends one too low: a template is freed under a holder; or one too high: a leak) and
 //   a resurrection (release drops the count to 0, the worker finds the template before stopTracking erases it and pins it, release deletes it under the worker's
-//   reference).  tests/w22_01/w22_01_template_race_test shows both with the original's unlocked pattern (1429 lost updates in 1.5 million pins, 2013 templates
-//   deleted while pinned in 3 million rounds) and none with the fix.  The fix: the count is atomic (fetch() stays lock free) and release takes the list's critical
+//   reference).  tests/w22_01/w22_01_template_race_test reproduces both with the original's unlocked sequence and neither with the fix.
+//   The fix: the count is atomic (fetch() stays lock free) and release takes the list's critical
 //   section around the decrement and stopTracking, as the original ShaderTemplate::release / ShaderEffect::release already do with their lists' sections; the
-//   template is deleted after the section is left, as before.  The same unlocked pattern exists in Texture::release (TextureList, ".dds"): not changed here
-//   (src/client/graphics).
+//   template is deleted after the section is left (after stopTracking, as in the original).  The same unlocked pattern exists in Texture::release (TextureList, ".dds"), which is
+//   not changed (src/client/graphics).
 //   hasOnlyNonCollidableShaderTemplates (base): false.
-// BasicMeshGeneratorTemplate: getDetailCount = 1; fetchBasicMeshGeneratorTemplate fetches itself.
-// MeshGenerator (sizeof 0x10): +4 const MeshGeneratorTemplate*, +8 int referenceCount, +0xc vector<{handler,context}>*.
-//   The destructor releases the template and deletes the handler vector.
+// BasicMeshGeneratorTemplate: ctor; getDetailCount = 1; fetchBasicMeshGeneratorTemplate fetches itself.
+// MeshGenerator (vtable, sizeof 0x10): +4 const MeshGeneratorTemplate*, +8 int referenceCount, +0xc vector<{handler,context}>*.
+//   deleting dtor / dtor (releases the template, deletes the handler vector)  signalModified.
 // MeshGeneratorTemplateList: install (ExitChain "MeshGeneratorTemplateList"), registerMeshGeneratorTemplate,
 //   deregisterMeshGeneratorTemplate, fetch(Iff&), fetch(CrcString const&) (-> create=true),
 //   asynchronousLoaderFetchNoCreate (-> create=false), asynchronousLoaderRelease,
 //   assignAsynchronousLoaderFunctions, stopTracking, fetch(CrcString const&, bool).
-// LodMeshGeneratorTemplate (sizeof 0x30): +0x18 vector<CrcLowerString*> pathNames, +0x24 vector<const BasicMeshGeneratorTemplate*> templates.
+// LodMeshGeneratorTemplate (vtable, sizeof 0x30): +0x18 vector<CrcLowerString*> pathNames, +0x24 vector<const BasicMeshGeneratorTemplate*> templates.
 //   install(allowLod0Skipping) (memory block manager, registers MLOD with extension "lmg", ClientSkeletalAnimation/skipL0)
-//   getDetailCount = min(4, size); the constructor reads MLOD / 0000 (load_0000).
+//   getDetailCount (= min(4, size))  fetchBasicMeshGeneratorTemplate  preloadAssets  garbageCollect
+//   create  ctor (MLOD / 0000)  load_0000  dtor.
 #ifndef SWG_CLIENT_SKELETALANIMATION_MESH_MESHGENERATORTEMPLATE_H
 #define SWG_CLIENT_SKELETALANIMATION_MESH_MESHGENERATORTEMPLATE_H
 
@@ -35,6 +36,7 @@
 #include <memory>
 #include <string>
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Appearance;
 class ConfigFile;
@@ -50,7 +52,7 @@ class TransformNameMap;
 
 // ----------------------------------------------------------------------------------------------------------------------
 // Hook for the original's AsynchronousLoader (sharedFile isInstalled, isEnabled, bindFetchReleaseFunctions
-// add / remove).  Unbound, isEnabled is false and every template loads synchronously (the original's behaviour with asynchronous loading
+// add / remove).  Unbound, isEnabled() is false and every template loads synchronously (the original's behaviour with asynchronous loading
 // disabled).  The client binds them to the real loader (src/shared/sharedFile/asynchronousLoader) in AsynchronousLoaderBindings::bindHooks.
 struct MeshAsynchronousLoader
 {
@@ -76,8 +78,8 @@ public:
     virtual bool hasOnlyNonCollidableShaderTemplates() const;                                       // slot 6 (base: false)
 
     const CrcString &getName() const { return m_name; }
-    void fetch() const { m_referenceCount.fetch_add(1); }                                           // the inline `inc [this+0x14]` (atomic)
-    void release() const;                                                                           // under the list's critical section
+    void fetch() const { m_referenceCount.fetch_add(1); }                                           // the inline `inc [this+0x14]` (atomic here: see the deviation above)
+    void release() const;                                                                           // under the list's critical section: see the deviation above
     int  getReferenceCount() const { return m_referenceCount.load(); }
 
 protected:
@@ -90,9 +92,9 @@ private:
     MeshGeneratorTemplate &operator=(const MeshGeneratorTemplate &);
 
     PersistentCrcString      m_name;               // +4
-    mutable std::atomic<int> m_referenceCount;     // 0x14 (an int in the original; atomic, the same 4 bytes)
+    mutable std::atomic<int> m_referenceCount;     // +0x14 (an int in the original; atomic here, the same 4 bytes)
 };
-static_assert(sizeof(std::atomic<int>) == sizeof(int), "the reference count keeps the original's 4 bytes");
+SWG_PORTABLE_LAYOUT(sizeof(std::atomic<int>) == sizeof(int), "the reference count keeps the original's 4 bytes");
 
 // ----------------------------------------------------------------------------------------------------------------------
 class BasicMeshGeneratorTemplate : public MeshGeneratorTemplate
@@ -113,10 +115,10 @@ public:
     typedef void (*ModificationHandler)(const void *context, MeshGenerator &meshGenerator);
 
     virtual int  getOcclusionLayer() const = 0;
-    // The original takes a Skeleton&; the Skeleton instance class belongs to the skeletal-appearance package, which implements SkeletonHardpointSink.
+    // The original takes a Skeleton&; the Skeleton instance class belongs to the skeletal appearance library, which implements SkeletonHardpointSink.
     virtual void applySkeletonModifications(SkeletonHardpointSink &skeleton) const = 0;
     // Original: addShaderPrimitives(Appearance&, lodIndex, CustomizationData*, TransformNameMap const&, OcclusionZoneSet const&, OcclusionZoneSet&, ShaderPrimitiveVector&).
-    // The Appearance / ShaderPrimitive classes belong to the render packages: the generated geometry is delivered through the sink.
+    // The Appearance / ShaderPrimitive classes belong to the render libraries: the generated geometry is delivered through the sink.
     virtual void addShaderPrimitives(int lodIndex, CustomizationDataAccess *customizationData, const TransformNameMap &transformNameMap,
                                      const OcclusionZoneSet &zonesCurrentlyOccluded, OcclusionZoneSet &zonesOccludedByThisLayer,
                                      MeshShaderPrimitiveSink &sink) const = 0;
@@ -173,13 +175,13 @@ public:
     static void assignAsynchronousLoaderFunctions();
     static int  getTrackedTemplateCount();                                                           // test support
 
-    // The original opens template files through the global TreeFile; this code keeps the VFS out of the library (SkelIff::setFileReader).
+    // The original opens template files through the global TreeFile; this library is handed a file reader instead (SkelIff::setFileReader).
     static const MeshGeneratorTemplate *fetchNoCreate(const char *fileName);
 
 private:
     friend class MeshGeneratorTemplate;
     static void stopTracking(const MeshGeneratorTemplate &meshGeneratorTemplate);
-    // the decrement of release and stopTracking under the critical section; true when the caller must delete the template
+    // release's decrement and stopTracking under the critical section; true when the caller must delete the template
     static bool releaseReference(const MeshGeneratorTemplate &meshGeneratorTemplate);
     static const MeshGeneratorTemplate *fetch(const CrcString &filename, bool create);
     static const void *asynchronousLoaderFetchNoCreate(const char *fileName);

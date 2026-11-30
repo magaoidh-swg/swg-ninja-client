@@ -1,4 +1,4 @@
-# Tests of the shared thread and residual libraries (src/shared/thread, src/shared/residual). Standalone
+# Tests of sharedThread and of the residual shared classes (class pools, static strings, BoundConfigFile). Standalone
 #   cmake -S tests/sweepShared -B build/sweepShared -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #   cmake --build build/sweepShared && ctest --test-dir build/sweepShared
 # As part of the top-level build: add_subdirectory(src/shared/thread), add_subdirectory(src/shared/residual) and add_subdirectory(tests/sweepShared).

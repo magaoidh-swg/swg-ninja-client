@@ -46,7 +46,7 @@ const char *const SwgCuiWeaponGroupAssignment::WeaponIndexProperty = "weaponinde
 
 SwgCuiWeaponGroupAssignment::SwgCuiWeaponGroupAssignment(UIPage &page)
 : UIEventCallback(),
-  CuiMediator("SwgCuiWeaponGroupAssignment", page),                                                 // on this + 4 (name)
+  CuiMediator("SwgCuiWeaponGroupAssignment", page),
   m_weaponGroupList(nullptr),
   m_allWeaponsList(nullptr),
   m_weaponsInSelectedGroupList(nullptr),
@@ -307,7 +307,7 @@ void SwgCuiWeaponGroupAssignment::updateWeaponDescriptions()
             if (componentData)
             {
                 ShipComponentData::AttributeVector attributes;
-                componentData->getAttributes(attributes);                                           // vtable +0x18
+                componentData->getAttributes(attributes);
                 delete componentData;
                 Unicode::String text;
                 ObjectAttributeManager::formatAttributes(attributes, text, false);
@@ -316,7 +316,7 @@ void SwgCuiWeaponGroupAssignment::updateWeaponDescriptions()
         }
     }
 
-    // the weapon selected in the bottom list: the original takes the DATA of the row from the TOP list (uses +0x8C with the selection of +0x90), a defect kept as it is
+    // the weapon selected in the bottom list: the original takes the DATA of the row from the TOP list (reads the top list with the bottom list's selection), a defect kept as it is
     {
         int weaponIndex = 0;
         if (getWeaponIndexOfRow(*m_allWeaponsList, m_weaponsInSelectedGroupList->GetLastSelectedRow(), weaponIndex))
@@ -338,6 +338,6 @@ void SwgCuiWeaponGroupAssignment::updateWeaponDescriptions()
 ShipObject *SwgCuiWeaponGroupAssignment::getShipObject() const
 {
     Object *const object = NetworkIdManager::getObjectById(m_shipId);
-    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;                 // vtable +0x44
-    return clientObject ? clientObject->asShipObject() : nullptr;                                   // vtable +0x78
+    ClientObject *const clientObject = object ? object->asClientObject() : nullptr;
+    return clientObject ? clientObject->asShipObject() : nullptr;
 }

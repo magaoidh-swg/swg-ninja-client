@@ -38,4 +38,4 @@ if(NOT TARGET swg_client_skeletal_animation)
     endif()
 endif()
 
-add_subdirectory(animation)    # the animation variants (swg_client_skeletal_animation_variants, mutually dependent static libraries)
+add_subdirectory(animation)    # swg_client_skeletal_animation_variants (mutually dependent static libraries)

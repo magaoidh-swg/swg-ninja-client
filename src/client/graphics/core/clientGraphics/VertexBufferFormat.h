@@ -9,6 +9,7 @@
 #define SWG_CLIENT_GRAPHICS_CORE_VERTEXBUFFERFORMAT_H
 
 #include <cstdint>
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class VertexBufferFormat
 {
@@ -104,6 +105,6 @@ private:
     uint32_t m_flags;
 };
 
-static_assert(sizeof(VertexBufferFormat) == 4, "VertexBufferFormat is one uint32 (VertexBuffer+4)");
+SWG_ORIGINAL_LAYOUT(sizeof(VertexBufferFormat) == 4, "VertexBufferFormat is one uint32 (VertexBuffer+4)");
 
 #endif

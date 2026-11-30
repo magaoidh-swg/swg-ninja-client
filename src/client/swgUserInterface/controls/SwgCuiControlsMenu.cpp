@@ -50,7 +50,7 @@ namespace
     void showInfoBox(const Unicode::String &text) { CuiMessageBox::createInfoBox(text, nullptr, true); }
     Unicode::String uiOptText(const char *text) { return StringId("ui_opt", text).localize(); }
 
-    // the name (UIBaseObject +8) of the data of one cell of the table's first column
+    // the name of the first-column cell of the table's last selected row; empty when there is none
     std::string selectedRowName(UITable &table, UITableModelDefault &model)
     {
         const long row = table.GetLastSelectedRow();
@@ -125,18 +125,18 @@ SwgCuiControlsMenu::SwgCuiControlsMenu(UIPage &page)
     getCodeDataObject(TUICheckbox, m_checkChaseCam, "checkChaseCam", false);
     getCodeDataObject(TUICheckbox, m_checkTurnStrafes, "checkTurnStrafes", false);
 
-    m_tableModel = dynamic_cast<UITableModelDefault *>(m_tableBinds->GetTableModel());       // __RTDynamicCast
+    m_tableModel = dynamic_cast<UITableModelDefault *>(m_tableBinds->GetTableModel());       // the original casts from type to type
     if (m_tableModel)
         m_tableModel->ClearData();
 
-    // the "EntryPage" is looked up by hand: a page (type 0x19), FATAL when it is missing
+    // the "EntryPage" is looked up by hand: a page, FATAL when it is missing
     getCodeDataObject(TUIPage, m_entryPage, "EntryPage", true);
     if (!m_entryPage)
     {
         Fatal("Unable to find CodeData object '%s' from '%s'", "EntryPage", getPage().GetFullPath().c_str());
         return;
     }
-    m_entryPage->SetVisible(false);                                                 // vtable +0xb4
+    m_entryPage->SetVisible(false);
 
     connectToMessage(cs_bindingChanged);
     registerMediatorObject(*m_buttonCancel, true);
@@ -153,7 +153,7 @@ SwgCuiControlsMenu::SwgCuiControlsMenu(UIPage &page)
     registerMediatorObject(*m_checkChaseCam, true);
     registerMediatorObject(*m_checkTurnStrafes, true);
     registerMediatorObject(getPage(), true);
-    setState(MS_closeable);                                                         // states |= 4
+    setState(MS_closeable);
 }
 
 SwgCuiControlsMenu::~SwgCuiControlsMenu()
@@ -163,7 +163,7 @@ SwgCuiControlsMenu::~SwgCuiControlsMenu()
         m_schemeReceiver->clearOwner();
         if (Callback *const callback = InputScheme::getCallback())
             callback->detachReceiver(*m_schemeReceiver);
-        delete m_schemeReceiver;                                                    // vtable +4 (deleting)
+        delete m_schemeReceiver;
     }
     m_schemeReceiver = nullptr;
     m_buttonCancel = m_buttonOk = m_buttonApply = m_buttonDelete = m_buttonResetDefaults = m_buttonRebind = nullptr;
@@ -238,7 +238,7 @@ void SwgCuiControlsMenu::OnButtonPressed(UIWidget *context)
     else if (context == m_buttonOk)
     {
         if (apply())
-            close();                                                                 // vtable +8
+            close();
     }
     else if (context == m_buttonDelete)
     {
@@ -359,7 +359,7 @@ void SwgCuiControlsMenu::onModalChatBoxClosed(const CuiMessageBox &box)
     if (&box != m_box)
         return;
     m_box = nullptr;
-    if (box.getCompletedButtonType() == CuiMessageBox::GBT_Yes || box.getCompletedButtonType() == CuiMessageBox::GBT_Ok)       // +0x2c == 4 || 1
+    if (box.getCompletedButtonType() == CuiMessageBox::GBT_Yes || box.getCompletedButtonType() == CuiMessageBox::GBT_Ok)
     {
         CuiPreferences::setModalChat(!CuiPreferences::getModalChat());
         m_checkModalChat->SetChecked(CuiPreferences::getModalChat(), false);
@@ -431,12 +431,12 @@ void SwgCuiControlsMenu::fillPresetCombo()
     InputScheme::getSchemeNames(names);
     UIDataSource *const dataSource = m_comboPreset->GetDataSource();
     if (dataSource)
-        dataSource->Clear();                                                         // vtable +0x74
+        dataSource->Clear();
     const std::string &last = InputScheme::getCurrentLastSchemeName();
     long selected = 0;
     for (std::vector<std::string>::const_iterator i = names.begin(); i != names.end(); ++i)
     {
-        if (dataSource && !dataSource->GetChild(i->c_str()))                         // vtable +0x4c
+        if (dataSource && !dataSource->GetChild(i->c_str()))
             m_comboPreset->AddItem(InputScheme::getSchemeDisplayName(*i), *i);
         if (*i == last)
         {
@@ -457,7 +457,7 @@ void SwgCuiControlsMenu::fillPresetCombo()
 
 void SwgCuiControlsMenu::fillCategoryTabs()
 {
-    m_tabBinds->Clear();                                                             // vtable +0xf0
+    m_tabBinds->Clear();
     if (!m_rebindingMap)
         return;
     const InputMap::StringVector &categories = m_rebindingMap->getCommandCategories();
@@ -467,9 +467,9 @@ void SwgCuiControlsMenu::fillCategoryTabs()
     {
         if (*c == cs_internalCategory)
             continue;
-        const Unicode::String label = StringId(cs_optTable, std::string(cs_categoryPrefix) + *c).localize();             // "keybind_category_"
+        const Unicode::String label = StringId(cs_optTable, std::string(cs_categoryPrefix) + *c).localize();
         UIData *const tab = m_tabBinds->AppendTab(label, nullptr);
-        tab->SetProperty(UITabbedPane::DataProperties::Text, label);                 // vtable +0x2c
+        tab->SetProperty(UITabbedPane::DataProperties::Text, label);
         tab->SetName(*c);
         if (*c == m_selectedCategory)
             selectedIndex = index;
@@ -486,12 +486,12 @@ void SwgCuiControlsMenu::updateBindList()
 
     // the row and the scroll position are restored after the table is rebuilt
     std::string previousName = selectedRowName(*m_tableBinds, *m_tableModel);
-    UIPoint scroll = m_tableBinds->GetScrollLocation();                              // table +0x3c / +0x40
+    UIPoint scroll = m_tableBinds->GetScrollLocation();
     m_tableModel->ClearData();
     if (!m_rebindingMap)
         return;
 
-    m_tableModel->Attach(nullptr);                                                   // vtable +0x10
+    m_tableModel->Attach(nullptr);
     m_tableBinds->SetTableModel(nullptr);
     if (UIData *const tab = m_tabBinds->GetTabData(m_tabBinds->GetActiveTab()))
         m_selectedCategory = tab->GetName();
@@ -502,7 +502,7 @@ void SwgCuiControlsMenu::updateBindList()
     InputMap::CommandBindInfoSet *sets = nullptr;
     const InputMap::uint32 count = m_rebindingMap->getCommandBindings(sets, nullptr);
     if (!sets)
-        return;                                                                      // jumps to its end: the table stays without its model (a map without commands)
+        return;                                                                      // the original returns here: the table stays without its model (a map without commands)
     for (InputMap::uint32 i = 0; i < count; ++i)
     {
         const InputMap::Command &command = *sets[i].cmd;
@@ -523,8 +523,8 @@ void SwgCuiControlsMenu::updateBindList()
         }
         else if (const ClientMacroManager::Data *const macro = ClientMacroManager::findMacroData(command.name))
         {
-            name = Unicode::narrowToWide(macro->userDefinedName);                    // +0x10
-            description = Unicode::narrowToWide(macro->commandString);               // +0x1c
+            name = Unicode::narrowToWide(macro->userDefinedName);
+            description = Unicode::narrowToWide(macro->commandString);
         }
         else
             name = Unicode::narrowToWide(std::string(cs_macroLoadError));
@@ -539,7 +539,7 @@ void SwgCuiControlsMenu::updateBindList()
     delete[] sets;
 
     m_tableBinds->SetTableModel(m_tableModel);
-    m_tableModel->Detach(nullptr);                                                   // vtable +0x14
+    m_tableModel->Detach(nullptr);
 
     // the original selects row -1 only when there was no selection or the table is empty; a selected command that is no longer listed leaves the selection alone
     // (SetTableModel has cleared it already)

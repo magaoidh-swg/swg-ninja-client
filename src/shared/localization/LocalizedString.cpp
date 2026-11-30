@@ -20,7 +20,7 @@ namespace
 
 namespace
 {
-    // The MSB-first (non-reflected) table for polynomial 0x04C11DB7 (entry [1] = 0x04C11DB7,
+    // The MSB-first (non-reflected) table for polynomial 0x04C11DB7 stored (verified: entry [1] = 0x04C11DB7
     // [2] = 0x09823B6E, ... the same table as sharedFoundation's CRC).
     struct CrcTable
     {
@@ -146,7 +146,7 @@ void LocalizedString::buildCrc()
 }
 
 // Line starts are the offsets just after each '\n' found by a search that starts at pos + 1 (so a '\n' at
-// index 0 is never counted, as in the original, which begins each search at pos + 1 with pos = 0).
+// index 0 is never counted: the original's first search starts at index 1 as well).
 void LocalizedString::resetLineCounts()
 {
     const size_t len = m_str.length();

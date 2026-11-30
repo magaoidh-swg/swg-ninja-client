@@ -4,6 +4,7 @@
 #define SWG_CLIENT_OBJECTSPECIAL_MARKERAPPEARANCETEMPLATE_H
 
 #include "AppearanceTemplate.h"
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 class Shader;
@@ -63,8 +64,6 @@ private:
     float                 m_texturesPerSecond;        // +0x48
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(MarkerAppearanceTemplate) == 0x4c, "MarkerAppearanceTemplate is 0x4c bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(MarkerAppearanceTemplate) == 0x4c, "MarkerAppearanceTemplate is 0x4c bytes (MemoryBlockManager element size)");
 
 #endif

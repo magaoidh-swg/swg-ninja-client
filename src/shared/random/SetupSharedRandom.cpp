@@ -10,7 +10,7 @@ void ConfigSharedRandom::install(const ConfigFile &config)
     ms_sample = config.getKeyBool("SharedRandom", "sample", 0, false);
 }
 
-// the profiler scope object at is not reconstructed: PerformanceTimer is outside the package
+// the original's InstallTimer scope, is profiling only and is not reproduced here
 void SetupSharedRandom::install(const ConfigFile &config, int32_t seed)
 {
     ConfigSharedRandom::install(config);

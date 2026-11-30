@@ -99,11 +99,10 @@ namespace
     float const cs_zoomNear = 1.0f;
     float const cs_moveStep = 1.0f;
     float const cs_wheelStep = 0.2f;
-    float const cs_startZoom = 0.7f;              // 0x3f333333 (constructor)
+    float const cs_startZoom = 0.7f;              // set by the constructor
     float const cs_resetZoom = 0.25f;
 
-    // the receiver of the "palette changed" callback (vtable: constructor, destructor
-    // performCallback); the map must be rebuilt for new colours
+    // the receiver of the "palette changed" callback: the map must be rebuilt for new colours
     class PaletteWatcher : public CallbackReceiver
     {
     public:
@@ -128,7 +127,7 @@ namespace
         return nullptr;
     }
 
-    // the controller of the player's piloted ship (dynamic_cast of the ship's +0x2c controller)
+    // the controller of the player's piloted ship (dynamic_cast of the ship's controller)
     PlayerShipController *pilotController()
     {
         ShipObject *const ship = ShipObject::getPlayerPilotedShip();
@@ -142,8 +141,8 @@ namespace
         if (controller == nullptr)
             return;
         Object *const found = NetworkIdManager::getObjectById(shipId);
-        ClientObject *const client = (found != nullptr) ? found->asClientObject() : nullptr;   // vtable +0x40
-        if (ShipObject *const leader = (client != nullptr) ? client->asShipObject() : nullptr)   // vtable +0x74
+        ClientObject *const client = (found != nullptr) ? found->asClientObject() : nullptr;
+        if (ShipObject *const leader = (client != nullptr) ? client->asShipObject() : nullptr)
             controller->engageAutopilotFollow(*leader);
     }
 
@@ -154,7 +153,7 @@ namespace
             controller->engageAutopilotToLocation(destination);
     }
 
-    // the player's look at target (Game::getPlayer, vtable +0x44 / +0x60)
+    // the player's look at target (Game::getPlayer)
     void lookAt(NetworkId const &targetId)
     {
         Object *const player = Game::getPlayer();
@@ -190,7 +189,7 @@ namespace
         return zone->closestIntersectedObject(Ray3d(rayStart_o, along_o));
     }
 
-    // the request of a new waypoint at a zone space point, named after the zone (planet_n:<scene>)
+    // requests a new waypoint at a point in zone space, named after the zone (planet_n:<scene>)
     void requestWaypointAt(ZoneMapObject &zone, Vector const &inZone)
     {
         Vector const inWorld(zone.zoneLocationToWorldLocation(inZone));
@@ -259,14 +258,14 @@ void ZoneMap::setItemData(UIDataSourceContainer *item, NetworkId const &id, Mark
 
     Unicode::String const &name = marker.getLocalizedName();
     item->SetName(Unicode::wideToNarrow(name));
-    item->SetProperty(cs_keyLocalText, UIString(name.begin(), name.end()));   // vtable +0x2c
+    item->SetProperty(cs_keyLocalText, UIString(name.begin(), name.end()));
     item->SetPropertyNarrow(cs_keyNetworkId, id.getValueString());
     item->SetPropertyBoolean(kind, true);
     item->SetPropertyInteger(cs_keySimpleId, marker.getSimpleIdentifierKey());
     item->SetProperty(cs_keyLocation, UIString(whereText.begin(), whereText.end()));
 }
 
-// the palette's integer pairs "notcolor_Zone<kind>1" / "...2" for the eleven marker kinds, in the order of the setters ..
+// the palette's integer pairs "notcolor_Zone<kind>1" / "...2" for the eleven marker kinds, in the order of the ZoneMapObject setters.
 // A missing property leaves the previous kind's value in place (the two locals are shared).
 void ZoneMap::setZoneMapMembraneCustomizationFields()
 {
@@ -383,10 +382,10 @@ ZoneMap::SwgCuiSpaceZoneMap(UIPage &mapPage)
     Viewer &view = *m_viewer;
     view.setDragNeedsControl(true);
     view.SetContextCapable(true, true);
-    view.SetSelectable(true);             // vtable +0xac
-    view.SetProperty(Viewer::PropertyName::RenderObjectEffects, UIString(u"true"));   // viewer +0x25c := 1
+    view.SetSelectable(true);
+    view.SetProperty(Viewer::PropertyName::RenderObjectEffects, UIString(u"true"));
 
-    // the five map cursors from the root page (dynamic_cast)
+    // the five map cursors, looked up from the root page
     UIPage *const root = UIManager::gUIManager().GetRootPage();
     auto cursorAt = [root](char const *path) -> UICursor *
     {
@@ -423,7 +422,7 @@ ZoneMap::SwgCuiSpaceZoneMap(UIPage &mapPage)
     }
 }
 
-// the callback and the zone object (+0xe0 / +0xe4) through their virtual destructors, then the palette watcher
+// the callback and the zone object through their virtual destructors, then the palette watcher
 ZoneMap::~SwgCuiSpaceZoneMap()
 {
     m_exit = nullptr;
@@ -448,7 +447,7 @@ ZoneMap::~SwgCuiSpaceZoneMap()
     }
 }
 
-// a new scene marks the map for a rebuild (+0xf4)
+// a new scene marks the map for a rebuild
 void ZoneMap::setSceneId(std::string const &scene)
 {
     if (scene == m_sceneId)
@@ -477,7 +476,7 @@ void ZoneMap::performActivate()
     m_refreshZoneMap = true;
 }
 
-// the zone object is dropped (+0xe4, virtual destructor)
+// the zone object is dropped (virtual destructor)
 void ZoneMap::performDeactivate()
 {
     CuiMediator::performDeactivate();
@@ -501,7 +500,7 @@ void ZoneMap::onPlayerMissionCriticalsChanged(CreatureObject const &) { m_modify
 
 // ------------------------------------------------------------------------------------------------------------------------------------------------ the control key
 
-// control pressed shows the rotate cursor (unless a zoom cursor is up, GetMouseCursor vtable +0x94); control released shows the select cursor over
+// control pressed shows the rotate cursor (unless a zoom cursor is up, GetMouseCursor); control released shows the select cursor over
 // a marker and the drag cursor elsewhere
 void ZoneMap::receiveMessage(MessageDispatch::Emitter const &, MessageDispatch::MessageBase const &event)
 {
@@ -523,7 +522,7 @@ void ZoneMap::update(float elapsed)
 {
     if (m_refreshZoneMap || s_rebuildForPalette)
     {
-        // a palette rebuild keeps the camera (gets == 0)
+        // a palette rebuild keeps the camera (populateZoneMap gets reset == false)
         populateZoneMap(!s_rebuildForPalette);
         populateSpaceStationTree();
         populateHyperspacePointTree();
@@ -570,7 +569,7 @@ void ZoneMap::update(float elapsed)
 
     populateNamesInViewer();
 
-    // fld zoom; fmul 100.0f; fadd 0.5f; __ftol; the slider is set only when it shows something else
+    // the zoom as a percentage, rounded by adding 0.5 and truncating; the slider is set only when it shows something else
     if (m_zoomSlider != nullptr)
     {
         float const percent = getParametricZoomTime() * 100.0f;
@@ -602,7 +601,7 @@ void ZoneMap::setParametricZoomTime(float time)
     m_parametricZoomTime = clamped;
 }
 
-// the zoom of the parametric time: (40 - 1) * time + 1
+// the zoom is (40 - 1) * time + 1
 float ZoneMap::calculateZoom() const
 {
     return (cs_zoomFar - cs_zoomNear) * m_parametricZoomTime + cs_zoomNear;
@@ -658,7 +657,7 @@ void ZoneMap::pickTargetToLookAt(Object *target, bool setFocusTo)
         return;
     zone->highlightTarget(target, setFocusTo);
     zone->showLookAtFocus(target == nullptr);
-    m_previousLookAtTarget = m_lookAtTarget;   // +0x108 := +0xfc
+    m_previousLookAtTarget = m_lookAtTarget;
     if (setFocusTo)
         m_lerpPreviousLookAtTargetToLookAtTargetSeconds = 0.0f;
 }
@@ -692,7 +691,7 @@ namespace
     }
 }
 
-// a box set or cleared: the box's marker kind is shown or hidden on an existing zone object; the names box asks for a new name layout (+0x13c)
+// the box's marker kind is shown (on) or hidden (off) on an existing zone object; the names box asks for a new name layout (+0x13c)
 void ZoneMap::OnCheckboxSet(UIWidget *widget)
 {
     UICheckbox *const boxes[] = { m_showAsteroids, m_showNebulas, m_showHyperspacePoint, m_showSpaceStations, m_showWaypoints, m_showMissionCritical, m_showPlayerShip };
@@ -723,7 +722,7 @@ void ZoneMap::OnCheckboxUnset(UIWidget *widget)
         m_textAndLocationsChanged = true;
 }
 
-// fild value; fmul 0.01f
+// the slider value times 0.01f
 void ZoneMap::OnSliderbarChanged(UIWidget *widget)
 {
     if (widget != m_zoomSlider || m_zoomSlider == nullptr)
@@ -759,8 +758,8 @@ bool ZoneMap::OnMessage(UIWidget *widget, UIMessage const &event)
                 showCursor(view, (under != nullptr) ? m_selectCursor : m_dragCursor);
                 if (event.Modifiers.LeftMouseDown)
                 {
-                    // dragging slides the camera in the screen plane: right = forward x world up, up = forward x right (the viewer's forward
-                    // world up); every product and sum in the machine code's order
+                    // dragging slides the camera in the screen plane: right = forward x world up, up = forward x right (the viewer's forward,
+                    // world up); every product and sum in the original's order
                     int const pulledX = m_lastMousePoint.x - event.MouseCoords.x;
                     int const pulledY = m_lastMousePoint.y - event.MouseCoords.y;
                     Vector const k(view.getCameraForward());
@@ -777,7 +776,7 @@ bool ZoneMap::OnMessage(UIWidget *widget, UIMessage const &event)
         }
         else if (event.Type == UIMessage::MouseWheel && event.Modifiers.isControlDown())
         {
-            // fild; fmul 0.2f; fchs; faddp
+            // each wheel notch lowers the parametric zoom time by cs_wheelStep
             float const notches = static_cast<float>(static_cast<int>(event.Data));
             showCursor(view, (notches <= 0.0f) ? m_zoomOutCursor : m_zoomInCursor);
             setParametricZoomTime(getParametricZoomTime() + -(notches * cs_wheelStep));
@@ -830,7 +829,7 @@ bool ZoneMap::OnMessage(UIWidget *widget, UIMessage const &event)
         }
     }
 
-    m_lastMousePoint = event.MouseCoords;   // +0x11c / +0x120
+    m_lastMousePoint = event.MouseCoords;
     return true;
 }
 
@@ -840,7 +839,7 @@ bool ZoneMap::OnMessage(UIWidget *widget, UIMessage const &event)
 // four waypoint categories: active, inactive, active poi, inactive poi -- gathered in that order)
 UIDataSourceContainer *ZoneMap::findItemFromZoneObjectData(Marker const *marker) const
 {
-    UIDataSourceContainer *const root = (m_detailTree != nullptr) ? m_detailTree->GetDataSourceContainer() : nullptr;   // tree +0x120
+    UIDataSourceContainer *const root = (m_detailTree != nullptr) ? m_detailTree->GetDataSourceContainer() : nullptr;
     if (root == nullptr)
         return nullptr;
 
@@ -869,7 +868,7 @@ UIDataSourceContainer *ZoneMap::findItemFromZoneObjectData(Marker const *marker)
     for (int index = 0; index < categoryCount; ++index)
     {
         if (UIBaseObject *const node = root->GetChild(categories[index]))
-            node->GetChildren(candidates);   // vtable +0x50
+            node->GetChildren(candidates);
     }
 
     int const wanted = marker->getSimpleIdentifierKey();
@@ -1039,8 +1038,8 @@ std::vector<std::string> ZoneMap::buildContextOptions(Marker const *pickedObject
     return offered;
 }
 
-// a popup with the page's popup style, a title row (the item's LocalText, else the zone's planet name; IsLabel
-// false), one localized row per option (zone_map_context:<name>), at the last mouse point, owned by the UI manager from then on
+// Builds a popup with the page's popup style: a title row (the item's LocalText, else the zone's planet name; IsLabel
+// false) and one localized row per option (zone_map_context:<name>).  It opens at the last mouse point and the UI manager owns it from then on.
 void ZoneMap::createContextMenu(Marker const *pickedObject, UIDataSourceContainer const *pickedItem)
 {
     if (pickedObject != nullptr && pickedItem != nullptr && itemSimpleIdentifierKey(pickedItem) != pickedObject->getSimpleIdentifierKey())
@@ -1056,7 +1055,7 @@ void ZoneMap::createContextMenu(Marker const *pickedObject, UIDataSourceContaine
 
     UIString heading = StringId("planet_n", Game::getNonInstanceSceneId()).localize();
     if (pickedItem != nullptr)
-        pickedItem->GetProperty(cs_keyLocalText, heading);   // vtable +0x34
+        pickedItem->GetProperty(cs_keyLocalText, heading);
     menu->AddItem("label", heading)->SetPropertyBoolean(cs_keyIsLabel, false);
     for (std::string const &option : options)
         menu->AddItem(option, StringId("zone_map_context", option).localize());
@@ -1100,7 +1099,7 @@ void ZoneMap::OnPopupMenuSelection(UIWidget *widget)
     if (activate || chosen == PopupItems::waypoint_deactivate)
     {
         waypoint->setWaypointActive(activate);
-        // a point of interest waypoint is not reported by the datapad, so the map refreshes its own lists (flags +0x3c0 bit 0)
+        // a point of interest waypoint is not reported by the datapad, so the map refreshes its own lists
         if (waypoint->isPoi())
             m_modifyWaypoints = true;
     }
@@ -1131,7 +1130,6 @@ void ZoneMap::populateZoneMap(bool reset)
     ZoneMapObject::createHyperspacePoints(zone);
     ZoneMapObject::createSpaceStations(zone);
 
-    // the checked flag is the box's +0x108 byte
     auto checked = [](UICheckbox *box) { return box != nullptr && box->IsChecked(); };
     zone->showAsteroid(checked(m_showAsteroids));
     zone->showNebula(checked(m_showNebulas));
@@ -1197,7 +1195,7 @@ void ZoneMap::populateZoneMap(bool reset)
 }
 
 // The seven populate functions of the original are one routine over a different category node: the node (a data source base below the
-// tree's root) gets the title ui_zone_map:<titleId> and one item per marker -- the static lists without a network id (NetworkId::cms_invalid,
+// tree's root) gets the title ui_zone_map:<titleId> and one item per marker -- the static lists without a network id (NetworkId::cms_invalid),
 // the maps with theirs -- flagged with the kind property.
 void ZoneMap::populateCategory(char const *categoryName, char const *titleId, ZoneMapObject::StaticZoneObjects const *statics,
                                ZoneMapObject::DynamicZoneObjects const *dynamics, char const *kindPropertyName)
@@ -1205,17 +1203,17 @@ void ZoneMap::populateCategory(char const *categoryName, char const *titleId, Zo
     if (m_zoneMapObject == nullptr || m_detailTree == nullptr)
         return;
     UIDataSourceContainer *const root = m_detailTree->GetDataSourceContainer();
-    UIDataSourceBase *const node = (root != nullptr) ? dynamic_cast<UIDataSourceBase *>(root->GetChild(categoryName)) : nullptr;   // vtable +0x4c
+    UIDataSourceBase *const node = (root != nullptr) ? dynamic_cast<UIDataSourceBase *>(root->GetChild(categoryName)) : nullptr;
     if (node == nullptr)
         return;
 
-    node->SetProperty(cs_keyLocalText, StringId("ui_zone_map", titleId).localize());   // vtable +0x2c
-    node->Clear();                                                                     // vtable +0x74
+    node->SetProperty(cs_keyLocalText, StringId("ui_zone_map", titleId).localize());
+    node->Clear();
     UILowerString const kind(kindPropertyName);
     if (statics != nullptr)
     {
         for (Marker const &marker : *statics)
-            node->AddChild(newItem(NetworkId::cms_invalid, marker, kind));   // vtable +0x40
+            node->AddChild(newItem(NetworkId::cms_invalid, marker, kind));
     }
     if (dynamics != nullptr)
     {

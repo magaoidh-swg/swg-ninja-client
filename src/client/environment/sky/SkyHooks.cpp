@@ -33,7 +33,7 @@ namespace
 
     bool setGradientSkyTime(Appearance *appearance, float time)
     {
-        GradientSkyAppearance *const gradientSky = dynamic_cast<GradientSkyAppearance *>(appearance);   // the RTTI test of the original caller
+        GradientSkyAppearance *const gradientSky = dynamic_cast<GradientSkyAppearance *>(appearance);   // the RTTI test of the original's caller
         if (!gradientSky)
             return false;
         gradientSky->setTime(time);

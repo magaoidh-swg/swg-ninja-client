@@ -21,7 +21,7 @@ namespace CombatHud
         int getRecvUncompressedBytesPerSecond();
         int getSendUncompressedBytesPerSecond();
 
-        int getUpdateCount();                  // the update calls so far (the Game loop calls it)
+        int getUpdateCount();                  // the update calls so far (the Game loop makes one per frame)
         void setSource(const Source *source);  // nullptr = the NetworkHandler counters
         void reset();                          // tests: zero the statics
     }

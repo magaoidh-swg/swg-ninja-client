@@ -1,4 +1,4 @@
-// SharedCreatureObjectTemplate.cpp -- generated from the object template specification; see SharedCreatureObjectTemplate.h.
+// SharedCreatureObjectTemplate.cpp -- generated code (see SharedCreatureObjectTemplate.h).
 #include "SharedCreatureObjectTemplate.h"
 #include "DataTableManager.h"
 #include "MovementTable.h"

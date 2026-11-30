@@ -8,6 +8,7 @@
 #include "Transform.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class IndexedTriangleList;
 class Iff;
@@ -61,9 +62,7 @@ private:
     IndexedTriangleList *m_radarShape;  // +0x28
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ComponentAppearanceTemplate::Part) == 0x34, "Part is 0x34 bytes");
-static_assert(sizeof(ComponentAppearanceTemplate) == 0x2c, "ComponentAppearanceTemplate is 0x2c bytes (allocation size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ComponentAppearanceTemplate::Part) == 0x34, "Part is 0x34 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(ComponentAppearanceTemplate) == 0x2c, "ComponentAppearanceTemplate is 0x2c bytes (allocation size)");
 
 #endif

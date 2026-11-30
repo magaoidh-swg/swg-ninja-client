@@ -1,4 +1,4 @@
-# swg_client_game_residual -- the remaining small clientGame classes: Species (and its
+# swg_client_game_residual -- the remaining clientGame classes: Species (+ its generated
 # name table), InputActivityManager, ClientHeadTracking, SunTrackingObject, GameAnimationMessageCallback, DroidProgramSizeManager, PreloadedAssetManager and the
 # OverheadMap state / projection logic.
 #
@@ -74,4 +74,9 @@ if(NOT TARGET swg_client_game_residual)
     if(MSVC)
         target_compile_options(swg_client_game_residual PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
     endif()
+endif()
+
+# the x87 blocks of this library as ml64 routines on x64 (cmake/SwgClientX87.cmake; nothing on x86)
+if(TARGET swg_client_game_residual)
+    swg_use_client_x87(swg_client_game_residual)
 endif()

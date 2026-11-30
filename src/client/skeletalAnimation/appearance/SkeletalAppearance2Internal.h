@@ -79,6 +79,7 @@ namespace SkeletalAppearance2Internal
     extern float s_batchRendererStartFarFraction;
     extern LodInfo s_lodInfoArray[cs_maxLodCount];
     extern SkeletalAppearance2::Services s_services;
+    extern bool s_fastAppearances;                              // improvement: [ClientImprovements] fastAppearances
 
     void reportUnimplementedService(const char *name);
 

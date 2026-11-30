@@ -23,7 +23,7 @@ private:
 class SwitcherTemplate
 {
 public:
-    static SwitcherTemplate *create(Iff &iff);            // dispatch (SwitcherTemplate::create)
+    static SwitcherTemplate *create(Iff &iff);            // the dispatch (SwitcherTemplate::create)
     virtual ~SwitcherTemplate();
     virtual Switcher *create() const = 0;
 protected:

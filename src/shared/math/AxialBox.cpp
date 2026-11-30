@@ -6,9 +6,36 @@ AxialBox::AxialBox() : m_min(Vector::maxXYZ), m_max(Vector::negativeMaxXYZ) {}
 // per axis the smaller coordinate becomes min.
 AxialBox::AxialBox(const Vector &a, const Vector &b)
 {
-    if (b.x <= a.x) { m_min.x = b.x; m_max.x = a.x; } else { m_min.x = a.x; m_max.x = b.x; }
-    if (b.y <= a.y) { m_min.y = b.y; m_max.y = a.y; } else { m_min.y = a.y; m_max.y = b.y; }
-    if (a.z < b.z)  { m_min.z = a.z; m_max.z = b.z; } else { m_min.z = b.z; m_max.z = a.z; }
+    if (b.x <= a.x)
+    {
+        m_min.x = b.x;
+        m_max.x = a.x;
+    }
+    else
+    {
+        m_min.x = a.x;
+        m_max.x = b.x;
+    }
+    if (b.y <= a.y)
+    {
+        m_min.y = b.y;
+        m_max.y = a.y;
+    }
+    else
+    {
+        m_min.y = a.y;
+        m_max.y = b.y;
+    }
+    if (a.z < b.z)
+    {
+        m_min.z = a.z;
+        m_max.z = b.z;
+    }
+    else
+    {
+        m_min.z = b.z;
+        m_max.z = a.z;
+    }
 }
 
 AxialBox::AxialBox(const Range &rX, const Range &rY, const Range &rZ)
@@ -32,10 +59,24 @@ void AxialBox::add(const Vector &v)
         addMax(v);
         return;
     }
-    if (m_min.x <= v.x) { if (m_max.x < v.x) m_max.x = v.x; } else m_min.x = v.x;
-    if (m_min.y <= v.y) { if (m_max.y < v.y) m_max.y = v.y; } else m_min.y = v.y;
-    if (v.z < m_min.z) m_min.z = v.z;
-    else if (m_max.z < v.z) m_max.z = v.z;
+    if (m_min.x <= v.x)
+    {
+        if (m_max.x < v.x)
+            m_max.x = v.x;
+    }
+    else
+        m_min.x = v.x;
+    if (m_min.y <= v.y)
+    {
+        if (m_max.y < v.y)
+            m_max.y = v.y;
+    }
+    else
+        m_min.y = v.y;
+    if (v.z < m_min.z)
+        m_min.z = v.z;
+    else if (m_max.z < v.z)
+        m_max.z = v.z;
 }
 
 void AxialBox::addMin(const Vector &v)

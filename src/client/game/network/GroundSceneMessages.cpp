@@ -36,8 +36,8 @@ namespace
     }
 
     // GroundScene::receiveMessage (UpdateTransformMessage, controller message 0x71) and .. (UpdateTransformWithParentMessage
-    // 0xf1): the object's controller (Object +0x2c) takes the transform.  A ClientController whose owner is still setting its baselines handles it at
-    // once (vtable +0x20, flags 0x14); otherwise it is queued with the controller (flags 0x14).  The speed byte goes as a float.
+    // 0xf1): the object's controller takes the transform.  A ClientController whose owner is still setting its baselines handles it at
+    // once (flags 0x14); otherwise it is queued with the controller (flags 0x14).  The speed byte goes as a float.
     template <typename Data>
     void deliverTransform(int64_t objectId, int message, const Data &data)
     {
@@ -160,7 +160,7 @@ void GroundSceneMessages::registerAll()
         };
         m_handlers[GameNetworkMessage::calculateType(n)] = std::move(e);
     }
-    // the receivers of other packages (addExternalHandler); a type the store decodes itself keeps its own handler, a type it only parses (regNoop, e.g. the
+    // the receivers of other libraries (addExternalHandler); a type the store decodes itself keeps its own handler, a type it only parses (regNoop, e.g. the
     // chat room messages CuiChatRoomBindings::registerNetworkHandlers routes to CuiChatRoomManager) goes to the external receiver
     for (const auto &external : externalHandlers())
     {
@@ -208,8 +208,8 @@ GroundSceneMessages::Result GroundSceneMessages::handleMessage(const uint8_t *da
         ++m_unimplemented[type];
         return Result::Unimplemented;
     }
-    WorldMessageStats &st = m_stats[it->second.name];
-    m_currentStats = &st;
+    WorldMessageStats &messageStats = m_stats[it->second.name];
+    m_currentStats = &messageStats;
     Archive::ReadIterator ri(data, size);
     try
     {
@@ -217,16 +217,16 @@ GroundSceneMessages::Result GroundSceneMessages::handleMessage(const uint8_t *da
     }
     catch (const Archive::ReadException &e)
     {
-        ++st.parseErrors;
+        ++messageStats.parseErrors;
         problem(it->second.name + " (" + std::to_string(size) + " bytes): " + e.what());
         m_currentStats = nullptr;
         return Result::ParseError;
     }
-    ++st.handled;
+    ++messageStats.handled;
     if (ri.getSize())
     {
-        ++st.leftoverMessages;
-        st.leftoverBytes += ri.getSize();
+        ++messageStats.leftoverMessages;
+        messageStats.leftoverBytes += ri.getSize();
     }
     m_currentStats = nullptr;
     return Result::Handled;
@@ -339,16 +339,16 @@ void GroundSceneMessages::onBaselines(const BaselinesMessage &m)
     else if (!parsed->ok || parsed->leftover)
     {
         // a recognised package that does not parse exactly counts against BaselinesMessage
-        WorldMessageStats &st = m_stats["BaselinesMessage"];
+        WorldMessageStats &messageStats = m_stats["BaselinesMessage"];
         if (!parsed->ok)
         {
-            ++st.parseErrors;
+            ++messageStats.parseErrors;
             problem("Baselines " + ObjectTag::toString(parsed->tag) + "#" + std::to_string(parsed->package) + " (" + std::to_string(p.getSize()) + " bytes): " + parsed->error);
         }
         if (parsed->leftover)
         {
-            ++st.leftoverMessages;
-            st.leftoverBytes += parsed->leftover;
+            ++messageStats.leftoverMessages;
+            messageStats.leftoverBytes += parsed->leftover;
         }
     }
     if (!o.tag)
@@ -374,17 +374,17 @@ void GroundSceneMessages::onBaselines(const BaselinesMessage &m)
 
 void GroundSceneMessages::applyBaseline(WorldObjectRecord &o, const BaselinesMessage &m)
 {
-    const ParsedBaseline &pb = *o.baselines[m.getPackageId()];
-    if (!pb.ok)
+    const ParsedBaseline &parsedBaseline = *o.baselines[m.getPackageId()];
+    if (!parsedBaseline.ok)
         return;
-    if (const Creature3 *c = std::get_if<Creature3>(&pb.data))
+    if (const Creature3 *c = std::get_if<Creature3>(&parsedBaseline.data))
     {
         o.posture = c->posture;
         o.name = c->tangible.customName;
     }
-    else if (const TangibleShared3 *t = std::get_if<TangibleShared3>(&pb.data))
+    else if (const TangibleShared3 *t = std::get_if<TangibleShared3>(&parsedBaseline.data))
         o.name = t->customName;
-    else if (const Player3 *p = std::get_if<Player3>(&pb.data))
+    else if (const Player3 *p = std::get_if<Player3>(&parsedBaseline.data))
         o.name = p->intangible.customName;
 }
 
@@ -392,22 +392,22 @@ void GroundSceneMessages::onDeltas(const DeltasMessage &m)
 {
     auto it = m_objects.find(m.getObjectId());
     const Archive::ByteStream &p = m.getPayload();
-    ParsedDeltas pd;
-    parseDeltaPackage(m.getTypeTag(), m.getPackageId(), p.getBuffer(), p.getSize(), pd);
-    WorldMessageStats &st = m_stats["DeltasMessage"];
-    if (!pd.known)
-        ++st.unimplementedPackages;
+    ParsedDeltas parsedDeltas;
+    parseDeltaPackage(m.getTypeTag(), m.getPackageId(), p.getBuffer(), p.getSize(), parsedDeltas);
+    WorldMessageStats &messageStats = m_stats["DeltasMessage"];
+    if (!parsedDeltas.known)
+        ++messageStats.unimplementedPackages;
     else
     {
-        if (!pd.ok)
+        if (!parsedDeltas.ok)
         {
-            ++st.parseErrors;
-            problem("Deltas " + ObjectTag::toString(pd.tag) + "#" + std::to_string(pd.package) + " (" + std::to_string(p.getSize()) + " bytes): " + pd.error);
+            ++messageStats.parseErrors;
+            problem("Deltas " + ObjectTag::toString(parsedDeltas.tag) + "#" + std::to_string(parsedDeltas.package) + " (" + std::to_string(p.getSize()) + " bytes): " + parsedDeltas.error);
         }
-        if (pd.leftover)
+        if (parsedDeltas.leftover)
         {
-            ++st.leftoverMessages;
-            st.leftoverBytes += pd.leftover;
+            ++messageStats.leftoverMessages;
+            messageStats.leftoverBytes += parsedDeltas.leftover;
         }
     }
     if (it == m_objects.end())
@@ -421,37 +421,37 @@ void GroundSceneMessages::onDeltas(const DeltasMessage &m)
             {
                 Archive::ReadIterator payload(p);
                 clientObject->applyDeltas(m.getPackageId(), payload);
-                clientObject->scheduleForAlter();                       // vtable +0x3c
+                clientObject->scheduleForAlter();
             }
             catch (const Archive::ReadException &e)
             {
-                ++st.parseErrors;
+                ++messageStats.parseErrors;
                 problem("real object deltas " + ObjectTag::toString(m.getTypeTag()) + "#" + std::to_string(m.getPackageId()) + ": " + e.what());
             }
         }
-    if (!pd.ok)
+    if (!parsedDeltas.ok)
         return;
-    auto bit = o.baselines.find(m.getPackageId());
-    for (const DeltaField &f : pd.fields)
+    auto baselineIt = o.baselines.find(m.getPackageId());
+    for (const DeltaField &f : parsedDeltas.fields)
     {
-        ++m_deltaOperands[ObjectTag::toString(pd.tag) + "#" + std::to_string(pd.package) + ":" + std::to_string(f.index)];
+        ++m_deltaOperands[ObjectTag::toString(parsedDeltas.tag) + "#" + std::to_string(parsedDeltas.package) + ":" + std::to_string(f.index)];
         // posture lives in CREO3 operand 11
         if (m.getTypeTag() == ObjectTag::CREO && m.getPackageId() == 3 && f.index == 11)
         {
             o.posture = static_cast<uint8_t>(f.u);
-            if (bit != o.baselines.end())
-                if (Creature3 *c = std::get_if<Creature3>(&bit->second->data))
+            if (baselineIt != o.baselines.end())
+                if (Creature3 *c = std::get_if<Creature3>(&baselineIt->second->data))
                     c->posture = o.posture;
         }
-        else if (m.getTypeTag() == ObjectTag::CREO && m.getPackageId() == 6 && f.index == 2 && bit != o.baselines.end())
+        else if (m.getTypeTag() == ObjectTag::CREO && m.getPackageId() == 6 && f.index == 2 && baselineIt != o.baselines.end())
         {
-            if (Creature6 *c = std::get_if<Creature6>(&bit->second->data))
+            if (Creature6 *c = std::get_if<Creature6>(&baselineIt->second->data))
                 c->level = static_cast<uint16_t>(f.u);
         }
-        else if (m.getTypeTag() == ObjectTag::CREO && m.getPackageId() == 6 && (f.index == 13 || f.index == 14) && bit != o.baselines.end())
+        else if (m.getTypeTag() == ObjectTag::CREO && m.getPackageId() == 6 && (f.index == 13 || f.index == 14) && baselineIt != o.baselines.end())
         {
             // HAM / maxHAM: apply "change element" (cmd 2) updates -- the only kind the server sends in the capture
-            if (Creature6 *c = std::get_if<Creature6>(&bit->second->data))
+            if (Creature6 *c = std::get_if<Creature6>(&baselineIt->second->data))
             {
                 std::vector<int32_t> &v = f.index == 13 ? c->ham : c->maxHam;
                 Archive::ReadIterator r(f.raw.data(), f.raw.size());
@@ -492,8 +492,8 @@ void GroundSceneMessages::onContainment(const UpdateContainmentMessage &m)
 
 void GroundSceneMessages::onTransform(const UpdateTransformMessage &m)
 {
-    // the original hands the transform to the object's controller; without this, creatures and other players moved only on the DataTransform controller
-    // messages, so a creature the server had already moved next to the player still stood where it was drawn (seen as melee hits from far away)
+    // the original hands the transform to the object's controller: creatures and other players follow these updates, not only the DataTransform
+    // controller messages
     deliverTransform(m.getObjectId(), 0x71, MessageQueueDataTransform(static_cast<uint32_t>(m.getSequence()),
                                                                       messageTransform(m.getPositionX(), m.getPositionY(), m.getPositionZ(), m.getDirection()),
                                                                       floatBits(static_cast<float>(static_cast<int>(m.getSpeed())))));

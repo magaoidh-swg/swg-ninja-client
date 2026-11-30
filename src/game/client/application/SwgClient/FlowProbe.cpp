@@ -41,13 +41,34 @@ namespace
     // ---- Core3 / engine3 BaseMessage: little endian, ascii = u16 length + bytes -----------------------------------------------------------------------------------------
     struct Core3Packet
     {
-        std::vector<uint8_t> b;
-        void insertByte(unsigned v) { b.push_back(static_cast<uint8_t>(v)); }
-        void insertShort(unsigned v) { insertByte(v & 0xff); insertByte((v >> 8) & 0xff); }
-        void insertInt(uint32_t v) { insertShort(v & 0xffff); insertShort(v >> 16); }
-        void insertLong(uint64_t v) { insertInt(static_cast<uint32_t>(v & 0xffffffffull)); insertInt(static_cast<uint32_t>(v >> 32)); }
-        void insertFloat(float f) { uint32_t v; std::memcpy(&v, &f, 4); insertInt(v); }
-        void insertAscii(const std::string &s) { insertShort(static_cast<unsigned>(s.size())); b.insert(b.end(), s.begin(), s.end()); }
+        std::vector<uint8_t> bytes;
+        void insertByte(unsigned v) { bytes.push_back(static_cast<uint8_t>(v)); }
+        void insertShort(unsigned v)
+        {
+            insertByte(v & 0xff);
+            insertByte((v >> 8) & 0xff);
+        }
+        void insertInt(uint32_t v)
+        {
+            insertShort(v & 0xffff);
+            insertShort(v >> 16);
+        }
+        void insertLong(uint64_t v)
+        {
+            insertInt(static_cast<uint32_t>(v & 0xffffffffull));
+            insertInt(static_cast<uint32_t>(v >> 32));
+        }
+        void insertFloat(float f)
+        {
+            uint32_t v;
+            std::memcpy(&v, &f, 4);
+            insertInt(v);
+        }
+        void insertAscii(const std::string &s)
+        {
+            insertShort(static_cast<unsigned>(s.size()));
+            bytes.insert(bytes.end(), s.begin(), s.end());
+        }
     };
 
     // a message of the server reaches every receiver connected to its name, the way GameNetwork's connection emits it
@@ -85,7 +106,12 @@ namespace
         }
     };
 
-    std::string num(long long v) { char buffer[48]; std::snprintf(buffer, sizeof(buffer), "%lld", v); return buffer; }
+    std::string num(long long v)
+    {
+        char buffer[48];
+        std::snprintf(buffer, sizeof(buffer), "%lld", v);
+        return buffer;
+    }
 
     // ---- travel --------------------------------------------------------------------------------------------------------------------------------------------------------
     void travelFlow(Result &r)
@@ -98,7 +124,7 @@ namespace
             p.insertAscii("naboo");
             p.insertAscii("Theed Spaceport");
             p.insertByte(0);
-            emit(p.b);
+            emit(p.bytes);
         }
         runFrames(4);
         SwgCuiTicketPurchase *const window = dynamic_cast<SwgCuiTicketPurchase *>(CuiMediatorFactory::get("WS_TicketPurchase", false));
@@ -127,7 +153,7 @@ namespace
             for (const Point &pt : points) p.insertInt(pt.tax);
             p.insertInt(3);
             for (const Point &pt : points) p.insertByte(pt.starport);
-            emit(p.b);
+            emit(p.bytes);
         }
         runFrames(2);
         const SwgCuiTicketPurchase::PlanetMap::const_iterator naboo = window->getPlanets().find("naboo");
@@ -156,7 +182,7 @@ namespace
             p.insertAscii("corellia");
             p.insertAscii("Coronet Starport");
             p.insertByte(0);
-            emit(p.b);
+            emit(p.bytes);
         }
         runFrames(4);
         SwgCuiTicketPurchase *const again = dynamic_cast<SwgCuiTicketPurchase *>(CuiMediatorFactory::get("WS_TicketPurchase", false));
@@ -176,7 +202,7 @@ namespace
             p.insertInt(0xE8A54DC1);
             p.insertLong(0x0000000300000077ull);
             p.insertAscii("object/building/player/shared_player_house_corellia_small_style_01.iff");
-            emit(p.b);
+            emit(p.bytes);
         }
         runFrames(3);
         CuiMediator *const placement = CuiMediatorFactory::get("StructurePlacement", false);
@@ -204,7 +230,7 @@ namespace
             p.insertInt(static_cast<uint32_t>(std::strlen(list)));
             for (const char *c = list; *c; ++c)
                 p.insertShort(static_cast<unsigned char>(*c));
-            emit(p.b);
+            emit(p.bytes);
         }
         runFrames(3);
         CuiWorkspace *const workspace = SwgCuiStructureHost::getGameWorkspace();
@@ -227,8 +253,8 @@ namespace
         p.insertByte(package);
         p.insertInt(static_cast<uint32_t>(updates.size() + 2));
         p.insertShort(updateCount);
-        p.b.insert(p.b.end(), updates.begin(), updates.end());
-        return p.b;
+        p.bytes.insert(p.bytes.end(), updates.begin(), updates.end());
+        return p.bytes;
     }
 
     void danceFlow(Result &r, GroundScene &scene)
@@ -249,7 +275,7 @@ namespace
             u.insertInt(4242);
             u.insertShort(0x0C);
             u.insertInt(1);
-            emit(core3Delta(id, creo, 6, u.b, 2));
+            emit(core3Delta(id, creo, 6, u.bytes, 2));
         }
         runFrames(2);
         r.check("dance: a CreatureObjectDeltaMessage6 from the server reaches the player through the router's object store", creature->getPerformanceType() == 1 && creature->getPerformanceCounter() == 4242,
@@ -263,7 +289,7 @@ namespace
             Core3Packet u;
             u.insertShort(0x0C);
             u.insertInt(0);
-            emit(core3Delta(id, creo, 6, u.b, 1));
+            emit(core3Delta(id, creo, 6, u.bytes, 1));
         }
         runFrames(2);
         r.check("dance: the performance type 0 ends it", creature->getPerformanceType() == 0, "type " + num(creature->getPerformanceType()));
@@ -329,7 +355,7 @@ namespace
             p.insertLong(static_cast<uint64_t>(player->getNetworkId().getValue()));      // the emote is aimed at the player
             p.insertInt(smile);
             p.insertByte(0x01 | 0x02);
-            emit(p.b);
+            emit(p.bytes);
         }
         runFrames(4);
         callback.disconnect(tap, &SocialTap::onSocial, static_cast<CuiSocialsManager::Messages::SocialReceived *>(nullptr));

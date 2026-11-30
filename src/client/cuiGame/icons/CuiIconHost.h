@@ -1,7 +1,7 @@
-// CuiIconHost.h -- what CuiIconManager needs from neighbours that are reconstructed by other packages or not at all yet.
+// CuiIconHost.h -- what CuiIconManager needs from its neighbours in other libraries.
 //
 // The icon manager talks to Game, the preferences, the socials and combat managers, the object attribute / draft schematic description formatters, the default cursor
-// lookup and the 3D object list widget.  Those are reached through this single interface (as the other cuiGame packages do with their Host classes).  Every method
+// lookup and the 3D object list widget.  Those are reached through this single interface (as the other cuiGame libraries do with their Host classes).  Every method
 // has a default that logs UNIMPLEMENTED once and returns a neutral value; the executable (or a test) installs a host with CuiIconHost::setHost.  The original function
 // behind every method is named.
 #ifndef SWG_CLIENT_CUIGAME_ICONS_CUIICONHOST_H
@@ -42,7 +42,7 @@ public:
     virtual bool formatDraftSchematicDescriptionIfNewer(ClientObject &obj, Unicode::String &header, Unicode::String &description, Unicode::String &attributes, bool minimal, int &lastUpdate);
     // dynamic_cast<const SpriteAppearance *>(object.getAppearance) (with the type descriptor): sprite appearances get a white ambient light
     virtual bool hasSpriteAppearance(const Object &object);
-    // new CuiWidget3dObjectListViewer; NULL when the 3D widget package is not installed
+    // new CuiWidget3dObjectListViewer; NULL from the default host, which does not know the 3D widget
     virtual CuiIconViewer *createObjectListViewer();
 
     static void unimplemented(const char *what);   // logs "UNIMPLEMENTED: <what>" once per distinct text

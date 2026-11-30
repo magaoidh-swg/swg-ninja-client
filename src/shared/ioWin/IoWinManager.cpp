@@ -102,7 +102,7 @@ void IoWinManager::remove()
     if (eventBlockManager)
     {
         delete eventBlockManager;   // dtor + operator delete
-        // the original leaves the pointer dangling (is not cleared); clearing it is unobservable
+        // the original leaves the pointer dangling; clearing it is unobservable
         eventBlockManager = nullptr;
     }
     registerInactivityCallback(nullptr, 0.0f);

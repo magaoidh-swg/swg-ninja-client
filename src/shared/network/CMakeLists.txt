@@ -36,7 +36,7 @@ add_library(swg_shared_network_messages STATIC
 target_include_directories(swg_shared_network_messages PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/networkMessages)
 target_link_libraries(swg_shared_network_messages PUBLIC swg_shared_archive swg_shared_network swg_shared_foundation)
 
-# ObjController payload classes; mutually dependent with swg_shared_network_messages
+# ObjController payload classes (b05); mutually dependent with swg_shared_network_messages
 add_subdirectory(messages/controller)
 # commerce / customer-service / survey / consent messages
 add_subdirectory(messages/commerce)

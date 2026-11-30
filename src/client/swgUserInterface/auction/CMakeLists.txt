@@ -1,7 +1,8 @@
-# swg_client_swgcui_auction -- the bazaar and vendor windows:
+# swg_client_swgcui_auction -- the bazaar and vendor windows.
 #   SwgCuiAuctionListBase, SwgCuiAuctionList, SwgCuiAuctionFilter, SwgCuiAuctionPaneTableModel and the column tables;
-#   SwgCuiAuctionListPane (with the popup helpers), SwgCuiAuctionListView and the type tree builder;
-#   SwgCuiAuctionBid, SwgCuiAuctionBuy, SwgCuiAuctionDetails, SwgCuiAuctionSell, SwgCuiVendor, SwgCuiVendorSetPrice and their registrations.
+#   SwgCuiAuctionListPane with its popup helpers, SwgCuiAuctionListView and the type tree builder;
+#   SwgCuiAuctionBid, SwgCuiAuctionBuy, SwgCuiAuctionDetails, SwgCuiAuctionSell,
+#   SwgCuiVendor, SwgCuiVendorSetPrice and their registrations.
 # Top-level integration (after cuiGame/commerce, cuiGame/overlays, cuiGame/dialogs, uiData, uiMenu, cuiWidgets3d, swgUserInterface/inventory + examine +
 # containers/providers, cuiGame/settings, game/datapad, game/community; before swgUserInterface/core):
 #     add_subdirectory(src/client/swgUserInterface/auction)

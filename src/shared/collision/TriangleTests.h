@@ -5,13 +5,14 @@
 #include "Shapes3d.h"
 #include "Triangle3d.h"
 #include "AxialBox.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct Plane3d
 {
     Vector point;    // +0
     Vector normal;   // +0xc
 };
-static_assert(sizeof(Plane3d) == 24, "Plane3d is {point, normal}");
+SWG_PORTABLE_LAYOUT(sizeof(Plane3d) == 24, "Plane3d is {point, normal}");
 
 enum HitResult
 {
@@ -55,7 +56,7 @@ namespace Intersect3d
 
     // does the triangle touch the box?  (a corner inside, else the triangle plane against the box sphere, the box edges
     // against the triangle and the triangle edges against the box faces)
-    // Vector::inPolygon(v0, v1, v2) with the x87 evaluation order of the binary (the sharedMath version is a float approximation)
+    // Vector::inPolygon(v0, v1, v2) with the x87 evaluation order of the binary (forwards to sharedMath's Vector::inPolygon)
     bool pointInTriangle(const Vector &point, const Vector &v0, const Vector &v1, const Vector &v2);
     bool intersectTriangleBox(const AxialBox &box, const Vector &point1, const Vector &point2, const Vector &point3);
 }

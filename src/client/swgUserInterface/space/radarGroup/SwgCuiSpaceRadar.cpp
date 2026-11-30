@@ -38,12 +38,12 @@ const char *const SwgCuiSpaceRadar::RadarPlanarPage = "radarPlanar";
 
 namespace
 {
-    // the condition bit +0x38e & 1 (the ship is docking: C_docking, the third byte of the condition word at +0x38c)
+    // the TangibleObject condition bit C_docking: the ship is docking
     const unsigned int kConditionDocking = 0x10000u;
 
     UIString numberText(long value)
     {
-        char buffer[0x40];
+        char buffer[64];
         std::snprintf(buffer, sizeof(buffer), "%d", static_cast<int>(value));
         return Unicode::narrowToWide(std::string(buffer));
     }
@@ -86,31 +86,31 @@ SwgCuiSpaceRadar::SwgCuiSpaceRadar(UIPage &page)
   m_textLong(nullptr),
   m_rangeIndicatorText(nullptr),
   m_action(nullptr),
-  m_radarMediators(new std::vector<CuiMediator *>),                                          // operator new 0xc
+  m_radarMediators(new std::vector<CuiMediator *>),
   m_radarActiveIndex(-1),
   m_stationImageMap(new std::map<int, UIImage *>),                                           // 0x14 bytes (100 buckets)
   m_stationImageCurrent(nullptr)
 {
-    getPage().SetVisible(true);                                                              // vtable +0xb4
+    getPage().SetVisible(true);
     setLockedAspectRatio(UIFloatPoint::one);
     registerMediatorObject(getPage(), true);
 
     // the icon
     UIImage *iconImage = nullptr;
     getCodeDataObject(TUIImage, iconImage, "iconImage", false);
-    m_iconImage = dynamic_cast<UIImage *>(iconImage->DuplicateObject());                     // on vtable +0x6c
+    m_iconImage = dynamic_cast<UIImage *>(iconImage->DuplicateObject());
     iconImage->SetVisible(false);
 
     CuiWorkspaceIcon *const icon = new CuiWorkspaceIcon(this);
     icon->SetName("RadarIcon");
-    icon->SetSize(UISize(0x20, 0x20));                                                       // vtable +0x78
-    icon->SetBackgroundColor(UIColor(0, 0, 0, 0x32));
-    icon->SetLocation(0, 0x40, false);
+    icon->SetSize(UISize(32, 32));
+    icon->SetBackgroundColor(UIColor(0, 0, 0, 50));
+    icon->SetLocation(0, 64, false);
     m_iconImage->SetSize(icon->GetSize());
     m_iconImage->SetLocation(0, 0, false);
     m_iconImage->SetProperty(UIWidget::PropertyName::PackSize, Unicode::narrowToWide(std::string("1,1")));
-    icon->AddChild(m_iconImage);                                                             // vtable +0x40
-    m_iconImage->Link();                                                                     // vtable +0x68
+    icon->AddChild(m_iconImage);
+    m_iconImage->Link();
     setIcon(icon, icon);
 
     // the action
@@ -140,7 +140,7 @@ SwgCuiSpaceRadar::~SwgCuiSpaceRadar()
     CuiPreferences::getRadarSelectCallback().detachReceiver(*this);
     releaseRadarPages();
     CuiActionManager::removeAction(m_action);
-    delete m_action;                                                                         // vtable [0] with 1
+    delete m_action;
     m_action = nullptr;
     m_rangeIndicatorText = nullptr;
     m_topZoomButton = nullptr;
@@ -156,7 +156,7 @@ SwgCuiSpaceRadar::~SwgCuiSpaceRadar()
 
 SwgCuiSpaceRadar *SwgCuiSpaceRadar::createForHud(UIPage &radarPage)
 {
-    radarPage.SetEnabled(true);                                                              // page, true / false
+    radarPage.SetEnabled(true);                                                              // enabled, then disabled again
     radarPage.SetEnabled(false);
     SwgCuiSpaceRadar *const radar = new SwgCuiSpaceRadar(radarPage);
     radar->setSettingsAutoSizeLocation(true, true);
@@ -184,15 +184,15 @@ void SwgCuiSpaceRadar::update(float deltaTimeSecs)
 {
     CuiMediator::update(deltaTimeSecs);
     CreatureObject *const player = Game::getPlayerCreature();
-    int station = Station_Pilot;
+    int station = Station_Pilot;                                                             // uStack00000004 = 1
     if (player)
     {
-        updateRadar(player->getTransform_o2w().getPosition_p());                             // the translation (+0xc, +0x1c, +0x2c)
+        updateRadar(player->getTransform_o2w().getPosition_p());
         ShipObject *const ship = SpaceRadarServices::getPlayerContainingShip();
         if (ship)
         {
             PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(ship->getController());
-            if (controller && (controller->isAutoPilotEngaged() || controller->isFollowing() || ship->hasCondition(kConditionDocking)))   // the docking condition is +0x38e & 1
+            if (controller && (controller->isAutoPilotEngaged() || controller->isFollowing() || ship->hasCondition(kConditionDocking)))
             {
                 setStationIcon(Station_None);
                 return;
@@ -215,7 +215,7 @@ void SwgCuiSpaceRadar::loadSettings()
     int range = 0;
     if (CuiSettings::loadInteger(getMediatorDebugName(), SettingRange, range))
     {
-        range = clampValue(MinRadarRange, range, MaxRadarRange);                             // 0x40 / 0x2000
+        range = clampValue(MinRadarRange, range, MaxRadarRange);
         Game::setSpaceRadarRange(static_cast<float>(range));
         m_radarDirty = true;
     }
@@ -228,7 +228,7 @@ void SwgCuiSpaceRadar::zoomIn()
         m_radarDirty = true;
         Game::setSpaceRadarRange(static_cast<float>(static_cast<double>(Game::getSpaceRadarRange()) * 0.5));
         CuiSoundManager::play(SoundZoomIn);
-        saveSettings();                                                                      // vtable +0x14
+        saveSettings();
     }
 }
 
@@ -259,17 +259,17 @@ bool SwgCuiSpaceRadar::OnMessage(UIWidget *context, const UIMessage &msg)
 
 void SwgCuiSpaceRadar::updateRadar(const Vector &pos)
 {
-    if (!getPage().IsVisible())                                                              // page +0x7c & 1
+    if (!getPage().IsVisible())
         return;
     const Vector fictional = PlanetMapManager::convertPositionToFictional(Game::getSceneId(), pos);
-    const long x = static_cast<long>(fictional.x);                                           // __ftol
+    const long x = static_cast<long>(fictional.x);
     const long z = static_cast<long>(fictional.z);
     m_textLong->SetLocalText(numberText(x));
-    m_textHeight->SetLocalText(numberText(static_cast<long>(fictional.y)));                  // (+0xb4)
-    m_textLat->SetLocalText(numberText(z));                                                  // (+0xb0)
-    m_rangeIndicatorText->SetLocalText(numberText(static_cast<long>(Game::getSpaceRadarRange())));   // (+0xbc) with __ftol
-    m_lastCoord.x = x;                                                                       // +0x98
-    m_lastCoord.y = z;                                                                       // +0x9c
+    m_textHeight->SetLocalText(numberText(static_cast<long>(fictional.y)));
+    m_textLat->SetLocalText(numberText(z));
+    m_rangeIndicatorText->SetLocalText(numberText(static_cast<long>(Game::getSpaceRadarRange())));   // the range, truncated as by __ftol
+    m_lastCoord.x = x;
+    m_lastCoord.y = z;
     m_radarDirty = false;
 }
 
@@ -280,7 +280,7 @@ void SwgCuiSpaceRadar::buildRadarPages()
     const UIBaseObject::UIObjectList &children = radarPages->GetChildrenRef();
     for (UIBaseObject::UIObjectList::const_iterator i = children.begin(); i != children.end(); ++i)
     {
-        UIPage *const childPage = dynamic_cast<UIPage *>(*i);                                // vtable [0](0x19)
+        UIPage *const childPage = dynamic_cast<UIPage *>(*i);
         if (!childPage)
             continue;
         const char *const name = childPage->GetName().c_str();                               // +8
@@ -296,7 +296,7 @@ void SwgCuiSpaceRadar::buildRadarPages()
             radar->fetch();
             m_radarMediators->push_back(radar);
         }
-        childPage->SetVisible(false);                                                        // vtable +0xb4(0)
+        childPage->SetVisible(false);
     }
 }
 
@@ -305,7 +305,7 @@ void SwgCuiSpaceRadar::releaseRadarPages()
     for (std::vector<CuiMediator *>::iterator i = m_radarMediators->begin(); i != m_radarMediators->end(); ++i)
         if (*i)
             (*i)->release();
-    delete m_radarMediators;                                                                 // operator delete
+    delete m_radarMediators;
     m_radarMediators = nullptr;
 }
 
@@ -334,7 +334,7 @@ CuiMediator *SwgCuiSpaceRadar::getRadarActiveMediator() const
 void SwgCuiSpaceRadar::performCallback()
 {
     setRadarActiveIndex(CuiPreferences::getRadarSelect());
-    getPage().Pack();                                                                        // vtable +0xec
+    getPage().Pack();
     if (CuiMediator *const active = getRadarActiveMediator())
         active->getPage().Pack();
 }
@@ -345,9 +345,9 @@ void SwgCuiSpaceRadar::initializeStations()
     getCodeDataObject(TUIPage, stations, "stations", false);
     stations->SetVisible(true);
     UIBaseObject::UIObjectList children;
-    stations->GetChildren(children);                                                         // vtable +0x50
+    stations->GetChildren(children);
     for (UIBaseObject::UIObjectList::const_iterator i = children.begin(); i != children.end(); ++i)
-        if (UIWidget *const widget = dynamic_cast<UIWidget *>(*i))                           // vtable [0](0xb)
+        if (UIWidget *const widget = dynamic_cast<UIWidget *>(*i))
             widget->SetVisible(false);
 
     UIImage *image = nullptr;

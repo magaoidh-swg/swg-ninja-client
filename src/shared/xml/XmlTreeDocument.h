@@ -4,6 +4,7 @@
 
 #include "CrcStrings.h"
 #include "XmlTreeNode.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class XmlTreeDocument : public PersistentCrcString
 {
@@ -24,8 +25,6 @@ private:
     int   m_referenceCount;    // +0x14
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(XmlTreeDocument) == 0x18, "XmlTreeDocument is operator new(0x18) in the original");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(XmlTreeDocument) == 0x18, "XmlTreeDocument is operator new(0x18) in the original");
 
 #endif

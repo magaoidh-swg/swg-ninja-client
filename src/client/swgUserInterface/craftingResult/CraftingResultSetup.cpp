@@ -20,7 +20,7 @@ namespace
 
 void CraftingResultSetup::registerMediators()
 {
-    registerOne<SwgCuiCraftCustomize>();         // "WS_CraftCustomize"
+    registerOne<SwgCuiCraftCustomize>();         // Constructor vtable 0x15ee... ("WS_CraftCustomize")
     registerOne<SwgCuiCraftExperiment>();
     registerOne<SwgCuiCraftOption>();
     registerOne<SwgCuiCraftSummary>();

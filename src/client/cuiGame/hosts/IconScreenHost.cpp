@@ -1,8 +1,8 @@
 // IconScreenHost.cpp -- the production CuiIconHost of CuiIconManager.
 //
-// The 3D widget package (CuiWidgets3dBindings) installs a CuiIconHost that only creates the object list viewer; every other service of the icon manager stayed on
-// the logging defaults of the icons package, although each original it names is reconstructed by now.  This host forwards them to those reconstructions and hands the
-// viewer factory to the host it replaces (so the widget is still created).  Nothing here answers on its own.
+// The 3D widget library (CuiWidgets3dBindings) installs a CuiIconHost that only creates the object list viewer; every other service of the icon manager would stay on
+// the logging defaults of the icons library.  This host forwards them to the reconstructed originals and hands the
+// viewer factory to the host it replaces (so the 3D viewer widget is still created).  Nothing here answers on its own.
 #include "ScreenHostsInternal.h"
 
 #include "Appearance.h"

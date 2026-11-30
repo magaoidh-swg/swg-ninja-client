@@ -44,17 +44,18 @@ void SetupClientTerrain::install(const ConfigFile &config, int systemMemoryMegab
 {
     s_installed = true;
     ConfigClientTerrain::install(config);
-    TerrainEnvironmentConfig::install(&config);                                                 // the mirror of the same values (GroundEnvironment reads it)
+    TerrainEnvironmentConfig::install(&config);                                                 // a second copy of the same values (GroundEnvironment reads it)
     ProceduralTerrainAppearance::setMaximumNumberOfChunksAllowed(ConfigClientTerrain::getMaximumNumberOfChunksAllowed());
     ClientProceduralTerrainAppearanceTemplate::install();
     ClientProceduralTerrainAppearance::install(systemMemoryMegabytes);
+    ClientProceduralTerrainAppearance::configureSafeTeardown(&config);                          // improvement, no counterpart in the original: [ClientImprovements] safeTeardown
     ClientRadialFloraManager::install();
     ClientStaticRadialFloraManager::install();
     ClientDynamicRadialFloraManager::install();
     ClientGlobalWaterManager2::install();
     ClientSpaceTerrainAppearanceTemplate::install();                                            // the 'STAT' binding of the space zones
     CelestialObject::install();
-    // The original calls two empty install functions here.
+    // two more install functions of the original are empty and have no counterpart here
     PlanetAppearanceTemplate::install();
     StarAppearance::install();
     SkyBoxAppearance::install();

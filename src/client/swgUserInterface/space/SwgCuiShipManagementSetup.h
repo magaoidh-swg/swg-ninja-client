@@ -7,12 +7,12 @@
 //   "WS_ShipChoose"  "/space.shipchoose"  SwgCuiShipChoose
 //   "WS_ShipView"  "/space.shipview"  SwgCuiShipView
 // The windows are opened by the HUD window managers:
-//   SwgCuiHudWindowManagerGround::spawnShipChoose / spawnShipView hand the activated window to SwgCuiToolbarHost::services.windowAction("shipChoose" /
-//   "shipView", window, a, b) -> setTerminal / setShip + setTerminal (installHooks chains that action);
+//   SwgCuiHudWindowManagerGround::spawnShipChoose / spawnShipView hand the activated window to SwgCuiToolbarHost::services.windowAction("shipChoose"
+//   "shipView", window, a, b) -> setTerminal / setShip + setTerminal (installHooks chains that action)
 //   SwgCuiHudAction::performAction "manageShipComponents" -> SwgCuiHudWindowManager::spawnShipComponentManagement (installHooks chains
 //   SwgCuiToolbarHost::services().routeAction; spawnShipComponentManagement below is that function);
-//   SwgCuiHudActionSpace "shipComponentDetail" -> SwgCuiHudWindowManagerSpace::spawnShipComponentDetail (the
-//   space HUD host calls SwgCuiShipComponentDetail::setShip).
+//   SwgCuiHudActionSpace "shipComponentDetail" -> SwgCuiHudWindowManagerSpace::spawnShipComponentDetail (space/hud; the production space HUD
+//   host calls SwgCuiShipComponentDetail::setShip).
 // installHooks also adds the "Ship" command parser (and its "WeaponGroup" sub parser) to the sub parsers of SwgCuiCommandParserDefault (called by the default
 // parser constructor).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_SPACE_SWGCUISHIPMANAGEMENTSETUP_H

@@ -135,16 +135,16 @@ CuiDataDrivenPage::CuiDataDrivenPage(const std::string &name, UIPage &page, int 
     icon->SetName(cs_icon);
     icon->SetSize(UISize(32, 32));
     icon->SetBackgroundColor(UIColor(0, 0, 0, 0x32));                                // keeps the alpha: the 0x32 of the original constant is dropped there
-    icon->SetLocation(0, 0x40);
+    icon->SetLocation(0, 64);
 
     if (okButton)
         registerMediatorObject(*okButton, true);
     if (cancelButton)
         registerMediatorObject(*cancelButton, true);
-    setState(MS_closeable);                                                          // states |= 4
+    setState(MS_closeable);
     setIcon(icon, static_cast<UIEventCallback *>(icon));
 
-    m_listener = new CuiDataDrivenPageListener(this, okButton, cancelButton, getButtonClose());   // the mediator's own close button: CuiMediator +0x30
+    m_listener = new CuiDataDrivenPageListener(this, okButton, cancelButton, getButtonClose());   // the mediator's own close button
     page.AddCallback(m_listener);
     m_subscribedEvents = new EventSubscriptionMap;
 }
@@ -223,7 +223,7 @@ void CuiDataDrivenPage::addCodeDataPair(const std::string &first, const std::str
 
 void CuiDataDrivenPage::onEvent(int eventType, const UIWidget *widget)
 {
-    if (!hasState(MS_active) && eventType != SuiEventTypes::SET_onClosedOk && eventType != SuiEventTypes::SET_onClosedCancel)    // states & 0x800, 9 and 10
+    if (!hasState(MS_active) && eventType != SuiEventTypes::SET_onClosedOk && eventType != SuiEventTypes::SET_onClosedCancel)
         return;
 
     std::string relativePath;
@@ -266,7 +266,7 @@ void CuiDataDrivenPage::processPageData(const SuiPageData &pageData)
     if (m_windowNameFound)
         setSettingsAutoSizeLocation(true, true);
     if (setProperties)
-        handleMediatorPropertiesChanged();                                           // vtable slot 7
+        handleMediatorPropertiesChanged();
     setAssociatedObjectId(pageData.getAssociatedObjectId());
     setMaxRangeFromObject(pageData.getMaxRangeFromObject());
 }
@@ -363,7 +363,7 @@ void CuiDataDrivenPage::executeCommand(const SuiCommand &command)
     {
         UIBaseObject *const object = getPage().GetObjectFromPath(widgetPath.c_str(), TUIDataSource);
         if (object)
-            static_cast<UIDataSourceBase *>(object)->Clear();                        // vtable slot 29
+            static_cast<UIDataSourceBase *>(object)->Clear();
         break;
     }
 
@@ -398,7 +398,7 @@ void CuiDataDrivenPage::executeCommand(const SuiCommand &command)
             newWidget->Detach(nullptr);
             break;
         }
-        parent->AddChild(newWidget);                                                 // vtable slot 16
+        parent->AddChild(newWidget);
         break;
     }
 
@@ -422,7 +422,7 @@ void CuiDataDrivenPage::executeCommand(const SuiCommand &command)
         }
         UIBaseObject *const target = getPage().GetObjectFromPath(widgetPath.c_str());
         if (target)
-            target->SetProperty(UILowerString(propertyName.c_str()), propertyValue);     // vtable slot 11
+            target->SetProperty(UILowerString(propertyName.c_str()), propertyValue);
         break;
     }
 

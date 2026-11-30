@@ -1,11 +1,10 @@
-// test-isolation
 // ScriptSettle.h -- when the scripted keyboard / mouse of a world replay (CuiInputScript, CuiTargetScript) may start.
 //
-// The scripts counted 30 frames from the end of the shots ("settle") and went on.  A frame is a few milliseconds on an idle machine and several hundred when a full test
+// The scripts count a number of frames from the end of the shots ("settle").  A frame is a few milliseconds on an idle machine and several hundred when a full test
 // suite runs next to it, while what the first steps look at (the replayed creatures' appearances, the HUD's textures, the object stream) is loaded by the asynchronous
-// loader's thread and by the cached file manager in wall clock time: a script that started before the loader was idle found nothing to target or to project.  The scene
-// itself is already declared ready by the loader's idle state (WorldReplay's ready test, the original's), so the scripts wait for the same condition after their
-// frames, for at most kMaxWaitMilliseconds, and the steps and checks stay what they were.
+// loader's thread and by the cached file manager in wall clock time: a script that starts before the loader is idle finds nothing to target or to project.  The scene
+// itself is declared ready by the loader's idle state (WorldReplay's ready test, the original's), so the scripts wait for the same condition after their
+// frames, for at most kMaxWaitMilliseconds.
 #ifndef SWG_SWGCLIENT_SCRIPTSETTLE_H
 #define SWG_SWGCLIENT_SCRIPTSETTLE_H
 

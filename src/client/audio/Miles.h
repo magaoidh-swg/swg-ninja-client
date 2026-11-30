@@ -13,11 +13,7 @@ typedef MilesHandle HPROVIDER;
 typedef MilesHandle H3DPOBJECT;
 typedef uint32_t    HPROENUM;
 
-#if defined(_M_IX86)
-#define MILESCALL __stdcall
-#else
 #define MILESCALL
-#endif
 
 // Miles sample status values (AIL_sample_status / AIL_stream_status / AIL_3D_sample_status), mss.h.
 enum MilesSampleStatus
@@ -33,7 +29,7 @@ enum MilesSampleStatus
 enum MilesPreference
 {
     MILES_PREF_DIG_MIXER_CHANNELS = 1,   // AIL_get_preference(1): logged as "Miles Max DIG_MIXER_CHANNELS(%d)"
-    MILES_PREF_SERVICE_0x2a = 0x2a       // set to 0x40 by setLargePreMixBuffer / 0x10 by setNormalPreMixBuffer
+    MILES_PREF_SERVICE_0x2a = 0x2a       // set to 64 by setLargePreMixBuffer / 16 by setNormalPreMixBuffer
 };
 
 // Result of AIL_WAV_info (AILSOUNDINFO, mss.h 6.5)
@@ -155,9 +151,16 @@ namespace Miles
     void setApi(const MilesApi *table);
     // LoadLibrary(dllName) + GetProcAddress("_AIL_xxx@N") for every entry. Returns false (and installs nothing) when the
     // DLL or any export is missing.  Mirrors the original, where a missing MSS32.DLL import fails process start.
+    // Tooling (both off unless the environment variable is set; see MilesTrace.h / MilesCapture.h):
+    //   SWG_MILES_CAPTURE=<file.wav>  the bound library mixes into a virtual waveOut device whose output is written to the file
+    //   SWG_MILES_TRACE=<file>        the installed table records every AIL_ call into the file
     bool loadLibrary(const char *dllName, const char **missingExport);
     void unloadLibrary();
     bool isLoaded();
+    // the module of the bound library (HMODULE), nullptr when none is bound
+    void *moduleHandle();
+    // the table loadLibrary bound, before any tooling layer; nullptr when none is bound
+    const MilesApi *boundApi();
     // Number of entries in MilesApi (for tests).
     int entryCount();
 }

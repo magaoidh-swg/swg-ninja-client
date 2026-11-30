@@ -5,6 +5,7 @@
 #define SWG_CLIENT_GAME_SPACECONTROL_PLAYERSHIPTURRETCONTROLLER_H
 
 #include "ClientController.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class PlayerShipTurretController : public ClientController
 {
@@ -33,8 +34,6 @@ private:
     float m_pitch;   // +0x18
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(PlayerShipTurretController) == 0x1c, "PlayerShipTurretController is 0x1c bytes (operator new 0x1c)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PlayerShipTurretController) == 0x1c, "PlayerShipTurretController is 0x1c bytes (operator new 0x1c)");
 
 #endif

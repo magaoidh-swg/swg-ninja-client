@@ -71,8 +71,6 @@ namespace
         iff.exitForm();
         return shape;
     }
-
-    // AppearanceTemplate::loadFloors is protected: reach it through a thin subclass-free helper is not possible, so the loaders call it as a member
 }
 
 void DetailAppearanceTemplate::install(bool skipL0, const ConfigFile &config)
@@ -82,7 +80,7 @@ void DetailAppearanceTemplate::install(bool skipL0, const ConfigFile &config)
     s_skipL0Argument = skipL0;
     bool defaultValue = false;
     if (!skipL0)
-        defaultValue = ClientObjectHost::get().memoryManagerGetLimit() < 0x119;
+        defaultValue = ClientObjectHost::get().memoryManagerGetLimit() < 281;
     s_skipL0 = config.getKeyBool("ClientObject/DetailAppearanceTemplate", "skipL0", 0, defaultValue);
     if (s_skipL0)
         FoundationDebug::report(2, "DetailAppearanceTemplate: skipping L0\n");                                 // Report::setFlags(2); Report::printf
@@ -175,7 +173,7 @@ void DetailAppearanceTemplate::preloadAssets() const
     for (int i = 0; i < count; ++i)
     {
         fetchDetail(i);
-        getDetailAppearanceTemplate(i)->preloadAssets();                                                   // vtable slot 3
+        getDetailAppearanceTemplate(i)->preloadAssets();
     }
 }
 
@@ -211,7 +209,7 @@ void DetailAppearanceTemplate::fetchDetail(int index) const
 Appearance *DetailAppearanceTemplate::createDetailAppearance(int index) const
 {
     fetchDetail(index);
-    return getDetailAppearanceTemplate(index)->createAppearance();                                         // vtable slot 1
+    return getDetailAppearanceTemplate(index)->createAppearance();
 }
 
 DPVS::Model *DetailAppearanceTemplate::getTestModel() const
@@ -285,7 +283,7 @@ void DetailAppearanceTemplate::loadDetails(Iff &iff)
             if (tag != TAG_QUAD && tag != TAG_SPRT)
                 break;
             if (m_details->size() > 1)
-                (*m_details)[1].nearDistance = (*m_details)[0].nearDistance;                               // *(records + 0x20) = *(records + 0xc)
+                (*m_details)[1].nearDistance = (*m_details)[0].nearDistance;
             delete[] (*m_details)[0].name;
             if ((*m_details)[0].appearanceTemplate)
                 AppearanceTemplateList::release((*m_details)[0].appearanceTemplate);
@@ -300,7 +298,7 @@ void DetailAppearanceTemplate::fixNearDistances()
     std::vector<DetailInfo> &details = *m_details;
     for (size_t i = 0; i + 1 < details.size(); ++i)
         details[i].nearDistance = details[i + 1].farDistance;
-    details.back().nearDistance = 0.0f;                                                                   // *(end - 8) = 0
+    details.back().nearDistance = 0.0f;
 }
 
 // neighbouring levels overlap by detailOverlapFraction of their length, at most detailOverlapCap / 2 on each side
@@ -424,18 +422,41 @@ void DetailAppearanceTemplate::load_0007(Iff &iff)
 
 void DetailAppearanceTemplate::load(Iff &iff)
 {
-    bool fixNear = false;          // local_5: versions 1..4 store no near distances
-    bool extentFromAppr = true;    // local_9: false for versions 1..5, whose extent (if any) is built from the test shape
+    bool fixNear = false;          // versions 1..4 store no near distances
+    bool extentFromAppr = true;    // false for versions 1..5, whose extent (if any) is built from the test shape
     ClientObjectIff::requireForm(iff, TAG_DTLA);
     switch (iff.getCurrentName())
     {
-        case TAG_0001: load_0001(iff); fixNear = true; extentFromAppr = false; break;
-        case TAG_0002: load_0002(iff); fixNear = true; extentFromAppr = false; break;
-        case TAG_0003: load_0003(iff); fixNear = true; extentFromAppr = false; break;
-        case TAG_0004: load_0004(iff); fixNear = true; extentFromAppr = false; break;
-        case TAG_0005: load_0005(iff); extentFromAppr = false; break;
-        case TAG_0006: load_0006(iff); break;
-        case TAG_0007: load_0007(iff); break;
+        case TAG_0001:
+            load_0001(iff);
+            fixNear = true;
+            extentFromAppr = false;
+            break;
+        case TAG_0002:
+            load_0002(iff);
+            fixNear = true;
+            extentFromAppr = false;
+            break;
+        case TAG_0003:
+            load_0003(iff);
+            fixNear = true;
+            extentFromAppr = false;
+            break;
+        case TAG_0004:
+            load_0004(iff);
+            fixNear = true;
+            extentFromAppr = false;
+            break;
+        case TAG_0005:
+            load_0005(iff);
+            extentFromAppr = false;
+            break;
+        case TAG_0006:
+            load_0006(iff);
+            break;
+        case TAG_0007:
+            load_0007(iff);
+            break;
         default:
             Fatal("DetailAppearanceTemplate::load - unsupported format");
     }
@@ -453,7 +474,6 @@ void DetailAppearanceTemplate::load(Iff &iff)
     finishLoad(extentFromAppr);
 }
 
-// argument = the original's local_9
 //   extentFromAppr == true  (versions 6 / 7, the APPR form supplies the extent): without a (usable) test shape the test model is the box of the extent
 //   extentFromAppr == false (versions 1..5): with a test shape the test model is the mesh and the extent is rebuilt from the test shape's vertices
 void DetailAppearanceTemplate::finishLoad(bool extentFromAppr)

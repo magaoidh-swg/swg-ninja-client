@@ -1,4 +1,4 @@
-// iowin_test.cpp -- IoWin / IoWinManager behaviour, with expectations derived from the behaviour of the original client.
+// iowin_test.cpp -- IoWin / IoWinManager behaviour.
 #include "TestSupport.h"
 
 #include "ConfigFile.h"
@@ -77,7 +77,9 @@ static void testInstallRemove()
     freshInstall();
     CHECK(IoWinManager::installed);
     CHECK(IoWinManager::eventBlockManager != nullptr);
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK_EQ(IoWinManager::eventBlockManager->getElementSize(), 0x14);
+#endif
     CHECK(IoWinOsHooks::getQueueCharacterHookFunction() != nullptr);
     CHECK(IoWinOsHooks::getSetSystemMouseCursorPositionHookFunction() != nullptr);
     // the Os hooks feed the event queue: character hook -> IOET_Character, cursor hook -> IOET_SetSystemMouseCursorPosition

@@ -1,4 +1,4 @@
-// SwgCuiTravelSetup.h -- the CuiMediatorFactory registrations of this package (SwgCuiTicketPurchase and CuiPopupHelp), the binding of the popup help seams, and the follow-up
+// SwgCuiTravelSetup.h -- the CuiMediatorFactory registrations of this library (SwgCuiTicketPurchase and CuiPopupHelp), the binding of the popup help seams, and the follow-up
 // of the server's EnterTicketPurchaseModeMessage.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_TRAVEL_SWGCUITRAVELSETUP_H
 #define SWG_CLIENT_SWGUSERINTERFACE_TRAVEL_SWGCUITRAVELSETUP_H

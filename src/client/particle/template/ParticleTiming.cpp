@@ -10,7 +10,7 @@ namespace
     const Tag TAG_PTIM = TAG_STR("PTIM");
     const double kOneOverRandMax = 4.656612873077393e-10;   // 2^-31 (float constant)
 
-    // ((max - min) * r) * 2^-31 + min on the x87 stack
+    // a random value in the range: ((max - min) * r) * 2^-31 + min on the x87 stack
     inline float randomRange(float min, float max)
     {
         const X87::Rounder rnd;   // every x87 operation is rounded to the precision control (24 bits in the retail client): X87Precision.h

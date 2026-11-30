@@ -3,6 +3,7 @@
 
 #include "CuiObjectTextManager.h"
 #include "Ftol.h"
+#include "GameObjectTypes.h"
 #include "LocalizationManager.h"
 #include "LocalizedStringTable.h"
 #include "SpatialChatManager.h"
@@ -63,7 +64,7 @@ namespace
     typedef std::map<uint32_t, ChatStyles> ChatStyleMap;
     ChatStyleMap *s_chatStyleMap = nullptr;
 
-    // the screen as render measures it -
+    // the screen as render measures it
     int s_screenWidth = 0;
     int s_screenHeight = 0;
     int s_maxBubbleWidth = 0;
@@ -434,7 +435,7 @@ void CuiChatBubbleManager::enqueueChat(int64_t id, const Unicode::String &text, 
         {
             CuiOverlay::ObjectInfo info;
             host.describe(object, info);
-            if (info.gameObjectType == 0x402 || info.gameObjectType == 0x403)       // GOT_creature_droid / GOT_creature_droid_probe
+            if (info.gameObjectType == GameObjectTypes::GOT_creature_droid || info.gameObjectType == GameObjectTypes::GOT_creature_droid_probe)
                 chatType = s_droidChatType;
         }
     }

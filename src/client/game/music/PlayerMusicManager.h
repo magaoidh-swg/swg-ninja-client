@@ -11,7 +11,7 @@ class CreatureObject;
 class PlayerMusicManager
 {
 public:
-    class Musician;                                                                 // PlayerMusicManagerMusician.h (0x254 bytes in the binary)
+    class Musician;                                                                 // PlayerMusicManagerMusician.h (0x254 bytes in the original)
     class ParticleSystem;                                                           // PlayerMusicManagerParticleSystem.h (0x18 bytes)
 
     enum ParticleType
@@ -34,7 +34,7 @@ public:
     static std::string getFlourishSoundPath(int songIndex, int flourishIndex);
     static std::string getOutroSoundPath(int songIndex);
     static int getMaximumFlourishCount();
-    // Called with the creature's performance type (CreatureObject+0x824) as the argument: row (performanceType - 1) of the song table, 0 outside
+    // the argument is the creature's performance type: row (performanceType - 1) of the song table, 0 outside
     static int getInstrumentId(int performanceType);
     static int getNumberOfSongs();
 

@@ -20,7 +20,11 @@ public:
     void randomize();
     static void randomizeWaveForm(WaveForm &waveForm, int pointCount);
 
-    void setType(int type) { m_type = type; m_time = 0.0f; }
+    void setType(int type)
+    {
+        m_type = type;
+        m_time = 0.0f;
+    }
     void setField08(float value) { m_field08 = value; }
     void setPeriod(float value) { m_period = value; }
     const Vector &getPoint(int index) const;                                   // the index is clamped to the last point

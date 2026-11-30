@@ -1,6 +1,5 @@
 // TangibleCustomization.h -- the customization data of tangible objects: creation from the shared object template (TangibleObject::initializeFromTemplate
 // and the template virtual createCustomizationData, vtable slot 17) and the application of the appearance data string.
-//
 #ifndef SWG_CLIENT_GAME_OBJECT_TANGIBLECUSTOMIZATION_H
 #define SWG_CLIENT_GAME_OBJECT_TANGIBLECUSTOMIZATION_H
 
@@ -23,8 +22,8 @@ namespace TangibleCustomization
     // true when the object has a CustomizationDataProperty (the string was applied and the caller schedules the object for alter)
     bool applyAppearanceData(Object &object, const std::string &appearanceData);
 
-    // the caller owns one reference (CustomizationData::release); NULL when the object has no CustomizationDataProperty.  The original also has a non-const
-    // twin (Object::getProperty + CustomizationDataProperty::getCustomizationData, the same reference added): the same function here
+    // the caller owns one reference (CustomizationData::release); NULL when the object has no CustomizationDataProperty.  The non-const twin of
+    // the original (Object::getProperty + CustomizationDataProperty::getCustomizationData, the same reference added) is the same function here
     CustomizationData *fetchCustomizationData(const Object &object);
 }
 

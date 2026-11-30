@@ -1,4 +1,4 @@
-# Tests of the skeletal animation variants (src/client/skeletalAnimation/animation). Standalone:
+# Tests of the animation variants (src/client/skeletalAnimation/animation). Standalone:
 #   cmake -S tests/skeletalAnimationVariants -B build/variants -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #   cmake --build build/variants && ctest --test-dir build/variants --output-on-failure
 # As part of the top-level build: add_subdirectory(src/client/skeletalAnimation) and add_subdirectory(tests/skeletalAnimationVariants).

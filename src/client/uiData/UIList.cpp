@@ -488,7 +488,7 @@ void UIList::RemoveRowSelection(long row)
         sendSelectionChanged();
 }
 
-// the SendCallback(OnGenericSelectionChanged, "OnSelectionChanged") every selection change ends with (with the member)
+// the SendCallback(OnGenericSelectionChanged, "OnSelectionChanged") every selection change ends with
 void UIList::sendSelectionChanged() { SendCallback(&UIEventCallback::OnGenericSelectionChanged, PropertyName::OnSelectionChanged); }
 
 bool UIList::IsRowSelected(long row) const { return std::find(mSelectedRows->begin(), mSelectedRows->end(), row) != mSelectedRows->end(); }
@@ -689,7 +689,7 @@ bool UIList::MoveStuff(long targetRow, bool changesSelection, bool shifted)
     return true;
 }
 
-// with the wheel-selection mode the wheel moves the selection one row; the message is then consumed (false)
+// In the wheel-selection mode the mouse wheel moves the selection one row; the message is then consumed (returns false).
 bool UIList::OnMessage(UIWidget *context, const UIMessage &msg)
 {
     if (context == this && msg.Type == UIMessage::MouseWheel && mScrollWheelSelection)

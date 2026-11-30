@@ -1,9 +1,9 @@
-# Tests of the social consent and the chat senders: CuiConsentManager and the consent windows, the group invitation window, the chat window's remaining senders
-# ChatStartInput / DebugPrintUi / WhoStatusMessage, and the root window's CommandParserRequest receiver.  Every test name starts with
-# "w19_04_" (ctest -R ^w19_04_).  Part of the test build: tests/CMakeLists.txt add_subdirectory.
+# Tests (CuiConsentManager and the consent windows, the group invitation window, the chat window's senders ChatStartInput / DebugPrintUi /
+# WhoStatusMessage, the root window's CommandParserRequest receiver).  Every test name starts with "w19_04_" (ctest -R ^w19_04_).  Part of the test
+# build: tests/CMakeLists.txt add_subdirectory.
 #   w19_04_consent_test          CuiConsentManager (ids, placements, answers, dismissals) over real CuiConsent windows in a recording workspace and in the real CuiWorkspace; the server's
-#                                ConsentRequestMessage (bytes in the original's archive layout) and the HUD action "askconsent" through the chained hooks; the response sent to the server
-#   w19_04_group_consent_test    Core3's group invitation (CREO 6 update 7) -> GroupManager -> the real consent window: Yes / No / X / a second invitation / /join / /decline
+#                                ConsentRequestMessage (bytes in the message's archive layout) and the HUD action "askconsent" through the chained hooks; the response sent to the server
+#   w19_04_group_consent_test  Core3's group invitation (CREO 6 update 7) -> GroupManager -> the real consent window: Yes / No / X / a second invitation / /join / /decline
 #   w19_04_chat_senders_test     ChatStartInput (the HUD hook), DebugPrintUi, WhoStatusMessage from Core3's PLAY 3 player bitmasks, and the CommandParserRequest receiver of the
 #                                root window, through the production bindings of the chat window and the HUD
 get_filename_component(SWG_W19_04_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

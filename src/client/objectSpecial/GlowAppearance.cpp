@@ -34,9 +34,10 @@ namespace
         return format;
     }
 
-    // The original asks ClientWorld::collide with CollideParameters quality 1 and the flags 0x18c (tangible, not targetable, child objects,
-    // skeletal); true = something is in the way.  ClientWorld::collide is not available to this library, so this default cannot
-    // ask the world: it logs UNIMPLEMENTED once and reports the line of sight as clear (glows are never occluded) until a function is installed with setLineOfSightFunction.
+    // The original asks ClientWorld::collide with CollideParameters quality 1 and the flags 0x18c (tangible, not targetable, child objects
+    // skeletal); true = something is in the way.  This library does not link the client world, so this default cannot
+    // ask the world: it logs UNIMPLEMENTED once and reports the line of sight as clear (glows are never occluded) until a function is installed with setLineOfSightFunction
+    // (the game setup installs the ClientWorld::collide test).
     bool defaultLineOfSight(const Object &, const Vector &, const Vector &)
     {
         static bool s_logged = false;
@@ -88,7 +89,7 @@ GlowAppearance::LocalShaderPrimitive::~LocalShaderPrimitive()
 // the shader in use animates; the primitive asks to be altered again next frame
 float GlowAppearance::LocalShaderPrimitive::alter(float time)
 {
-    float result = m_shaderInUse->alter(time);                              // Shader slot 4
+    float result = m_shaderInUse->alter(time);
     AlterResult::incorporateAlterResult(result, 0.0f);
     return result;
 }
@@ -212,7 +213,7 @@ GlowAppearance::GlowAppearance(const ShaderTemplate *shaderTemplateBehind, const
     const X87::Rounder rd;
     m_visibilityTestInterval = f(rd(rd(d(static_cast<float>(Random::random())) * cms_randomScale) + cms_quarter));
 
-    const Shader *const shaderBehind = shaderTemplateBehind ? shaderTemplateBehind->fetchShader() : nullptr;      // ShaderTemplate slot 8
+    const Shader *const shaderBehind = shaderTemplateBehind ? shaderTemplateBehind->fetchShader() : nullptr;
     const Shader *const shaderFront = shaderTemplateFront ? shaderTemplateFront->fetchShader() : nullptr;
     m_localShaderPrimitive = new LocalShaderPrimitive(*this, sizeEdge, sizeBehind, sizeFront, const_cast<Shader *>(shaderBehind), const_cast<Shader *>(shaderFront), color);
     if (shaderBehind)
@@ -266,7 +267,7 @@ void GlowAppearance::updateVisibility(float time)
     const Object &camera = ShaderPrimitiveSorter::getCurrentCamera();
 
     m_visibilityTimer = f(rd(d(time) + m_visibilityTimer));
-    if (m_visibilityTimer >= m_visibilityTestInterval)             // fcomp; test ah,1: a smaller or unordered timer skips the test
+    if (m_visibilityTimer >= m_visibilityTestInterval)             // a smaller or unordered timer skips the test
     {
         if (!getRenderedLastFrame())
         {

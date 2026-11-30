@@ -7,6 +7,7 @@
 #include "CuiInventoryManager.h"
 #include "CuiManagersHost.h"
 #include "Fatal.h"
+#include "GameObjectTypes.h"
 #include "SwgCuiContainerInterface.h"
 #include "SwgCuiContainerProviderFilter.h"
 #include "SwgCuiProviderHost.h"
@@ -17,11 +18,6 @@
 #include "Container.h"
 
 #include <algorithm>
-
-namespace
-{
-    const int kGameObjectTypeDataToken = 0x804;   // the one object type that may have no appearance
-}
 
 SwgCuiContainerProviderDefault::SwgCuiContainerProviderDefault()
 : SwgCuiContainerProvider(), m_containerId(new CachedNetworkId), m_containerSecondaryId(new CachedNetworkId), m_slotName(), m_objects(new ObjectWatcherVector),
@@ -94,9 +90,9 @@ const std::string &SwgCuiContainerProviderDefault::getSlotName() const
     return m_slotName;
 }
 
-void SwgCuiContainerProviderDefault::getObjectVectorFromSlot(ObjectWatcherVector &owv)
+void SwgCuiContainerProviderDefault::getObjectVectorFromSlot(ObjectWatcherVector &objects)
 {
-    owv.clear();
+    objects.clear();
 
     const ClientObject *const containerObj = getContainerObject();
     if (!containerObj)
@@ -104,14 +100,14 @@ void SwgCuiContainerProviderDefault::getObjectVectorFromSlot(ObjectWatcherVector
 
     ClientObject *const content = SwgCuiContainerInterface::getObjectInSlot(*containerObj, m_slotName.c_str());
     if (content)
-        owv.push_back(ObjectWatcher(content));
+        objects.push_back(ObjectWatcher(content));
 }
 
-void SwgCuiContainerProviderDefault::getObjectVector(ObjectWatcherVector &owv)
+void SwgCuiContainerProviderDefault::getObjectVector(ObjectWatcherVector &objects)
 {
     if (isContentDirty())
         updateObjectVector();
-    owv = *m_objects;
+    objects = *m_objects;
 }
 
 bool SwgCuiContainerProviderDefault::populateFromContainer(const ClientObject &containerObject, const ObjectSet &currentObjSet, ObjectSet &actualObjSet)
@@ -156,7 +152,7 @@ bool SwgCuiContainerProviderDefault::populateFromContainer(const ClientObject &c
         if (obj == hair || obj == inventory || obj == datapad || obj == playerObject || obj == bankObject || obj == defaultWeapon || obj == missionBag)
             continue;
 
-        if (!obj->getAppearance() && obj->getGameObjectType() != kGameObjectTypeDataToken)
+        if (!obj->getAppearance() && obj->getGameObjectType() != GameObjectTypes::GOT_data_token)   // the one object type that may have no appearance
         {
             Warning("SwgCuiContainerProviderDefault object [%s] (%s) has no appearance", Unicode::wideToNarrow(obj->getLocalizedName()).c_str(), obj->getObjectTemplateName());
             continue;
@@ -293,9 +289,9 @@ void SwgCuiContainerProviderDefault::checkReleaseContainerOpenReference()
         CuiInventoryManager::notifyItemClosed(*oldContainer, m_slotName);
 }
 
-void SwgCuiContainerProviderDefault::setObjectSorting(const IntVector &iv)
+void SwgCuiContainerProviderDefault::setObjectSorting(const IntVector &sortedIndices)
 {
-    if (iv.size() != m_objects->size())
+    if (sortedIndices.size() != m_objects->size())
     {
         Warning("bad vector sizes");
         return;
@@ -305,7 +301,7 @@ void SwgCuiContainerProviderDefault::setObjectSorting(const IntVector &iv)
     const int size = static_cast<int>(m_objects->size());
     newObjects.reserve(static_cast<size_t>(size));
 
-    for (IntVector::const_iterator it = iv.begin(); it != iv.end(); ++it)
+    for (IntVector::const_iterator it = sortedIndices.begin(); it != sortedIndices.end(); ++it)
     {
         const int index = *it;
         if (index < 0 || index >= size)

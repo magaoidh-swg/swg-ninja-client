@@ -1,7 +1,7 @@
 # CuiStringVariablesManager / CuiStringGrammarManager tests.  Standalone:
 #   cmake -S tests/cuiText -B build/cuiText -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
 #
-# cuitext_unit_test : behaviour of the managers (CuiStringVariablesManager, CuiStringGrammarManager, CuiGameColorManager) on synthetic string tables (known answers).
+# cuitext_unit_test : behaviour of the managers (CuiStringVariablesManager, CuiStringGrammarManager, CuiGameColorManager) on synthetic string tables.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_cuitext_tests CXX)
@@ -16,7 +16,7 @@ else()
     get_filename_component(SWG_CUT_TROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 endif()
 
-# TestHarness.h (the check macros) is in tests/localization/lowimage
+# TestHarness.h (the CHECK macros) lives in tests/localization/lowimage
 set(SWG_LOWIMAGE_SRC "${SWG_CUT_TROOT}/tests/localization/lowimage")
 
 enable_testing()

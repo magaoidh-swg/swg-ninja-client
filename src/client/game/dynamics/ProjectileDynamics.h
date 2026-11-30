@@ -5,6 +5,7 @@
 
 #include "SimpleDynamics.h"
 #include <cstddef>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class ProjectileDynamics : public SimpleDynamics
 {
@@ -26,8 +27,6 @@ private:
     ProjectileDynamics &operator=(const ProjectileDynamics &);
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ProjectileDynamics) == 0x18, "ProjectileDynamics is 0x18 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ProjectileDynamics) == 0x18, "ProjectileDynamics is 0x18 bytes (MemoryBlockManager element size)");
 
 #endif

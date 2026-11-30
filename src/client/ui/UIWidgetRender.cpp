@@ -115,7 +115,7 @@ namespace
     }
 }
 
-// the exported face of the file local renderWidget (UIWidgetRenderHelper.h; used by UIGBuffer's widget primitives)
+// The exported face of the file local renderWidget (UIWidgetRenderHelper.h; used by UIGBuffer's widget primitives)
 void UIWidgetRenderHelper::renderWidget(UICanvas &canvas, UIWidget &widget, int phase) { ::renderWidget(canvas, widget, phase); }
 
 // RenderObjects is a static helper: (canvas, widgets, button scratch vector). UIPage::Render passes the page's scratch vector (+0x10c), which turns on

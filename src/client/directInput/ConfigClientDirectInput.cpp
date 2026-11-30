@@ -18,16 +18,16 @@ namespace
     const char *const kSection = "ClientDirectInput";
 }
 
-void ConfigClientDirectInput::install(const ConfigFile &c)
+void ConfigClientDirectInput::install(const ConfigFile &config)
 {
-    s_useJoysticks = c.getKeyBool(kSection, "useJoysticks", 0, true);
-    s_useJoystick = c.getKeyInt(kSection, "useJoystick", 0, 0);
-    s_useMouse = c.getKeyBool(kSection, "useMouse", 0, true);
-    s_windowsKeyEnabledWhenFullscreen = c.getKeyBool(kSection, "windowsKeyEnabledWhenFullscreen", 0, false);
-    s_windowsKeyEnabledWhenWindowed = c.getKeyBool(kSection, "windowsKeyEnabledWhenWindowed", 0, true);
-    s_hasKeyboardTranslationTable = c.getKeyCount(kSection, "keyboardTranslationTable") > 0;
-    s_keyboardTranslationTable = s_hasKeyboardTranslationTable ? c.getKeyString(kSection, "keyboardTranslationTable", 0, std::string()) : std::string();
-    s_enableForceFeedback = c.getKeyBool(kSection, "enableForceFeedback", 0, true);
+    s_useJoysticks = config.getKeyBool(kSection, "useJoysticks", 0, true);
+    s_useJoystick = config.getKeyInt(kSection, "useJoystick", 0, 0);
+    s_useMouse = config.getKeyBool(kSection, "useMouse", 0, true);
+    s_windowsKeyEnabledWhenFullscreen = config.getKeyBool(kSection, "windowsKeyEnabledWhenFullscreen", 0, false);
+    s_windowsKeyEnabledWhenWindowed = config.getKeyBool(kSection, "windowsKeyEnabledWhenWindowed", 0, true);
+    s_hasKeyboardTranslationTable = config.getKeyCount(kSection, "keyboardTranslationTable") > 0;
+    s_keyboardTranslationTable = s_hasKeyboardTranslationTable ? config.getKeyString(kSection, "keyboardTranslationTable", 0, std::string()) : std::string();
+    s_enableForceFeedback = config.getKeyBool(kSection, "enableForceFeedback", 0, true);
 }
 
 bool ConfigClientDirectInput::getUseJoysticks() { return s_useJoysticks; }

@@ -1,7 +1,6 @@
 // w9_05_customization_unit_test -- behaviour of the species / appearance screens with hand-derived expectations.
 // The screens run on pages built from text with the real widgets (the 3D viewers are stand-ins), the real CustomizationManager on synthetic data tables, real
 // CustomizationData with palette variables, the real colour pickers and the creation helper, behind a scripted world (SwgCuiCustomizationHost).
-// No client install needed.  Credentials are never used here.
 #include "TestHarness.h"
 #include "CustomizationTestSupport.h"
 

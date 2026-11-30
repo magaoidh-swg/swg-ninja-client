@@ -1,4 +1,4 @@
-// LoginConnection.cpp -- see LoginConnection.h.  Every member carries the address of the original function it was reconstructed from.
+// LoginConnection.cpp -- see LoginConnection.h.
 #include "LoginConnection.h"
 
 #include "GameNetwork.h"

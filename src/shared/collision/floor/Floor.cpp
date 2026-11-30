@@ -13,14 +13,17 @@
 #include "NetworkId.h"
 #include "Transform.h"
 #include "TriangleTests.h"
+#include "X87Precision.h"
 
 #include <vector>
 
 namespace
 {
+    typedef X87::Ext E;
+
+    // one fsub / fadd of two floats followed by a float store: the same float at every precision control
     inline float f(double v) { return static_cast<float>(v); }
     inline double d(float v) { return static_cast<double>(v); }
-
 }
 
 Floor::Floor(const FloorMesh *pMesh, const Object *owner, const Appearance *appearance, bool objectFloor)
@@ -119,11 +122,12 @@ void Floor::updateExtent() const
     m_sphere_l = getExtent_l()->getBoundingSphere();
     const Transform &o2w = getTransform_o2w();
     const Vector &c = m_sphere_l.getCenter();
-    // inline Transform::rotateTranslate_l2p (asm): x sums the y, z, x products, y and z the x, y, z products, then the
-    // translation; extended precision with one rounding per axis
-    const Vector worldCenter(f(((d(o2w.matrix[0][1]) * c.y + d(o2w.matrix[0][2]) * c.z) + d(c.x) * o2w.matrix[0][0]) + o2w.matrix[0][3]),
-                             f(((d(o2w.matrix[1][0]) * c.x + d(o2w.matrix[1][1]) * c.y) + d(o2w.matrix[1][2]) * c.z) + o2w.matrix[1][3]),
-                             f(((d(o2w.matrix[2][0]) * c.x + d(o2w.matrix[2][1]) * c.y) + d(o2w.matrix[2][2]) * c.z) + o2w.matrix[2][3]));
+    // inline Transform::rotateTranslate_l2p: x sums the y, z, x products, y and z the x, y, z products, then the
+    // translation; the sums stay in x87 registers (every step rounded to the precision control), one float store per axis
+    const X87::Rounder q;
+    const Vector worldCenter(((q.e(o2w.matrix[0][1]) * c.y + q.e(o2w.matrix[0][2]) * c.z) + q.e(c.x) * o2w.matrix[0][0] + o2w.matrix[0][3]).toFloat(),
+                             ((q.e(o2w.matrix[1][0]) * c.x + q.e(o2w.matrix[1][1]) * c.y) + q.e(o2w.matrix[1][2]) * c.z + o2w.matrix[1][3]).toFloat(),
+                             ((q.e(o2w.matrix[2][0]) * c.x + q.e(o2w.matrix[2][1]) * c.y) + q.e(o2w.matrix[2][2]) * c.z + o2w.matrix[2][3]).toFloat());
     // the inline Sphere constructor
     const float radius = m_sphere_l.getRadius();
     if (radius < 0.0f)
@@ -214,42 +218,58 @@ bool Floor::dropTest(const Vector &position_p, int triID, FloorLocator &outLoc) 
     return dropOk;
 }
 
-// the offset from the translation is rounded to float first, the rotation sums are formed unrounded
+// inline copies of the Transform sequences (the sharedMath Transform members are compiled
+// copies with other summation orders).  They are the x87 sequences of the machine code -- every fsub / fmul / fadd rounded to the precision
+// control (24 bits inside CollisionWorld::update, identity at 53), in the machine code's order -- and a float only where it
+// stores one.
+
+// the offsets from the translation are stored as floats; the z offset with `fst`, so the first product
+// of the z output keeps the register value.  Outputs: z = (dz m22 + dy m12) + dx m02, y = (dz m21 + dy m11) + dx m01, x likewise.
 Vector Floor::transform_p2l(const Vector &p) const
 {
     const Transform &m = getTransform_o2p();
-    const float dx = f(d(p.x) - m.matrix[0][3]);
-    const float dy = f(d(p.y) - m.matrix[1][3]);
-    // asm: the z offset is stored with `fst`, so the first product of the z output keeps the unrounded value
-    const double dzExact = d(p.z) - m.matrix[2][3];
-    const float dz = f(dzExact);
-    return Vector(f(d(dx) * m.matrix[0][0] + d(dy) * m.matrix[1][0] + d(dz) * m.matrix[2][0]),
-                  f(d(dx) * m.matrix[0][1] + d(dy) * m.matrix[1][1] + d(dz) * m.matrix[2][1]),
-                  f(dzExact * m.matrix[2][2] + d(dy) * m.matrix[1][2] + d(dx) * m.matrix[0][2]));
+    const X87::Rounder q;
+    const float dx = (q.e(p.x) - m.matrix[0][3]).toFloat();
+    const float dy = (q.e(p.y) - m.matrix[1][3]).toFloat();
+    const E dzRegister = q.e(p.z) - m.matrix[2][3];
+    const float dz = dzRegister.toFloat();
+    const E z = (dzRegister * m.matrix[2][2] + q.e(dy) * m.matrix[1][2]) + q.e(dx) * m.matrix[0][2];
+    const E y = (q.e(dz) * m.matrix[2][1] + q.e(dy) * m.matrix[1][1]) + q.e(dx) * m.matrix[0][1];
+    const E x = (q.e(dz) * m.matrix[2][0] + q.e(dy) * m.matrix[1][0]) + q.e(dx) * m.matrix[0][0];
+    return Vector(x.toFloat(), y.toFloat(), z.toFloat());
 }
 
+// row r = ((m[r][2] z + m[r][0] x) + m[r][1] y) + m[r][3] for z and y, x sums z, y, x
 Vector Floor::transform_l2p(const Vector &p) const
 {
     const Transform &m = getTransform_o2p();
-    return Vector(f(d(m.matrix[0][0]) * p.x + d(m.matrix[0][1]) * p.y + d(m.matrix[0][2]) * p.z + m.matrix[0][3]),
-                  f(d(m.matrix[1][1]) * p.y + d(m.matrix[1][0]) * p.x + d(m.matrix[1][2]) * p.z + m.matrix[1][3]),
-                  f(d(m.matrix[2][1]) * p.y + d(m.matrix[2][0]) * p.x + d(m.matrix[2][2]) * p.z + m.matrix[2][3]));
+    const X87::Rounder q;
+    const E z = ((q.e(m.matrix[2][2]) * p.z + q.e(m.matrix[2][0]) * p.x) + q.e(m.matrix[2][1]) * p.y) + m.matrix[2][3];
+    const E y = ((q.e(m.matrix[1][2]) * p.z + q.e(m.matrix[1][0]) * p.x) + q.e(m.matrix[1][1]) * p.y) + m.matrix[1][3];
+    const E x = ((q.e(m.matrix[0][2]) * p.z + q.e(m.matrix[0][1]) * p.y) + q.e(m.matrix[0][0]) * p.x) + m.matrix[0][3];
+    return Vector(x.toFloat(), y.toFloat(), z.toFloat());
 }
 
+// column c = (m[2][c] z + m[0][c] x) + m[1][c] y for z and y, x sums z, y, x
 Vector Floor::rotate_p2l(const Vector &p) const
 {
     const Transform &m = getTransform_o2p();
-    return Vector(f(d(m.matrix[0][0]) * p.x + d(m.matrix[1][0]) * p.y + d(m.matrix[2][0]) * p.z),
-                  f(d(m.matrix[1][1]) * p.y + d(m.matrix[0][1]) * p.x + d(m.matrix[2][1]) * p.z),
-                  f(d(m.matrix[1][2]) * p.y + d(m.matrix[0][2]) * p.x + d(m.matrix[2][2]) * p.z));
+    const X87::Rounder q;
+    const E z = (q.e(m.matrix[2][2]) * p.z + q.e(m.matrix[0][2]) * p.x) + q.e(m.matrix[1][2]) * p.y;
+    const E y = (q.e(m.matrix[2][1]) * p.z + q.e(m.matrix[0][1]) * p.x) + q.e(m.matrix[1][1]) * p.y;
+    const E x = (q.e(m.matrix[2][0]) * p.z + q.e(m.matrix[1][0]) * p.y) + q.e(m.matrix[0][0]) * p.x;
+    return Vector(x.toFloat(), y.toFloat(), z.toFloat());
 }
 
+// row r = (m[r][2] z + m[r][0] x) + m[r][1] y for z and y, x sums z, y, x
 Vector Floor::rotate_l2p(const Vector &p) const
 {
     const Transform &m = getTransform_o2p();
-    return Vector(f(d(m.matrix[0][0]) * p.x + d(m.matrix[0][1]) * p.y + d(m.matrix[0][2]) * p.z),
-                  f(d(m.matrix[1][1]) * p.y + d(m.matrix[1][0]) * p.x + d(m.matrix[1][2]) * p.z),
-                  f(d(m.matrix[2][1]) * p.y + d(m.matrix[2][0]) * p.x + d(m.matrix[2][2]) * p.z));
+    const X87::Rounder q;
+    const E z = (q.e(m.matrix[2][2]) * p.z + q.e(m.matrix[2][0]) * p.x) + q.e(m.matrix[2][1]) * p.y;
+    const E y = (q.e(m.matrix[1][2]) * p.z + q.e(m.matrix[1][0]) * p.x) + q.e(m.matrix[1][1]) * p.y;
+    const E x = (q.e(m.matrix[0][2]) * p.z + q.e(m.matrix[0][1]) * p.y) + q.e(m.matrix[0][0]) * p.x;
+    return Vector(x.toFloat(), y.toFloat(), z.toFloat());
 }
 
 PathWalkResult Floor::canMove(const FloorLocator &testLoc, const Vector &worldDelta, int ignoreTriId, int ignoreEdge, FloorLocator &result) const
@@ -314,7 +334,7 @@ bool Floor::findElevatorNeighbors(const FloorLocator &testLoc, FloorLocator &out
 
 void Floor::drawDebugShapes(DebugShapeRenderer *, bool) const {}   // compiled out of the release build
 
-// the local sphere (this + 0x4c) and the world sphere (this + 0x5c) are refreshed lazily
+// the local sphere (this + 0x4c) / the world sphere (this + 0x5c): refreshed lazily
 Sphere Floor::getBoundingSphere_l() const
 {
     if (getExtentDirty())
@@ -339,7 +359,7 @@ bool Floor::findEntryPoint(const FloorLocator &inStartLoc, const Vector &delta, 
     return result;
 }
 
-// the ray, segment and line variants
+// the closest intersection with a ray / a segment / a line
 bool Floor::intersectClosest(const Ray3d &ray, FloorLocator &outLoc) const
 {
     const Ray3d local(transform_p2l(ray.getPoint()), rotate_p2l(ray.getNormal()));

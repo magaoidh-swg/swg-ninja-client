@@ -2,6 +2,7 @@
 // tangible object list when "showTargetStatusForAllShips" is set), a smaller bracket around the targeted component of the look-at target, an extra white bracket
 // around the ship a space conversation points at, and an arrow at the screen border towards a look-at target that is off screen.
 //
+//
 // The vertex writers are split into pure functions over plain Vertex records (writeLines / writeTriangles / writeArrowFill / writeArrowOutline); draw() copies the
 // records into the dynamic vertex buffer through the VertexBufferWriteIterator exactly as the original writes them (position x, y, 1; ooz 1; colour 0).
 #ifndef SWG_CLIENT_GAME_SPACEVISUALS_SPACETARGETBRACKETOVERLAY_H

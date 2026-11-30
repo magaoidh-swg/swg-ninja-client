@@ -1,5 +1,5 @@
 // CreatureControllerMath.h -- the x87 evaluation orders of the small vector / frame computations the creature controllers inline (compiler emitted copies of
-// Transform / Vector members whose operand order differs from the out-of-line members).  The operand orders here are those of the original client.
+// Transform / Vector members whose operand order differs from the members here).  The orders are those of the original's machine code.
 // Doubles stand for the 53 bit precision control of the original; every store to a
 // float member rounds.
 //
@@ -115,8 +115,8 @@ namespace CreatureControllerMath
         return dot >= d(q.minimumDot);
     }
 
-    // Game::install: cos(half of the look-at field of view); radians per degree = pi * (1/180), and the field of view is
-    // radians per degree * 160: a field of view of 160 degrees
+    // The original sets it in Game::install: cos(half of the look-at field of view), with radians per degree = pi * (1/180)
+    // and a field of view of 160 degrees.
     inline float lookAtMinimumDot()
     {
         const float radiansPerDegree = f(d(3.1415927f) * d(0.0055555557f));
@@ -131,7 +131,7 @@ namespace CreatureControllerMath
         float timer;        // +0x44
     };
 
-    // CreatureController::updateTurnState from the yaw on (the caller has checked that the animation is valid, time > 0 and the owner exists).  Returns true when the skeletal appearance's yaw
+    // The turn step from the yaw on (the caller has checked that the animation is valid, time > 0 and the owner exists).  Returns true when the skeletal appearance's yaw
     // direction is set (always unless the turn logic is disabled); `direction` is then the value passed to SkeletalAppearance2::setYawDirection and is stored
     // in the state.  The yaw is stored as the last yaw in both cases.
     inline bool turnStep(TurnState &state, float yaw, float time, bool turnLogicDisabled, bool turningAnimationDisabled, float threshold)

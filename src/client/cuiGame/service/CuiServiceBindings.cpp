@@ -100,7 +100,7 @@ namespace
             info.inCell = cell != nullptr && cell != CellProperty::getWorldCellProperty();
             if (info.inCell)
             {
-                const Transform &o2p = object->getTransform_o2p();                        // Object +0x50
+                const Transform &o2p = object->getTransform_o2p();
                 const Vector cellPosition = o2p.getPosition_p();
                 const Vector cellFrameK = o2p.getLocalFrameK_p();
                 info.cellPosition[0] = cellPosition.x;
@@ -110,7 +110,7 @@ namespace
                 info.cellFrameK[1] = cellFrameK.y;
                 info.cellFrameK[2] = cellFrameK.z;
 
-                info.hasCellName = cell->getCellName() != nullptr;                       // CellProperty +0x38
+                info.hasCellName = cell->getCellName() != nullptr;
                 if (info.hasCellName)
                     info.cellName = cell->getCellName();
 
@@ -119,11 +119,11 @@ namespace
                 if (cellObject)
                 {
                     info.cellObjectId = cellObject->getNetworkId();
-                    const PortalProperty *const portal = cell->getPortalProperty();      // CellProperty +0x20
+                    const PortalProperty *const portal = cell->getPortalProperty();
                     info.hasPortalOwner = portal != nullptr;
                     if (portal)
                     {
-                        const Object &owner = portal->getOwner();                         // Property +0x04
+                        const Object &owner = portal->getOwner();
                         const char *const ownerTemplateName = owner.getObjectTemplateName();
                         info.hasOwnerTemplateName = ownerTemplateName != nullptr;
                         if (ownerTemplateName)

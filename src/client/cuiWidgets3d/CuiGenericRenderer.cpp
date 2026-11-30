@@ -20,5 +20,5 @@ void CuiGenericRenderer::Render(UICanvas &canvas) const
 {
     RenderDefault(canvas);
     if (m_callback)
-        m_callback->render(*this, canvas);       // vtable slot 1
+        m_callback->render(*this, canvas);
 }

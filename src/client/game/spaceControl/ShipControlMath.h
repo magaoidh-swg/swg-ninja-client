@@ -6,6 +6,7 @@
 #define SWG_CLIENT_GAME_SPACECONTROL_SHIPCONTROLMATH_H
 
 #include "X87Precision.h"
+#include "X87Instructions.h"   // the x87 idioms as ml64 routines on x64
 
 #include <cmath>
 
@@ -17,19 +18,7 @@ namespace ShipControlMath
     // extended register (returned as double).  The transcendental instruction is not affected by the precision control.
     inline double fpatan(double y, double x)
     {
-#if defined(_M_IX86)
-        double result = 0.0;
-        __asm
-        {
-            fld qword ptr [y]
-            fld qword ptr [x]
-            fpatan
-            fstp qword ptr [result]
-        }
-        return result;
-#else
-        return std::atan2(y, x);
-#endif
+        return X87::Instr::fpatan(y, x);   // fpatan itself (ml64)
     }
 
     // `value` is the stick position in [-1, 1], `exponent` the response exponent (1 = linear), `deadZone` the fraction of the travel that is ignored.
@@ -163,9 +152,24 @@ namespace ShipControlMath
         float a = x;
         float b = y;
         float c = z;
-        if (b < a) { const float t = a; a = b; b = t; }
-        if (c < a) { const float t = a; a = c; c = t; }
-        if (c < b) { const float t = b; b = c; c = t; }
+        if (b < a)
+        {
+            const float t = a;
+            a = b;
+            b = t;
+        }
+        if (c < a)
+        {
+            const float t = a;
+            a = c;
+            c = t;
+        }
+        if (c < b)
+        {
+            const float t = b;
+            b = c;
+            c = t;
+        }
         // a <= b <= c
         const double sum = r(r(static_cast<double>(b) * 0.34375) + r(static_cast<double>(a) * 0.25));
         return r(static_cast<double>(c) + sum);

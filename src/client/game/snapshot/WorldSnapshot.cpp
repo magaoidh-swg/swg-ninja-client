@@ -8,6 +8,7 @@
 #include "DebugFlags.h"
 #include "ExitChain.h"
 #include "Fatal.h"
+#include "FrameStutter.h"
 #include "Iff.h"
 #include "IffSource.h"
 #include "NetworkId.h"
@@ -51,6 +52,8 @@ namespace
     bool s_singlePlayer = false;
     bool s_ignorePobChanges = false;
     bool s_preloadWorldSnapshot = true;
+    bool s_stableCreateOrder = false;                         // setStableCreateOrderForTesting (test only)
+    WorldSnapshot::TemplateNamesReadyHook s_templateNamesReadyHook = nullptr;   // new code, not in the original
     WorldSnapshot::Counters s_counters = { 0, 0, 0 };
 
     bool s_logWorldSnapshotCreates = false;
@@ -79,7 +82,7 @@ namespace
 
     WorldSnapshot::Engine &engine() { return WorldSnapshot::getEngine(); }
 
-    // a bare ret: the debug report is compiled out of the retail build
+    // empty: the debug report is compiled out of the retail build
     void debugReport() {}
 
     // the tail every site of the original repeats: take a node out of the sphere tree (handle->node->removeObject + the handle back to its free list)
@@ -168,7 +171,7 @@ bool WorldSnapshot::isInstalled() { return s_installed; }
 void WorldSnapshot::unload()
 {
     for (size_t i = 0; i < s_preloadList.size(); ++i)
-        engine().releaseTemplate(s_preloadList[i]);                       // vtable slot 2
+        engine().releaseTemplate(s_preloadList[i]);
     clearVector(s_preloadList);
 
     WorldSnapshotReaderWriter &r = reader();
@@ -252,7 +255,7 @@ namespace
                     const float px = table.getFloatValue(pxColumn, row);
                     const float py = table.getFloatValue(pyColumn, row);
                     const float pz = table.getFloatValue(pzColumn, row);
-                    // x87: the sum is formed in a register and stored as a float
+                    // x87: the sum is rounded once, when it is stored as a float
                     transform.setPosition_p(static_cast<float>(static_cast<double>(px) + static_cast<double>(areaX)), py,
                                             static_cast<float>(static_cast<double>(pz) + static_cast<double>(areaZ)));
                     if (templateTag == 0x53424f54)     // 'SBOT': a building starts
@@ -330,6 +333,8 @@ void WorldSnapshot::load(const char *sceneName)
 
     s_numberOfObjectTemplates = r.getNumberOfObjectTemplateNames();
     s_preloadObjectTemplate = 0;
+    if (s_templateNamesReadyHook)                                         // new code, not in the original: the read-ahead of the templates
+        s_templateNamesReadyHook(r);
     preloadSomeAssets();
 }
 
@@ -350,7 +355,7 @@ void WorldSnapshot::preloadSomeAssets()
         const ObjectTemplate *const objectTemplate = e.fetchTemplate(r.getObjectTemplateName(s_preloadObjectTemplate));
         if (objectTemplate)
         {
-            e.preloadTemplate(objectTemplate);                            // vtable slot 3
+            e.preloadTemplate(objectTemplate);
             s_preloadList.push_back(objectTemplate);
         }
         ++s_preloadObjectTemplate;
@@ -394,7 +399,7 @@ Object *WorldSnapshot::createObject(const Node *node, CreateErrorCode &result)
             result = CEC_orphanedAtOrigin;
             return nullptr;
         }
-        // (x*x + y*y) + z*z < 100 in floats: the retail x87 unit runs with a 24 bit mantissa, which rounds every operation like a float
+        // (x*x + y*y) + z*z < 100 (floats: the retail x87 unit runs with a 24 bit mantissa, which rounds every operation like a float)
         const float zz = transform.matrix[2][3] * transform.matrix[2][3];
         const float yy = transform.matrix[1][3] * transform.matrix[1][3];
         const float xx = transform.matrix[0][3] * transform.matrix[0][3];
@@ -425,12 +430,12 @@ Object *WorldSnapshot::createObject(const Node *node, CreateErrorCode &result)
         }
     }
 
-    Object *const object = e.createObjectFromTemplate(objectTemplate);   // vtable slot 6
+    Object *const object = e.createObjectFromTemplate(objectTemplate);
     e.setClientCached(object);
-    e.releaseTemplate(objectTemplate);                                    // vtable slot 2
+    e.releaseTemplate(objectTemplate);
     e.setTransform(object, node->getTransform_p());
     e.setNetworkId(object, node->getNetworkIdInt());
-    e.createDefaultController(object);                                    // vtable slot 32
+    e.createDefaultController(object);
     e.addObjectNotifications(object);
     e.beginBaselines(object);
     e.setContainedBy(object, node->getContainedByNetworkIdInt());
@@ -440,7 +445,7 @@ Object *WorldSnapshot::createObject(const Node *node, CreateErrorCode &result)
         if (e.setCellIfCellObject(object, node->getCellIndex()))          // RTDynamicCast to CellObject, the cell number is set when it differs
         {
             // a cell object: its contents are children of the cell node, created when the cell becomes visible
-            e.endBaselines(object);                                       // vtable slot 31
+            e.endBaselines(object);
             return object;
         }
         e.addPortalCrossingNotification(object);
@@ -457,7 +462,7 @@ Object *WorldSnapshot::createObject(const Node *node, CreateErrorCode &result)
 
 void WorldSnapshot::addObjectToWorld(Object *object, const Node *node)
 {
-    engine().addToWorld(object);                                          // vtable slot 2
+    engine().addToWorld(object);
     node->addToWorld();
     s_loadedList.push_back(node);
 }
@@ -486,6 +491,7 @@ void WorldSnapshot::update(const CellProperty *cell, const Vector &position_w)
     }
     s_lastCell = cell;
     s_lastPosition = position_w;
+    FrameStutter::Scope stutterScope("snapshotUpdate");                   // diagnostics: the world snapshot's creates / deletes of a long frame
 
     // what the sphere tree says should be loaded around the position
     clearVector(s_queryList);
@@ -552,6 +558,15 @@ void WorldSnapshot::update(const CellProperty *cell, const Vector &position_w)
         }
     }
 
+    // (SWG_REPLAY_FIXED_STEP=1 only, setStableCreateOrderForTesting): the creates in network id order, not in the order of the nodes' addresses
+    if (s_stableCreateOrder && !s_pendingCreateList.empty())
+        std::stable_sort(s_pendingCreateList.begin(), s_pendingCreateList.end(), [](const Node *a, const Node *b) {
+            if (a->getNetworkIdInt() != b->getNetworkIdInt())
+                return a->getNetworkIdInt() < b->getNetworkIdInt();
+            if (a->getObjectTemplateNameIndex() != b->getObjectTemplateNameIndex())
+                return a->getObjectTemplateNameIndex() < b->getObjectTemplateNameIndex();
+            return a->getCellIndex() < b->getCellIndex();
+        });
     // create the nearest first (the distance is never computed in this build, see WorldSnapshot.h)
     if (!s_pendingCreateList.empty())
         StlportSort::sort(&s_pendingCreateList[0], &s_pendingCreateList[0] + s_pendingCreateList.size(), &WorldSnapshot::compareNodesForCreate);
@@ -586,7 +601,7 @@ void WorldSnapshot::update(const CellProperty *cell, const Vector &position_w)
             Object *const owner = e.getCellOwner(visible);
             if (!owner || !e.isInWorld(owner))
                 continue;
-            const Node *const cellNode = r.find(e.getNetworkIdInt(owner));   // the low dword of the cell's network id
+            const Node *const cellNode = r.find(e.getNetworkIdInt(owner));   // the low 32 bits of the cell's network id
             if (cellNode && !cellNode->isInWorld())
             {
                 cellNode->addToWorld();
@@ -626,8 +641,8 @@ void WorldSnapshot::update(const CellProperty *cell, const Vector &position_w)
                 if (object && e.isClientCachedOnly(object))
                 {
                     if (e.isInWorld(object))
-                        e.removeFromWorld(object);                        // vtable slot 3
-                    e.destroyObject(object);                              // vtable slot 0 (delete)
+                        e.removeFromWorld(object);
+                    e.destroyObject(object);
                     ++s_counters.deleted;
                 }
                 // erase the node from the loaded list (first match, order kept)
@@ -683,7 +698,7 @@ void WorldSnapshot::loadIfClientCached(const NetworkId &networkId)
     const int64_t value = networkId.getValue();
     if (value > 0x7fffffffLL)
         return;
-    const Node *node = reader().find(static_cast<int>(value));            // the low dword
+    const Node *node = reader().find(static_cast<int>(value));            // the low 32 bits
     if (!node)
         return;
     while (node->getParent())
@@ -705,6 +720,7 @@ const WorldSnapshot::NodeList &WorldSnapshot::getPendingCreateList() { return s_
 const WorldSnapshot::NodeList &WorldSnapshot::getPendingDeleteList() { return s_pendingDeleteList; }
 const std::string &WorldSnapshot::getSceneName() { return s_sceneName; }
 int WorldSnapshot::getNumberOfPreloadedTemplates() { return static_cast<int>(s_preloadList.size()); }
+void WorldSnapshot::setTemplateNamesReadyHook(TemplateNamesReadyHook hook) { s_templateNamesReadyHook = hook; }
 float WorldSnapshot::getUpdateDistanceSquared() { return s_updateDistanceSquared; }
 const Vector &WorldSnapshot::getLastPosition() { return s_lastPosition; }
 int WorldSnapshot::getMaximumNumberOfCreatesPerFrame() { return s_maximumNumberOfCreatesPerFrame; }
@@ -716,6 +732,8 @@ void WorldSnapshot::setLimits(float updateDistanceSquared, int maximumCreatesPer
     s_maximumNumberOfCreatesPerFrame = maximumCreatesPerFrame;
     s_maximumNumberOfDeletesPerFrame = maximumDeletesPerFrame;
 }
+
+void WorldSnapshot::setStableCreateOrderForTesting(bool on) { s_stableCreateOrder = on; }
 
 void WorldSnapshot::setEnvironment(bool singlePlayer, bool ignorePobChanges, bool preloadWorldSnapshot)
 {

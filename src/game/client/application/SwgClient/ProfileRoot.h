@@ -1,10 +1,9 @@
-// test-isolation
 // ProfileRoot.h -- a private working directory for one client run ("--profile-root <dir>" or the environment variable SWG_RECON_PROFILE_ROOT).
 //
 // The original keeps everything a run writes next to the install: profiles/<account>/<cluster>/<id>.opt .uis .inp .ca .inv ... , swgemu_machineoptions.iff,
-// characterlist_*.txt, exitchain_debug.txt, screenShots/.  Every client of every test (and of every worktree: the tests share the reference install) therefore
-// shared one profile: a client that exited in the middle of the scripted keyboard (switches the input scheme to "mmo" and back and saves the option
-// files each time) left the next client in the wrong input scheme, and two clients that started together read each other's half written files.
+// characterlist_*.txt, exitchain_debug.txt, screenShots/.  Without a root every client of every test (and of every worktree: the tests share the reference install)
+// shares one profile: a client that exits in the middle of the scripted keyboard (the input script switches the input scheme to "mmo" and back and saves the option
+// files each time) leaves the next client in the wrong input scheme, and two clients that start together read each other's half written files.
 //
 // With a profile root the client:
 //   1. creates <dir> (parents too), or resets it when it carries the marker file ".swg-profile-root" of an earlier run (an unmarked non-empty directory is refused);
@@ -17,18 +16,18 @@
 //   * --profile-root <dir> (or SWG_RECON_PROFILE_ROOT=<dir>, for runs the tests start): that directory, kept after the run for a look at what the run wrote;
 //   * an AUTOMATED run (--smoke, --world-replay) of an install given with --client, when neither is given: a fresh <temp>\swg_client_runs\run_<pid>_<tick>, removed again when
 //     the run ends with exit code 0 and kept (the log is in it) when it does not; the roots of failed runs older than a day are removed by the next run.
-//     SWG_RECON_PROFILE_ROOT=none switches that default off (the install is the working directory as it always was);
-//   * every other run, the player's included: none.  The install directory stays the working directory exactly as before.
+//     SWG_RECON_PROFILE_ROOT=none switches that default off (the install is the working directory);
+//   * every other run, the player's included: none.  The install directory is the working directory, as in the original.
 //
-// the machine options.  The player's Options window saves swgemu_machineoptions.iff into the install directory (the terrain level of detail threshold, shadows
-// bloom, the far plane, the detail level biases ...); a player who changes them makes the automated runs render something else (for example
-// 77 of 831 terrain chunks).  So the root of an AUTOMATED run never gets the install's machine options unless asked for (SeedOptions::MO_install is the seed, kept
-// for prepare's old two argument form): an automated run's root gets
+// The machine options.  The player's Options window saves swgemu_machineoptions.iff into the install directory (the terrain level of detail threshold, shadows,
+// bloom, the far plane, the detail level biases ...); with a player's settings the world replays of the tests render something else than their baselines.
+// So the root of an AUTOMATED run never gets the install's machine options unless asked for (SeedOptions::MO_install is the default of
+// prepare's two argument form): an automated run's root gets
 //   * --machine-options <file>, else the variable SWG_RECON_MACHINE_OPTIONS=<file>: a copy of that file (the tests point it at a frozen baseline, tests/CMakeLists.txt);
 //   * "defaults" (either way) or nothing given: no file, every option keeps its registered default;
-//   * "install": the install's own file (the behaviour, on request only).
-// Interactive runs are unchanged: normally they have no root and read the install's file as the original does; one started with --profile-root keeps the seed
-// (the install's file) unless --machine-options names another (ClientMain).  The variable is never read by an interactive run.
+//   * "install": the install's own file (on request only).
+// Interactive runs: normally they have no root and read the install's file as the original does; one started with --profile-root is seeded with
+// the install's file unless --machine-options names another (ClientMain).  The variable is never read by an interactive run.
 #ifndef SWG_SWGCLIENT_PROFILEROOT_H
 #define SWG_SWGCLIENT_PROFILEROOT_H
 
@@ -46,7 +45,7 @@ namespace ProfileRoot
     struct SeedOptions
     {
         enum MachineOptions { MO_install, MO_defaults, MO_file };
-        MachineOptions machineOptions = MO_install;      // MO_install: the install's file (the seed)
+        MachineOptions machineOptions = MO_install;      // MO_install: the install's file
         std::string machineOptionsFile;                   // MO_file: copied into the root under kMachineOptionsFileName (absolute or relative to the working directory)
     };
     // the value of --machine-options / SWG_RECON_MACHINE_OPTIONS: "defaults" (or empty) -> MO_defaults, "install" -> MO_install, anything else -> MO_file with that path

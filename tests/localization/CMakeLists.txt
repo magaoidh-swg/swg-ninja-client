@@ -6,7 +6,7 @@
 # unicode_unit_test       : behaviour tests of the unicode library.
 # localization_unit_test  : StringId / LocalizedString / LocalizedStringTable / LocalizationManager behaviour tests (synthetic .stf).
 #
-# lowimage/TestHarness.h is the assertion header of these tests; other test directories include it too.
+# lowimage/TestHarness.h holds the assertion helpers of these tests; other test directories include it too.
 cmake_minimum_required(VERSION 3.16)
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     project(swg_localization_tests CXX)

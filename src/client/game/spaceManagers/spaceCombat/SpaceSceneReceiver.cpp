@@ -48,7 +48,7 @@ namespace
         "DogfightTauntPlayerMessage",
         "HyperspaceMessage"
     };
-    // the connect order
+    // the order in which the constructor connects to the messages
     const SpaceSceneReceiver::Branch cs_connectOrder[SpaceSceneReceiver::B_count] =
     {
         SpaceSceneReceiver::B_createProjectile, SpaceSceneReceiver::B_createNebulaLightning, SpaceSceneReceiver::B_createMissile, SpaceSceneReceiver::B_updateMissile,
@@ -56,9 +56,9 @@ namespace
         SpaceSceneReceiver::B_destroyShip, SpaceSceneReceiver::B_dogfightTaunt, SpaceSceneReceiver::B_hyperspace
     };
 
-    const char *const cs_dogfightTauntAction = "dogfightTauntPlayer";   // the std::string
+    const char *const cs_dogfightTauntAction = "dogfightTauntPlayer";   // a std::string in the original
 
-    // the DogfightTauntPlayerMessage value (AutoVariable vtable): the taunter, the prose out of band string and the appearance crc
+    // the DogfightTauntPlayerMessage value: the taunter, the prose out of band string and the appearance crc
     typedef std::pair<NetworkId, std::pair<Unicode::String, uint32_t> > DogfightTauntValue;
 
     float d_computeDeltaTimeInSeconds(uint32_t syncStampLong) { return GameNetwork::computeDeltaTimeInSeconds(syncStampLong); }
@@ -72,7 +72,7 @@ namespace
         return s;
     }
 
-    // the ShipObject of an object (vtable +0x78 on the ClientObject the original safe_casts to)
+    // the ShipObject of an object (the original safe_casts to the ClientObject first)
     ShipObject *asShip(Object *object)
     {
         ClientObject *const clientObject = object ? object->asClientObject() : 0;
@@ -136,7 +136,7 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
         return;
     try
     {
-        // ---- CreateProjectileMessage --------------------------------------------------------------------------------------------------------------
+        // CreateProjectileMessage
         if (message.isType(cs_names[B_createProjectile]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -152,13 +152,13 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             Transform transform_p = createProjectile.getTransform_p();
             advanceProjectileTransform(transform_p, speed, elapsed);
             const X87::Rounder r;
-            const double expireTime = r(D(timeToLive) - elapsed);                                  // fsub; fst [ttl]; fcomp 0; test ah, 0x41; jne
+            const double expireTime = r(D(timeToLive) - elapsed);                                  // stored as a float for the call, compared in the register
             if (expireTime > 0.0)
                 ProjectileManager::createServerProjectile(ship, weaponIndex, createProjectile.getProjectileIndex(), transform_p, speed, F(expireTime));
             return;
         }
 
-        // ---- CreateNebulaLightningMessage ---------------------------------------------------------------------------------------------------------
+        // CreateNebulaLightningMessage
         if (message.isType(cs_names[B_createNebulaLightning]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -168,7 +168,7 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             return;
         }
 
-        // ---- CreateMissileMessage -----------------------------------------------------------------------------------------------------------------
+        // CreateMissileMessage
         if (message.isType(cs_names[B_createMissile]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -181,13 +181,13 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             MissileManager::addMissile(createMissile.getMissileId(), source, target, Vector(sourceLocation.x, sourceLocation.y, sourceLocation.z),
                                        Vector(targetLocation.x, targetLocation.y, targetLocation.z), createMissile.getImpactTime(), createMissile.getMissileTypeId(),
                                        createMissile.getWeaponId(), createMissile.getTargetComponent());
-            if (ShipObject *const targetShip = asShip(NetworkIdManager::getObjectById(target)))       // vtable +0x78
+            if (ShipObject *const targetShip = asShip(NetworkIdManager::getObjectById(target)))
                 targetShip->onCreateMissileMessage(target);
             getCreateMissileTransceiver().emitMessage(createMissile);                              // the inlined emit
             return;
         }
 
-        // ---- UpdateMissileMessage -----------------------------------------------------------------------------------------------------------------
+        // UpdateMissileMessage
         if (message.isType(cs_names[B_updateMissile]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -207,13 +207,13 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             case UpdateMissileMessage::UT_countermeasureFailed:
                 MissileManager::onServerMissileCountermeasureFailed(NetworkId(updateMissile.getShipId()), updateMissile.getCountermeasureType());
                 break;
-            default:                                                                               // ja: nothing
+            default:                                                                               // any other type: nothing
                 break;
             }
             return;
         }
 
-        // ---- ShipUpdateTransformMessage -----------------------------------------------------------------------------------------------------------
+        // ShipUpdateTransformMessage
         if (message.isType(cs_names[B_shipUpdateTransform]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -222,12 +222,12 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             ShipObject *const ship = ShipObject::findShipByShipId(shipUpdateTransform.getShipId());
             if (!ship)
                 return;
-            if (ShipController *const controller = ShipController::fromController(ship->getController()))   // +0x2c
-                controller->receiveTransform(shipUpdateTransform);                                 // vtable +0x34 (slot 13)
+            if (ShipController *const controller = ShipController::fromController(ship->getController()))
+                controller->receiveTransform(shipUpdateTransform);
             return;
         }
 
-        // ---- DestroyShipComponentMessage ----------------------------------------------------------------------------------------------------------
+        // DestroyShipComponentMessage
         if (message.isType(cs_names[B_destroyShipComponent]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -238,7 +238,7 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             return;
         }
 
-        // ---- DestroyShipMessage -------------------------------------------------------------------------------------------------------------------
+        // DestroyShipMessage
         if (message.isType(cs_names[B_destroyShip]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -255,7 +255,7 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             return;
         }
 
-        // ---- ShipUpdateTransformCollisionMessage --------------------------------------------------------------------------------------------------
+        // ShipUpdateTransformCollisionMessage
         if (message.isType(cs_names[B_shipUpdateTransformCollision]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -264,12 +264,12 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             Object *const object = NetworkIdManager::getObjectById(NetworkId(collision.getNetworkId()));
             if (!object || object != static_cast<Object *>(ShipObject::getPlayerPilotedShip()))
                 return;
-            if (PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(object->getController()))   // +0x2c (safe_cast in the original)
+            if (PlayerShipController *const controller = dynamic_cast<PlayerShipController *>(object->getController()))   // a safe_cast in the original
                 controller->receiveTransform(collision);
             return;
         }
 
-        // ---- DogfightTauntPlayerMessage -----------------------------------------------------------------------------------------------------------
+        // DogfightTauntPlayerMessage
         if (message.isType(cs_names[B_dogfightTaunt]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();
@@ -288,7 +288,7 @@ void SpaceSceneReceiver::receiveMessage(const MessageDispatch::Emitter &, const 
             return;
         }
 
-        // ---- HyperspaceMessage --------------------------------------------------------------------------------------------------------------------
+        // HyperspaceMessage
         if (message.isType(cs_names[B_hyperspace]))
         {
             Archive::ReadIterator ri = envelope->getReadIterator();

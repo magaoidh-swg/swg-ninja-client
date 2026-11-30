@@ -28,7 +28,7 @@ namespace
     bool s_installed = false;
     bool s_useServerTemplates = false;
 
-    const std::string sharedTemplatePre("object/creature/player/shared_");      // initialised by a static initialiser in the original
+    const std::string sharedTemplatePre("object/creature/player/shared_");
     const std::string sharedTemplatePost(".iff");
     const std::string s_racialModsIffName("datatables/creation/racial_mods.iff");
     const std::string s_professionModsIffName("datatables/creation/profession_mods.iff");

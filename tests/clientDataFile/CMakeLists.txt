@@ -1,6 +1,5 @@
 # ClientDataFile (.cdf) tests.
 #   client_data_file_unit_test     loading on synthetic .cdf files with recording asset fakes (no client install, no object runtime)
-# Not written yet: a test that executes ClientDataFile::apply / applyOnOff / applyDamage / applyGlows / the vehicle thrusters.
 cmake_minimum_required(VERSION 3.16)
 if(NOT TARGET swg_client_game_client_data_file)
     message(STATUS "tests/clientDataFile: swg_client_game_client_data_file not configured -- skipped")

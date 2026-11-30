@@ -26,8 +26,8 @@ public:
     typedef DPVS::Object *(*CreateDpvsPortalHookFunction)(Portal *owner);
     typedef void (*DestroyDpvsPortalHookFunction)(DPVS::Object *dpvsPortal);
     typedef void (*ClosedStateChangedHookFunction)(Portal &portal);
-    // the door of a portal is a DoorObject (sharedCollision, which links sharedObject): the two hooks are the seams for constructing and placing the
-    // DoorObject (given the DoorInfo read out of the door style table) and for the door's setNeighbor (vtable +0x80)
+    // the door of a portal is a DoorObject (sharedCollision, which links sharedObject): both hooks are the seams for the DoorObject constructor and placement
+    // (given the DoorInfo read out of the door style table) and for the door's virtual setNeighbor
     typedef Object *(*CreateDoorHookFunction)(Portal &portal, const DoorInfo &info);
     typedef void (*DoorSetNeighborHookFunction)(Object *door, Object *neighborDoor);
 

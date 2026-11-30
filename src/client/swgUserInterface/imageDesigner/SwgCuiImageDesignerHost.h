@@ -1,5 +1,5 @@
-// SwgCuiImageDesignerHost.h -- what the image designer windows (SwgCuiImageDesignerDesigner / SwgCuiImageDesignerRecipient) need from neighbours that are reconstructed
-// by other packages or not at all yet.
+// SwgCuiImageDesignerHost.h -- what the image designer windows (SwgCuiImageDesignerDesigner / SwgCuiImageDesignerRecipient) need from neighbours that live in
+// other libraries.
 //
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_IMAGEDESIGNER_SWGCUIIMAGEDESIGNERHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_IMAGEDESIGNER_SWGCUIIMAGEDESIGNERHOST_H
@@ -34,7 +34,7 @@ public:
     virtual void replaceHair(CreatureObject &doll, TangibleObject *newHair, bool deleteOldHair);
     // the destructor code of both windows: every object in the slotted container of the doll is deleted, then the doll itself
     virtual void destroyDoll(CreatureObject *doll);
-    // SkeletalAppearance2::setDetailLevel(0) on the appearance of the doll (Appearance::asSkeletalAppearance2, vtable +0x78)
+    // SkeletalAppearance2::setDetailLevel(0) on the appearance of the doll (Appearance::asSkeletalAppearance2)
     virtual void setDollMaximumDetail(CreatureObject &doll);
 
     // ---- messages and state the windows raise ------------------------------------------------------------------------------------------------------

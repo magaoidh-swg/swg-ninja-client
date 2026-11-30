@@ -77,17 +77,17 @@ SwgCuiCraftDraft::InternalSchematicData::InternalSchematicData(const std::pair<u
 
 SwgCuiCraftDraft::InternalCategoryData::InternalCategoryData(int _category) : displayName(), category(_category)
 {
-    static std::vector<std::string> sv;
-    sv.clear();
-    Crafting::getCraftingTypeNames(static_cast<uint32_t>(category), sv);
+    static std::vector<std::string> typeNames;
+    typeNames.clear();
+    Crafting::getCraftingTypeNames(static_cast<uint32_t>(category), typeNames);
 
-    static StringId sid(CraftingStringIds::craft_types(), std::string());
-    if (sv.empty())
-        sid.setText("unknown");                       // string
+    static StringId typeNameId(CraftingStringIds::craft_types(), std::string());
+    if (typeNames.empty())
+        typeNameId.setText("unknown");                       // string
     else
-        sid.setText(sv.back());
+        typeNameId.setText(typeNames.back());
 
-    displayName = sid.localize();
+    displayName = typeNameId.localize();
 }
 
 SwgCuiCraftDraft::InternalGameTypeData::InternalGameTypeData(int _gameType) : displayName(), gameType(_gameType)
@@ -285,11 +285,11 @@ void SwgCuiCraftDraft::reset()
 {
     m_schematics->clear();
 
-    const std::vector<CraftDraftEntry> &sv = CraftingHost::get().getSchematics();
+    const std::vector<CraftDraftEntry> &schematics = CraftingHost::get().getSchematics();
 
     {
         int index = 0;
-        for (std::vector<CraftDraftEntry>::const_iterator it = sv.begin(); it != sv.end(); ++it, ++index)
+        for (std::vector<CraftDraftEntry>::const_iterator it = schematics.begin(); it != schematics.end(); ++it, ++index)
         {
             const CraftDraftEntry &sd = *it;
 
@@ -394,7 +394,7 @@ void SwgCuiCraftDraft::resetCategory()
 
                     UIDataSourceContainer *const dsc_gameType = new UIDataSourceContainer;
                     dsc_gameType->SetName(indexName(index));
-                    dsc_gameType->SetProperty(s_propLocalText, internalGameTypeData.displayName);   // vtable +0x2c
+                    dsc_gameType->SetProperty(s_propLocalText, internalGameTypeData.displayName);
                     dsc_gameType->SetPropertyBoolean(s_propSelectable, false);
 
                     const SchematicDataVector &sdv = tit->second;
@@ -403,7 +403,7 @@ void SwgCuiCraftDraft::resetCategory()
                     if (pop && !dsc_toSelect)
                         dsc_toSelect = pop;
 
-                    dsc_tree->AddChild(dsc_gameType);   // vtable +0x40
+                    dsc_tree->AddChild(dsc_gameType);
                 }
             }
         }

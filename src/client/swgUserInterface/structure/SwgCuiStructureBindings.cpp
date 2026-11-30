@@ -40,8 +40,8 @@ void SwgCuiStructureBindings::install()
                 scene->setCurrentCamera(index);
         };
 
-    // The game workspace (SwgCuiHud sets it).  Used by the placement UI, and for the permission list only when the message
-    // does not come from a HUD window manager: the window manager offers it with its own workspace (+0x28) through SwgCuiToolbarHost::handleWorkspaceMessage first.
+    // The game workspace (SwgCuiHud sets it).  Used by the placement UI, and for the permission list only when the message does not
+    // come from a HUD window manager: the window manager offers it with its own workspace through SwgCuiToolbarHost::handleWorkspaceMessage first.
     if (!services.getGameWorkspace)
         services.getGameWorkspace = []() -> CuiWorkspace * { return CuiWorkspace::getGameWorkspace(); };
 

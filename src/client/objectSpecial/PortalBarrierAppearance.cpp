@@ -6,7 +6,7 @@
 #include "ClientObjectServices.h"
 #include "SimplePolyPrimitive.h"
 
-// The polygon primitive (0x2c bytes in the original) is attached, then the DPVS object is made over the box of the polygon.
+// the polygon primitive is attached, then the DPVS object is made over the box of the polygon
 PortalBarrierAppearance::PortalBarrierAppearance(const VertexList &verts, const VectorArgb &color) : SimpleAppearance(), m_dpvsObject(nullptr)
 {
     attachPrimitive(new SimplePolyPrimitive(*this, verts, color));
@@ -15,7 +15,7 @@ PortalBarrierAppearance::PortalBarrierAppearance(const VertexList &verts, const 
     m_dpvsObject = ClientObjectDpvs::createObject(this, box);                   // RenderWorld::createObject(userPointer, box)
 }
 
-// The DPVS object is released (DPVS::ReferenceCount::release), then the SimpleAppearance destructor runs.
+// releases the DPVS object (DPVS::ReferenceCount::release), then the SimpleAppearance destructor runs
 PortalBarrierAppearance::~PortalBarrierAppearance()
 {
     ClientObjectDpvs::release(m_dpvsObject);

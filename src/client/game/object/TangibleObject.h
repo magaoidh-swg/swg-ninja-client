@@ -94,7 +94,7 @@ public:
     // remembers an object that is created for the interior layout of this object
     void addClientOnlyInteriorLayoutObject(Object *object);
 
-    // crafting tools and stations.  CraftingToolSyncUi is the ClientSynchronizedUi a crafting tool creates when the player starts crafting with it
+    // ---- crafting tools and stations.  CraftingToolSyncUi is the ClientSynchronizedUi a crafting tool creates when the player starts crafting with it
     //      (RTTI TangibleObject::CraftingToolSyncUi, vtable, operator new(0x88), base constructor): two AutoDeltaVariable<CachedNetworkId>
     //      (+0x28 the prototype, +0x58 the manufacture schematic), registered with the package in that order (twice)
     class CraftingToolSyncUi;
@@ -105,12 +105,12 @@ public:
     Object *getCraftingManfSchematicObject() const;
     // access for tests: the prototype id of the crafting tool sync ui (null id without one)
     NetworkId getCraftingPrototypeId() const;
-    // test support: gives `owner` a CraftingToolSyncUi (ClientObject::setSynchronizedUi) and returns it; the station case of never creates one itself
+    // test support: gives `owner` a CraftingToolSyncUi (ClientObject::setSynchronizedUi) and returns it; the crafting station case (getCraftingManfSchematicObject) never creates one itself
     static ClientSynchronizedUi *installCraftingToolSyncUiForTesting(TangibleObject &owner);
 
-    // ---- helpers of findClosestInRangeChair (the world query part is UNIMPLEMENTED)
+    // helpers of findClosestInRangeChair (the world query part is UNIMPLEMENTED)
     bool hasFootHardpoint() const;                                     // Appearance::findHardpoint("foot")
-    // maxDistanceSquared is a global of the original that is written at run time
+    // maxDistanceSquared is a global that the original writes at run time
     static void findClosestChairRecursive(const Vector &position, Object *object, TangibleObject **closest, float *closestDistanceSquared, float maxDistanceSquared);
 
     // unpredictable server driven predicates
@@ -171,7 +171,7 @@ private:
     bool m_lastOnOffStatus;                                // +0x3b0
     bool m_isReceivingCallbacks;                           // +0x3b1
     Watcher<Object> m_interestingAttachedObject;           // +0x3b4
-    bool m_untargettableOverride;                          // +0x3bc (isTargettable returns false while it is set, else asks the template)
+    bool m_untargettableOverride;                          // 0x3bc (sets it; isTargettable returns false while it is set, else asks the template)
     std::vector<Watcher<Object> > *m_clientOnlyInteriorLayoutObjectList;   // +0x3c0
 };
 

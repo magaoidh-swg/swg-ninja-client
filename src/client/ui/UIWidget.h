@@ -4,20 +4,17 @@
 //   +1c float mOpacity (1.0)   +20 float mOpacityRelativeMin (0)   +24 float mTextOpacityRelativeMin (0)   +28 UIColor mColor (255,255,255,255)
 //   +2c UIPoint mLocation   +34 UISize mSize   +3c UIPoint mScrollLocation   +44 UISize mScrollExtent   +4c float mRotation
 //   +50 mCursor  +54 mDragBadCursor  +58 mDragGoodCursor   +5c UIString mTooltip   +68 UIString mLocalTooltip   +74 mTooltipStyle
-//   78 mCallbacks*  +7c uint mAttributeBits  +80/+84 SizeInfo* mPackSizes[2]  +88/+8c LocationInfo* mPackLocations[2]
+//   +78 mCallbacks*  +7c uint mAttributeBits  +80/+84 SizeInfo* mPackSizes[2]  +88/+8c LocationInfo* mPackLocations[2]
 //   +90 UIColor mBackgroundColor (0,0,0,0)   +94 UIColor mBackgroundTint (255,255,255,0)   +98 mRectangleStyles*
-//   +9c UISize mMinimumSize (0,0)  +a4 UISize mMaximumSize (0x4000,0x4000)  +ac UISize mMinimumScrollExtent  +b4 UISize mSizeIncrement (1,1)
+//   +9c UISize mMinimumSize (0,0)  +a4 UISize mMaximumSize (16384,16384)  +ac UISize mMinimumScrollExtent  +b4 UISize mSizeIncrement (1,1)
 //   +bc int mCurrentUserModificationType (10 = none)  +c0 UIPoint mUserModificationStartPoint  +c8 UIRect mUserModificationStartWidgetRect
 //   +d8 mCursorSet  +dc mBoundaries  +e0 mCustomDragWidget  +e4 mPopupStyle  +e8 UISize mScrollSizePage (0,0)  +f0 UISize mScrollSizeLine (1,1)
 //   +f8 mDeformer  +fc mTooltipCallback  +100 bool mTooltipDelay (true)       sizeof == 0x104
-// Every reference to another UI class (cursors, tooltip/popup styles, boundaries, deformers, rectangle styles) is held as an opaque
-// UIBaseObject reference and only resolved when the referenced class exists (path lookup with the original's UITypeID filter), exactly as
-// the original does; until then the raw property string stays in the base property map and is retried by Link().
+// The objects a widget refers to (cursors, tooltip/popup styles, the custom drag widget) are held as opaque UIBaseObject references, resolved
+// by a path lookup with the original's UITypeID filter, exactly as the original does; until a path resolves the raw property string stays in
+// the base property map and is retried by Link().
 //
-// UNIMPLEMENTED (logged when reached): ProcessMessage / user move+resize dragging, rendering (Render, RenderText, FillHorizontallyAndCap...),
-// effector execution (ExecuteEffector/CancelEffector), script execution (OnXxx scripts, RunScript), deformers.  The boundaries (UIBoundary,
-// UIBoundaryPolygon, UIWidgetBoundaries) are implemented, and so are
-// the drag and drop virtuals IsDropOk [53] / GetCustomDragWidget [54] and AcceptsDragType (with its list parser).
+// Drag and drop: the virtuals IsDropOk [53] / GetCustomDragWidget [54] and AcceptsDragType (with its list parser).
 #ifndef SWG_CLIENT_UI_UIWIDGET_H
 #define SWG_CLIENT_UI_UIWIDGET_H
 
@@ -151,7 +148,7 @@ public:
     void SetLocalTooltip(const UIString &, bool = true);
     const UIString &GetLocalTooltip() const { return mLocalTooltip; }
 
-    // the tooltip callback slot (widget +0xfc).  The object stored there has the text of the tooltip produced on demand: slot 0 of its vtable is called with the point
+    // The tooltip callback slot (widget +0xfc).  The object stored there has the text of the tooltip produced on demand: slot 0 of its vtable is called with the point
     // the radar mediator's sub-object at SwgCuiGroundRadar +0x88: getTooltip.  The widget does not own it and never copies it (the constructor clears it).
     class TooltipCallback
     {
@@ -250,7 +247,7 @@ public:
     UIWidget *FindFirstDragableWidget();
     UIWidget *FindFirstContextCapableWidget(bool primary);
 
-    // boundaries: extra hit-test regions (UIBoundary); the widget owns them
+    // --- boundaries: extra hit-test regions (UIBoundary); the widget owns them ------------------------------------------
     void addBoundary(UIBoundary &);                                                // creates the set on first use
     void removeBoundary(UIBoundary &);                                             // the boundary is not deleted; an empty set is destroyed
     UIBoundary *findBoundary(const std::string &name);
@@ -269,14 +266,14 @@ public:
     const UIPacking::SizeInfo *getPackSize(int index) const;
     const UIPacking::LocationInfo *getPackLocation(int index) const { return (index >= 0 && index < 2) ? mPackLocations[index] : nullptr; }
 
-    // --- hooks the concrete widgets / other packages override ----------------------------------------------------------------------
+    // --- hooks the concrete widgets override ----------------------------------------------------------------------
     virtual bool WantsMessage(const UIMessage &) const;
     virtual bool ProcessMessage(const UIMessage &);
-    virtual void ProcessChildNotificationMessage(UIWidget *, const UIMessage &) {}   // [50] (a bare `ret 8`; added by UIDropdownbox overrides it)
+    virtual void ProcessChildNotificationMessage(UIWidget *, const UIMessage &) {}   // [50] (empty; UIDropdownbox overrides it)
     virtual UIStyle *GetStyle() const = 0;                                         // [51]
     virtual void Render(UICanvas &) const = 0;                                     // [52]
-    // drag and drop
-    // [53] (mov eax, [ecx+0x7c]; shr eax, 12; and eax, 1; ret 0xc): whether `dragged` (of `dragType`, at `point` local to this widget) may be dropped
+    // --- drag and drop ----------------------------------------------------------------------------------------------
+    // [53]: whether `dragged` (of `dragType`, at `point` local to this widget) may be dropped
     // here -- the DropFlagOk attribute, which the game's DragOver handlers set (CuiWidget3dPaperdoll overrides it)
     virtual bool IsDropOk(const UIWidget &dragged, const UIString &dragType, const UIPoint &point);
     // [54]: the object a drag of this widget carries.  `offset` (where the object's corner goes relative to the pointer) starts as -point; with a
@@ -284,7 +281,7 @@ public:
     // pointer), clamped into [-size, 0]; without one the widget drags itself.  UITable, the 3D object viewers and the paperdoll
     // override it.
     virtual UIWidget *GetCustomDragWidget(const UIPoint &point, UIPoint &offset);
-    // the DragAccepts property, parsed as a list (items separated by white space or ',', quoted with ' or "), names `dragType`
+    // true when the DragAccepts property, parsed as a list (items separated by white space or ',', quoted with ' or "), names `dragType`
     // (compared ignoring ASCII case)
     bool AcceptsDragType(const UIString &dragType) const;
     // the list parser of AcceptsDragType (exposed for the tests)
@@ -292,20 +289,20 @@ public:
     virtual void OnSizeChanged(const UISize &newSize, const UISize &oldSize);      // [55] (empty)
     virtual void OnLocationChanged(const UIPoint &newLocation, const UIPoint &oldLocation);   // [56] (empty)
 
-    // user move / resize / drag scroll
+    // --- user move / resize / drag scroll ----------------------------------------------------------------------------------
     bool ProcessUserMessage(const UIMessage &);
     bool ProcessUserMouseMove(const UIMessage &);
     int GetUserModificationType(const UIPoint &) const;                            // a UserModificationType; UMT_NONE = 10
 
-    // opaque (other-package) reference properties
+    // opaque reference properties
     UIBaseObject *GetCursor() const { return mCursor; }
-    // vtable +0x94; UITextbox overrides it: while the user moves / resizes the widget (+bc != 10) the cursor of that kind from
+    // UITextbox overrides it: while the user moves / resizes the widget (mCurrentUserModificationType != UMT_NONE) the cursor of that kind from
     // the cursor sets of the widget and its parents, else the widget's own cursor
     UICursor *GetMouseCursor() const;
     UICursor *GetCursorFromSet(int index) const;
     UIBaseObject *GetDragBadCursor() const { return mDragBadCursor; }
     UIBaseObject *GetDragGoodCursor() const { return mDragGoodCursor; }
-    void SetCursor(UIBaseObject *cursor) { setReference(mCursor, cursor); }          // UITableHeader's resizer pages
+    void SetCursor(UIBaseObject *cursor) { setReference(mCursor, cursor); }          // used by UITableHeader's resizer pages
     UIBaseObject *GetTooltipStyle() const { return mTooltipStyle; }
     UIBaseObject *GetPopupStyle() const { return mPopupStyle; }
     UIBaseObject *GetCursorSet() const { return mCursorSet; }
@@ -323,7 +320,7 @@ protected:
     bool SetAttribute(AttributeBitFlags attribute, bool value);
     void SendCallback(void (UIEventCallback::*f)(UIWidget *), const UILowerString &scriptPropertyName);
     void SendTreeRowExpansionToggledCallback(int row);                             // OnTreeRowExpansionToggled of every listener
-    // the same with an explicit context widget: every listener is told about `context` instead of this widget
+    // the same with an explicit context widget (proper): every listener is told about `context` instead of this widget
     void SendCallback(void (UIEventCallback::*f)(UIWidget *), UIWidget *context, const UILowerString &scriptPropertyName);
     // offers `msg` to every listener (OnMessage(context ? context : this, msg)); false as soon as one of them returns false
     bool SendUIMessageCallback(const UIMessage &msg, UIWidget *context = nullptr);

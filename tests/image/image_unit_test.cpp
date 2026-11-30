@@ -1,5 +1,5 @@
-// image_unit_test.cpp -- behaviour tests of sharedImage (Image, TargaFormat, ImageFormatList, ImageManipulation,
-// SetupSharedImage).  Expectations are derived from the behaviour of the original client and checked independently of the
+// image_unit_test.cpp -- behaviour tests of the sharedImage library (Image, TargaFormat, ImageFormatList, ImageManipulation,
+// SetupSharedImage).  Expectations are derived from the behaviour of the original and checked independently of the
 // implementation: synthetic Targa files are built by the test and mipmaps are recomputed with a per-pixel reference formula.
 #include "ConfigFile.h"
 #include "ExitChain.h"
@@ -61,7 +61,9 @@ namespace
 
 static void testLayoutAndFormats()
 {
+#if defined(_M_IX86)   // the original's 32-bit layout (object sizes, pool element sizes, block strides)
     CHECK_EQ(sizeof(Image), 0x38u);
+#endif
     struct Case { unsigned r, g, b, a; int bpp; Image::PixelFormat f; };
     const Case cases[] = {
         { 0x00ff0000, 0x0000ff00, 0x000000ff, 0xff000000, 32, Image::PF_bgra_8888 },

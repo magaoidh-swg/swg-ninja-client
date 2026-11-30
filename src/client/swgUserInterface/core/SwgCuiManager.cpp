@@ -96,7 +96,7 @@ namespace
     {
         SwgCuiCoreHost::Services &services = SwgCuiCoreHost::services();
         s_loggedIn = false;
-        SwgCuiCoreHost::call(services.resetLoginState, "SwgCuiManager (hook not installed)");
+        SwgCuiCoreHost::call(services.resetChatRooms, "SwgCuiManager (hook not installed)");
         CuiPersistentMessageManager::clear();
         const SwgCuiLoginHost::Services &login = SwgCuiLoginHost::services();
         const bool hasScene = login.hasScene && login.hasScene();
@@ -111,7 +111,7 @@ namespace
     {
         SwgCuiCoreHost::Services &services = SwgCuiCoreHost::services();
         const SwgCuiLoginHost::Services &login = SwgCuiLoginHost::services();
-        const bool hasScene = login.hasScene && login.hasScene();       // iVar3 (read when the message arrives)
+        const bool hasScene = login.hasScene && login.hasScene();       // read when the message arrives
 
         CuiMediator *const console = CuiMediatorFactory::get(kConsole, false);
         const bool consoleWasActive = console && console->isActive();   // the states word & 0x800
@@ -170,7 +170,7 @@ namespace
             SwgCuiCoreHost::call(services.loadMatchMakingSettings, "SwgCuiManager: MatchMakingManager::loadUserSettings (hook not installed)");
             CuiManager::stopMusic(1.0f);
             SwgCuiCoreHost::call(services.stopSounds, "SwgCuiManager: Audio::stopSound (hook not installed)");
-            waitFading(s_fadeWaitSeconds);                              // the wait of SwgCuiAvatarCreationHelper::stopMusic
+            waitFading(s_fadeWaitSeconds);
             if (!s_announcingFromUpdate)
                 waitFading(s_fadeWaitSeconds);                          // the explicit wait
             s_hudPending = true;
@@ -211,10 +211,10 @@ void SwgCuiManager::install()
 {
     SwgCuiMediatorFactorySetup::install();
     SwgCuiCoreHost::call(SwgCuiCoreHost::services().installAvatarCreationHelper, "SwgCuiManager::install: SwgCuiAvatarCreationHelper::install (hook not installed)");
-    s_listener = new Listener;                                          // operator new(0xc) and the five connectToMessage calls
+    s_listener = new Listener;                                          // the constructor makes the five connectToMessage calls
     SwgCuiHudFactory::install();
     s_installed = true;
-    if (CuiIoWin *const ioWin = CuiManager::getIoWin())                 // the console Callback -> attachReceiver(CallbackConsole)
+    if (CuiIoWin *const ioWin = CuiManager::getIoWin())                 // the console Callback gets the console toggle as its receiver
         ioWin->setConsoleCallback([]() { SwgCuiManager::toggleConsole(); });
 }
 
@@ -222,7 +222,7 @@ void SwgCuiManager::remove()
 {
     if (CuiIoWin *const ioWin = CuiManager::getIoWin())
         ioWin->setConsoleCallback(std::function<void()>());             // detachReceiver
-    delete s_listener;                                                  // vtable slot 0 with 1
+    delete s_listener;
     s_listener = nullptr;
     SwgCuiCoreHost::call(SwgCuiCoreHost::services().removeAvatarCreationHelper, "SwgCuiManager::remove: SwgCuiAvatarCreationHelper::remove (hook not installed)");
     SwgCuiMediatorFactorySetup::remove();
@@ -290,7 +290,7 @@ void SwgCuiManager::bindToCuiManager()
     CuiManager::setImplementationTestFunction(&SwgCuiManager::test);
     CuiManager::setUpdateStep(0x9051e0, [](float) { CuiMessageQueueManager::update(); });
     // ticks the chat bubbles (CuiChatBubbleManager::update) and the damage numbers (CuiDamageManager::update) right after
-    // CuiMediator::updateAll; without them a bubble never expired
+    // CuiMediator::updateAll; without them a bubble never expires
     CuiManager::setUpdateStep(0x953a50, [](float dt) { CuiChatBubbleManager::update(dt); });
     CuiManager::setUpdateStep(0x9568e0, [](float dt) { CuiDamageManager::update(dt); });
     // the CuiManagerManager steps of CuiMessageQueueManager: install (the 3rd call) and remove (the 3rd from last call)
@@ -365,7 +365,7 @@ void SwgCuiManager::showLoadingScreen()
         CuiMediatorFactory::activate(kLoadingSpace, nullptr, true);
         CuiLoadingPicker::clearFirstLoadingScreenPending();
     }
-    s_previousPlanetEmpty = planetName.empty();                         // planet name begin == end
+    s_previousPlanetEmpty = planetName.empty();
 }
 
 void SwgCuiManager::hideLoadingScreen()

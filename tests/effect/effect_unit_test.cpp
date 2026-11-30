@@ -1,6 +1,6 @@
 // effect_unit_test -- behaviour of the client effect templates (.cef loaders, reference counting, the template list), the ClientEventManager map and the
-// ClientEffectManager bookkeeping.  Everything runs on synthetic files in a temporary loose-file TreeFile; the expectations are derived by hand from the
-// behaviour of the original client.
+// ClientEffectManager bookkeeping.  Everything runs on synthetic files in a temporary loose-file TreeFile; the expectations are hand derived from the
+// behaviour of the original.
 #include "ClientEffect.h"
 #include "ClientEffectExternals.h"
 #include "ClientEffectManager.h"
@@ -410,7 +410,7 @@ namespace
         CHECK(!ClientEventManager::playEvent(CrcLowerString("footstep"), CrcLowerString("water"), static_cast<const CellProperty *>(nullptr), Vector::zero, Vector::unitY));
         CHECK_EQ(ClientEventManager::getEntryCount(), 4);
 
-        // playEvent on objects: null objects fail before anything else; the event binding comes from the ClientDataFile hook, which is unbound by default
+        // playEvent on objects: null objects fail before anything else; the event binding comes from the ClientDataFile hook (not installed here)
         Object o;
         CHECK(!ClientEventManager::playEvent(CrcLowerString("fire"), static_cast<Object *>(nullptr), CrcLowerString::getEmpty()));
         CHECK(!ClientEventManager::playEvent(CrcLowerString("fire"), &o, static_cast<const Object *>(nullptr), CrcLowerString::getEmpty()));

@@ -1,8 +1,8 @@
-# Tests of the live mounts and vehicles (src/client/game/object: the mount / seat / rider transitions of CreatureObject, src/client/game/vehicle: the hover
+# Tests of the live mount and vehicle code (src/client/game/object: the mount / seat / rider transitions of CreatureObject, src/client/game/vehicle: the hover
 # vehicle client dynamics and the terrain probes).  Part of the top-level build (add_subdirectory(tests/mountLive)).
 #
-#   mount_live_unit_test     asset free behaviour tests of the transitions: UpdateContainment puts creatures into a mount / ship seats through the real container classes
-#   mount_live_vehicle_test  the hover vehicle dynamics and terrain probes over a terrain stub (no assets)
+#   mount_live_unit_test      asset free behaviour tests of the transitions: UpdateContainment puts creatures into a mount / ship seats through the real container classes
+#   mount_live_vehicle_test   (see below) the hover vehicle dynamics and terrain probes
 cmake_minimum_required(VERSION 3.16)
 get_filename_component(SWG_ML_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_game_object_template OR NOT TARGET swg_shared_game_ship)

@@ -34,7 +34,7 @@ void ShipUpdateTransformMessage::init()
 }
 
 // ---- CreateProjectileMessage -----------------------------------------------------------------------------------------------
-// ctor, ret 0x18. The three int parameters are stored as their low byte (MOV AL / CL / DL).
+// ctor, ret 0x18. The three int parameters are stored as their low byte.
 CreateProjectileMessage::CreateProjectileMessage(uint16_t shipId, int32_t weaponIndex, int32_t projectileIndex, int32_t targetedComponent,
                                                  const Transform &transform_p, uint32_t syncStampLong)
     : GameNetworkMessage("CreateProjectileMessage"),

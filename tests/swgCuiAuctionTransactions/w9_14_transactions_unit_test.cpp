@@ -1,7 +1,6 @@
 // w9_14_transactions_unit_test -- behaviour of the bazaar windows (SwgCuiAuctionBid, SwgCuiAuctionBuy, SwgCuiAuctionDetails, SwgCuiVendorSetPrice, SwgCuiVendor and the
-// factory registrations) with expectations derived by hand from the behaviour of the original client.  The commodities client is the REAL AuctionManagerClient
-// (its transceivers drive the windows, the messages it sends are compared with the BidAuctionMessage bytes), CuiMessageBox and CuiMediatorFactory are the real
-// classes; the list panes are recording stand-ins.
+// factory registrations) with expectations derived by hand.  The commodities client is the REAL AuctionManagerClient (its transceivers drive the windows, the
+// messages it sends are compared with the BidAuctionMessage bytes), CuiMessageBox and CuiMediatorFactory are the real classes; the list panes are recording stand-ins.
 #include "TestHarness.h"
 #include "Fatal.h"
 #include "TransactionsTestSupport.h"
@@ -49,7 +48,7 @@ namespace
         CHECK(bid->getTextItemName() && bid->getTextHighBid() && bid->getTextboxBid() && bid->getTextboxProxyBid() && bid->getButtonCancel() && bid->getButtonOk());
         CHECK(bid->getMessageBox() == nullptr);
 
-        // bid = high + max(10, high * 10 / 100), proxy = high + max(20, high * 20 / 100) (the integer divisions truncate): the cmp / cmovg
+        // bid = high + max(10, high * 10 / 100), proxy = high + max(20, high * 20 / 100) (the integer divisions truncate)
         struct Row { int high, bid, proxy; };
         const Row rows[] = { { 0, 10, 20 }, { 5, 15, 25 }, { 99, 109, 119 }, { 100, 110, 120 }, { 101, 111, 121 }, { 199, 218, 238 }, { 1000, 1100, 1200 }, { 123456, 135801, 148147 } };
         for (size_t i = 0; i < sizeof(rows) / sizeof(rows[0]); ++i)

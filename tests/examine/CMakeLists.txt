@@ -1,5 +1,5 @@
 # Examine screens tests; every test name starts with "examine"
-#   examine_unit_test     behaviour with hand-derived expectations (no client install, no assets)
+#   examine_unit_test     behaviour with hand-derived expectations (no assets)
 # As part of the top-level build: add_subdirectory(src/client/swgUserInterface/examine) and add_subdirectory(tests/examine).
 get_filename_component(SWG_EXAMINE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 

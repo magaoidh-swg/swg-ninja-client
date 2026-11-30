@@ -7,10 +7,10 @@
 //   | +0xcc delete in flight | +0xd0 delete target AvatarInfo * | +0xd4 selection-changed countdown | +0xd8 waiting for the cluster connection | +0xd9 drop the cluster
 //   connection | +0xdc requested cluster id | +0xe0 seconds since SelectCharacter | +0xe4 waiting for the scene | +0xe5 first refresh | +0xe8 deleteConfirmation page |
 //   +0xec SwgCuiDeleteAvatarConfirmation *.
-// (This code keeps the member ORDER, not the binary layout.)
+// (This class keeps the member ORDER, not the binary layout.)
 //
 // The table is the UITable widget: the widget calls go through SwgCuiLoginHost::Services::table*; the model is the real UITableModelDefault.
-// The 3D preview is a CuiWidget3dObjectListViewer (another library, cuiWidgets3d): SwgCuiLoginHost::Services::viewer*.  SelectCharacter goes out through Services::send (the
+// The 3D preview is a CuiWidget3dObjectListViewer (another library): SwgCuiLoginHost::Services::viewer*.  SelectCharacter goes out through Services::send (the
 // application binds it to LoginFlow::sendGame, so there is only one connection stack).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUIAVATARSELECTION_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_SWGCUIAVATARSELECTION_H
@@ -44,7 +44,7 @@ public:
     void receiveMessage(const MessageDispatch::Emitter &source, const MessageDispatch::MessageBase &message);
     void onClusterConnection(bool canLogin);
     void onClusterStatusChanged(bool);
-    void onAvatarListChanged(bool);                                    // calls refresh(false)
+    void onAvatarListChanged(bool);                                    // refresh(false)
     void onDeleteConfirmed(const CuiLoginManagerAvatarInfo &avatar);
     void onSceneChanged();
 

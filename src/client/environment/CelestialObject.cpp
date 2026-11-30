@@ -17,7 +17,7 @@ namespace
     CelestialObject::NotificationFunction s_notificationFunction = nullptr;
 }
 
-// the DebugFlags registration itself is a debug facility that is not reconstructed
+// the original also registers the DebugFlags entry "ClientTerrain/CelestialObject" "disableCollide" here; this install does not
 void CelestialObject::install()
 {
     ExitChain::add(&CelestialObject::remove, "CelestialObject::remove");
@@ -67,7 +67,7 @@ CelestialObject::CelestialObject(const char *shaderTemplateName, float size, con
         else
         {
             m_glowObject->attachToObject_p(this, false);
-            m_glowObject->addToWorld();                                                                                                                 // vtable +8
+            m_glowObject->addToWorld();
         }
     }
 }
@@ -120,7 +120,7 @@ void CelestialObject::update(float elapsedTime, const Object &camera, float came
         return;
 
     float desiredAlpha = 0.0f;
-    const Vector k = getObjectFrameK_w();                                           // this: columns +8, +0x18, +0x28
+    const Vector k = getObjectFrameK_w();
     if (!m_space)
     {
         const Vector cameraK = camera.getObjectFrameK_w();

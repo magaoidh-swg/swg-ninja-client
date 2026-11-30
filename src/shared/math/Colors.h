@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_COLORS_H
 
 #include "MathCommon.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class VectorArgb;
 
@@ -84,8 +85,8 @@ public:
     uint32_t convertToUint32() const;
 };
 
-static_assert(sizeof(PackedArgb) == 4, "PackedArgb is one dword");
-static_assert(sizeof(PackedRgb) == 3, "PackedRgb is three bytes");
-static_assert(sizeof(VectorArgb) == 16, "VectorArgb is four floats");
+SWG_PORTABLE_LAYOUT(sizeof(PackedArgb) == 4, "PackedArgb is one dword");
+SWG_PORTABLE_LAYOUT(sizeof(PackedRgb) == 3, "PackedRgb is three bytes");
+SWG_PORTABLE_LAYOUT(sizeof(VectorArgb) == 16, "VectorArgb is four floats");
 
 #endif

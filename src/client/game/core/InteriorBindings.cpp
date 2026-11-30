@@ -1,5 +1,5 @@
-// InteriorBindings.cpp -- see InteriorBindings.h.  The bodies of getCellEnvironment / getCellFloor were SetupClientGame's; they were moved
-// here so that a test can run the production bindings.
+// InteriorBindings.cpp -- see InteriorBindings.h.  The bodies of getCellEnvironment / getCellFloor live here, outside SetupClientGame, so that a test
+// can run the production bindings.
 #include "InteriorBindings.h"
 
 #include "CellObject.h"
@@ -38,13 +38,13 @@ namespace
     }
 
     // CellObject::endBaselines: the floor of the cell (CellProperty::getFloor, Floor +0x14 = its FloorMesh): the vertex list, the
-    // corner index list and per triangle (vtable +0x44 count, getFloorTri) the corners (+0), the edge types (+0x28) and the int triple at +0x4c
+    // corner index list and per triangle (getFloorTri) the corners (+0), the edge types (+0x28) and the int triple at +0x4c
     // which is the FloorTri portal id triple of the floor library (CellFloorTriangle calls it "neighbor"; the edge test of reads exactly those two fields)
     bool getCellFloor(CellObject &cell, CellFloorSource &out)
     {
         CellProperty *const cellProperty = cell.getCellProperty();
         const Floor *const floor = cellProperty ? static_cast<const Floor *>(cellProperty->getFloor()) : nullptr;
-        const FloorMesh *const mesh = floor ? floor->getFloorMesh() : nullptr;                                       // +0x14
+        const FloorMesh *const mesh = floor ? floor->getFloorMesh() : nullptr;
         if (!mesh)
             return false;
         mesh->getVertexList(out.vertices);
@@ -59,7 +59,7 @@ namespace
             {
                 triangle.corner[k] = tri.getCornerIndex(k);
                 triangle.edgeType[k] = static_cast<int>(tri.getEdgeType(k));   // the raw +0x28 value whenever the portal id is -1 (the only case reads it)
-                triangle.neighbor[k] = tri.getPortalId(k);                      // +0x4c
+                triangle.neighbor[k] = tri.getPortalId(k);
             }
             out.triangles.push_back(triangle);
         }

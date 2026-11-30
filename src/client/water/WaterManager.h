@@ -19,7 +19,7 @@ private:
 
 namespace WaterConstants
 {
-    // AlterResult::cms_alterNextFrame: the float, read by the water primitives' alter as their return value.
+    // AlterResult::cms_alterNextFrame: the float, read by the water primitives' alter (0x008630..) as their return value.
     // Not present in src/shared/object/AlterResult.h (that header has the constants only).
     static const float kAlterNextFrame = 0.0f;
 }

@@ -74,7 +74,7 @@ bool FireProjectileActionTemplate::update(float deltaTime, PlaybackScript &scrip
     (void)deltaTime;
     (void)script;
     // builds a Projectile in the world from the emitter/target actors (hardpoint transforms, ClientWeaponObjectTemplate lookups
-    // FireProjectileAction).  It reaches into the object classes, so it is delegated to the integration hook.
+    // FireProjectileAction).  It reaches into object classes of other libraries, so it is delegated to the GamePlaybackServices hook.
     return GamePlaybackServices::fireProjectile(*this, script, deltaTime);
 }
 

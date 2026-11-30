@@ -1,4 +1,4 @@
-// SocialHost.cpp -- see SocialHost.h.  The default host calls the neighbouring classes where they exist and reports every other use as UNIMPLEMENTED once.
+// SocialHost.cpp -- see SocialHost.h.  The default host calls the reconstructed neighbours where they exist and reports every other use as UNIMPLEMENTED once.
 #include "SocialHost.h"
 
 #include "CachedNetworkId.h"
@@ -39,7 +39,7 @@ GroupObject *SocialHost::getPlayerGroup()
     CreatureObject *const player = Game::getPlayerCreature();
     if (!player)
         return nullptr;
-    return dynamic_cast<GroupObject *>(player->getGroup().getObject());                  // the group is +0x7b8
+    return dynamic_cast<GroupObject *>(player->getGroup().getObject());
 }
 
 NetworkId SocialHost::getPlayerId()
@@ -85,7 +85,7 @@ SwgCuiMfdStatus *SocialHost::createMemberStatus(bool space, UIPage &page)
         unimplemented("SocialHost::createMemberStatus: SwgCuiStatusSpace is not reconstructed");
         return nullptr;
     }
-    return new SwgCuiStatusGround(page);                                            // a 0xf8 byte object
+    return new SwgCuiStatusGround(page);
 }
 
 UIWidget *SocialHost::createAttachmentWidget(const AttachmentData &, bool)

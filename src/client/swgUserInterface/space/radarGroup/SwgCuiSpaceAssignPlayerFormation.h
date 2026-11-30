@@ -91,7 +91,7 @@ public:
 
     // UIEventCallback -
     virtual void OnButtonPressed(UIWidget *context);
-    virtual bool OnMessage(UIWidget *context, const UIMessage &msg);
+    virtual bool OnMessage(UIWidget *context, const UIMessage &message);
 
     // the group messages -
     void onMembersChanged(const GroupObject &group);

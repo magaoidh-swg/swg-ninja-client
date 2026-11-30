@@ -22,6 +22,9 @@ namespace
     {
         if (!s_excludedObjectTypes.empty())
             return;
+        // the game object types by their names in the client's type name table, in the order of the values below:
+        //   creature_character, data_draft_schematic, data_mission_object, data_token, data_waypoint, data_waypoint, misc_ammunition, misc_counter, none, terminal, misc_ticket_travel, vehicle, ship, ship_capital, ship_station, ship_fighter,
+        //   ship_component_hangar, ship_component_targeting_station, ship_component_bridge, misc_asteroid, misc_pob_ship_pilot_chair, misc_operations_chair, misc_turret_access_ladder, misc_container_ship_loot, cybernetic
         static const int types[] =
         {
             0x401, 0x801, 0x803, 0x804, 0x805, 0x805, 0x2001, 0x2010, 0x0, 0x4000, 0x2012, 0x10000, 0x20000000, 0x20000002, 0x20000003, 0x20000001,
@@ -182,7 +185,7 @@ void SwgCuiAuctionFilter::updateFilterTree()
     if (m_itemTypeListVersion == AuctionManagerClient::getItemTypeListVersion())
         return;
 
-    m_currentlySelectedRowDSC = nullptr;                                                              // +0xc8
+    m_currentlySelectedRowDSC = nullptr;
     const int selectedObjectType = getSelectedObjectType();
     m_tree->rebuild(m_includeAllNode);
     if (selectedObjectType != 0)

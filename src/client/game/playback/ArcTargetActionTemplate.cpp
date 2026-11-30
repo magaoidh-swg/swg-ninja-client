@@ -51,7 +51,7 @@ ArcTargetActionTemplate::~ArcTargetActionTemplate() {}
 
 PlaybackAction *ArcTargetActionTemplate::createPlaybackAction() const
 {
-    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_arcTarget, *this, "ArcTargetAction", 0x6fbbd0);   // original: new ArcTargetAction; the runtime class through the factory
+    return GamePlaybackServices::createGameAction(GamePlaybackServices::AK_arcTarget, *this, "ArcTargetAction", 0x6fbbd0);   // original: new ArcTargetAction; here the factory creates the runtime class
 }
 
 void ArcTargetActionTemplate::load_0000(Iff &iff)

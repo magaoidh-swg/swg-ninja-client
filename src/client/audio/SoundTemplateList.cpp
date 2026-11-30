@@ -4,6 +4,7 @@
 #include "Audio.h"
 #include "AudioServices.h"
 #include "CrcStrings.h"
+#include "FrameStutter.h"
 #include "Iff.h"
 #include "Sound2dTemplate.h"
 #include "Sound3dTemplate.h"
@@ -114,6 +115,7 @@ const SoundTemplate *SoundTemplateList::fetch(const char *fileName, CreateFromFi
         return t;
     }
 
+    FrameStutter::Scope stutterScope("soundTemplate");          // diagnostics (no counterpart in the original): a sound template loaded in a long frame
     SoundTemplate *created = nullptr;
     if (createFromFile == nullptr)
     {

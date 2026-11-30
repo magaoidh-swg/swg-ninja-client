@@ -133,7 +133,7 @@ float NonTrackingProjectile::alter(float elapsedTime)
     // each frame the distance flown is counted off; at the end the miss effect of the hit surface plays at the hit point
     const Vector &position_w = getTransform_o2w().getPosition_p();
     const double remaining = static_cast<double>(m_travelDistance) - distanceBetween(position_w, m_lastPosition_w, true);
-    m_travelDistance = static_cast<float>(remaining);                               // fst: the stored float; the test uses the extended value
+    m_travelDistance = static_cast<float>(remaining);                               // the stored float; the test uses the extended value
     if (!(remaining <= 0.0))
         return 0.0f;
 

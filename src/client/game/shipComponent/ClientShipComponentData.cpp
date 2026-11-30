@@ -15,16 +15,16 @@ ClientShipComponentData::~ClientShipComponentData()
 
 bool ClientShipComponentData::readDataFromShip(int chassisSlot, const ShipComponentDataSource &ship)
 {
-    m_armorHitpointsMaximum = ship.getComponentArmorHitpointsMaximum(chassisSlot);          // +0x28
-    m_armorHitpointsCurrent = ship.getComponentArmorHitpointsCurrent(chassisSlot);          // +0x24
-    m_efficiencyGeneral = ship.getComponentEfficiencyGeneral(chassisSlot);                  // +0x2c
-    m_efficiencyEnergy = ship.getComponentEfficiencyEnergy(chassisSlot);                    // +0x30
-    m_energyMaintenanceRequirement = ship.getComponentEnergyMaintenanceRequirement(chassisSlot);   // +0x34
-    m_mass = ship.getComponentMass(chassisSlot);                                            // +0x38
-    m_hitpointsCurrent = ship.getComponentHitpointsCurrent(chassisSlot);                    // +0x3c
-    m_hitpointsMaximum = ship.getComponentHitpointsMaximum(chassisSlot);                    // +0x40
-    m_flags = ship.getComponentFlags(chassisSlot);                                          // +0x44
-    m_name = ship.getComponentName(chassisSlot);                                            // +0x48
+    m_armorHitpointsMaximum = ship.getComponentArmorHitpointsMaximum(chassisSlot);
+    m_armorHitpointsCurrent = ship.getComponentArmorHitpointsCurrent(chassisSlot);
+    m_efficiencyGeneral = ship.getComponentEfficiencyGeneral(chassisSlot);
+    m_efficiencyEnergy = ship.getComponentEfficiencyEnergy(chassisSlot);
+    m_energyMaintenanceRequirement = ship.getComponentEnergyMaintenanceRequirement(chassisSlot);
+    m_mass = ship.getComponentMass(chassisSlot);
+    m_hitpointsCurrent = ship.getComponentHitpointsCurrent(chassisSlot);
+    m_hitpointsMaximum = ship.getComponentHitpointsMaximum(chassisSlot);
+    m_flags = ship.getComponentFlags(chassisSlot);
+    m_name = ship.getComponentName(chassisSlot);
     return true;
 }
 

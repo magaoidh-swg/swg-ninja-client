@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <limits>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace
 {
@@ -21,7 +22,7 @@ namespace
         float   compressFactorTenBit;
         float   expandFactorTenBit;
     };
-    static_assert(sizeof(FormatPrecisionInfo) == 28, "FormatPrecisionInfo stride 0x1c");
+    SWG_ORIGINAL_LAYOUT(sizeof(FormatPrecisionInfo) == 28, "FormatPrecisionInfo stride 0x1c");
 
     // MAKE_BASE_SEPARATION(shift) = 2 / ((1 << shift) + 1)
     FormatPrecisionInfo s_formatPrecisionInfo[7] = {
@@ -36,7 +37,7 @@ namespace
     const int kMaxBaseShiftCount = 6;
     const int kMaxFormatValue = 254;
 
-    // the format table (stride 8 in the original)
+    // Table (stride 8)
     struct FormatData { float baseValue; uint8_t formatPrecisionIndex; };
     FormatData s_formatData[kMaxFormatValue + 1];
     bool s_installed = false;
@@ -47,7 +48,7 @@ namespace
     const uint32_t kSignBitTenBit      = 0x200;
     const uint32_t kXShift = 21, kYShift = 10;
 
-    // the range covered by a format with 2^shift bases: 4 / ((1 << shift) + 1).
+    // range covered by a format with 2^shift bases
     // The original returns the quotient as an x87 extended value (never rounded to float).
     // (`fild; fdivr 4.0f`: rounded to the x87 precision control)
     double calculateRange(int baseShiftCount)
@@ -60,7 +61,7 @@ namespace
 
 namespace
 {
-    // The TenBit and ElevenBit forms.  d = (v - base) or (base - v) is stored to a float; the
+    // TenBit / ElevenBit.  d = (v - base) or (base - v) is stored to a float; the
     // magnitude used is (0 < d) ? d : 0 (fcomp against 0.0f, so a NaN d becomes 0); the product with the compress
     // factor stays in an x87 register (53-bit) and is truncated by __ftol (int64, low dword used); values >= the
     // clamp are clamped (unsigned "jb").
@@ -159,7 +160,12 @@ namespace
 
     uint32_t doCompress(float w, float x, float y, float z, uint8_t xf, uint8_t yf, uint8_t zf)
     {
-        if (w < 0.0f) { x = -x; y = -y; z = -z; }
+        if (w < 0.0f)
+        {
+            x = -x;
+            y = -y;
+            z = -z;
+        }
         const uint32_t xp = compressElevenBit(s_formatData[xf], x);
         const uint32_t yp = compressElevenBit(s_formatData[yf], y);
         const uint32_t zp = compressTenBit(s_formatData[zf], z);
@@ -173,7 +179,7 @@ namespace
         y = static_cast<float>(expandElevenBit(s_formatData[yf], data >> kYShift));
         const double zExt = expandTenBit(s_formatData[zf], data);   // z stays extended for the w computation
         z = static_cast<float>(zExt);
-        // the original's order: (x*x + y*y) + z*z, then 1 - sum, fsqrt
+        // (x*x + y*y) + z*z, then 1 - sum, fsqrt
         w = static_cast<float>(q(std::sqrt(q(1.0 - q(q(q(static_cast<double>(x) * x) + q(static_cast<double>(y) * y)) + q(zExt * zExt))))));
     }
 }
@@ -225,10 +231,18 @@ void CompressedQuaternion::getOptimalCompressionFormat(const QuaternionVector &s
     for (size_t i = 0; i < src.size(); ++i)
     {
         float x = src[i].x, y = src[i].y, z = src[i].z;
-        if (src[i].w < 0.0f) { x = -x; y = -y; z = -z; }
-        minX = std::min(minX, x); maxX = std::max(maxX, x);
-        minY = std::min(minY, y); maxY = std::max(maxY, y);
-        minZ = std::min(minZ, z); maxZ = std::max(maxZ, z);
+        if (src[i].w < 0.0f)
+        {
+            x = -x;
+            y = -y;
+            z = -z;
+        }
+        minX = std::min(minX, x);
+        maxX = std::max(maxX, x);
+        minY = std::min(minY, y);
+        maxY = std::max(maxY, y);
+        minZ = std::min(minZ, z);
+        maxZ = std::max(maxZ, z);
     }
     xFormat = getOptimalCompressionFormat(minX, maxX);
     yFormat = getOptimalCompressionFormat(minY, maxY);

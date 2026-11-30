@@ -94,7 +94,7 @@ namespace
         nebulaVector.clear();
     }
 
-    // (float)(degrees * 3.1415927 * 0.0055555557) evaluated on the x87 (fld / fmul pi / fmul 1/180 / fstp)
+    // (float)(degrees * 3.1415927 * 0.0055555557) evaluated on the x87 and stored as a float
     float degreesToRadians(float degrees)
     {
         const X87::Rounder r;

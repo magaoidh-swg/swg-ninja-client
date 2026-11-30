@@ -31,7 +31,7 @@ namespace
     int const cs_capacitorSlot = 6;
     int const cs_boosterSlot = 7;
 
-    // `fld x; fcomp FLT_MIN; test ah, 0x41; jne` -- a divisor counts only when it is above FLT_MIN (a NaN does not)
+    // a divisor counts only when it is above FLT_MIN; a NaN does not
     bool usableDivisor(float value)
     {
         return value > FLT_MIN;
@@ -80,7 +80,7 @@ Radar::SwgCuiSpaceRadarSpherical2(UIPage &radarPage)
     getCodeDataObject(TUIColorEffector, waypointColour, "effectorWaypoint", false);
     arrows[1]->ExecuteEffector(*waypointColour);
     for (UIImage *const arrow : arrows)
-        arrow->SetVisible(false);   // vtable +0xb4
+        arrow->SetVisible(false);
 
     getPage().SetVisible(true);
     setLockedAspectRatio(UIFloatPoint::one);
@@ -99,14 +99,14 @@ Radar::SwgCuiSpaceRadarSpherical2(UIPage &radarPage)
     blipImages[2]->ExecuteEffector(*waypointColour);
 
     m_blipPane = new BlipPane(*blipImages[0], *blipImages[1], *blipImages[2], *blipImages[3], *blipImages[4], *blipImages[5]);   // 0x130 bytes
-    m_pageSquare->InsertChildAfter(m_blipPane, placeholder);                       // vtable +0xe8
+    m_pageSquare->InsertChildAfter(m_blipPane, placeholder);
     for (UILowerString const *setting : { &UIWidget::PropertyName::PackSize, &UIWidget::PropertyName::PackLocation })
     {
         placeholder->GetProperty(*setting, packSetting);
-        m_blipPane->SetProperty(*setting, packSetting);                            // vtable +0x2c
+        m_blipPane->SetProperty(*setting, packSetting);
     }
-    m_blipPane->SetRect(placeholder->GetRect());                                   // vtable +0x74
-    m_blipPane->Attach(nullptr);                                                   // vtable +0x10
+    m_blipPane->SetRect(placeholder->GetRect());
+    m_blipPane->Attach(nullptr);
 
     // the shield and armor arcs, left then right of each quarter
     struct Arc
@@ -144,7 +144,7 @@ Radar::~SwgCuiSpaceRadarSpherical2()
 {
     if (m_blipPane != nullptr)
     {
-        m_blipPane->Detach(nullptr);   // vtable +0x14
+        m_blipPane->Detach(nullptr);
         m_blipPane = nullptr;
     }
     m_pageSquare = nullptr;
@@ -185,7 +185,7 @@ void Radar::update(float elapsed)
         // a square as large as the smaller side of its parent, centered, children re-packed
         UISize const &room = m_pageSquare->GetParentWidget()->GetSize();
         long const side = (room.y < room.x) ? room.y : room.x;
-        m_pageSquare->SetSize(UISize(side, side));   // vtable +0x78
+        m_pageSquare->SetSize(UISize(side, side));
         m_pageSquare->Center();
         m_pageSquare->ForcePackChildren();
         m_lastSize = now;
@@ -203,7 +203,7 @@ void Radar::update(float elapsed)
     updateEllipseVector(m_backArmor, ship->getComponentArmorHitpointsCurrent(cs_backArmorSlot), ship->getComponentArmorHitpointsMaximum(cs_backArmorSlot));
 }
 
-// `fdiv; fstp dword` keeps the x87 exponent range before the store (a denormal quotient rounds twice, hence Rounder::full); an unusable
+// the quotient keeps the x87 exponent range until it is stored as a float (a denormal quotient rounds twice, hence Rounder::full); an unusable
 // divisor (not above FLT_MIN, NaN included) shows 0; below 0 shows 0 and above 1 shows 1 (a NaN quotient is passed on as it is)
 void Radar::updateEllipseVector(EllipseVector *arcs, float amount, float capacity)
 {

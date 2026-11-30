@@ -4,7 +4,7 @@
 //     install(a, b, c)  "SaddleManager::install" (InstallTimer, profiling only) -> loadLogicalSaddleNameMapTableData(a),
 //                                  loadSaddleAppearanceMapTableData(b), loadRiderPoseMapTableData(c), installed flag = 1,
 //                                  ExitChain::add(remove, "SaddleManager")
-// are loaded straight into three sorted std::vector<Entry *> and every lookup is an
+// are loaded straight into three sorted std::vector<Entry *> (not std::maps) and every lookup is an
 // STLport equal_range over the sorted vector with a stack "Temporary" key entry:
 //     logical saddle map    (entries 0x24 bytes)   columns sat_or_skt_name, logical_saddle_name       sorted by name
 //     saddle appearance map (entries 0x38 bytes)   columns logical_saddle_name, saddle_capacity, saddle_appearance_name, client_data_filename
@@ -25,6 +25,7 @@
 
 #include "CrcStrings.h"
 #include "Object.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CreatureObject;
 
@@ -50,8 +51,8 @@ namespace SaddleManagerNamespace
     public:
         PersistentLogicalSaddleMapEntry(const char *mountAppearanceTemplateName, const char *logicalSaddleName);
         virtual ~PersistentLogicalSaddleMapEntry();
-        virtual const CrcString &getAppearanceTemplateName() const;             // lea eax,[ecx+4]
-        virtual const CrcString *getLogicalSaddleName() const;                  // lea eax,[ecx+0x14]
+        virtual const CrcString &getAppearanceTemplateName() const;
+        virtual const CrcString *getLogicalSaddleName() const;
     private:
         PersistentLogicalSaddleMapEntry();
         PersistentCrcString m_mountAppearanceTemplateName;   // +4
@@ -64,7 +65,7 @@ namespace SaddleManagerNamespace
     public:
         explicit TemporaryLogicalSaddleMapEntry(const CrcString &mountAppearanceTemplateName);
         virtual ~TemporaryLogicalSaddleMapEntry();
-        virtual const CrcString &getAppearanceTemplateName() const;             // mov eax,[ecx+4]
+        virtual const CrcString &getAppearanceTemplateName() const;
         virtual const CrcString *getLogicalSaddleName() const;
     private:
         const CrcString &m_mountAppearanceTemplateName;      // +4
@@ -92,10 +93,10 @@ namespace SaddleManagerNamespace
     public:
         PersistentSaddleAppearanceMapEntry(const char *logicalSaddleName, int seatingCapacity, const char *saddleAppearanceName, const char *clientDataFilename);
         virtual ~PersistentSaddleAppearanceMapEntry();
-        virtual const CrcString &getLogicalSaddleName() const;                  // lea eax,[ecx+4]
-        virtual int getSeatingCapacity() const;                                 // mov eax,[ecx+0x14]
-        virtual const CrcString *getSaddleAppearanceName() const;               // lea eax,[ecx+0x18]
-        virtual const CrcString *getClientDataFilename() const;                 // lea eax,[ecx+0x28]
+        virtual const CrcString &getLogicalSaddleName() const;
+        virtual int getSeatingCapacity() const;
+        virtual const CrcString *getSaddleAppearanceName() const;
+        virtual const CrcString *getClientDataFilename() const;
     private:
         PersistentSaddleAppearanceMapEntry();
         PersistentCrcString m_logicalSaddleName;             // +4
@@ -164,8 +165,8 @@ namespace SaddleManagerNamespace
         int m_riderSeatIndex;                                // +8
     };
 
-    // an Object (0xa0 bytes) that overrides slot 15 scheduleForAlter (it forwards to scheduleForAlter_scheduleTopmostWorldParent)
-    // and adds no data; created by createAndAttachAppearance when the hardpoint name is empty (vehicles).  Deleting destructor.
+    // an Object (0xa0 bytes) that overrides slot 15 scheduleForAlter (it jumps to scheduleForAlter_scheduleTopmostWorldParent)
+    // and adds no data; created by createAndAttachAppearance when the hardpoint name is empty (vehicles).
     class SaddleNonHardpointObject : public Object
     {
     public:
@@ -207,7 +208,7 @@ public:
     static Object *getSaddleObjectFromMount(Object &mount);
     static const Object *getSaddleObjectFromMount(const Object &mount);
 
-    // ---- test / diagnostic access to the tables (reconstruction additions, not in the original) -------------------------------------------------------------------
+    // ---- test / diagnostic access to the tables (additions, not in the original) -------------------------------------------------------------------
     static int getLogicalSaddleEntryCount();
     static const SaddleManagerNamespace::LogicalSaddleMapEntry *getLogicalSaddleEntry(int index);
     static int getSaddleAppearanceEntryCount();
@@ -223,14 +224,12 @@ private:
     SaddleManager();
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SaddleManagerNamespace::PersistentLogicalSaddleMapEntry) == 0x24, "logical saddle entry is 0x24 bytes (operator new(0x24))");
-static_assert(sizeof(SaddleManagerNamespace::PersistentSaddleAppearanceMapEntry) == 0x38, "saddle appearance entry is 0x38 bytes (operator new(0x38))");
-static_assert(sizeof(SaddleManagerNamespace::PersistentRiderPoseMapEntry) == 0x28, "rider pose entry is 0x28 bytes (operator new(0x28))");
-static_assert(sizeof(SaddleManagerNamespace::TemporaryLogicalSaddleMapEntry) == 8, "temporary logical entry: vptr + reference");
-static_assert(sizeof(SaddleManagerNamespace::TemporarySaddleAppearanceMapEntry) == 0xc, "temporary saddle appearance entry: vptr + reference + capacity");
-static_assert(sizeof(SaddleManagerNamespace::TemporaryRiderPoseMapEntry) == 0xc, "temporary rider pose entry: vptr + reference + seat index");
-static_assert(sizeof(SaddleManagerNamespace::SaddleNonHardpointObject) == 0xa0, "SaddleNonHardpointObject adds no data to Object (operator new(0xa0))");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::PersistentLogicalSaddleMapEntry) == 0x24, "logical saddle entry is 0x24 bytes (operator new(0x24))");
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::PersistentSaddleAppearanceMapEntry) == 0x38, "saddle appearance entry is 0x38 bytes (operator new(0x38))");
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::PersistentRiderPoseMapEntry) == 0x28, "rider pose entry is 0x28 bytes (operator new(0x28))");
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::TemporaryLogicalSaddleMapEntry) == 8, "temporary logical entry: vptr + reference");
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::TemporarySaddleAppearanceMapEntry) == 0xc, "temporary saddle appearance entry: vptr + reference + capacity");
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::TemporaryRiderPoseMapEntry) == 0xc, "temporary rider pose entry: vptr + reference + seat index");
+SWG_ORIGINAL_LAYOUT(sizeof(SaddleManagerNamespace::SaddleNonHardpointObject) == 0xa0, "SaddleNonHardpointObject adds no data to Object (operator new(0xa0))");
 
 #endif

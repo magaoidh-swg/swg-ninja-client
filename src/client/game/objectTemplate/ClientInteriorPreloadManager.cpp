@@ -18,7 +18,7 @@ ClientInteriorPreloadManager::ClientInteriorPreloadManager(InteriorLayoutReaderW
         const ObjectTemplate *const objectTemplate = ObjectTemplateList::fetch(objectTemplateNames[i]->getString());
         if (objectTemplate)
         {
-            objectTemplate->preloadAssets();                                             // vtable slot 3
+            objectTemplate->preloadAssets();
             m_preloadObjectTemplateList.push_back(objectTemplate);
         }
     }
@@ -27,6 +27,6 @@ ClientInteriorPreloadManager::ClientInteriorPreloadManager(InteriorLayoutReaderW
 ClientInteriorPreloadManager::~ClientInteriorPreloadManager()
 {
     for (size_t i = 0; i < m_preloadObjectTemplateList.size(); ++i)
-        m_preloadObjectTemplateList[i]->releaseReference();                              // vtable slot 2
+        m_preloadObjectTemplateList[i]->releaseReference();
     m_preloadObjectTemplateList.clear();
 }

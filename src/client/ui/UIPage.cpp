@@ -524,11 +524,11 @@ void UIPage::SetUnderMouse(bool b)
 // UIManager::Notify calls it on the root page with the pointer position: a pending pack runs first, the page is under the mouse
 // (the base setter), and every child widget not marked BF_UnderMouseUpdated is told whether it is: the children are hit tested in list order with
 // the point in this page's scrolled coordinates; the first hit page recurses, any other hit widget is under the mouse; once a hit widget absorbs input
-// (+0x7c bit 17) every later child is not under the mouse, nor is a child that is not visible, not enabled or does not get input.
+// (BF_AbsorbsInput) every later child is not under the mouse, nor is a child that is not visible, not enabled or does not get input.
 void UIPage::UpdateUnderMouse(const UIPoint &point)
 {
-    if (HasPageAttribute(PA_PackDirty))                                            // (+0x120 >> 1) & 1
-        Pack();                                                                    // vtable +0xec
+    if (HasPageAttribute(PA_PackDirty))
+        Pack();
     UIWidget::SetUnderMouse(true);
     bool absorbed = false;
     for (UIObjectList::const_iterator i = mObjects->begin(); i != mObjects->end(); ++i)
@@ -536,18 +536,18 @@ void UIPage::UpdateUnderMouse(const UIPoint &point)
         if (!(*i)->IsA(TUIWidget))
             continue;
         UIWidget *const child = static_cast<UIWidget *>(*i);
-        if (child->HasAttribute(BF_UnderMouseUpdated))                             // +0x7c & 0x40000
+        if (child->HasAttribute(BF_UnderMouseUpdated))
             continue;
-        if (!absorbed && child->WillDraw() && child->IsEnabled() && child->GetsInput())   // & 3, & 4, & 0x100
+        if (!absorbed && child->WillDraw() && child->IsEnabled() && child->GetsInput())
         {
             const UIPoint local(GetScrollLocation().x + point.x - child->GetLocation().x, GetScrollLocation().y + point.y - child->GetLocation().y);
             if (child->HitTest(local))
             {
-                absorbed = child->HasAttribute(BF_AbsorbsInput);                  // (+0x7c >> 17) & 1
+                absorbed = child->HasAttribute(BF_AbsorbsInput);
                 if (child->IsA(TUIPage))
                     static_cast<UIPage *>(child)->UpdateUnderMouse(local);
                 else
-                    child->SetUnderMouse(true);                                    // vtable +0xb8
+                    child->SetUnderMouse(true);
             }
             else
                 child->SetUnderMouse(false);
@@ -639,7 +639,7 @@ void UIPage::SetWidgetWithMouseLock(UIWidget *widget)
     AttachMember(mWidgetWithMouseLock, widget);
 }
 
-// input
+// ------------------------------------------------------------------------------------------------------ input
 
 // every page below this one lets go of a mouse lock (the widget gets a MouseExit when the point is not over it)
 void UIPage::ReleaseMouseLock(const UIPoint &point)
@@ -689,7 +689,7 @@ UIWidget *UIPage::GetNextTabbable(UIWidget *current)
         if (!o->IsA(TUIWidget))
             continue;
         UIWidget *const w = static_cast<UIWidget *>(o);
-        const bool can = w->IsA(TUIPage) ? static_cast<UIPage *>(w)->CanSelectForTab() : w->CanSelect();       // vtable +0xa4
+        const bool can = w->IsA(TUIPage) ? static_cast<UIPage *>(w)->CanSelectForTab() : w->CanSelect();
         if (can)
             return w;
     }
@@ -728,7 +728,7 @@ UIWidget *UIPage::GetPreviousTabbable(UIWidget *current)
 
 void UIPage::MoveKeyboardFocus(bool forward)
 {
-    SelectChild(forward ? GetNextTabbable(mWidgetWithKeyboardFocus) : GetPreviousTabbable(mWidgetWithKeyboardFocus));      // vtable +0x48
+    SelectChild(forward ? GetNextTabbable(mWidgetWithKeyboardFocus) : GetPreviousTabbable(mWidgetWithKeyboardFocus));
 }
 
 // Tab / Shift+Tab; walks into sub pages, up to the parent when this page has nothing to select and wraps at the root
@@ -807,7 +807,7 @@ bool UIPage::ProcessMessage(const UIMessage &msg)
         return false;                                                                              // drag messages go straight to the widgets involved
     if (type == UIMessage::ContextRequest)
     {
-        // "testpopupds": a debugging popup built from a data source container named so (UIPopupMenu: a later package)
+        // "testpopupds": a debugging popup built from a data source container named so (UIPopupMenu lives in the uiMenu library, which links against this one)
         if (UIBaseObject *const dso = GetChild("testpopupds"))
             if (dso->IsA(TUIDataSourceContainer))
                 UIManager::reportUnimplemented("UIPage::ProcessMessage: the testpopupds debug popup menu (ContextRequest)");
@@ -928,38 +928,38 @@ bool UIPage::ProcessMouseMessageUsingControlSet(const UIMessage &msg, const UIOb
     UIManager &manager = UIManager::gUIManager();
     for (UIObjectList::const_iterator i = controls.begin(); i != controls.end(); ++i)
     {
-        UIBaseObject *const o = *i;
-        if (!o || !o->IsA(TUIWidget))
+        UIBaseObject *const object = *i;
+        if (!object || !object->IsA(TUIWidget))
             continue;
-        UIWidget *const w = static_cast<UIWidget *>(o);
-        if (!w->IsEnabled())
+        UIWidget *const widget = static_cast<UIWidget *>(object);
+        if (!widget->IsEnabled())
             continue;
-        const UIPoint p(scroll.x + (msg.MouseCoords.x - w->GetLocation().x), scroll.y + (msg.MouseCoords.y - w->GetLocation().y));
-        if (!w->WantsMessage(msg))
+        const UIPoint local(scroll.x + (msg.MouseCoords.x - widget->GetLocation().x), scroll.y + (msg.MouseCoords.y - widget->GetLocation().y));
+        if (!widget->WantsMessage(msg))
             continue;
-        if (!((msg.Type == UIMessage::MouseExit && w == mWidgetUnderMouse) || (w->WillDraw() && w->HitTest(p))))
+        if (!((msg.Type == UIMessage::MouseExit && widget == mWidgetUnderMouse) || (widget->WillDraw() && widget->HitTest(local))))
             continue;
 
         childWasHit = true;
         UIMessage translated = msg;
-        translated.MouseCoords = p;
-        w->Attach(nullptr);
-        bool processed = w->ProcessMessage(translated);
-        w->Detach(nullptr);
+        translated.MouseCoords = local;
+        widget->Attach(nullptr);
+        bool processed = widget->ProcessMessage(translated);
+        widget->Detach(nullptr);
 
         if (msg.Type == UIMessage::LeftMouseDown || msg.Type == UIMessage::MiddleMouseDown || msg.Type == UIMessage::RightMouseDown)
-            if (processed && w != mWidgetWithMouseLock)
-                SetWidgetWithMouseLock(w);
-        if (!processed && w->IsAbsorbsInput())
+            if (processed && widget != mWidgetWithMouseLock)
+                SetWidgetWithMouseLock(widget);
+        if (!processed && widget->IsAbsorbsInput())
         {
-            if (manager.IsContextMessage(msg, true) && w->IsContextCapable(true))
+            if (manager.IsContextMessage(msg, true) && widget->IsContextCapable(true))
                 processed = true;
-            if (manager.IsContextMessage(msg, false) && w->IsContextCapable(false))
+            if (manager.IsContextMessage(msg, false) && widget->IsContextCapable(false))
                 processed = true;
         }
-        if (processed || w->IsAbsorbsInput())
+        if (processed || widget->IsAbsorbsInput())
         {
-            if (msg.Type == UIMessage::MouseMove && mWidgetUnderMouse != w)
+            if (msg.Type == UIMessage::MouseMove && mWidgetUnderMouse != widget)
             {
                 if (mWidgetUnderMouse)
                 {
@@ -973,18 +973,18 @@ bool UIPage::ProcessMouseMessageUsingControlSet(const UIMessage &msg, const UIOb
                         mWidgetUnderMouse = nullptr;
                     }
                 }
-                mWidgetUnderMouse = w;
+                mWidgetUnderMouse = widget;
                 UIMessage enter = translated;
                 enter.Type = UIMessage::MouseEnter;
-                enter.MouseCoords = p;
+                enter.MouseCoords = local;
                 mWidgetUnderMouse->ProcessMessage(enter);
                 mWidgetUnderMouse->Attach(this);
             }
-            if (msg.MovesFocus() && w != mWidgetWithKeyboardFocus)
+            if (msg.MovesFocus() && widget != mWidgetWithKeyboardFocus)
             {
-                const bool can = w->IsA(TUIPage) ? static_cast<UIPage *>(w)->CanSelectForTab() : w->CanSelect();
+                const bool can = widget->IsA(TUIPage) ? static_cast<UIPage *>(widget)->CanSelectForTab() : widget->CanSelect();
                 if (can)
-                    SelectChild(w);
+                    SelectChild(widget);
             }
             return processed;
         }

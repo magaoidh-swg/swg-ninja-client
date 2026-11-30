@@ -164,11 +164,11 @@ SwgCuiCommandBrowser::SwgCuiCommandBrowser(UIPage &page)
     getCodeDataObject(TUIPage, m_sample, "sample", false);
     getCodeDataObject(TUIPage, m_info, "info", false);
 
-    m_sample->SetVisible(false);                                                     // vtable +0xb4
-    setState(MS_closeable);                                                          // states |= 4
-    setState(MS_closeDeactivates);                                                   // states |= 0x4000
+    m_sample->SetVisible(false);
+    setState(MS_closeable);
+    setState(MS_closeDeactivates);
     m_tabs->SetActiveTab(-1L);
-    m_volume->Clear();                                                               // vtable +0xf0
+    m_volume->Clear();
     m_macroVolume->Clear();
     CuiDialogsUtil::clearText(*m_textName);
     CuiDialogsUtil::clearText(*m_textDesc);
@@ -182,8 +182,8 @@ SwgCuiCommandBrowser::SwgCuiCommandBrowser(UIPage &page)
         {
             const int hidden[3] = { C_Space, C_Astromech, C_Chatter };
             for (int i = 0; i < 3; ++i)
-                if (UIBaseObject *const data = dataSource->GetChild(cs_tabNames[hidden[i]]))     // vtable +0x4c
-                    dataSource->RemoveChild(data);                                   // vtable +0x44
+                if (UIBaseObject *const data = dataSource->GetChild(cs_tabNames[hidden[i]]))
+                    dataSource->RemoveChild(data);
         }
     }
 }
@@ -261,7 +261,7 @@ bool SwgCuiCommandBrowser::OnMessage(UIWidget *context, const UIMessage &msg)
 {
     if (msg.Type != UIMessage::LeftMouseDoubleClick || !context)
         return true;
-    UIBaseObject *const parent = context->GetParent();                               // widget +0x14
+    UIBaseObject *const parent = context->GetParent();
     if ((parent == m_volume || parent == m_macroVolume) && context->IsA(TUIPage))
     {
         CuiDragInfo info;
@@ -303,7 +303,7 @@ void SwgCuiCommandBrowser::OnButtonPressed(UIWidget *context)
         performNewMacroAction(Unicode::String());
         return;
     }
-    UIWidget *const selected = m_macroVolume->GetLastSelectedChild();                // macroVolume +0x158
+    UIWidget *const selected = m_macroVolume->GetLastSelectedChild();
     if (context == m_buttonEditMacro)
     {
         if (selected && selected->IsVisible())
@@ -425,7 +425,7 @@ void SwgCuiCommandBrowser::updateDescription()
         }
     }
     if (UIPage *const parent = dynamic_cast<UIPage *>(m_textDesc->GetParentWidget()))
-        parent->Pack();                                                              // vtable +0xec
+        parent->Pack();
 }
 
 void SwgCuiCommandBrowser::hideCells(UIPage &page)
@@ -661,20 +661,19 @@ UIWidget *SwgCuiCommandBrowser::placeIcon(const std::string &name, CuiDragInfo &
         UIWidget *anchor = insertBefore ? insertBefore : found;
         if (anchor != cell)
         {
-            cell->Attach(nullptr);                                                   // vtable +0x10
+            cell->Attach(nullptr);
             if (cell->GetParent() == &volume)
-                volume.RemoveChild(cell);                                            // vtable +0x44
-            // vtable +0xe4 (the "insert before" function of the UI page: the anchor is the cell the new one goes in front of; none: appended)
+                volume.RemoveChild(cell);
+            // UIPage, the "insert before" function of the UI page: the anchor is the cell the new one goes in front of; none: appended
             static_cast<UIVolumePage &>(volume).InsertChildBefore(cell, anchor);
-            cell->Detach(nullptr);                                                   // vtable +0x14
+            cell->Detach(nullptr);
         }
-        cell->Link();                                                                // vtable +0x68
-        cell->SetOpacity(0.0f);                                                      // piVar2[7] = 0: the widget's opacity (+0x1c), the cell fades in
+        cell->Link();
+        cell->SetOpacity(0.0f);                                                      // the cell fades in
         cell->SetEnabled(false);
         cell->SetEnabled(true);                                                      // twice: the sample's OnEnableEffector "/effectors.opacity.slow.fadefull" fades the cell in
-        // nothing else happens here in the original.  A fallback that set the opacity to 1 when the number of running effectors had not grown was wrong: a reused
-        // cell still had its previous fade running, SetEnabled(false) cancelled it (-1) and SetEnabled(true) started the new one (+1), so the count stayed equal and the
-        // fade was cut short ("the cell is shown at full opacity at once")
+        // Nothing else happens here in the original.  The number of running effectors says nothing about whether the fade started: on a reused cell SetEnabled(false)
+        // cancels the previous fade and SetEnabled(true) starts the new one, so the count stays equal while the fade runs.
     }
     return cell;
 }
@@ -700,14 +699,14 @@ UIWidget *SwgCuiCommandBrowser::createCell(const std::string &name, CuiDragInfo 
         if (!cell)
         {
             // none: a duplicate of the sample cell
-            cell = dynamic_cast<UIWidget *>(m_sample->DuplicateObject());           // vtable +0x6c, __RTDynamicCast UIBaseObject -> UIPage
+            cell = dynamic_cast<UIWidget *>(m_sample->DuplicateObject());           // the original casts the duplicate to UIPage
             if (!cell)
                 return nullptr;
         }
     }
     info.setWidget(*cell);
 
-    UIBaseObject *const icon = cell->GetChild(IconChildName);                        // vtable +0x4c
+    UIBaseObject *const icon = cell->GetChild(IconChildName);
     cell->SetCustomDragWidget(icon);
     if (UIImage *const image = dynamic_cast<UIImage *>(icon))
     {
@@ -725,7 +724,7 @@ UIWidget *SwgCuiCommandBrowser::createCell(const std::string &name, CuiDragInfo 
         }
         else
             image->SetBackgroundOpacity(0.0f);
-        cell->Link();                                                                // vtable +0x68
+        cell->Link();
         if (temporaryParent)
             cell->SetParent(nullptr);
     }
@@ -743,14 +742,14 @@ UIWidget *SwgCuiCommandBrowser::createCell(const std::string &name, CuiDragInfo 
     else
         text = info.name;
 
-    if (UIText *const label = dynamic_cast<UIText *>(cell->GetChild("text")))        // vtable +0x4c
+    if (UIText *const label = dynamic_cast<UIText *>(cell->GetChild("text")))
     {
         label->SetPreLocalized(true);
         label->SetLocalText(text);
     }
-    cell->SetProperty(UILowerString(LowerDisplayNameProperty), Unicode::toLower(text));           // vtable +0x2c
+    cell->SetProperty(UILowerString(LowerDisplayNameProperty), Unicode::toLower(text));
     cell->SetActivated(false);
-    cell->SetVisible(true);                                                          // vtable +0xb4
+    cell->SetVisible(true);
     cell->SetName(name);
     return cell;
 }
@@ -765,7 +764,7 @@ UIWidget *SwgCuiCommandBrowser::findInsertCell(UIPage &volume, const Unicode::St
         if (!cell->IsVisible())
             return cell;                                                             // a free cell
         UIString text;
-        if (!cell->GetProperty(UILowerString(LowerDisplayNameProperty), text))       // vtable +0x34
+        if (!cell->GetProperty(UILowerString(LowerDisplayNameProperty), text))
             return cell;
         if (key < text)
             return cell;                                                             // insert before the first greater entry
@@ -794,7 +793,7 @@ void SwgCuiCommandBrowser::removeCell(const std::string &name, UIPage &volume)
         if (cell->GetName() == name)
         {
             cell->SetVisible(false);
-            volume.MoveChild(cell, kMoveBottom);                                     // vtable +100
+            volume.MoveChild(cell, kMoveBottom);
             m_macroVolume->SetSelectionIndex(-1);                                    // always the macro volume, like the original
             if (visibleCount != 1)
                 m_macroVolume->SetSelectionIndex(visibleCount == index + 1 ? index - 1 : index);

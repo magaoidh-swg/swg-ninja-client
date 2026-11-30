@@ -42,8 +42,8 @@ namespace
 }
 
 // GameCamera::install.  The screen shader named by the options is fetched when the file exists
-// (TreeFile::exists, ShaderTemplateList::fetchShader); the two debug flags are registered with the DebugFlags registry
-// (not reconstructed) and "GameCameraNamespace::remove" is put on the exit chain.
+// (TreeFile::exists, ShaderTemplateList::fetchShader); the original also registers the two debug flags with the DebugFlags registry
+// (not done here); "GameCameraNamespace::remove" is put on the exit chain.
 void GameCamera::install()
 {
     s_installed = true;
@@ -56,8 +56,8 @@ void GameCamera::install()
     ExitChain::add(&GameCamera::remove, "GameCameraNamespace::remove", 0, false);
 }
 
-// installed := true (the original really writes 1: a quirk), DebugFlags::unregisterFlag, release
-// of the screen shader, and the shader pointer := 0.
+// installed := true (the original really writes 1: a quirk of the binary), DebugFlags::unregisterFlag, release
+// of the screen shader and the pointer := 0.
 void GameCamera::remove()
 {
     s_installed = true;
@@ -70,7 +70,7 @@ void GameCamera::remove()
 
 bool GameCamera::isInstalled() { return s_installed; }
 
-// {a, r, g, b} -> = a * 0.75, f4 = r, f8 = g, fc = b
+// the screen colour: alpha = a * 0.75, then r, g, b as they are
 void GameCamera::setScreenColor(const VectorArgb &color)
 {
     X87::Rounder r;
@@ -105,7 +105,6 @@ GameCamera::GameCamera()
 {
 }
 
-// Only runs RenderWorldCamera::~RenderWorldCamera.
 GameCamera::~GameCamera() {}
 
 // the jitter only starts when it is not disabled with the debug flag
@@ -137,9 +136,9 @@ float GameCamera::alter(float elapsedTime)
 
     if (m_jitterActive)
     {
-        double t = r(D(elapsedTime) + D(m_jitterElapsed));        // fld time; fadd [+0x21c]
-        m_jitterElapsed = F(t);                                    // fst
-        if (!fcompLess(t, D(m_jitterDuration)))                   // fcomp [+0x218]; test ah,1; jne
+        double t = r(D(elapsedTime) + D(m_jitterElapsed));
+        m_jitterElapsed = F(t);                                    // stored as a float; the compare below uses the unrounded sum
+        if (!fcompLess(t, D(m_jitterDuration)))
         {
             m_jitterElapsed = 0.0f;
             m_jitterActive = false;
@@ -148,18 +147,18 @@ float GameCamera::alter(float elapsedTime)
         {
             double fraction = (m_jitterDuration == 0.0f) ? 0.0 : r(r(D(m_jitterDuration) - D(m_jitterElapsed)) / D(m_jitterDuration));
             const double scaled = r(fraction * D(m_jitterAmplitude));
-            const float low = F(r(-0.5 * scaled));
-            const float high = F(r(scaled * 0.5));
+            const float low = F(r(-0.5 * scaled));                 // stored as a float
+            const float high = F(r(scaled * 0.5));                 // stored as a float
 
             // yaw
             {
                 const int random = Random::random();
                 const double value = r(r(r(D(random) * r(D(high) - D(low))) * kTwoToMinus31) + D(low));
-                const float amount = F(value);
+                const float amount = F(value);                     // stored as a float; the test below uses the unrounded value
                 if (value != 0.0 || std::isnan(value))
                     yaw_o(amount);                                 // rotation counter + virtual rotationChanged(false)
             }
-            // pitch
+            // pitch (the low value is the float stored above)
             {
                 const int random = Random::random();
                 const double value = r(r(r(D(random) * r(D(high) - D(low))) * kTwoToMinus31) + D(low));

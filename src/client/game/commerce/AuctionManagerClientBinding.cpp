@@ -64,7 +64,7 @@ void AuctionManagerClientBinding::sendNetworkMessage(const GameNetworkMessage &m
     GameNetwork::send(message, reliable);
 }
 
-bool AuctionManagerClientBinding::isProfanityFiltered() { return Game::isProfanityFiltered(); }      // Game keeps the flag
+bool AuctionManagerClientBinding::isProfanityFiltered() { return Game::isProfanityFiltered(); }
 
 Unicode::String AuctionManagerClientBinding::filterText(const Unicode::String &text) { return TextManager::filterText(text); }
 

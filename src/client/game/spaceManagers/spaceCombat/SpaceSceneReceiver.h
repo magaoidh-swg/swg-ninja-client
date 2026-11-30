@@ -30,7 +30,7 @@ public:
     static Services &services();
     static void resetServices();
 
-    // the ten connectToMessage calls
+    // makes the ten connectToMessage calls
     SpaceSceneReceiver();
     virtual ~SpaceSceneReceiver();
 

@@ -1,4 +1,4 @@
-// SpaceHudHost.h -- the seam between the space HUD screens of this library (SwgCuiHudSpace, SwgCuiHudWindowManagerSpace, SwgCuiHudActionSpace, SwgCuiShipReticle
+// SpaceHudHost.h -- the seam between the space HUD screens of this directory (SwgCuiHudSpace, SwgCuiHudWindowManagerSpace, SwgCuiHudActionSpace, SwgCuiShipReticle,
 // CuiArcGuage, SwgCuiSpaceMissileCount, SwgCuiStatusSpace, CuiShipInfo / CuiShipSelfInfo / CuiShipTargetInfo) and the game: the player, his ship (ShipObject), the
 // targets, the preferences, the client command queue and the 3D viewer widget.
 //
@@ -24,7 +24,7 @@ namespace SpaceHud
 {
     typedef void *ObjectHandle;
 
-    // ShipChassisSlotType (sharedGame): the 112 chassis slots; 0x70 (SCST_num_types) is "no slot"
+    // ShipChassisSlotType (sharedGame): the 112 chassis slots; 112 (SCST_num_types) is "no slot"
     enum
     {
         kSlotReactor = 0,
@@ -37,7 +37,7 @@ namespace SpaceHud
         kSlotBooster = 7,
         kSlotDroidInterface = 8,
         kSlotFirstWeapon = 12,
-        kNumSlots = 0x70
+        kNumSlots = 112
     };
 
     // TangibleObject::Conditions (the bits of TangibleObject +0x38c that the space HUD reads)
@@ -85,7 +85,7 @@ namespace SpaceHud
         // ---- objects -----------------------------------------------------------------------------------------------------------------------------------
         virtual ObjectHandle findObject(const NetworkId &id);               // CachedNetworkId::getObject / NetworkIdManager::getObjectById
         virtual NetworkId getNetworkId(ObjectHandle object);                // Object::getNetworkId
-        virtual ObjectHandle asShip(ObjectHandle object);                   // Object vtable +0x40 (asClientObject) -> ClientObject +0x74 (asShipObject); null when not a ship
+        virtual ObjectHandle asShip(ObjectHandle object);                   // asClientObject -> asShipObject; null when not a ship
         virtual ObjectHandle asTangible(ObjectHandle object);               // +0x40 -> +0x6c (asTangibleObject)
         virtual ObjectHandle asCreature(ObjectHandle object);               // ClientObject +0x5c (asCreatureObject)
         virtual ObjectHandle getContainingShip(ObjectHandle object);        // ShipObject::getContainingShip (a ship is its own containing ship)
@@ -153,7 +153,7 @@ namespace SpaceHud
         // ClientShipTargeting::closestCapShip (the capital ship / station nearest to the ship); null when there is none
         virtual ObjectHandle closestCapShip(ObjectHandle ship);
         virtual void engageAutopilotFullyLevel(ObjectHandle ship);          // the ship controller (+0x2c) -> PlayerShipController
-        // the byte +0x18 of the ShipDamageMessage: set only by the client's own projectile hits on the player's ship
+        // the byte +0x18 of the ShipDamageMessage: set only by the client's own projectile hits on the player's ship;
         // the network message (unpack) leaves it 0
         virtual bool isShipDamageLocalHit(const ShipDamageMessage &message);
 
@@ -167,8 +167,8 @@ namespace SpaceHud
         virtual void showSpatialChat(const NetworkId &source, const NetworkId &listener, const UIString &text);
         // SwgCuiSpaceConversation(window, target, text, value): the window "WS_SpaceConversation" opened by the action
         virtual bool setSpaceConversation(CuiMediator &window, const NetworkId &target, const UIString &text, int value);
-        // SwgCuiShipComponentDetail(window, ship): the window "WS_ShipComponentDetail" opened by the window manager (the one body
-        // of the two; the production host, SpaceHudBindings, calls SwgCuiShipComponentDetail::setShip)
+        // SwgCuiShipComponentDetail(window, ship): the window "WS_ShipComponentDetail" opened by the window manager (the production host,
+        // SpaceHudBindings, calls SwgCuiShipComponentDetail::setShip)
         virtual bool setShipComponentDetail(CuiMediator &window, ObjectHandle ship);
 
         // ---- preferences and the user interface -------------------------------------------------------------------------------------------------------------
@@ -178,22 +178,22 @@ namespace SpaceHud
         virtual void disconnectReticleSelectChanged(const void *owner);
         virtual bool getUseSpaceDebugWindows();                             // CuiPreferences::getUseSpaceDebugWindows
         virtual UIString localize(const std::string &table, const std::string &key);   // StringId(table, key).localize
-        // the CuiWidget3dObjectListViewer of SwgCuiStatusSpace ("ObjectViewer", type 0x0b cast to the viewer): setPaused; setObject
-        // (null clears it), which for a new object first sets the viewer up (not dragable, rotate speed 1.0, camera force target, look at
-        // center and auto zoom on, alter objects off, the override shader "shader/ui_membrane.sht")
+        // the CuiWidget3dObjectListViewer of SwgCuiStatusSpace ("ObjectViewer", type 0x0b cast to the viewer): setPaused, and setObject
+        // (null clears it), which for a new object first sets the viewer up (SetEnabled(false), the camera look at with 1.0, four viewer flags and
+        // the shader "shader/ui_membrane.sht")
         virtual bool isObjectViewer(UIWidget &widget);
         virtual void setObjectViewerPaused(UIWidget &viewer, bool paused);
         virtual void setObjectViewerObject(UIWidget &viewer, ObjectHandle object, bool setup);
         // datatables/space/ship_station_hud_elements.iff through DataTableManager (false: the table did not open)
         virtual bool loadStationHudElements(std::vector<StationHudElement> &rows);
 
-        // ---- the HUD windows of other packages (the window manager) ------------------------------------------------------------------------------------
-        // "SwgCuiSpaceRadar", "SwgCuiAllTargetsSpace", "SwgCuiSpaceFlyOutPage", "SwgCuiSpaceGroup"
-        // on their page; null while the screen is not implemented (the window manager reports it once).  The default asks the registry below.
+        // the HUD windows of other libraries (the window manager)
+        // "SwgCuiSpaceRadar", "SwgCuiAllTargetsSpace", "SwgCuiSpaceFlyOutPage", "SwgCuiSpaceGroup" on their page
+        // null while no constructor is registered for the kind (the window manager reports it once).  The default asks the registry below.
         virtual CuiMediator *createHudMediator(const char *kind, UIPage &page);
     };
 
-    // The HUD mediators of the other packages register their constructor here (the package that owns SwgCuiSpaceRadar calls
+    // The HUD mediators of the other libraries register their constructor here (the library that owns SwgCuiSpaceRadar calls
     // registerHudMediator("SwgCuiSpaceRadar", [](UIPage &page) { return new SwgCuiSpaceRadar(page); }) at install time).
     typedef std::function<CuiMediator *(UIPage &page)> HudMediatorCreator;
     void registerHudMediator(const std::string &kind, const HudMediatorCreator &creator);

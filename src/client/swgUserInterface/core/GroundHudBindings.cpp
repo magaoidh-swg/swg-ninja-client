@@ -106,15 +106,15 @@ namespace
         SwgCuiHudActionGround m_ground;
     };
 
-    // the ground conversation UI of SwgCuiHudGround (new CuiConversationMenu(page), stored at +0x1e0; deleted by the HUD's destructor, update
-    // asks it to follow the partner with the camera of the ground scene (dynamic_cast<GroundScene *>(Game::getScene()), getCurrentCamera)).
-    // Without this binding an NPC's words and the response buttons are never shown.
+    // the ground conversation UI of SwgCuiHudGround (new CuiConversationMenu(page), stored at +0x1e0; deleted by the HUD's destructor; update
+    // asks it to follow the partner with the camera of the ground scene (dynamic_cast<GroundScene *>(Game::getScene), getCurrentCamera)).  The menu
+    // shows an NPC's words and the response buttons.
     class ConversationHandle : public SwgCuiHudGround::ConversationUi
     {
     public:
         explicit ConversationHandle(UIPage &page) : m_menu(new CuiConversationMenu(page)) {}
         virtual ~ConversationHandle() { delete m_menu; }
-        virtual bool isActive() const { return m_menu->isActive(); }                    // +0x14
+        virtual bool isActive() const { return m_menu->isActive(); }
         virtual bool updatePosition()
         {
             const GroundScene *const scene = dynamic_cast<const GroundScene *>(Game::getScene());
@@ -145,7 +145,7 @@ namespace
         (void)config;
         CuiManagerManager::setHandler(CuiManagerManager::Install, 0x8cc0c0, [](const CuiManagerManager::StepArgs &) { CuiActionManager::install(); });
         CuiManagerManager::setHandler(CuiManagerManager::Remove, 0x8cc240, [](const CuiManagerManager::StepArgs &) { CuiActionManager::remove(); });
-        // reads the two [ClientGame] keys through ConfigClientGame; the file is the client's
+        // CuiPreferences::install reads the two [ClientGame] keys through ConfigClientGame; the file is the client's
         static const ConfigFile *s_config = nullptr;
         s_config = &config;
         CuiManagerManager::setHandler(CuiManagerManager::Install, 0x90fa10, [](const CuiManagerManager::StepArgs &) { CuiPreferences::install(s_config); });
@@ -154,12 +154,12 @@ namespace
         CuiManagerManager::setHandler(CuiManagerManager::Remove, 0x9ccb70, [](const CuiManagerManager::StepArgs &) { CuiSettings::remove(); });
         CuiManagerManager::setHandler(CuiManagerManager::Update, 0x9cd340, [](const CuiManagerManager::StepArgs &args) { CuiSettings::update(args.elapsedTime); });
 
-        // the steps of CuiManagerManager::install / remove whose state is kept elsewhere (the first pair below does nothing in the original):
-        //   the second pair fills / empties the std::map of the radial menu labels (Cui::MenuInfoTypes): CuiMenuInfoTable keeps the same 94 rows as a const table
-        //                        (always present; the remove step does not empty it)
-        //   the third pair is the character loadout manager: install sets a flag that nothing reads; remove deletes the map that fills on
-        //                        first use (CuiAvatarViewerBindings keeps that map and loads it on first use as well)
-        //   the fourth pair empties the chatter list; the original install loads it again at once, here ChatterSpeech::getCommands loads it on first use
+        // the steps of CuiManagerManager::install / remove whose state is kept elsewhere:
+        //   the Cui::MenuInfoTypes steps fill / empty the std::map of the radial menu labels: CuiMenuInfoTable keeps the same 94 rows as a const table
+        //     (always present; the remove step does not empty it)
+        //   the character loadout manager: install sets a flag, which nothing reads; remove deletes the map that fills on
+        //     first use (CuiAvatarViewerBindings keeps that map and loads it on first use as well)
+        //   the chatter steps empty the command list; the original's install loads it again at once, here ChatterSpeech::getCommands loads it on first use
         const CuiManagerManager::Handler nothing = [](const CuiManagerManager::StepArgs &) {};
         const CuiManagerManager::Handler resetChatter = [](const CuiManagerManager::StepArgs &) { ChatterSpeech::reload(); };
         CuiManagerManager::setHandler(CuiManagerManager::Install, 0x97fd60, nothing);
@@ -180,7 +180,7 @@ namespace
         s.setCuiSettingsPrefix = [](const std::string &prefix) { CuiSettings::setPrefixString(prefix); };
         s.loadCuiSettings = []() { CuiSettings::load(); };
         s.loadCuiPreferences = []() { CuiPreferences::refreshValues(); };
-        // SwgCuiManager::showLoadingScreen reads the special first loading table through ([ClientUserInterface]
+        // SwgCuiManager::showLoadingScreen reads the special first loading table ([ClientUserInterface]
         // messageOfTheDayTable; the live client config sets "live_motd"): while it is set the first loading page of the session is /SpaceLoading with that table's
         // text / title / image, every later one the planet's page
         s.getSpecialLoadingTable = []() { return ConfigClientUserInterface::getMessageOfTheDayTable(); };
@@ -425,7 +425,7 @@ std::vector<std::string> GroundHudBindings::describeHud()
             lines.push_back(text);
         }
     }
-    // the inventory window opens on the player's inventory (SwgCuiInventory::performActivate needs the player from the
+    // the inventory window opens on the player's inventory (SwgCuiInventory::performActivate needs the player of from the
     // provider host, then sets CreatureObject::getInventory into its container mediator)
     {
         Object *const player = Game::getPlayer();

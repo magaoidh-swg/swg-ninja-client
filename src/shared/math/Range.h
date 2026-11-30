@@ -3,6 +3,7 @@
 #define SWG_SHARED_MATH_RANGE_H
 
 #include "MathCommon.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Range
 {
@@ -24,6 +25,6 @@ private:
     float m_min, m_max;
 };
 
-static_assert(sizeof(Range) == 8, "Range is {min,max}");
+SWG_PORTABLE_LAYOUT(sizeof(Range) == 8, "Range is {min,max}");
 
 #endif

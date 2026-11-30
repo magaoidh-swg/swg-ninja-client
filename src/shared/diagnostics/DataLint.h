@@ -46,7 +46,7 @@ public:
 
     static void report();
 
-    static StringPairList getList(AssetType listType);
+    static StringPairList getList(AssetType assetType);
     static void setCurrentAssetType(AssetType assetType);
 
     // asset classifiers (namespace-private in the original)
@@ -67,7 +67,7 @@ public:
     static void fixUpSlashes(char *text);
 
     // not in the original
-    static void setServerMode(bool serverMode);                     // never written in this binary
+    static void setServerMode(bool serverMode);                     // the original never writes the mode flag
     static size_t getNumberOfWarnings();
     static size_t getAssetStackDepth();
     static size_t getNumberOfAssets();

@@ -76,7 +76,7 @@ namespace
             unimplemented("CuiCombatManager: ClientCommandQueue::enqueueCommand is not bound; the command is dropped");
     }
 
-    // the six rows, built the first time a colour is asked for; the colour bytes are the r, g, b, a bytes the function stores at ebp-0x10 .. ebp-0xd
+    // the six rows, built the first time a colour is asked for; the colour bytes are r, g, b, a
     std::vector<CuiCombatManager::ConEntry> &conTable()
     {
         static std::vector<CuiCombatManager::ConEntry> table;
@@ -84,7 +84,7 @@ namespace
         {
             struct Row { const char *name; uint8_t r, g, b; float threshold; };
             static const Row rows[] = {
-                { "con_1", 0x00, 0xff, 0x00, 0.0f },           // bytes 0, ff, 0, ff
+                { "con_1", 0x00, 0xff, 0x00, 0.0f },           // r, g, b and the threshold; alpha is always ff
                 { "con_2", 0x00, 0x88, 0xff, 0.2f },
                 { "con_3", 0x00, 0x00, 0xff, 0.5f },
                 { "con_4", 0xff, 0xff, 0xff, 0.8f },
@@ -158,7 +158,7 @@ bool CuiCombatManager::getIntendedTargetAndCombat(ObjectHandle creature, Network
         }
     }
 
-    NetworkId defender = NetworkId::cms_invalid;                                // while the list is empty
+    NetworkId defender = NetworkId::cms_invalid;                                // the invalid id while the list is empty
     if (s_services.getPrimaryDefender)
     {
         NetworkId first;
@@ -172,7 +172,7 @@ bool CuiCombatManager::getIntendedTargetAndCombat(ObjectHandle creature, Network
         return true;
 
     if (s_services.hasCreatureState)
-        return s_services.hasCreatureState(creature, 1);                        // the combat state
+        return s_services.hasCreatureState(creature, 1);                        // state 1 is the combat state
     unimplemented("CuiCombatManager::getIntendedTargetAndCombat: CreatureObject::hasState is not bound; the creature is not in combat");
     return false;
 }
@@ -184,7 +184,7 @@ void CuiCombatManager::setLookAtTargetOfPlayer(const NetworkId &id)
         return;
     ObjectHandle tangible = nullptr;
     if (s_services.asTangibleObject)
-        tangible = s_services.asTangibleObject(id);                             // the object of the id through dynamic_cast<TangibleObject *> (Object -> TangibleObject)
+        tangible = s_services.asTangibleObject(id);
     else
         unimplemented("CuiCombatManager::setLookAtTargetOfPlayer: the tangible object of an id is not bound");
     if (tangible)
@@ -234,11 +234,11 @@ bool CuiCombatManager::isCombatCommand(const Command &command)
     static const uint32_t melee = CrcString::normalizeAndCalculate("combat_melee");
     static const uint32_t general = CrcString::normalizeAndCalculate("combat_general");
     static const uint32_t nonLoop = CrcString::normalizeAndCalculate("combat_non_loop");
-    const uint32_t group = command.m_commandGroup;                              // +0x74
+    const uint32_t group = command.m_commandGroup;
     return group == ranged || group == melee || group == general || group == nonLoop;
 }
 
-// The crc of the name, then CommandTable::getCommand and the test of the command above.
+// The crc of the name, then CommandTable::getCommand and the test of the command.
 bool CuiCombatManager::isCombatCommand(const std::string &commandName)
 {
     const uint32_t hash = CrcString::normalizeAndCalculate(commandName.c_str());
@@ -259,7 +259,7 @@ bool CuiCombatManager::addToCombatQueue(const Command &command) { return command
 
 const std::vector<CuiCombatManager::ConEntry> &CuiCombatManager::getConTable() { return conTable(); }
 const StringId &CuiCombatManager::getConSelfStringId() { return conSelf(); }
-UIColor CuiCombatManager::getSelfColor() { return UIColor(255, 255, 255, 255); }   // al = 0xff stored in all four bytes
+UIColor CuiCombatManager::getSelfColor() { return UIColor(255, 255, 255, 255); }   // 0xff in all four bytes
 void CuiCombatManager::setDifficultyDebug(bool on) { s_difficultyDebug = on; }
 bool &CuiCombatManager::difficultyDebugVariable() { return s_difficultyDebug; }
 
@@ -296,7 +296,7 @@ bool CuiCombatManager::getConColor(ObjectHandle creature, UIColor *color, Unicod
     if (playerLevel < 1)
         ratio = 0.0f;
     else
-        ratio = static_cast<float>(targetLevel) / static_cast<float>(playerLevel);   // fild / fidiv / fstp at 24 bit precision
+        ratio = static_cast<float>(targetLevel) / static_cast<float>(playerLevel);   // the original divides the two integers on the x87 stack at 24 bit precision
 
     UIColor chosen;
     const StringId *row;
@@ -307,7 +307,7 @@ bool CuiCombatManager::getConColor(ObjectHandle creature, UIColor *color, Unicod
     }
     else
     {
-        // from the top row down: the first row whose threshold lies strictly below the ratio (fcomp / test ah, 0x41); row 0 when none does
+        // from the top row down: the first row whose threshold lies strictly below the ratio; row 0 when none does
         size_t i = table.size();
         row = &table[0].stringId;
         chosen = UIColor(table[0].r, table[0].g, table[0].b, table[0].a);
@@ -327,7 +327,6 @@ bool CuiCombatManager::getConColor(ObjectHandle creature, UIColor *color, Unicod
 
     if (text)
     {
-        // row, empty, name, empty, text
         Unicode::String expanded;
         CuiStringVariablesManager::process(*row, Unicode::String(), localizedName(creature), Unicode::String(), expanded);
         if (!expanded.empty())
@@ -342,7 +341,7 @@ bool CuiCombatManager::getConColor(ObjectHandle creature, UIColor *color, Unicod
         if (s_difficultyDebug)
         {
             char buffer[256];
-            std::snprintf(buffer, sizeof(buffer), " (%.1f) %d/%d", static_cast<double>(ratio), playerLevel, targetLevel);   // s____1f___d__d_0189cae8
+            std::snprintf(buffer, sizeof(buffer), " (%.1f) %d/%d", static_cast<double>(ratio), playerLevel, targetLevel);
             *text += wide(buffer);
         }
     }
@@ -385,8 +384,8 @@ int CuiCombatManager::getCombatSpamTextType(uint8_t flags, bool attackerIsPlayer
 void CuiCombatManager::receiveCombatSpam(const MessageQueueCombatSpam &message)
 {
     const ObjectHandle attacker = findObject(message.getAttacker());
-    const ObjectHandle defender = findObject(message.getDefender());            // +0x10
-    const ObjectHandle weapon = findObject(message.getWeapon());                // +0x18
+    const ObjectHandle defender = findObject(message.getDefender());
+    const ObjectHandle weapon = findObject(message.getWeapon());
 
     Unicode::String text;
     if (!message.getStringId().isInvalid())                                     // 0: a string table reference
@@ -404,18 +403,18 @@ void CuiCombatManager::receiveCombatSpam(const MessageQueueCombatSpam &message)
         }
     }
     else
-        text = message.getText();                                               // the text at +0x44
+        text = message.getText();
 
     CuiStringVariablesData data;
     data.source = const_cast<void *>(attacker);
     data.target = const_cast<void *>(defender);
     data.other = const_cast<void *>(weapon);
-    data.digit_i = message.getDamage();                                         // +0x20
-    const int extra = message.getExtra();                                       // +0x24 is copied as a raw word
+    data.digit_i = message.getDamage();
+    const int extra = message.getExtra();                                       // the extra word is copied bit for bit into the float digit
     std::memcpy(&data.digit_f, &extra, sizeof(extra));
 
     Unicode::String result;
-    CuiStringVariablesManager::process(text, data, result);                     // &text, &data, &result
+    CuiStringVariablesManager::process(text, data, result);
 
     const ObjectHandle player = clientPlayer();
     const int type = getCombatSpamTextType(message.getFlags(), attacker == player, defender == player);
@@ -442,7 +441,7 @@ CuiCombatManager::TargetFinder::TargetFinder(ObjectHandle playerObject, ObjectHa
 
 namespace
 {
-    // (dz*dz + dy*dy) + dx*dx with d = a - b: the order of the x87 sequence at (the z product first), single precision products
+    // (dz*dz + dy*dy) + dx*dx with d = a - b: the order of the x87 sequence (the z product first), single precision products
     float distanceSquared(const float a[3], const float b[3])
     {
         const float dx = a[0] - b[0];
@@ -457,9 +456,9 @@ void CuiCombatManager::TargetFinder::consider(ObjectHandle candidate, const floa
     if (!candidate || !player)
         return;
 
-    const float *const centre = reference ? referencePosition : playerPosition;           // pfVar4
-    const float fromPlayer = distanceSquared(candidatePosition, playerPosition);          // fVar1
-    const float fromReference = distanceSquared(candidatePosition, centre);                // fVar2
+    const float *const centre = reference ? referencePosition : playerPosition;
+    const float fromPlayer = distanceSquared(candidatePosition, playerPosition);
+    const float fromReference = distanceSquared(candidatePosition, centre);
     const float playerFromReference = distanceSquared(playerPosition, centre);
 
     if (fromPlayer < nearestDistance)
@@ -474,7 +473,7 @@ void CuiCombatManager::TargetFinder::consider(ObjectHandle candidate, const floa
     }
     if (reference)
     {
-        // fcomp of fromPlayer with playerFromReference, test ah, 5 / jp: "ahead" unless fromPlayer is strictly below (so also when unordered)
+        // "ahead" unless fromPlayer is strictly below playerFromReference (so also when the comparison is unordered)
         if (!(fromPlayer < playerFromReference))
         {
             if (fromReference < nearestAheadDistance)
@@ -492,7 +491,7 @@ void CuiCombatManager::TargetFinder::consider(ObjectHandle candidate, const floa
 }
 
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
-// target selection
+// target selection over a list of candidates
 
 void CuiCombatManager::selectTargets(ObjectHandle player, const TargetPredicate &predicate, const std::vector<ObjectHandle> &objects, TargetFinder &finder, const SelectionAccess &access)
 {
@@ -506,7 +505,7 @@ void CuiCombatManager::selectTargets(ObjectHandle player, const TargetPredicate 
             continue;
         if (!predicate(player, candidate))
             continue;
-        // the finder's own player (+0) and reference (+4) objects, not the `player` argument
+        // consider takes the finder's own player and reference objects, not the `player` argument
         if (!candidate || !finder.player || !access.getWorldPosition)
             continue;
         float candidatePosition[3], playerPosition[3], referencePosition[3] = { 0.0f, 0.0f, 0.0f };

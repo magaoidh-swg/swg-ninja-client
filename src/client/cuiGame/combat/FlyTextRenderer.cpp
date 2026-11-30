@@ -35,13 +35,13 @@ void FlyTextRenderer::install() { FadingTextAppearance::setRenderHook(&FlyTextRe
 
 void FlyTextRenderer::render(const FadingTextAppearance &text)
 {
-    const Object *const owner = text.getOwner();                                // +0xc
-    if (!owner || !owner->isChildObject())                                      // (byte +0xc) & 0x10
+    const Object *const owner = text.getOwner();
+    if (!owner || !owner->isChildObject())
     {
         ++s_skipped;
         return;
     }
-    const Object *const attachedTo = owner->getAttachedTo();                    // +0x34
+    const Object *const attachedTo = owner->getAttachedTo();
     if (!attachedTo)
     {
         ++s_skipped;
@@ -61,9 +61,9 @@ void FlyTextRenderer::render(const FadingTextAppearance &text)
     info.opacity = 1.0f;
     info.backgroundOpacity = 1.0f;
     info.textColor = UIColor(0, 0, 0, 255);
-    info.textWeight = text.getFlag() ? CuiOverlay::TextEnqueueInfo::TW_heavy : CuiOverlay::TextEnqueueInfo::TW_normal;      // setne al of the byte +0x85
+    info.textWeight = text.getFlag() ? CuiOverlay::TextEnqueueInfo::TW_heavy : CuiOverlay::TextEnqueueInfo::TW_normal;
     uint32_t scaleBits = text.getScaleBits();
-    std::memcpy(&info.textSize, &scaleBits, sizeof(scaleBits));                 // the word at +0x6c
+    std::memcpy(&info.textSize, &scaleBits, sizeof(scaleBits));                 // the size word is copied bit for bit
     info.imageStyle = nullptr;
     info.imageStyle2 = nullptr;
     info.id = attachedTo->getNetworkId().getValue();
@@ -71,7 +71,7 @@ void FlyTextRenderer::render(const FadingTextAppearance &text)
 
     const Vector ownerPosition = owner->getTransform_o2w().getPosition_p();     // the column 3
 
-    if (!text.getDistanceScaled())                                              // byte +0x86
+    if (!text.getDistanceScaled())
     {
         bool hidden = false;
         if (s_services.isHidden)
@@ -94,7 +94,7 @@ void FlyTextRenderer::render(const FadingTextAppearance &text)
 
     info.screenVect = Vector(x, y, z);
     X87::Rounder q;
-    if (text.getFading())                                                       // byte +0x84
+    if (text.getFading())
     {
         const Vector cameraPosition = cameraInfo.o2w.getPosition_p();
         // dx is stored as a float, dy / dz stay in registers; sqrt((dz*dz + dy*dy) + dx*dx)
@@ -110,14 +110,14 @@ void FlyTextRenderer::render(const FadingTextAppearance &text)
     int lastFrameOffset = 0;
     CuiObjectTextManager::getObjectHeadPointOffset(info.id, &lastFrameOffset);  // the return value is dropped
     long headX = 0, headY = 0;
-    if (CuiObjectTextManager::getObjectHeadPoint(attachedTo, camera, 0.0f, headX, headY))     // attached, camera, 0.0, &point
+    if (CuiObjectTextManager::getObjectHeadPoint(attachedTo, camera, 0.0f, headX, headY))
     {
-        const float tagY = static_cast<float>(static_cast<int>(headY) + lastFrameOffset);      // fild / fstp
+        const float tagY = static_cast<float>(static_cast<int>(headY) + lastFrameOffset);
         if (!(info.screenVect.y < tagY))
-            info.screenVect.y = tagY;                                           // fcomp / test ah, 5 / jnp: the smaller one stays (the other on equal or unordered)
+            info.screenVect.y = tagY;                                           // the smaller one stays (the tag height on equal or unordered)
     }
 
-    info.opacity = text.getAlpha();                                             // +0x60
+    info.opacity = text.getAlpha();
     info.backgroundOpacity = 0.0f;
     const uint32_t rgba = text.getColor();                                      // the four bytes r, g, b, a
     info.textColor = UIColor(static_cast<uint8_t>(rgba & 0xff), static_cast<uint8_t>((rgba >> 8) & 0xff), static_cast<uint8_t>((rgba >> 16) & 0xff),

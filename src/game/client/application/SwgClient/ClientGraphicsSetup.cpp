@@ -128,8 +128,8 @@ namespace
     // The plugin (vertex shader #include files, Direct3d9Shader.cpp) calls the AbstractFile TreeFile::open returns through its original vtable layout: slot 0
     // deleting destructor, slot 2 length, slot 9 read the whole file into a buffer the caller frees through MemoryManager::free(p, true) (free(), see
     // DllExportAbi.cpp).  The reconstruction's TreeFile hands out byte vectors, so the file is an AbstractFile (the program's one class, src/shared/sharedFile/
-    // abstractFile, whose MSVC vtable has the original slot order 0 dtor .. 9 readEntireFileAndClose) over those bytes.  this used to be a hand-made
-    // vtable array emulating that layout.  readEntireFileAndClose is overridden only for the allocator: the plugin frees the buffer with MemoryManager::free,
+    // abstractFile, whose MSVC vtable has the original slot order 0 dtor .. 9 readEntireFileAndClose) over those bytes.
+    // readEntireFileAndClose is overridden only for the allocator: the plugin frees the buffer with MemoryManager::free,
     // which is free() in DllExportAbi.cpp, so it comes from malloc (one extra NUL byte past the end for the text includes).
     class PluginTreeFile : public AbstractFile
     {
@@ -188,8 +188,7 @@ namespace
     DllExportServices::EngineHooks makeEngineHooks()
     {
         DllExportServices::EngineHooks h = {};
-        // constructStaticIndexBuffer / textureFetch / textureRelease: SwgClient exports the real classes (EngineExports.cpp)
-        // getTransformObjectToWorld (Object): not wired yet -> UNIMPLEMENTED
+        // constructStaticIndexBuffer / textureFetch / textureRelease / Object::getTransform_o2w: SwgClient exports the real classes (EngineExports.cpp)
         h.treeFileOpen = &hookTreeFileOpen;
         h.staticShaderContainsPrecalculatedVertexLighting = &hookContainsPrecalculatedVertexLighting;
         h.staticShaderGetAlphaTestReferenceValue = &hookGetAlphaTestReferenceValue;
@@ -266,7 +265,7 @@ bool ClientGraphicsSetup::install(const ConfigFile &config)
     if (!Graphics::install())
         return false;
 
-    if (Graphics::getShaderCapability() < 0x101 || Graphics::getVideoMemoryInMegabytes() < 0x28 || MemoryManager::getLimit() < 0x104)
+    if (Graphics::getShaderCapability() < 0x101 || Graphics::getVideoMemoryInMegabytes() < 40 || MemoryManager::getLimit() < 260)
     {
         GraphicsOptionTags::set(0x444f5433, false);           // 'DOT3'
         if (ConfigSharedFoundation::getVerboseHardwareLogging())
@@ -323,7 +322,7 @@ bool ClientGraphicsSetup::install(const ConfigFile &config)
     StaticShaderTemplate::install(true);                                            // Data byte +0x24 = 1: preload the vertex colour shader templates
     SwitchShaderTemplate::install();
     SwitchTextureShaderTemplate::install();
-    // the steps at their original places.  LocalShaderPrimitives that outlive the ExitChain (a replay leaks its object world on purpose) are leaked by
+    // LocalShaderPrimitives that outlive the ExitChain (a replay leaks its object world on purpose) are leaked by
     // ShaderPrimitiveSet::LocalShaderPrimitive::operator delete once the block manager is gone.
     ShaderPrimitiveSet::LocalShaderPrimitive::install();                            // MemoryBlockManager "ShaderPrimitiveSet::LocalShaderPrimitive::mbm"
     ShaderPrimitiveSetTemplate::install(config);                                    // config key; the two DebugFlags are not reconstructed

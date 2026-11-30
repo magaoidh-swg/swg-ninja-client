@@ -34,14 +34,14 @@ namespace
         std::abort();
     }
 
-    // The colour code of an entry: char[12] holding "\#rrggbb" (the constructor only clears the first byte).
+    // The colour code of an entry: char[12] holding "\#rrggbb" (only clears the first byte).
     struct Code
     {
         char chars[12];
 
         Code() { chars[0] = '\0'; }
 
-        // formats ((r << 8 | g) << 8 | b) with "\#%06x"
+        // sprintf's ((r << 8 | g) << 8 | b) with "\#%06x"
         void fromRgb(PackedRgb const &rgb)
         {
             unsigned const packed = ((static_cast<unsigned>(rgb.r) << 8 | rgb.g) << 8) | rgb.b;

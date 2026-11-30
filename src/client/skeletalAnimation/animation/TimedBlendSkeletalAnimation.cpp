@@ -1,4 +1,4 @@
-// TimedBlendSkeletalAnimation.cpp -- see TimedBlendSkeletalAnimation.h.
+// TimedBlendSkeletalAnimation.cpp -- see TimedBlendSkeletalAnimation.h for the class description.
 //
 // Two different "still blending" tests appear in the original, and they disagree only for a NaN fraction:
 //   fcomp 1.0 / test ah,1 / jne      -> below one OR unordered   (most getters)            -> blendingOrUnordered()

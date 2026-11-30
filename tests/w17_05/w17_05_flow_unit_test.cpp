@@ -1,5 +1,5 @@
-// w17_05_flow_unit_test -- the links that connect the commerce screens to the player's actions (CommerceFlowBindings.cpp), with expectations derived by hand from the
-// behaviour of the original client and the data tables of the game:
+// w17_05_flow_unit_test -- the links that connect the commerce screens to the player's actions (CommerceFlowBindings.cpp), with expectations
+// derived by hand:
 //   * the client command functions of the radial menu / chat commands: trade and tradeAccept (CuiSecureTradeManager::initiateTrade on the target),
 //     auctionUse (CuiActionManager::performAction "terminalAuctionUse" / "vendorUse" with the object id as text, by game object type 0x4002 / 7 / the vendor condition bit);
 //     they are registered by CommandCppFuncs::install
@@ -226,7 +226,7 @@ int main()
     CommandCppFuncs::install();
     CHECK(findEntry("trade") && findEntry("tradeAccept") && findEntry("auctionUse"));
     CHECK(findEntry("trade")->originalAddress == 0x00489540u && findEntry("tradeAccept")->originalAddress == 0x00489560u && findEntry("auctionUse")->originalAddress == 0x00489c30u);
-    CHECK(CommandCppFuncs::getHandler(0x00489540) == nullptr);        // unbound before the install
+    CHECK(CommandCppFuncs::getHandler(0x00489540) == nullptr);        // unbound before the package's install
     ScreenHostsInternal::installCommerceFlow();
     CHECK(ScreenHostsInternal::isCommerceFlowInstalled());
     CHECK(CommandCppFuncs::getHandler(0x00489540) != nullptr);

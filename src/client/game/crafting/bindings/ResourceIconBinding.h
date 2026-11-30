@@ -1,4 +1,4 @@
-// ResourceIconBinding.h -- the engine binding of ResourceIconManager: the IconAssetProvider that forwards to TreeFile, AppearanceTemplateList, AsynchronousLoader
+// ResourceIconBinding.h -- the engine binding of ResourceIconManager: the IconAssetProvider that forwards to TreeFile, AppearanceTemplateList, AsynchronousLoader,
 // Appearance / SpriteAppearance / StaticShader / Texture and Object + Watcher.
 //
 #ifndef SWG_CLIENT_GAME_CRAFTING_BINDINGS_RESOURCEICONBINDING_H

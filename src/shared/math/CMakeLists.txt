@@ -4,7 +4,7 @@
 #     add_subdirectory(src/shared/random)
 #     add_subdirectory(src/shared/math)       (both after add_subdirectory(src/shared))
 # src/client/appearance (Vector/Sphere/AxialBox/Transform/IndexedTriangleList) and src/shared/terrain (RandomGenerator)
-# use these classes directly; IndexedTriangleList.h is a data-only interim header (binary functions UNIMPLEMENTED).
+# use these classes directly; IndexedTriangleList.h is a data-only header (its functions are UNIMPLEMENTED).
 cmake_minimum_required(VERSION 3.16)
 
 if(NOT TARGET swg_shared_file OR NOT TARGET swg_shared_config OR NOT TARGET swg_shared_debug OR NOT TARGET swg_shared_foundation)
@@ -46,4 +46,6 @@ if(NOT TARGET swg_shared_math)
     if(MSVC)
         target_compile_options(swg_shared_math PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS)
     endif()
+    # the x87 sequences of Transform.cpp / PolySolver.cpp on x64 (ml64, cmake/SwgX87Asm.cmake; nothing on x86)
+    swg_target_x87_asm(swg_shared_math MathX87_x64.asm)
 endif()

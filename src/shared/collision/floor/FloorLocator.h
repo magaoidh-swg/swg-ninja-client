@@ -6,6 +6,7 @@
 #include "ContactPoint.h"
 #include "FloorEnums.h"
 #include "Vector.h"
+#include "../../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CellProperty;
 class CollisionSurface;
@@ -86,6 +87,6 @@ private:
     Vector m_contactNormal;
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(FloorLocator) == 0x40, "FloorLocator layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(FloorLocator) == 0x40, "FloorLocator layout recovered");
 
 #endif

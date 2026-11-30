@@ -1,12 +1,12 @@
 // the counters and the limit of sharedMemoryManager's MemoryManager
 // MemoryManager.h
 //
-// The original replaces the client's global operator new / delete (operator new -> allocate, operator delete -> free) with its
+// The original replaces the client's global operator new / delete with its
 // own block allocator: system memory reserved in megabyte chunks, a 16 byte header in front of every block {prev, next, flags}, best fit free
-// lists, a critical section.  The block allocator is NOT implemented: this client keeps the CRT heap.  What the
+// lists, a critical section.  The block allocator is not implemented: this code keeps the CRT heap.  What the
 // game reads of it is implemented:
-//   getLimit                                the limit in megabytes (2047 in the image; WinMain sets it before anything else, ClientMemoryLimit)
-//   setLimit (megabytes, hardLimit, preallocate)   sets the limit, the hard limit flag and "limit set"; with preallocate and
+//   getLimit                                the limit in megabytes (2047 in the original; WinMain sets it before anything else, ClientMemoryLimit)
+//   setLimit (megabytes, hardLimit, preallocate)   stores the limit and the hard limit flag and marks the limit as set; with preallocate and
 //                                           less system memory than the limit reserved the difference is reserved -- not reproduced (no
 //                                           block allocator: there is nothing to reserve; logged once)
 //   getCurrentNumberOfBytesAllocated        the bytes of the blocks allocated now, headers included

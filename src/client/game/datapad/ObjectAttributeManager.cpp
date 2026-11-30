@@ -173,7 +173,7 @@ void ObjectAttributeManager::populateMergedAttributes(const ClientObject &obj, A
     if (&av != &mergedAttributeVector)
         mergedAttributeVector = av;
 
-    const TangibleObject *const tangible = obj.asTangibleObject();                   // vtable +0x6c
+    const TangibleObject *const tangible = obj.asTangibleObject();
 
     static AttributeVector tmpVector;
     tmpVector.clear();
@@ -224,7 +224,7 @@ void ObjectAttributeManager::populateMergedAttributes(const ClientObject &obj, A
             {
                 if (!(originalName == obj.getLocalizedName()))
                 {
-                    if (obj.asCreatureObject())                                       // vtable +0x5c
+                    if (obj.asCreatureObject())
                         tmpVector.push_back(AttributePair(SharedObjectAttributes::original_name_creature, originalName));
                     else
                         tmpVector.push_back(AttributePair(SharedObjectAttributes::original_name, originalName));
@@ -234,7 +234,7 @@ void ObjectAttributeManager::populateMergedAttributes(const ClientObject &obj, A
     }
 
     //-- the consider line of a creature that is no player: appended to the merged list (behind the server attributes)
-    const CreatureObject *const creature = tangible->asCreatureObject();              // vtable +0x5c of the tangible
+    const CreatureObject *const creature = tangible->asCreatureObject();
     if (creature && !creature->isPlayerOrAttackerFlagged())
     {
         Unicode::String message;
@@ -269,7 +269,7 @@ void ObjectAttributeManager::formatDebugInfo(const Object &object, Unicode::Stri
 {
     str.push_back(static_cast<Unicode::unicode_char_t>('\n'));
 
-    const ClientObject *const clientObject = object.asClientObject();                 // vtable +0x40
+    const ClientObject *const clientObject = object.asClientObject();
 
     const Unicode::String yellowColorCode(ClientTextManager::getColorCode(PackedRgb::solidYellow));
     const Unicode::String resetColorCode(ClientTextManager::getResetTagCode());
@@ -301,10 +301,10 @@ void ObjectAttributeManager::formatDebugInfo(const Object &object, Unicode::Stri
     str += template_str_prefix + (objectTemplateName ? Unicode::narrowToWide(objectTemplateName) : template_str_no_template);
     str.append(1, static_cast<Unicode::unicode_char_t>('\n'));
 
-    const Appearance *const app = object.getAppearance();                              // +0x28
-    const AppearanceTemplate *const at = app ? app->getAppearanceTemplate() : 0;       // +4
-    if (at)
-        str += app_str_prefix + Unicode::narrowToWide(at->getName());
+    const Appearance *const appearance = object.getAppearance();
+    const AppearanceTemplate *const appearanceTemplate = appearance ? appearance->getAppearanceTemplate() : 0;
+    if (appearanceTemplate)
+        str += app_str_prefix + Unicode::narrowToWide(appearanceTemplate->getName());
     else
         str += app_str_no_app;
     str.append(1, static_cast<Unicode::unicode_char_t>('\n'));
@@ -314,9 +314,9 @@ void ObjectAttributeManager::formatDebugInfo(const Object &object, Unicode::Stri
     tmp[sizeof(tmp) - 1] = '\0';
     str += Unicode::narrowToWide(tmp);
 
-    const TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : 0;      // vtable +0x6c
-    const CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : 0;      // vtable +0x5c
-    const bool isVehicle = creature && GameObjectTypes::isTypeOf(static_cast<unsigned int>(creature->getGameObjectType()), 0x10000);
+    const TangibleObject *const tangible = clientObject ? clientObject->asTangibleObject() : 0;
+    const CreatureObject *const creature = clientObject ? clientObject->asCreatureObject() : 0;
+    const bool isVehicle = creature && GameObjectTypes::isTypeOf(static_cast<unsigned int>(creature->getGameObjectType()), GameObjectTypes::GOT_vehicle);
 
     if (creature && !isVehicle)
     {

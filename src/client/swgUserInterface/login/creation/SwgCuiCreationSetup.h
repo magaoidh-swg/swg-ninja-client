@@ -18,10 +18,10 @@ namespace SwgCuiCreationSetup
         static const char *const AvatarSummary;     // "AvatarSummary"
     };
 
-    // the Constructor<T> registrations of this package (the part of that belongs to it); an existing name keeps its constructor
+    // the Constructor<T> registrations of this library (the part of that belongs to it); an existing name keeps its constructor
     void installMediators();
 
-    // the "editBiography" action: the editor window opened in the game workspace (CuiMediatorFactory::activateInWorkspace(name, 0, 1)) asks
+    // The "editBiography" action: the editor window opened in the game workspace (CuiMediatorFactory::activateInWorkspace(name, 0, 1)) asks
     // for the biography of the player (SwgCuiBiographyEdit::requestBiography); null (nothing asked) when the factory has no such window or there is no game workspace
     SwgCuiBiographyEdit *openBiographyEdit(int64_t playerNetworkId);
 

@@ -1,6 +1,6 @@
-// w21_03_designer_base_test -- SwgCuiImageDesignerDesigner on the REAL SwgCuiAvatarCustomizationBase with real customization tables.
+// w21_03_designer_base_test -- SwgCuiImageDesignerDesigner on the REAL SwgCuiAvatarCustomizationBase with customization tables.
 //
-// The unit test of tests/imageDesigner runs the designer window on
+// The unit test of tests/imageDesigner runs the window on
 // the real base without customization tables (no groups); this test installs the species tables (datatables/customization/*.iff, synthetic DTII files for "human_male") and the
 // real CustomizationManager, so the base builds the groups, the group tabs and the morph pages from them:
 //   1. activation: the base class's setGroup("") of its performActivate, then setObject builds the groups of the doll's species and presses the first tab, and the

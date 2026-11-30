@@ -65,7 +65,7 @@ void SwgCuiCommunity::History::onMatchFound(const MatchMakingResult &matchMaking
         if (rowCount > s_historyCountMax)
         {
             UIData *const data = tableModel->GetCellDataLogical(0, column);
-            dataSource->RemoveChild(data);                                                       // vtable +0x44
+            dataSource->RemoveChild(data);
         }
 
         switch (column)
@@ -76,7 +76,7 @@ void SwgCuiCommunity::History::onMatchFound(const MatchMakingResult &matchMaking
         case C_matchToThem:
         case C_matchToYou:
         {
-            // fld dword [percent]; fmul dword (100.0f); call __ftol; sprintf "%d%%"
+            // the percent times 100.0f at x87 precision, truncated, printed as "%d%%"
             const X87::Rounder q;
             const float percent = column == C_matchToThem ? matchMakingResult.getPreferenceToProfileMatchPercent() : matchMakingResult.getProfileMatchPercent();
             char text[256];

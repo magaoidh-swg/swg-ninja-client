@@ -31,7 +31,7 @@ public:
     static void remove();
     static bool isInstalled();
     static Tag  getTag();
-    static void setCreateAppearanceFunction(CreateAppearanceFunction f);   // seam for LightningAppearance (particle runtime package)
+    static void setCreateAppearanceFunction(CreateAppearanceFunction factory);   // seam for LightningAppearance (particle runtime package)
 
     void load(Iff &iff);
     void write(ParticleIff::Writer &writer) const;

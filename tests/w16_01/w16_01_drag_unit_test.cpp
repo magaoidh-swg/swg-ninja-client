@@ -1,4 +1,4 @@
-// w16_01_drag_unit_test -- the UI library side of the drag and drop with expectations derived by hand:
+// w16_01_drag_unit_test -- the UI library side of the drag and drop, with expectations derived by hand:
 //   UIWidget::ParseDragList / AcceptsDragType (white space and ',' separate, ' and " quote, the drag type compared ignoring ASCII case, equal lengths)
 //   UIWidget::GetCustomDragWidget (offset = -point; a parentless custom widget centred on the pointer, one in the tree keeps its place; clamped into [-size, 0];
 //                                           no custom widget: the widget itself)

@@ -3,6 +3,7 @@
 #define SWG_SHARED_INPUTMAP_INPUTMAP_SHIFTS_H
 
 #include "InputMap.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 struct InputMap::Shifts
 {
@@ -18,7 +19,11 @@ struct InputMap::Shifts
         uint32  numberOfJoystickButtons;
         Button *joystickButton;
         Joystick() : numberOfJoystickButtons(0), joystickButton(nullptr) {}
-        ~Joystick() { delete[] joystickButton; joystickButton = nullptr; }
+        ~Joystick()
+        {
+            delete[] joystickButton;
+            joystickButton = nullptr;
+        }
     };
 
     uint32   numberOfKeys;
@@ -41,9 +46,7 @@ private:
     Shifts &operator=(const Shifts &);
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(InputMap::Shifts) == 0x18, "Shifts is 0x18 bytes");
-static_assert(sizeof(InputMap::Shifts::Button) == 0x0c, "Shifts::Button is 0x0c bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(InputMap::Shifts) == 0x18, "Shifts is 0x18 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(InputMap::Shifts::Button) == 0x0c, "Shifts::Button is 0x0c bytes");
 
 #endif

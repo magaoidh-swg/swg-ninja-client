@@ -1,8 +1,8 @@
 // SnapshotTestSupport.h -- TEST-ONLY.  A recording WorldSnapshot::Engine: fake objects and templates that log every operation the snapshot code performs on them.
 //
-// The unit test drives WorldSnapshot against it.  The fake object keeps the memory layout the original reads and writes behind the vtable (the transform copied
-// into +0x50 .. +0x7f, the vtable at +0) and every operation is logged with identities that do not depend on addresses (creation serial numbers, template names,
-// network ids).
+// The unit test drives WorldSnapshot against it.  The fake object keeps the memory layout the original reads and writes
+// behind the vtable (the transform copied into +0x50 .. +0x7f, the vtable at +0) and every operation is logged with identities that do not depend on addresses
+// (creation serial numbers, template names, network ids).
 #ifndef SWG_TESTS_SNAPSHOT_SNAPSHOTTESTSUPPORT_H
 #define SWG_TESTS_SNAPSHOT_SNAPSHOTTESTSUPPORT_H
 
@@ -20,14 +20,14 @@
 
 namespace snaptest
 {
-    // optional vtables for the fake objects (null in the unit test)
+    // optional vtables given to the fake templates and objects (null in the unit test)
     inline const void *&objectVtable() { static const void *v = nullptr; return v; }
     inline const void *&templateVtable() { static const void *v = nullptr; return v; }
     inline const void *&autoDeltaVtable() { static const void *v = nullptr; return v; }
 
     struct FakeTemplate
     {
-        const void *vtable;            // +0
+        const void *vtable;            // +0 (templateVtable(), null in the unit test)
         const char *portalFilePointer = nullptr;   // what the original reads behind the result of getPortalLayoutFilename (its first dword)
         std::string name;
         std::string portalLayoutFile;  // what getPortalLayoutFileName answers
@@ -111,7 +111,7 @@ namespace snaptest
             return i == templates.end() ? nullptr : i->second;
         }
 
-        bool logEnabled = true;                                    // when off, nothing is logged and the queries are not formatted
+        bool logEnabled = true;                                    // off when no log is wanted (the queries are not formatted)
         void note(const char *format, ...)
         {
             if (!logEnabled)

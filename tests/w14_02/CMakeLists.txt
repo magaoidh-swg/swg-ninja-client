@@ -1,13 +1,13 @@
-# Crafting station, tool and result tests.  Every test name starts with "w14_02_" (ctest -R w14_02_).  Part of the top-level build: add_subdirectory(tests/w14_02).
+# Tests (crafting stations, tools and results).  Every test name starts with "w14_02_" (ctest -R w14_02_).  Part of the top-level build: add_subdirectory(tests/w14_02).
 #   w14_02_crafting_unit_test   TangibleObject::startCrafting / stopCrafting / getCraftingManfSchematic type tests and the CraftingToolSyncUi baseline, the CuiCraftManagerHost
-#                               defaults, CraftResultManagerHost random draw / datapad, the ResourceIconBinding provider semantics (no assets)
+#                               defaults, CraftResultManagerHost random draw / datapad, the ResourceIconBinding provider semantics
 get_filename_component(SWG_W14_02_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 if(NOT TARGET swg_client_crafting_result OR NOT TARGET swg_client_game_crafting_bindings)
     message(STATUS "tests/w14_02: swg_client_crafting_result / swg_client_game_crafting_bindings not configured -- skipped")
     return()
 endif()
 
-set(SWG_W14_02_INCLUDES ${SWG_W14_02_ROOT}/tests/foundation)
+set(SWG_W14_02_INCLUDES ${SWG_W14_02_ROOT}/tests/foundation ${SWG_W14_02_ROOT}/tests/clientObject ${SWG_W14_02_ROOT}/tests/common ${SWG_W14_02_ROOT}/tests/objectSpecial ${SWG_W14_02_ROOT}/tests/clientGraphics)
 set(SWG_W14_02_LIBS swg_client_crafting_result swg_client_game_crafting_bindings swg_client_cui_managers swg_client_game_object swg_client_game_object_template
     swg_shared_localization swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)
 

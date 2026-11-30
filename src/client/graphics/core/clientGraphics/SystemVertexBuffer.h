@@ -9,6 +9,7 @@
 
 #include "clientGraphics/VertexBuffer.h"
 #include "clientGraphics/VertexBufferIterator.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class MemoryBlockManager;
 class Vector;
@@ -51,8 +52,6 @@ private:
     uint8_t                  *m_data;                     // +0x14
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(SystemVertexBuffer) == 0x18, "SystemVertexBuffer is 0x18 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SystemVertexBuffer) == 0x18, "SystemVertexBuffer is 0x18 bytes (MemoryBlockManager element size)");
 
 #endif

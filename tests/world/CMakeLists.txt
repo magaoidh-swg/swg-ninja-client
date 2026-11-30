@@ -1,5 +1,6 @@
 # World tests (src/client/game/core: Game, Scene / NetworkScene / GroundScene).
-#   camera_option_persistence_test : GroundScene / LocalMachineOptionManager save and reload the camera options in an isolated working directory.
+#   camera_option_persistence_test : the camera options (field of view, far planes) saved by LocalMachineOptionManager and read back at the next start, in an
+#                                    isolated working directory.
 # As part of the top-level build: add_subdirectory(tests/world) (after src/client).
 cmake_minimum_required(VERSION 3.16)
 

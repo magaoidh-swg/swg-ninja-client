@@ -1,10 +1,10 @@
-// ConfigClientGraphics.cpp -- install (every key, section and default as in the original) and the getters.
+// ConfigClientGraphics.cpp -- install (every key, section and default of the original) and the getters
 #include "clientGraphics/ConfigClientGraphics.h"
 #include "ConfigFile.h"
 
 namespace
 {
-    // statics at (bool/int/float, zero-initialised in the exe's .bss)
+    // statics (bool/int/float, zero-initialised in the exe's .bss)
     int   s_rasterMajor;
     int   s_screenWidth;
     int   s_screenHeight;
@@ -15,9 +15,9 @@ namespace
     int   s_zBufferBitDepth;
     int   s_stencilBufferBitDepth;
     bool  s_validateShaderImplementations;
-    bool  s_screenShotBackBuffer;                // no getter in the original
+    bool  s_screenShotBackBuffer;                // no getter in the image
     bool  s_disableMultiStreamVertexBuffers;
-    bool  s_nPatchTest;                          // no getter in the original
+    bool  s_nPatchTest;                          // no getter in the image
     bool  s_disableOcclusionCulling;
     bool  s_logBadCustomizationData;
     float s_dpvsMinimumObjectWidth;

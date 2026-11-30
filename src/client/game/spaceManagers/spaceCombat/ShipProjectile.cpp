@@ -59,7 +59,7 @@ namespace
     inline Vector positionOf(const Transform &t) { return Vector(t.matrix[0][3], t.matrix[1][3], t.matrix[2][3]); }
     inline Vector frameKOf(const Transform &t) { return Vector(t.matrix[0][2], t.matrix[1][2], t.matrix[2][2]); }
 
-    // v / 2 as v * (1 / 2): the reciprocal is exact
+    // half of a vector: v * (1 / 2), the reciprocal is exact
     inline Vector half(const Vector &v) { return Vector(F(D(v.x) * 0.5), F(D(v.y) * 0.5), F(D(v.z) * 0.5)); }
 }
 
@@ -111,7 +111,7 @@ ShipProjectile::ShipProjectile(const AppearanceTemplate *appearanceTemplate, con
         if (m_missHitEffects[i])
             m_missHitEffects[i]->fetch();
     if (getAppearance())
-        static_cast<void>(getAppearance()->alter(cs_initialAppearanceAlter));   // vtable +0x20 (slot 8)
+        static_cast<void>(getAppearance()->alter(cs_initialAppearanceAlter));
 }
 
 ShipProjectile::~ShipProjectile()
@@ -148,12 +148,12 @@ void ShipProjectile::notifyPlayerShipHit(const Object *hitObject) const
 
 float ShipProjectile::alter(float elapsedTime)
 {
-    if (Projectile::alter(elapsedTime) == AlterResult::cms_kill)   // fcomp kill; test ah, 0x44; jp
+    if (Projectile::alter(elapsedTime) == AlterResult::cms_kill)
         return AlterResult::cms_kill;
 
     const X87::Rounder r;
 
-    // the distance travelled this frame ((dz * dz + dy * dy) + dx * dx of the unrounded differences, fsqrt, stored)
+    // the distance travelled this frame ((dz * dz + dy * dy) + dx * dx of the unrounded differences, the square root, stored)
     const Vector position_w = positionOf(getTransform_o2w());
     float distance = 0.0f;
     {
@@ -202,13 +202,13 @@ float ShipProjectile::alter(float elapsedTime)
 
         float scale = 1.0f;
         m_hitCell = hitObject->getParentCell();
-        m_hitCellObject = m_hitCell ? &m_hitCell->getOwner() : 0;                                // the cell's owner (CellProperty +4)
+        m_hitCellObject = m_hitCell ? &m_hitCell->getOwner() : 0;
         m_hitPoint_w = collisionInfo.m_point;
         m_hitNormal_w = collisionInfo.m_normal;
         m_travelDistance = 0.0f;
 
-        ClientObject *const rootClientObject = root->asClientObject();                          // vtable +0x40
-        ShipObject *const ship = rootClientObject ? rootClientObject->asShipObject() : 0;       // vtable +0x74
+        ClientObject *const rootClientObject = root->asClientObject();
+        ShipObject *const ship = rootClientObject ? rootClientObject->asShipObject() : 0;
         if (ship)
         {
             if (ownerShip && m_weaponIndex != -1)
@@ -233,7 +233,7 @@ float ShipProjectile::alter(float elapsedTime)
                     const Vector k = frameKOf(getTransform_o2w());
                     m_hitPoint_w = Vector(F(r(D(m_hitPoint_w.x) - k.x)), F(r(D(m_hitPoint_w.y) - k.y)), F(r(D(m_hitPoint_w.z) - k.z)));
                 }
-                if (hit_l.z < 0.0f && (ship->getComponentFlags(shieldSlot) & ShipComponentFlags::F_shieldsBack) != 0)   // test ah, 5; jp: C0 alone
+                if (hit_l.z < 0.0f && (ship->getComponentFlags(shieldSlot) & ShipComponentFlags::F_shieldsBack) != 0)
                 {
                     m_hitType = HT_shield;
                     const Vector k = frameKOf(getTransform_o2w());
@@ -248,7 +248,7 @@ float ShipProjectile::alter(float elapsedTime)
                     const Vector size(F(r(D(box.getMax().x) - box.getMin().x)), F(r(D(box.getMax().y) - box.getMin().y)), F(r(D(box.getMax().z) - box.getMin().z)));
                     const Vector halfSize = half(size);
                     const double halfDiagonal = r.sqrt(r.e(r(r(r(D(halfSize.x) * halfSize.x) + r(D(halfSize.z) * halfSize.z)) + r(D(halfSize.y) * halfSize.y)))).v;
-                    if (halfDiagonal > D(cs_shieldShellSize))                                           // fcom; test ah, 0x41; jne
+                    if (halfDiagonal > D(cs_shieldShellSize))
                         scale = F(r(halfDiagonal / cs_shieldShellSize));
                     else
                     {
@@ -265,7 +265,7 @@ float ShipProjectile::alter(float elapsedTime)
             if (ownerShip && ownerShip == playerShip)
             {
                 CreatureObject *const playerCreature = Game::getPlayerCreature();
-                if (playerCreature && playerCreature->getLookAtTarget() == NetworkId::cms_invalid)     // +0x598
+                if (playerCreature && playerCreature->getLookAtTarget() == NetworkId::cms_invalid)
                     playerCreature->setLookAtTarget(CachedNetworkId(ship->getNetworkId()));
             }
             if (ship == ShipObject::getPlayerContainingShip() && m_ownerShip.getPointer())
@@ -356,7 +356,7 @@ float ShipProjectile::alter(float elapsedTime)
             const double dy = r(D(here.y) - there.y);
             const double dz = r(D(here.z) - there.z);
             const double distanceSquared = r(r(r(dz * dz) + r(dy * dy)) + r(D(dx) * dx));
-            if (distanceSquared < D(cs_flyBySoundDistanceSquared))                                  // test ah, 5; jp
+            if (distanceSquared < D(cs_flyBySoundDistanceSquared))
             {
                 static_cast<void>(Audio::attachSound(cs_flyBySound, ObjectAudio::adapterFor(this), nullptr));
                 m_playFlyBySound = false;
@@ -364,7 +364,7 @@ float ShipProjectile::alter(float elapsedTime)
         }
     }
 
-    // the bolt dies when it travelled its distance (zero or negative: fst; fcomp 0; test ah, 0x41; jp)
+    // the bolt dies when it travelled its distance (zero or negative; the difference is stored as a float and compared in the register)
     const double remaining = r(D(m_travelDistance) - distance);
     m_travelDistance = F(remaining);
     if ((remaining < 0.0) != (remaining == 0.0))

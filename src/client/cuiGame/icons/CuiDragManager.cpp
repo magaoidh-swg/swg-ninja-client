@@ -132,19 +132,21 @@ bool CuiDragManager::findTarget(ClientObject &source, ClientObject &destination,
     if (target.creature)
         return true;
 
-    const unsigned int gotSource = static_cast<unsigned int>(source.getGameObjectType());
-    const unsigned int gotDestination = static_cast<unsigned int>(destination.getGameObjectType());
+    const unsigned int sourceType = static_cast<unsigned int>(source.getGameObjectType());
+    const unsigned int destinationType = static_cast<unsigned int>(destination.getGameObjectType());
 
     if (ContainerInterface::getVolumeContainer(static_cast<Object &>(destination)))
     {
-        if (gotDestination == 0x2005 || gotDestination == 0x2015 || gotDestination == 0x2027 || gotDestination == 0x2006 || gotDestination == 0x200b)
+        if (destinationType == GameObjectTypes::GOT_misc_container || destinationType == GameObjectTypes::GOT_misc_container_wearable ||
+            destinationType == GameObjectTypes::GOT_misc_container_ship_loot || destinationType == GameObjectTypes::GOT_misc_crafting_station ||
+            destinationType == GameObjectTypes::GOT_misc_furniture)
             target.volumeContainerObject = &destination;
-        if (gotDestination == 0x1005)
+        if (destinationType == GameObjectTypes::GOT_installation_minefield)
         {
-            if (gotSource == 0x20005)
+            if (sourceType == GameObjectTypes::GOT_weapon_heavy_mine)
                 target.volumeContainerObject = &destination;
         }
-        else if (gotDestination == 0x2016 && gotSource == 0x2017)
+        else if (destinationType == GameObjectTypes::GOT_misc_fishing_pole && sourceType == GameObjectTypes::GOT_misc_fishing_bait)
         {
             target.volumeContainerObject = &destination;
         }
@@ -167,12 +169,14 @@ bool CuiDragManager::findTarget(ClientObject &source, ClientObject &destination,
     if (!container)
     {
         // no container: a powerup onto what it applies to, or a gem into a socket
-        if (GameObjectTypes::isTypeOf(gotSource, 0x100000) && GameObjectTypes::isTypeOf(gotDestination, 0x100) && GameObjectTypes::doesPowerupApply(gotSource, gotDestination))
+        if (GameObjectTypes::isTypeOf(sourceType, GameObjectTypes::GOT_powerup_armor) && GameObjectTypes::isTypeOf(destinationType, GameObjectTypes::GOT_armor) &&
+            GameObjectTypes::doesPowerupApply(sourceType, destinationType))
         {
             target.powerup = true;
             return true;
         }
-        if (GameObjectTypes::isTypeOf(gotSource, 0x80000) && GameObjectTypes::isTypeOf(gotDestination, 0x20000) && GameObjectTypes::doesPowerupApply(gotSource, gotDestination))
+        if (GameObjectTypes::isTypeOf(sourceType, GameObjectTypes::GOT_powerup_weapon) && GameObjectTypes::isTypeOf(destinationType, GameObjectTypes::GOT_weapon) &&
+            GameObjectTypes::doesPowerupApply(sourceType, destinationType))
         {
             target.powerup = true;
             return true;
@@ -188,7 +192,7 @@ bool CuiDragManager::findTarget(ClientObject &source, ClientObject &destination,
                 const int count = gemTemplate->getSocketDestinationsCount();
                 for (int i = 0; i < count; ++i)
                 {
-                    if (static_cast<int>(gotDestination) == gemTemplate->getSocketDestinations(i))
+                    if (static_cast<int>(destinationType) == gemTemplate->getSocketDestinations(i))
                         return true;
                 }
             }

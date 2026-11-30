@@ -1,5 +1,5 @@
-// autodelta_unit_test.cpp -- behaviour tests of the AutoDelta classes. The expected byte sequences are derived by hand from the
-// behaviour of the original client's instantiations.
+// autodelta_unit_test.cpp -- behaviour tests of AutoDelta. The expected byte sequences are derived by hand from the
+// wire format of the original client.
 #include "AutoDeltaMap.h"
 #include "AutoDeltaPackedMap.h"
 #include "AutoDeltaSet.h"

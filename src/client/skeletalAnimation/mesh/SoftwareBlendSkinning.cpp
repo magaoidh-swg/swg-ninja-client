@@ -1,9 +1,9 @@
-// SoftwareBlendSkinning.cpp -- see SoftwareBlendSkinning.h.
+// SoftwareBlendSkinning.cpp -- see SoftwareBlendSkinning.h for the data layouts.
 //
 // x87 precision.  The original runs with the x87 precision control at 53 bits (control word 0x27f).  Each expression below follows the
 // original: products of two floats are exact in `double`, the sums are formed in the order the original forms them (the association matters for the
 // last bit and is NOT the same in every function), and values are rounded to `float` exactly where the original stores them (fstp dword / the float
-// arguments of the Vector constructor).  The SSE kernels use the same intrinsics, in the same order, as the original machine code.
+// arguments of the Vector constructor).  The SSE kernels use the same intrinsics, in the same order, as the original.
 #include "SoftwareBlendSkinning.h"
 #include "BoxExtent.h"
 #include "clientGraphics/VertexBufferIterator.h"

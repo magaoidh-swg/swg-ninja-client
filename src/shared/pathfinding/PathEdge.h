@@ -1,6 +1,7 @@
 // PathEdge.h -- a directed edge of a path graph.
 #ifndef SWG_SHARED_PATHFINDING_PATHEDGE_H
 #define SWG_SHARED_PATHFINDING_PATHEDGE_H
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -39,6 +40,6 @@ protected:
     mutable int m_marks[4];
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(PathEdge) == 0x28, "PathEdge layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(PathEdge) == 0x28, "PathEdge layout recovered");
 
 #endif

@@ -1,7 +1,6 @@
-// HyperspaceIoWin.h -- HyperspaceIoWin (0x5c bytes in the original) and its stages (HyperspaceIoWin::Stage, CockpitStage,
-// CockpitLeaveStage, ThirdPersonStage): the jump to / the arrival from hyperspace of the player's ship: an IoWin on top of the GroundScene that plays a sequence of stages, each
+// HyperspaceIoWin.h -- the jump to / the arrival from hyperspace of the player's ship: an IoWin on top of the GroundScene that plays a sequence of stages, each
 // rendering the world through its own GameCamera (the cockpit with the hyperspace particle and client effect, then a third person "sling shot" of the ship).
-//
+// The stages (HyperspaceStages.h) are HyperspaceIoWin::Stage and its subclasses CockpitStage, CockpitLeaveStage and ThirdPersonStage.
 #ifndef SWG_CLIENT_GAME_CORE_HYPERSPACEIOWIN_H
 #define SWG_CLIENT_GAME_CORE_HYPERSPACEIOWIN_H
 
@@ -34,7 +33,7 @@ public:
     typedef HyperspaceStages::ThirdPersonStageData ThirdPersonStageData;
 
     // InstallTimer, the loader, the exit chain entry "HyperspaceIoWinNamespace::remove" (HyperspaceStages::install); first the space environment
-    // service of the stages is bound to deactivateSpaceEnvironmentObjects below
+    // service is bound to deactivateSpaceEnvironmentObjects below
     static void install();
     static void remove();
     static bool getPlayHyperspaceBeforeSceneChange();
@@ -54,7 +53,7 @@ public:
     }
     static CellProperty *findShipCameraCell(ShipObject &shipObject) { return HyperspaceStages::findShipCameraCell(&shipObject); }
     static Object *findTopMostRootObject(Object *object) { return HyperspaceStages::findTopMostRootObject(object); }
-    // TerrainObject::getInstance, its appearance as a ClientSpaceTerrainAppearance, getSpaceEnvironment,
+    // TerrainObject::getInstance, its appearance as a ClientSpaceTerrainAppearance, getSpaceEnvironment
     // disableEnvironmentForHyperspace -- the function the stages reach through HyperspaceStages::Services::deactivateSpaceEnvironment
     static void deactivateSpaceEnvironmentObjects();
 
@@ -89,7 +88,7 @@ private:
     float m_fieldOfView;                                                    // +0x50
     State m_currentState;                                                   // +0x54
     bool m_clampMovementToZoneVolume;                                       // +0x58
-    SceneChangedReceiver *m_sceneChangedReceiver;                           // the callback object of the original (0x44 bytes there)
+    SceneChangedReceiver *m_sceneChangedReceiver;                           // the callback object of the original (operator new(0x44))
 };
 
 #endif

@@ -129,7 +129,7 @@ CollisionWorld::RegisteredCallbacks CollisionWorld::getRegisteredCallbacks()
 
 // ---- install / remove ----------------------------------------------------------------------------------------------------------------------
 
-// ConfigSharedCollision::install, FloorMesh::install (the 'FLOR' binding) and the counter source install are done by the callers of this package
+// ConfigSharedCollision::install, FloorMesh::install (the 'FLOR' binding) and the counter source install are done by the callers of this library
 // (SetupSharedCollision wiring); here: the warning defaults, the terrain callback, the database.
 void CollisionWorld::install(bool serverSide)
 {
@@ -211,7 +211,7 @@ void CollisionWorld::update(CollisionProperty *collider)
     Object &owner = collider->getOwner();
     if (footprint)
     {
-        const CellProperty *const lastCell = collider->getLastCell();   // kept in [ebp-8]
+        const CellProperty *const lastCell = collider->getLastCell();
         CellProperty *ownerCell = owner.getParentCell();
         const Vector lastPosition_p = collider->getLastPos_p();
         const Vector lastPosition_w = CollisionUtils::transformToWorld(lastCell, lastPosition_p);
@@ -247,7 +247,7 @@ void CollisionWorld::update(CollisionProperty *collider)
             if (owner.getParentCell() != lastCell && CollisionWorldConfig::getReportCellMismatch())
                 FoundationDebug::report(FoundationDebug::RF_log, "CollisionWorld::update - Tried to move the object back to where it was last frame, but it ended up in a different cell\n");
 
-            // the reciprocal (fild n / fdivr 1.0) is stored to a float ([ebp+0xc]) before it is used; the y and z differences are
+            // the reciprocal 1.0 / n is stored to a float before it is used; the y and z differences are
             // stored as floats too, only the x difference stays on the x87 stack unrounded
             const float reciprocal = f(1.0 / static_cast<double>(segmentCount));
             const float stepDy = f(d(position_w.y) - lastPosition_w.y);
@@ -440,7 +440,7 @@ void CollisionWorld::updateReportString()
     appendReport(buffer);
     appendReport("C     E     F     P     L     T     O\n");
     appendReport(buffer);   // the original appends the same buffer once more before it formats the next line
-    // lines of the statistics that other packages feed (behaviour, AI controller, can move, path finding): zero here
+    // lines of the statistics that other libraries feed (behaviour, AI controller, can move, path finding): zero here
     std::snprintf(buffer, sizeof buffer, "Behavior             : %d, %1.3f total, %1.3f avg, %1.3f max\n", 0, 0.0, 0.0, 0.0);
     appendReport(buffer);
     std::snprintf(buffer, sizeof buffer, "AiController         : %d, %1.3f total, %1.3f avg, %1.3f max\n", 0, 0.0, 0.0, 0.0);
@@ -650,7 +650,7 @@ QueryInteractionResult CollisionWorld::queryInteraction(const CellProperty *cell
 
     const Vector delta(f(d(pointB_A.x) - pointA.x), f(d(pointB_A.y) - pointA.y), f(d(pointB_A.z) - pointA.z));
     const double length = std::sqrt(sumOfSquares(delta.x, delta.y, delta.z) + 0.0);
-    // the length must not be below the minimum (fcomp, test ah 1) nor above the maximum (test ah 0x41, jp): both ends are inclusive
+    // the length must not be below the minimum nor above the maximum: both ends are inclusive
     if (useTerrainLos && terrainLosMinDistance <= length && length <= terrainLosMaxDistance && cellA == CellProperty::getWorldCellProperty())
     {
         if (hasTerrain())
@@ -662,8 +662,8 @@ QueryInteractionResult CollisionWorld::queryInteraction(const CellProperty *cell
             {
                 const Vector toHit(f(d(hit.point.x) - pointA.x), f(d(hit.point.y) - pointA.y), f(d(hit.point.z) - pointA.z));
                 const Vector toEnd(f(d(pointB_A.x) - pointA.x), f(d(pointB_A.y) - pointA.y), f(d(pointB_A.z) - pointA.z));
-                // the original calls the 3d Collision3d::ComponentAlong (x, y and z); the 2d one (x and z only) would give a
-                // sloped line of sight a wrong hit time
+                // calls (Collision3d::ComponentAlong, x, y and z), not the 2d one (x and z only): a
+                // sloped line of sight needs all three components for its hit time
                 const double projected = Intersect3d::ComponentAlong3d(toHit, toEnd);
                 if (projected < static_cast<double>(exitTime))
                 {
@@ -700,7 +700,7 @@ QueryInteractionResult CollisionWorld::queryInteraction(const CellProperty *cell
                 const QueryInteractionResult result = queryInteraction(destinationCell, crossing_dest, cellB, pointB, ignoreObject, useTerrainLos, generateTerrainLos,
                                                                        terrainLosMinDistance, terrainLosMaxDistance, outHitTime, outHitObject);
                 --s_queryInteractionDepth;
-                // the remaining length is stored as a float (fstp [ebp+0x30]) before the division, the whole length is not
+                // the remaining length is stored as a float before the division, the whole length is not
                 const double whole = std::sqrt(sumOfSquares(d(pointA.x) - pointB_A.x, d(pointA.y) - pointB_A.y, d(pointA.z) - pointB_A.z));
                 outHitTime = f((d(f(remaining)) / whole) * outHitTime + exitTime);
                 return result;

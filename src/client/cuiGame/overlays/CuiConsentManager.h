@@ -1,4 +1,5 @@
 // CuiConsentManager.h -- the yes / no consent windows of the client ("askconsent", the group invitation, the server's ConsentRequestMessage).
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUICONSENTMANAGER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUICONSENTMANAGER_H
 

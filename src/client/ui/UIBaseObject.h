@@ -1,15 +1,16 @@
 // UIBaseObject.h -- root of the UI object model: name, parent, string property map, reference count, path lookup.
 //
-// Object layout (x86, STLport):  +0 vptr  +4 u16 mReferences  +8 std::string mName (begin,end,cap)  +0x14 mParent  +0x18 mProperties*
-//   0x1c bytes.  The scalar-deleting destructor is the LAST vtable slot.
+// Recovered object layout (x86, STLport):  +0 vptr  +4 u16 mReferences  +8 std::string mName (begin,end,cap)  +0x14 mParent  +0x18 mProperties*
+//   0x1c bytes.  UIBaseObject constructor, copy constructor, destructor (scalar-deleting dtor is the LAST vtable slot).
 //
-// Vtable:  [0] IsA  [1] GetTypeName ("BaseObject")  [2] Clone (pure)  [3] Destroy
+// Recovered vtable:  [0] IsA  [1] GetTypeName ("BaseObject")  [2] Clone (pure)  [3] Destroy
 //   [4] Attach  [5] Detach  [6] GetPropertyNames  [7] GetLinkPropertyNames
 //   [8] RemoveProperty(const char*)  [9] RemoveProperty  [10] SetProperty(const char*)  [11] SetProperty
 //   [12] GetProperty(const char*)  [13] GetProperty  [14] ResetLocalizedStrings  [15] CopyPropertiesFrom
 //   [16] AddChild  [17] RemoveChild  [18] SelectChild  [19] GetChild  [20] GetChildren
 //   [21] GetChildCount  [22] RemoveFromParent  [23] MinimizeResources  [24] CanChildMove
 //   [25] MoveChild  [26] Link  [27] DuplicateObject  [28] destructor (pure in the base).
+// is IsA, not the destructor: the destructor is slot 28.
 #ifndef SWG_CLIENT_UI_UIBASEOBJECT_H
 #define SWG_CLIENT_UI_UIBASEOBJECT_H
 
@@ -123,8 +124,28 @@ public:
     static void Lock(UIBaseObject *obj) { if (obj) obj->Attach(nullptr); }
     static void Unlock(UIBaseObject *obj) { if (obj) obj->Detach(nullptr); }
 
-    // reconstruction diagnostics, no original counterpart: the UI objects alive in the process (constructed and not yet destroyed), for the "[perf]" probe
+    // Reconstruction diagnostics, no original counterpart: the UI objects alive in the process (constructed and not yet destroyed), for the "[perf]" probe
     static long GetLiveObjectCount();
+
+    // Reconstruction diagnostics, no original counterpart: with SWG_UI_CENSUS=1 in the environment at the start every UI object is also kept in a registry
+    // (a set of pointers, the constructor adds, the destructor removes), so a census can tell which of the live objects hang in the tree of the root page and which
+    // are detached (a page duplicated for a window that nobody destroys).  Without the variable the registry stays empty and costs one test of a static flag.
+    struct LiveObjectCensus
+    {
+        long registered = 0;                                   // objects in the registry
+        long inTree = 0;                                       // ... whose top-most ancestor is `root`
+        long detached = 0;                                     // ... whose top-most ancestor is another object
+        long detachedTops = 0;                                 // the distinct top-most ancestors of the detached objects
+        std::vector<std::pair<std::string, long> > groups;     // "/<page>/<page>" (in the tree) or "detached <type> <name>": objects, largest first
+    };
+    static bool IsLiveObjectRegistryEnabled();
+    static void GetLiveObjectCensus(const UIBaseObject *root, LiveObjectCensus &census, size_t maximumGroups);
+
+    // New code, no original counterpart ([ClientImprovements] smoothPlay): the sorted property name lists of GetLinkPropertyNames
+    // GetPropertyNames (the lists Link and CopyPropertiesFrom walk) come from a small cache of the lists the thread sorted before, for the same
+    // input -- the same answer, exactly (UIBaseObject.cpp).  Off (the default): every list is sorted, as in the original.
+    static void SetFastPropertyNames(bool enabled);
+    static bool GetFastPropertyNames();
 
 protected:
     virtual ~UIBaseObject();

@@ -1,5 +1,5 @@
 // hud_unit_test -- behaviour of CuiWorkspace (+ glass pane, icon), CuiMenuInfoHelper and CuiRadialMenuManager.  Every expected value is derived by hand from the
-// behaviour of the original client.
+// behaviour of the original.
 #include "TestHarness.h"
 #include "CuiCoreTestSupport.h"
 #include "RecordingCanvas.h"

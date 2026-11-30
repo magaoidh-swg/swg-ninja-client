@@ -5,6 +5,7 @@
 #include "CuiDialogsHost.h"
 #include "CuiDialogsUtil.h"
 #include "CuiManagersHost.h"
+#include "CuiTextUtils.h"
 #include "Fatal.h"
 #include "TangibleObject.h"
 #include "UIButton.h"
@@ -27,7 +28,7 @@ namespace
     const char *const cs_targetValue = "TargetValue";
     const char *const cs_targetVariable = "TargetVariable";
 
-    UIString widen(const std::string &s) { return UIString(s.begin(), s.end()); }
+    using CuiTextUtils::widenChars;
 }
 
 CuiPaletteVariable *CuiColorPicker::findVariable(const NetworkId &object, const std::string &name, unsigned flags)
@@ -101,7 +102,7 @@ CuiColorPicker::CuiColorPicker(UIPage &page)
     if (text && text->IsA(TUIWidget))
         m_text = dynamic_cast<UIText *>(text);
     if (UIPage *const volume = dynamic_cast<UIPage *>(m_volumePage))
-        volume->Clear();                                                            // vtable +0xf0
+        volume->Clear();
     setState(MS_closeable);                                                         // states |= 4
 }
 
@@ -169,7 +170,7 @@ int CuiColorPicker::getCurrentIndex()
         int index = -1;
         if (variable)
         {
-            index = variable->getValue();                                           // vtable +0x1c
+            index = variable->getValue();
             delete variable;
         }
         return index;
@@ -186,12 +187,12 @@ void CuiColorPicker::applyColor(const NetworkId &object, int index, unsigned fla
     {
         if (variable->getValue() != index)
         {
-            variable->setValue(index);                                              // vtable +0x20
+            variable->setValue(index);
             m_changed = true;
         }
         delete variable;
     }
-    getPage().SetProperty(UILowerString(cs_selectedIndex), widen(CuiDialogsUtil::itoa10(index)));
+    getPage().SetProperty(UILowerString(cs_selectedIndex), widenChars(CuiDialogsUtil::itoa10(index)));
 }
 
 void CuiColorPicker::applyColor(const Object &object, int index, unsigned flags)
@@ -206,7 +207,7 @@ void CuiColorPicker::applyColor(const Object &object, int index, unsigned flags)
         }
         delete variable;
     }
-    getPage().SetProperty(UILowerString(cs_selectedIndex), widen(CuiDialogsUtil::itoa10(index)));
+    getPage().SetProperty(UILowerString(cs_selectedIndex), widenChars(CuiDialogsUtil::itoa10(index)));
 }
 
 void CuiColorPicker::selectIndex(int index)
@@ -230,7 +231,7 @@ void CuiColorPicker::selectIndex(int index)
         m_sample->SetBackgroundTint((*m_palette)[static_cast<size_t>(index)]);
     if (m_revert)
         m_revert->SetEnabled(m_originalIndex != index);
-    getPage().SetProperty(UILowerString(cs_targetValue), widen(CuiDialogsUtil::itoa10(index)));
+    getPage().SetProperty(UILowerString(cs_targetValue), widenChars(CuiDialogsUtil::itoa10(index)));
 }
 
 void CuiColorPicker::revert()
@@ -264,7 +265,7 @@ void CuiColorPicker::setTarget(const NetworkId &object, const std::string &varia
             m_palette = palette;
             m_paletteName = found->getPaletteName();
             m_originalIndex = found->getValue();
-            found->getRange(variableMin, variableMax);                              // vtable +0x24
+            found->getRange(variableMin, variableMax);
             delete found;
         }
     }
@@ -376,13 +377,13 @@ void CuiColorPicker::layoutSwatches()
     if (!m_palette)
     {
         if (volume)
-            volume->Clear();                                                        // vtable +0xf0
+            volume->Clear();
         return;
     }
     const int entries = static_cast<int>(m_palette->size());
     m_rangeMax = std::min(m_rangeMax, entries);
     std::vector<UIWidget *> items;
-    host.volumePageGetItems(*m_volumePage, items);                                  // vtable +0x50
+    host.volumePageGetItems(*m_volumePage, items);
     const int existing = static_cast<int>(items.size());
     int used = 0;
     for (int index = m_rangeMin; index < m_rangeMax; ++index)
@@ -394,11 +395,11 @@ void CuiColorPicker::layoutSwatches()
         {
             widget = new UIButton;
             if (volume)
-                volume->AddChild(widget);                                           // vtable +0x40
+                volume->AddChild(widget);
         }
         else
         {
-            widget = dynamic_cast<UIWidget *>(m_sampleElement->DuplicateObject()); // vtable +0x6c
+            widget = dynamic_cast<UIWidget *>(m_sampleElement->DuplicateObject());
             if (volume && widget)
                 volume->AddChild(widget);
         }
@@ -412,15 +413,15 @@ void CuiColorPicker::layoutSwatches()
         widget->SetBackgroundColor(UIColor::white);
         widget->SetEnabled(true);
         widget->SetGetsInput(true);
-        widget->SetVisible(true);                                                   // vtable +0xb4
+        widget->SetVisible(true);
         widget->SetBackgroundTint((*m_palette)[static_cast<size_t>(index)]);
         ++used;
     }
     if (used < existing && volume)
         for (int i = used; i < existing; ++i)
-            volume->RemoveChild(items[static_cast<size_t>(i)]);                     // vtable +0x44
+            volume->RemoveChild(items[static_cast<size_t>(i)]);
     layoutGrid();
-    host.volumePageUpdateLayout(*m_volumePage);                                     // vtable +0x68
+    host.volumePageUpdateLayout(*m_volumePage);
 }
 
 void CuiColorPicker::layoutGrid()

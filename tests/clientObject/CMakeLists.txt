@@ -1,9 +1,7 @@
 # clientGame object class tests. Standalone:
-#   cmake -S tests/clientObject -B build/clientObject -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#   cmake -S tests/clientObject -B build/clientObject -G Ninja -DCMAKE_BUILD_TYPE=Release
 #   cmake --build build/clientObject && ctest --test-dir build/clientObject --output-on-failure
 # As part of the top-level build: add_subdirectory(src/client) (swg_client_game_object, swg_client_game_object_template) and add_subdirectory(tests/clientObject).
-#
-# ClientObjectTestSupport.h is a helper header that other test directories include.
 cmake_minimum_required(VERSION 3.16)
 
 if(NOT TARGET swg_client_game_object_template)
@@ -14,7 +12,7 @@ get_filename_component(SWG_CO_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 
 enable_testing()
 
-# unit test: object class behaviour, no assets
+# unit test: the object classes, no assets
 add_executable(client_object_unit_test client_object_unit_test.cpp)
 target_link_libraries(client_object_unit_test PRIVATE swg_client_game_object_template)
 target_include_directories(client_object_unit_test PRIVATE ${SWG_CO_ROOT}/tests/foundation)

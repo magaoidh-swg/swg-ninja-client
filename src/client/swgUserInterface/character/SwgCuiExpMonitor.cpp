@@ -58,7 +58,7 @@ SwgCuiExpMonitor::SwgCuiExpMonitor(UIPage &page, int index)
         codeData->GetPropertyColorOrPalette(UILowerString("colorDefault"), m_colorDefault);
     }
     registerMediatorObject(*m_comboSkill, true);
-    SwgCuiCharacterHost::get().comboClear(*m_comboSkill);                           // vtable +0xf0
+    SwgCuiCharacterHost::get().comboClear(*m_comboSkill);
     if (m_textExp)
         m_textExp->SetPreLocalized(true);
     setIsUpdating(true);
@@ -73,10 +73,10 @@ SwgCuiExpMonitor::~SwgCuiExpMonitor()
     m_pageBar = nullptr;
 }
 
-void SwgCuiExpMonitor::update(float deltaTimeSecs)                                  // vtable slot 4; CuiMediator::update is not called
+void SwgCuiExpMonitor::update(float deltaTimeSecs)                                  // CuiMediator::update is not called
 {
     (void)deltaTimeSecs;
-    // mov ecx, [creature + 0x608]; test ecx, ecx; jbe -- the node count of the creature's skill set (header +0x604, the tree CreatureObject::hasSkill
+    // tests the node count of the creature's skill set (the tree CreatureObject::hasSkill
     // searches): the monitor waits until the player creature exists AND owns at least one skill (not until its PlayerObject exists)
     CuiManagersHost &game = CuiManagersHost::get();
     if (!game.hasPlayerCreature())
@@ -225,7 +225,7 @@ void SwgCuiExpMonitor::updateBar()
         return;
 
     UIWidget *const barParent = m_pageBar->GetParentWidget();
-    const int usableWidth = barParent ? barParent->GetSize().x : 0;                 // +0x34
+    const int usableWidth = barParent ? barParent->GetSize().x : 0;
     m_pageBar->SetWidth(0);
     getPage().SetLocalTooltip(UIString());
     if (m_textExp)
@@ -267,7 +267,7 @@ void SwgCuiExpMonitor::updateBar()
         current = 0;
     if (current < cost)
     {
-        m_pageBar->SetWidth(SwgCuiCharacterUtil::ftolMulDiv(usableWidth, current, cost));   // fild width; fimul current; fidiv cost; __ftol
+        m_pageBar->SetWidth(SwgCuiCharacterUtil::ftolMulDiv(usableWidth, current, cost));   // trunc(width * current / cost)
         m_pageBar->SetColor(m_colorDefault, false);
     }
     else

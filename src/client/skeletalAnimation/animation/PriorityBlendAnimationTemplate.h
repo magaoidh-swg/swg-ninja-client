@@ -1,5 +1,4 @@
 // PriorityBlendAnimationTemplate.h -- PBAT: two component animation templates blended by priority, plus the index of the primary one.
-//
 #ifndef SWG_CLIENT_SKELETALANIMATION_PRIORITYBLENDANIMATIONTEMPLATE_H
 #define SWG_CLIENT_SKELETALANIMATION_PRIORITYBLENDANIMATIONTEMPLATE_H
 

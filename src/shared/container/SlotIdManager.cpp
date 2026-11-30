@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <map>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 namespace SlotIdManagerNamespace
 {
@@ -47,6 +48,20 @@ namespace SlotIdManagerNamespace
     std::multimap<uint32_t, Slot *> s_slotsSortedByBone;
     SlotIdManager::AnythingSlotVector s_slotsThatHoldAnything;
     const CrcName s_emptyName;
+
+    // [ClientImprovements] fastAlters (new code, no original counterpart): the generation of the slot table and the caches of the fast alter paths
+    unsigned s_generation = 1;
+    struct NameCacheEntry
+    {
+        std::string name;
+        SlotId id;
+        unsigned generation = 0;
+    };
+    const unsigned kNameCacheSize = 8;
+    NameCacheEntry s_nameCache[kNameCacheSize];
+    unsigned s_nameCacheNext = 0;
+    std::vector<unsigned char> s_exposeFlags;
+    unsigned s_exposeFlagsGeneration = 0;
 }
 
 using namespace SlotIdManagerNamespace;
@@ -66,12 +81,10 @@ namespace SlotLayoutX86
         unsigned char observeWithParent;          // +0x26
         unsigned char exposeWithParent;           // +0x27
     };
-#if defined(_M_IX86)
-    static_assert(sizeof(Slot) == 0x28, "original Slot is 0x28 bytes (operator new(0x28))");
-    static_assert(offsetof(Slot, isPlayerModifiable) == 0x10 && offsetof(Slot, isAppearanceRelated) == 0x11, "flags at +0x10/+0x11");
-    static_assert(offsetof(Slot, hardpointName) == 0x14 && offsetof(Slot, combatBone) == 0x24, "hardpoint +0x14, bone +0x24");
-    static_assert(offsetof(Slot, observeWithParent) == 0x26 && offsetof(Slot, exposeWithParent) == 0x27, "observe +0x26, expose +0x27");
-#endif
+    SWG_ORIGINAL_LAYOUT(sizeof(Slot) == 0x28, "original Slot is 0x28 bytes (operator new(0x28))");
+    SWG_ORIGINAL_LAYOUT(offsetof(Slot, isPlayerModifiable) == 0x10 && offsetof(Slot, isAppearanceRelated) == 0x11, "flags at +0x10/+0x11");
+    SWG_ORIGINAL_LAYOUT(offsetof(Slot, hardpointName) == 0x14 && offsetof(Slot, combatBone) == 0x24, "hardpoint +0x14, bone +0x24");
+    SWG_ORIGINAL_LAYOUT(offsetof(Slot, observeWithParent) == 0x26 && offsetof(Slot, exposeWithParent) == 0x27, "observe +0x26, expose +0x27");
 }
 
 namespace
@@ -98,6 +111,7 @@ void SlotIdManager::install(const std::string &filename, bool loadHardpointNameD
     else
         UtilityDiag::fatal("unsupported SlotIdManager file format [%s]", tagToString(version).c_str());
     s_installed = true;
+    ++s_generation;   // the caches of the fast alter paths start again
 }
 
 bool SlotIdManager::isInstalled() { return s_installed; }
@@ -147,6 +161,7 @@ void SlotIdManager::remove()
     s_slots.clear();
     s_slots.shrink_to_fit();
     s_installed = false;
+    ++s_generation;   // the caches of the fast alter paths start again
 }
 
 SlotId SlotIdManager::findSlotId(const CrcName &slotName)
@@ -156,8 +171,13 @@ SlotId SlotIdManager::findSlotId(const CrcName &slotName)
     while (count > 0)
     {
         const size_t half = count >> 1;
-        if (s_slots[lo + half]->getSlotName() < slotName) { lo += half + 1; count -= half + 1; }
-        else count = half;
+        if (s_slots[lo + half]->getSlotName() < slotName)
+        {
+            lo += half + 1;
+            count -= half + 1;
+        }
+        else
+            count = half;
     }
     if (lo < s_slots.size() && !(slotName < s_slots[lo]->getSlotName()))
         return SlotId(static_cast<int>(lo));
@@ -228,3 +248,41 @@ SlotId SlotIdManager::getSlotIdByIndex(int index)
 }
 
 const SlotIdManager::AnythingSlotVector &SlotIdManager::getSlotsThatHoldAnything() { return s_slotsThatHoldAnything; }
+
+// ---- [ClientImprovements] fastAlters (new code; see the header) ----
+
+unsigned SlotIdManager::getGeneration() { return s_generation; }
+
+SlotId SlotIdManager::findSlotIdCached(const char *slotName)
+{
+    for (unsigned i = 0; i < kNameCacheSize; ++i)
+    {
+        const NameCacheEntry &entry = s_nameCache[i];
+        if (entry.generation == s_generation && entry.name.compare(slotName) == 0)
+            return entry.id;
+    }
+    const SlotId id = findSlotId(std::string(slotName));
+    NameCacheEntry &entry = s_nameCache[s_nameCacheNext];
+    s_nameCacheNext = (s_nameCacheNext + 1) % kNameCacheSize;
+    entry.name = slotName;
+    entry.id = id;
+    entry.generation = s_generation;
+    return id;
+}
+
+bool SlotIdManager::getSlotExposeWithParentFast(const SlotId &slotId)
+{
+    if (slotId == SlotId::invalid)
+        return false;                                          // slotFor's answer for the invalid id
+    if (s_exposeFlagsGeneration != s_generation || s_exposeFlags.size() != s_slots.size())
+    {
+        s_exposeFlags.resize(s_slots.size());
+        for (size_t i = 0; i < s_slots.size(); ++i)
+            s_exposeFlags[i] = s_slots[i]->getExposeWithParent() ? 1 : 0;
+        s_exposeFlagsGeneration = s_generation;
+    }
+    const int index = slotId.getSlotId();
+    if (index < 0 || index >= static_cast<int>(s_exposeFlags.size()))
+        return getSlotExposeWithParent(slotId);                // out of range: the slow path reports the fatal
+    return s_exposeFlags[static_cast<size_t>(index)] != 0;
+}

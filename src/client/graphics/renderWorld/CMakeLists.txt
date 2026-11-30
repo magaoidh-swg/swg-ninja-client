@@ -1,6 +1,4 @@
 # swg_client_render_world -- RenderWorld over dpvs.dll: cells, portals, lights, drawScene into ShaderPrimitiveSorter.
-# Classes: RenderWorld with RenderWorldNamespace::PortalAppearance, Light, RenderWorld::CellNotification / OcclusionNotification and
-# RenderWorldCommander.
 # RenderWorldServices is part of ../dpvs (DpvsBridge).
 # RenderWorldCamera lives in src/client/game/camera (swg_client_game_camera); its drawScene reaches RenderWorld through
 # CameraExternals::hooks() renderWorldHideObject / renderWorldDrawScene, bound to RenderWorld::hideObjectAndChildren / drawScene by the owner of both.

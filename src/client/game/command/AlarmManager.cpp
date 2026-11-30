@@ -1,4 +1,4 @@
-// AlarmManager.cpp -- the alarm clock and the Alarm class.
+// AlarmManager.cpp -- reconstruction of the alarm clock (and the Alarm class
 // See AlarmManager.h.
 #include "AlarmManager.h"
 
@@ -17,10 +17,10 @@ namespace
     std::vector<std::string> s_alarmSounds;
     AlarmManager::Host *s_host = nullptr;
 
-    const unsigned int cs_maxAlarms = 0x20;
-    const int cs_secondsPerMinute = 0x3c;
-    const int cs_secondsPerHour = 0xe10;
-    const int cs_secondsPerDay = 0x15180;
+    const unsigned int cs_maxAlarms = 32;
+    const int cs_secondsPerMinute = 60;
+    const int cs_secondsPerHour = 3600;
+    const int cs_secondsPerDay = 86400;
 
     // first id at or after the counter that is not used by an alarm
     int getNextAlarmId()

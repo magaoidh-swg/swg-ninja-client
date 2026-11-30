@@ -12,36 +12,34 @@
 
 namespace
 {
-    typedef ClientSecureTradeManager CSTM;
-
     // the twelve process-wide transceivers (AddItem, RemoveItem, GiveMoney, Accept, ...)
     namespace Transceivers
     {
-        MessageDispatch::Transceiver<const CSTM::Messages::AbortTrade::Payload &, CSTM::Messages::AbortTrade> abort;
-        MessageDispatch::Transceiver<const CSTM::Messages::BeginTrade::Payload &, CSTM::Messages::BeginTrade> beginTrade;
-        MessageDispatch::Transceiver<const CSTM::Messages::AddItem::Payload &, CSTM::Messages::AddItem> addItem;
-        MessageDispatch::Transceiver<const CSTM::Messages::RemoveItem::Payload &, CSTM::Messages::RemoveItem> removeItem;
-        MessageDispatch::Transceiver<const CSTM::Messages::GiveMoney::Payload &, CSTM::Messages::GiveMoney> giveMoney;
-        MessageDispatch::Transceiver<const CSTM::Messages::Accept::Payload &, CSTM::Messages::Accept> accept;
-        MessageDispatch::Transceiver<const CSTM::Messages::RequestVerify::Payload &, CSTM::Messages::RequestVerify> requestVerify;
-        MessageDispatch::Transceiver<const CSTM::Messages::Complete::Payload &, CSTM::Messages::Complete> complete;
-        MessageDispatch::Transceiver<const CSTM::Messages::Requested::Payload &, CSTM::Messages::Requested> requested;
-        MessageDispatch::Transceiver<const CSTM::Messages::RequestDenied::Payload &, CSTM::Messages::RequestDenied> requestDenied;
-        MessageDispatch::Transceiver<const CSTM::Messages::RequestDeniedBusy::Payload &, CSTM::Messages::RequestDeniedBusy> requestDeniedBusy;
-        MessageDispatch::Transceiver<const CSTM::Messages::RequestDeniedUnreachable::Payload &, CSTM::Messages::RequestDeniedUnreachable>
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::AbortTrade::Payload &, ClientSecureTradeManager::Messages::AbortTrade> abort;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::BeginTrade::Payload &, ClientSecureTradeManager::Messages::BeginTrade> beginTrade;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::AddItem::Payload &, ClientSecureTradeManager::Messages::AddItem> addItem;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::RemoveItem::Payload &, ClientSecureTradeManager::Messages::RemoveItem> removeItem;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::GiveMoney::Payload &, ClientSecureTradeManager::Messages::GiveMoney> giveMoney;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::Accept::Payload &, ClientSecureTradeManager::Messages::Accept> accept;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::RequestVerify::Payload &, ClientSecureTradeManager::Messages::RequestVerify> requestVerify;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::Complete::Payload &, ClientSecureTradeManager::Messages::Complete> complete;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::Requested::Payload &, ClientSecureTradeManager::Messages::Requested> requested;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::RequestDenied::Payload &, ClientSecureTradeManager::Messages::RequestDenied> requestDenied;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::RequestDeniedBusy::Payload &, ClientSecureTradeManager::Messages::RequestDeniedBusy> requestDeniedBusy;
+        MessageDispatch::Transceiver<const ClientSecureTradeManager::Messages::RequestDeniedUnreachable::Payload &, ClientSecureTradeManager::Messages::RequestDeniedUnreachable>
             requestDeniedUnreachable;
     }
 
-    CSTM::Host *s_host = nullptr;
-    CSTM::TestReceiver *s_receiver = nullptr;
+    ClientSecureTradeManager::Host *s_host = nullptr;
+    ClientSecureTradeManager::TestReceiver *s_receiver = nullptr;
     bool s_installed = false;
 
     CachedNetworkId s_tradeRequestId;
     CachedNetworkId s_initiateItemId;
     CachedNetworkId s_otherId;
-    CSTM::CachedNetworkIdVector s_itemsSelf;
-    CSTM::CachedNetworkIdVector s_itemsOther;
-    CSTM::CachedNetworkIdVector s_waitingForObjects;
+    ClientSecureTradeManager::CachedNetworkIdVector s_itemsSelf;
+    ClientSecureTradeManager::CachedNetworkIdVector s_itemsOther;
+    ClientSecureTradeManager::CachedNetworkIdVector s_waitingForObjects;
     int s_moneySelf = 0;
     int s_moneyOther = 0;
     bool s_okOther = false;
@@ -55,9 +53,9 @@ namespace
         return s_empty;
     }
 
-    bool containsId(const CSTM::CachedNetworkIdVector &v, const NetworkId &id)
+    bool containsId(const ClientSecureTradeManager::CachedNetworkIdVector &v, const NetworkId &id)
     {
-        for (CSTM::CachedNetworkIdVector::const_iterator i = v.begin(); i != v.end(); ++i)
+        for (ClientSecureTradeManager::CachedNetworkIdVector::const_iterator i = v.begin(); i != v.end(); ++i)
             if (i->getNetworkId() == id)
                 return true;
         return false;
@@ -65,10 +63,10 @@ namespace
 
     // std::remove(begin, end, CachedNetworkId(id)) + erase: drops every element equal to id (inline copies of
     // the find / compact / destroy loops)
-    void eraseAll(CSTM::CachedNetworkIdVector &v, const NetworkId &id)
+    void eraseAll(ClientSecureTradeManager::CachedNetworkIdVector &v, const NetworkId &id)
     {
-        CSTM::CachedNetworkIdVector::iterator newEnd = v.begin();
-        for (CSTM::CachedNetworkIdVector::iterator i = v.begin(); i != v.end(); ++i)
+        ClientSecureTradeManager::CachedNetworkIdVector::iterator newEnd = v.begin();
+        for (ClientSecureTradeManager::CachedNetworkIdVector::iterator i = v.begin(); i != v.end(); ++i)
         {
             if (i->getNetworkId() == id)
                 continue;
@@ -515,7 +513,7 @@ bool ClientSecureTradeManager::TestAccess::playerIsInitiator() { return s_player
 std::vector<NetworkId> ClientSecureTradeManager::TestAccess::waitingForObjects()
 {
     std::vector<NetworkId> r;
-    for (CSTM::CachedNetworkIdVector::const_iterator i = s_waitingForObjects.begin(); i != s_waitingForObjects.end(); ++i)
+    for (ClientSecureTradeManager::CachedNetworkIdVector::const_iterator i = s_waitingForObjects.begin(); i != s_waitingForObjects.end(); ++i)
         r.push_back(i->getNetworkId());
     return r;
 }

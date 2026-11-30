@@ -4,6 +4,7 @@
 #define SWG_CLIENT_GAME_COMBATPLAYBACK_CLIENTCOMBATACTIONINFO_H
 
 #include <cstdint>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 
@@ -64,8 +65,6 @@ private:
     int             m_defenderClientEffectId;   // +0x24
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ClientCombatActionInfo) == 0x28, "ClientCombatActionInfo is 0x28 bytes (the binary's local at is local_34[10])");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ClientCombatActionInfo) == 0x28, "ClientCombatActionInfo is 0x28 bytes (the binary's local at is local_34[10])");
 
 #endif

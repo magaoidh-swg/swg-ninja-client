@@ -32,7 +32,7 @@ namespace
         return s_filesSet ? s_files : SetupClientGame::getFiles();
     }
 
-    // the terrain appearance template name of the current scene: TerrainObject::getConstInstance, its appearance (+0x28), the template (+4), getName.
+    // the terrain appearance template name of the current scene: TerrainObject::getConstInstance, its appearance (+0x28), the template (+4), getName
     // The original reads the chain without a NULL test; without a terrain the name is empty here (it then differs from every terrain file)
     const char *currentTerrainName()
     {
@@ -43,8 +43,8 @@ namespace
         return name ? name : "";
     }
 
-    // GameNetwork::startScene's way of leaving the scene: dynamic_cast of the game's scene, IoWin::close, the
-    // deleting destructor (vtable slot 0 with 1).  ~GroundScene takes the game's scene away with it (Game::setScene(0)).
+    // GameNetwork::startScene's way of leaving the scene: dynamic_cast of the game's scene (typeinfo), IoWin::close, the
+    // deleting destructor.  ~GroundScene takes the game's scene away with it (Game::setScene(0)).
     void leaveGroundScene()
     {
         if (GroundScene *const scene = dynamic_cast<GroundScene *>(Game::getScene()))
@@ -54,7 +54,7 @@ namespace
         }
     }
 
-    // new GroundScene (0xf4 bytes in the original) and Game::setScene
+    // makes the single player GroundScene (0xf4 bytes in the original) and hands it to Game::setScene
     GroundScene *buildScene(const std::string &terrainFile, const std::string &templateName, Object *creature, const TreeFile &treeFile)
     {
         GroundScene *const scene = new GroundScene(terrainFile.c_str(), templateName.c_str(), creature, treeFile);
@@ -93,7 +93,7 @@ bool OfflineScene::startScene(const std::string &terrainFile, const std::string 
     }
     if (creature)
     {
-        // CreatureObject::setMood(1), then setMood(0) on the creature, whatever kind of object it is
+        // CreatureObject::setMood(1), then setMood(0) on the creature (ecx), whatever kind of object it is
         if (ClientObject *const clientObject = creature->asClientObject())
             if (CreatureObject *const creatureObject = clientObject->asCreatureObject())
             {
@@ -106,7 +106,7 @@ bool OfflineScene::startScene(const std::string &terrainFile, const std::string 
     return true;
 }
 
-// the single player branch of the Locations dialog's teleport
+// the single player branch
 bool OfflineScene::teleport(const std::string &terrainFile, const std::string &cameraPathName, bool cameraPathChanged, const Vector &position)
 {
     s_lastTeleport = TeleportReport();

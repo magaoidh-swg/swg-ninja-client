@@ -1,4 +1,5 @@
-// CuiStringIdsInstantMessage.h -- StringIds of the instant message manager and the chat system listener.
+// CuiStringIdsInstantMessage.h -- the StringIds of the instant message manager and the chat system listener.
+//
 #ifndef SWG_CLIENT_CUIGAME_CHAT_CUISTRINGIDSINSTANTMESSAGE_H
 #define SWG_CLIENT_CUIGAME_CHAT_CUISTRINGIDSINSTANTMESSAGE_H
 

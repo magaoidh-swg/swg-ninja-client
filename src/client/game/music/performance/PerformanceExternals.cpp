@@ -52,7 +52,7 @@ namespace
     void defaultAddObjectNotifications(Object &object) { RenderWorld::addObjectNotifications(object); }
     void defaultPlaySkillAction(CreatureObject &creature, const char *actionName)
     {
-        SkeletalAppearance2 *const appearance = dynamic_cast<SkeletalAppearance2 *>(creature.getAppearance());                                         // on +0x28
+        SkeletalAppearance2 *const appearance = dynamic_cast<SkeletalAppearance2 *>(creature.getAppearance());
         if (appearance)
         {
             int animationId = 0;

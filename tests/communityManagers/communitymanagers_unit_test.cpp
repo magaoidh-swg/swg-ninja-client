@@ -1,4 +1,4 @@
-// communitymanagers_unit_test.cpp -- behaviour tests of the community managers with known answers.
+// communitymanagers_unit_test.cpp -- behaviour tests of the community managers, with known answers worked out by hand.
 #include "UnitCommon.h"
 
 #include "Colors.h"

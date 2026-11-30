@@ -41,6 +41,9 @@ endif()
 if(NOT TARGET swg_shared_message_dispatch)   # World::Emitter and the World:: messages
     add_subdirectory(${SWG_OBJ_ROOT}/src/shared/messageDispatch ${CMAKE_BINARY_DIR}/src_shared_messageDispatch)
 endif()
+if(NOT TARGET swg_shared_fast_alters)   # the [ClientImprovements] fastAlters switch of the alter paths
+    add_subdirectory(${SWG_OBJ_ROOT}/src/shared/fastAlters ${CMAKE_BINARY_DIR}/src_shared_fastAlters)
+endif()
 if(NOT TARGET swg_shared_collision)   # ExtentList (SetupSharedObject step) and the extent hooks (ObjectCollisionHooks.cpp)
     add_subdirectory(${SWG_OBJ_ROOT}/src/shared/collision ${CMAKE_BINARY_DIR}/src_shared_collision)
 endif()
@@ -94,7 +97,8 @@ if(NOT TARGET swg_shared_object)
     target_link_libraries(swg_shared_object PUBLIC
         swg_shared_collision swg_shared_message_dispatch swg_shared_math swg_shared_random swg_shared_object_template swg_shared_container swg_shared_utility
         swg_shared_foundation_core swg_shared_file swg_shared_foundation swg_shared_config swg_shared_debug
-        swg_shared_crash_report)   # CrashReportInformation::addDynamicText (ObjectExternals default)
+        swg_shared_crash_report    # CrashReportInformation::addDynamicText (ObjectExternals default)
+        swg_shared_fast_alters)    # [ClientImprovements] fastAlters (AlterScheduler, SlottedContainer, Object::getProperty)
     target_compile_features(swg_shared_object PUBLIC cxx_std_17)
     if(MSVC)
         target_compile_options(swg_shared_object PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)

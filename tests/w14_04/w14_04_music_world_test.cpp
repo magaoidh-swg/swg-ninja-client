@@ -1,12 +1,12 @@
 // w14_04_music_world_test.cpp -- GameMusicManager (install, update, remove) running over the PRODUCTION world
 // (GameMusicBindings: the game side of the GameMusicWorld seam) instead of a scripted one.  Headless, no client assets:
-//   * the terrain object is a real TerrainObject over a stub appearance, the reference object is a real CreatureObject (baselines
-//     applied, CreatureController, registered with the NetworkIdManager), scene/game_music_manager.iff is an in-memory IFF in the layout GameMusicManager::install reads, the audio is recorded;
+//   * the terrain object is a real TerrainObject over a stub appearance (the same technique as tests/mountLive), the reference object is a real CreatureObject (baselines
+//     applied, CreatureController, registered with the NetworkIdManager), scene/game_music_manager.iff is an in-memory IFF in the layout install reads, the audio is recorded;
 //   * what is checked: the combat state of a REAL creature (CreatureObject::hasState(combat)) switches the zone music (enter / exit lists), the visual posture
 //     (+0x3d4: 14 dead, 13 incapacitated) plays the death / incapacitation stingers, a reference object that is not a creature plays nothing, the sounds are started in the
 //     reference object's AudioCell (the world cell), a new music event stops the previous track with the 1.0 s fade, GameMusicManager::remove stops the
 //     music and empties the lists, the world answers "no terrain" without a TerrainObject and the space queries of a client with no ship;
-//   * the expectations are written by hand (the event numbering and the list picks), not read back from the implementation.
+//   * the expectations (the event numbering and the list picks) are written out by hand, not read back from the implementation.
 #include "TestHarness.h"
 
 #include "Archive.h"
@@ -333,7 +333,7 @@ namespace
         const int enterId = GameMusicManager::getState().currentMusicSoundId;
         CHECK(enterId != 0);
 
-        // nothing changes: the track keeps playing (no event and the music sound is still playing -> return)
+        // nothing changes: the track keeps playing (no event and the music sound is still playing: update returns early)
         GameMusicManager::update(0.1f);
         CHECK_EQ(g_audio.plays(), 1);
         CHECK_EQ(g_audio.stops(), 0);

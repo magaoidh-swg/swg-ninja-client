@@ -11,6 +11,7 @@
 #include "Object.h"
 
 #include <cstddef>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class HardpointObject : public Object
 {
@@ -37,8 +38,6 @@ private:
     PersistentCrcString m_hardpointName;                    // +0xa0
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(HardpointObject) == 0xb0, "HardpointObject is 0xb0 bytes (MemoryBlockManager element size)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(HardpointObject) == 0xb0, "HardpointObject is 0xb0 bytes (MemoryBlockManager element size)");
 
 #endif

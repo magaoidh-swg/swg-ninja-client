@@ -33,9 +33,9 @@ using Page = SwgCuiCommunity::Personal;
 namespace
 {
     Page::CategoryEntries s_categories;   // every category name of the matchmaking table
-    Page::TypeEntries s_types;            // the (type, category) pair of every row
+    Page::TypeEntries s_types;            // one (type, category) pair per row of the matchmaking table
 
-    // the automatic search intervals of the time combo box, by item index (600 is 0x44160000)
+    // the automatic search intervals of the time combo box, by item index
     float const cs_searchIntervals[] = { 0.0f, 120.0f, 300.0f, 600.0f };
     long const cs_searchIntervalCount = 4;
 
@@ -67,7 +67,7 @@ namespace
     void emptyAll(std::initializer_list<UIComboBox *> boxes)
     {
         for (UIComboBox *const box : boxes)
-            box->Clear();   // vtable +0xf0
+            box->Clear();
     }
 
     // a yes / no box for a reset button whose answer goes to `answer`
@@ -122,13 +122,13 @@ Page::Personal(UIPage &tabPage, SwgCuiCommunity const &owner)
     };
 
     // the preference side
-    bind(TUIButton, m_preferenceButtonRemove, "prefButtonRemove");          // type 0xe
+    bind(TUIButton, m_preferenceButtonRemove, "prefButtonRemove");
     bind(TUIButton, m_preferenceButtonAdd, "prefButtonAdd");
     bind(TUIButton, m_preferenceButtonReset, "buttonPrefReset");
-    bind(TUIComboBox, m_preferenceComboCategory, "prefComboCategory");      // type 0x10
+    bind(TUIComboBox, m_preferenceComboCategory, "prefComboCategory");
     bind(TUIComboBox, m_preferenceComboType, "prefComboType");
     bind(TUIComboBox, m_preferenceComboTime, "prefCombotime");
-    bind(TUIList, m_preferenceList, "prefListAll");                         // type 0x17
+    bind(TUIList, m_preferenceList, "prefListAll");
 
     // the profile side; the type combo box is looked up and registered twice, as the original does
     bind(TUIButton, m_profileButtonRemove, "profileButtonRemove");
@@ -137,9 +137,9 @@ Page::Personal(UIPage &tabPage, SwgCuiCommunity const &owner)
     bind(TUIComboBox, m_profileComboCategory, "profileComboCategory");
     bind(TUIComboBox, m_profileComboType, "profileComboType");
     bind(TUIComboBox, m_profileComboType, "profileComboType");
-    bind(TUICheckbox, m_profileCheckSearchable, "profileCheck");           // type 0xf
-    bind(TUIText, m_profileTextSensitive, "sensitivePercent");             // type 0x23
-    bind(TUISliderbar, m_profileSliderbarSensitive, "sensitiveSlider");    // type 0x1e
+    bind(TUICheckbox, m_profileCheckSearchable, "profileCheck");
+    bind(TUIText, m_profileTextSensitive, "sensitivePercent");
+    bind(TUISliderbar, m_profileSliderbarSensitive, "sensitiveSlider");
     UISliderbar &slider = *m_profileSliderbarSensitive;
     slider.SetLowerLimit(80, true);
     slider.SetUpperLimit(100, true);
@@ -219,13 +219,13 @@ void Page::performActivate()
     for (UIList *const shown : { m_preferenceList, m_profileList })
         rebuildList(*shown);
 
-    // the sensitivity as a rounded percentage (the fraction * 100.0f + 0.5f, truncated),
-    // then SetValue(value, false); the label follows (slot 18).  The fraction is in 0 .. 1, so float arithmetic rounds as the 24 bit x87 does.
+    // the sensitivity as a rounded percentage: times 100.0f plus 0.5f, truncated
+    // then SetValue(value, false); the label follows.  The fraction is in 0 .. 1, so float arithmetic rounds as the 24 bit x87 does.
     UISliderbar &slider = *m_profileSliderbarSensitive;
     slider.SetValue(static_cast<long>(MatchMakingManager::getSensitivity() * 100.0f + 0.5f), false);
     OnSliderbarChanged(&slider);
 
-    // the search interval items: the localized StringId text, named by the StringId's own text member (StringId + 0xc)
+    // the search interval items: each shows the localized StringId text and is named by the StringId's own text member
     UIComboBox &intervals = *m_preferenceComboTime;
     intervals.Clear();
     for (StringId const *const label : { &CuiStringIdsCommunity::search_time_never(), &CuiStringIdsCommunity::search_time_2_minutes(),
@@ -262,7 +262,7 @@ void Page::OnGenericSelectionChanged(UIWidget *widget)
 
     // an index outside the four items keeps the current interval
     float interval = MatchMakingManager::getUpdateTime();
-    long const item = m_preferenceComboTime->GetSelectedIndex();   // combo +0x15c
+    long const item = m_preferenceComboTime->GetSelectedIndex();
     if (item >= 0 && item < cs_searchIntervalCount)
         interval = cs_searchIntervals[item];
     MatchMakingManager::setUpdateTime(interval);
@@ -297,10 +297,10 @@ void Page::OnSliderbarChanged(UIWidget *widget)
     UISliderbar &slider = *m_profileSliderbarSensitive;
 
     char digits[256];
-    std::sprintf(digits, "%3d", static_cast<int>(slider.GetValue()));   // slider +0x164
+    std::sprintf(digits, "%3d", static_cast<int>(slider.GetValue()));
     m_profileTextSensitive->SetText(Unicode::narrowToWide(digits));
 
-    float fraction = static_cast<float>(slider.GetUpperLimit());        // slider +0x15c
+    float fraction = static_cast<float>(slider.GetUpperLimit());
     if (fraction > 0.0f)
         fraction = static_cast<float>(slider.GetValue()) / fraction;
     MatchMakingManager::setSensitivity(fraction);

@@ -10,7 +10,9 @@ namespace
     Sphere readSphereChunk(Iff &iff)
     {
         enterChunk(iff, TAG(S, P, H, R));
-        Sphere s; s.setCenter(readVector(iff)); s.setRadius(iff.read_float());
+        Sphere s;
+        s.setCenter(readVector(iff));
+        s.setRadius(iff.read_float());
         exitChunk(iff);
         return s;
     }
@@ -18,8 +20,12 @@ namespace
     Sphere readSphereOld(Iff &iff)   // CNTR + RADI
     {
         Sphere s;
-        enterChunk(iff, TAG(C, N, T, R)); s.setCenter(readVector(iff)); exitChunk(iff);
-        enterChunk(iff, TAG(R, A, D, I)); s.setRadius(iff.read_float()); exitChunk(iff);
+        enterChunk(iff, TAG(C, N, T, R));
+        s.setCenter(readVector(iff));
+        exitChunk(iff);
+        enterChunk(iff, TAG(R, A, D, I));
+        s.setRadius(iff.read_float());
+        exitChunk(iff);
         return s;
     }
 
@@ -93,7 +99,8 @@ Extent Extent::load(Iff &iff)
         enterChunk(iff, TAG(C, Y, L, N));
         for (int i = 0; i < 5; ++i) e.cylinder[i] = iff.read_float();
         exitChunk(iff);
-        exitForm(iff); exitForm(iff);
+        exitForm(iff);
+        exitForm(iff);
         return e;
     }
     if (t == TAG(X, O, C, L))
@@ -105,7 +112,8 @@ Extent Extent::load(Iff &iff)
         enterChunk(iff, TAG(O, C, Y, L));
         for (int i = 0; i < 8; ++i) e.cylinder[i] = iff.read_float();
         exitChunk(iff);
-        exitForm(iff); exitForm(iff);
+        exitForm(iff);
+        exitForm(iff);
         return e;
     }
     if (t == TAG(C, M, P, T) || t == TAG(D, T, A, L))
@@ -118,8 +126,10 @@ Extent Extent::load(Iff &iff)
         int cv = enterVersionForm(iff);
         if (cv != 0) throw AppearanceError("CPST version");
         while (!iff.atEndOfForm()) e.children.push_back(Extent::load(iff));
-        exitForm(iff); exitForm(iff);
-        exitForm(iff); exitForm(iff);
+        exitForm(iff);
+        exitForm(iff);
+        exitForm(iff);
+        exitForm(iff);
         return e;
     }
     if (t == TAG(C, M, S, H))
@@ -129,7 +139,8 @@ Extent Extent::load(Iff &iff)
         e.version = enterVersionForm(iff);
         if (e.version != 0) throw AppearanceError("CMSH version");
         e.mesh = readIndexedTriangleList(iff);
-        exitForm(iff); exitForm(iff);
+        exitForm(iff);
+        exitForm(iff);
         return e;
     }
     throw AppearanceError("unsupported extent form " + tagToString(t));

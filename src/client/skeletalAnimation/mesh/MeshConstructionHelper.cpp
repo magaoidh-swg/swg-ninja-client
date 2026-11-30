@@ -1,4 +1,4 @@
-// MeshConstructionHelper.cpp -- see MeshConstructionHelper.h.
+// MeshConstructionHelper.cpp -- see MeshConstructionHelper.h for the class description.
 #include "MeshConstructionHelper.h"
 
 #include "SkeletalAnimationCommon.h"
@@ -99,7 +99,7 @@ void MeshConstructionHelper::clearAllData()
     m_shadersInUse = 0;
 }
 
-// (1) per shader, the referenced vertices are renumbered in order and counted, and their weight counts summed; (2) shaders with
+// three passes: (1) per shader, the referenced vertices are renumbered in order and counted, and their weight counts summed; (2) shaders with
 // referenced vertices get consecutive used indices (-1 otherwise); (3) per texture renderer, the affected shaders that are in use get consecutive
 // slots, and renderers with at least one such shader get consecutive used indices
 void MeshConstructionHelper::prepareForReading()

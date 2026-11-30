@@ -4,7 +4,7 @@
 // RTTI "RibbonTrailAppearance::LocalShaderPrimitive" vtable (20 slots): 0 deleting dtor  2 alter  3 prepareToView
 //   (get3dVertexColorAZStaticShader)  4 getPosition_w  5 getDepthSquaredSortKey  6 getVertexBufferSortKey  7 prepareToDraw
 //   8 draw (triangle strip)  19 getSphere.  Pool "RibbonTrailAppearance::LocalShaderPrimitive memoryBlockManager", element 0x70.
-//   Non-virtual: ctor, shouldRender (more than one sample), isAlive (!dead), kill.
+//   Members: ctor, shouldRender (more than one sample), isAlive (!dead), kill.
 // LocalShaderPrimitive layout (0x70): +4 owner  +8 ConstWatcher<Object> (vptr, target)  +0x10 width  +0x14 colour (VectorArgb)  +0x24 sphere (zero, radius 4)  +0x34
 // DynamicVertexBuffer  +0x54 start position (world position of the followed object at construction)  +0x60 kill time  +0x64 elapsed kill time  +0x68 bool kill  +0x69 bool dead
 // +0x6c PointList *.  The sample lists (vectors of {position, age}, 0x10 bytes per sample) are recycled through a static stack of vectors
@@ -22,6 +22,7 @@
 #include "clientGraphics/ShaderPrimitive.h"
 
 #include <vector>
+#include "../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Object;
 
@@ -126,10 +127,8 @@ private:
     DPVS::Object         *m_dpvsObject;             // +0x58
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(RibbonTrailAppearance) == 0x5c, "RibbonTrailAppearance is 0x5c bytes (MemoryBlockManager element size)");
-static_assert(sizeof(RibbonTrailAppearance::LocalShaderPrimitive) == 0x70, "RibbonTrailAppearance::LocalShaderPrimitive is 0x70 bytes");
-static_assert(sizeof(RibbonTrailAppearance::Sample) == 0x10, "a ribbon trail sample is 0x10 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(RibbonTrailAppearance) == 0x5c, "RibbonTrailAppearance is 0x5c bytes (MemoryBlockManager element size)");
+SWG_ORIGINAL_LAYOUT(sizeof(RibbonTrailAppearance::LocalShaderPrimitive) == 0x70, "RibbonTrailAppearance::LocalShaderPrimitive is 0x70 bytes");
+SWG_ORIGINAL_LAYOUT(sizeof(RibbonTrailAppearance::Sample) == 0x10, "a ribbon trail sample is 0x10 bytes");
 
 #endif

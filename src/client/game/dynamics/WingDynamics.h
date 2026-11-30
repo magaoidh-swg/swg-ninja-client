@@ -6,6 +6,7 @@
 #include "Dynamics.h"
 #include "Transform.h"
 #include "Vector.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SoundTemplate;
 
@@ -40,8 +41,6 @@ private:
     const SoundTemplate *m_soundTemplate;   // +0x4c
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(WingDynamics) == 0x50, "WingDynamics is 0x50 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(WingDynamics) == 0x50, "WingDynamics is 0x50 bytes");
 
 #endif

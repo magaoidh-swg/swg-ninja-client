@@ -20,9 +20,9 @@ namespace GroundRadarCrtFormat
         std::string out;
         if (v != v || v - v != 0.0)
         {
-            char t[64];
-            std::snprintf(t, sizeof(t), "%.*f", decimals, v);
-            out = t;
+            char buffer[64];
+            std::snprintf(buffer, sizeof(buffer), "%.*f", decimals, v);
+            out = buffer;
         }
         else
         {
@@ -35,11 +35,11 @@ namespace GroundRadarCrtFormat
                 digits = "0";
             else
             {
-                char t[64];
-                std::snprintf(t, sizeof(t), "%.16e", v);         // d.dddddddddddddddde+XXX: 17 significant digits
-                digits.push_back(t[0]);
-                digits.append(t + 2, 16);
-                exp10 = std::atoi(t + 19);
+                char buffer[64];
+                std::snprintf(buffer, sizeof(buffer), "%.16e", v);         // d.dddddddddddddddde+XXX: 17 significant digits
+                digits.push_back(buffer[0]);
+                digits.append(buffer + 2, 16);
+                exp10 = std::atoi(buffer + 19);
             }
             std::string intPart;
             std::string frac;

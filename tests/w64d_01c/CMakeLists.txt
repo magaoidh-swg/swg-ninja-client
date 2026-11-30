@@ -1,0 +1,13 @@
+# The x64 DpvsBridge binds the reconstruction of dpvs.dll.  One ctest regex selects them all:  ^w64d_01c_
+#   w64d_01c_bridge_test   load / initialize report the library present, a scene resolves through it, the services' deterministic arena (x64 only; x86 loads the original dll)
+if(NOT TARGET swg_client_dpvs)
+    return()
+endif()
+add_executable(w64d_01c_bridge_test w64d_01c_bridge_test.cpp)
+target_link_libraries(w64d_01c_bridge_test PRIVATE swg_client_dpvs swg_shared_foundation_core)
+target_compile_features(w64d_01c_bridge_test PRIVATE cxx_std_17)
+if(MSVC)
+    target_compile_options(w64d_01c_bridge_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+endif()
+add_test(NAME w64d_01c_bridge_test COMMAND w64d_01c_bridge_test)
+set_tests_properties(w64d_01c_bridge_test PROPERTIES TIMEOUT 120)

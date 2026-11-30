@@ -1,6 +1,7 @@
 // udp_ping_test.cpp -- the post-login ping session (SwgPing::PingClient) against an in-process UDP responder on 127.0.0.1.
 //
-// This test drives the real socket path of CuiLoginManager: token echo, window handling, broken (short) responses,
+// This test drives the real
+// socket path of CuiLoginManager: token echo, window handling, broken (short) responses
 // oversized responses (the 4 byte receive fails like in the original), stale and "time folded" tokens, ICMP port-unreachable
 // handling, cluster status bookkeeping and the send period.
 #include "PingClient.h"

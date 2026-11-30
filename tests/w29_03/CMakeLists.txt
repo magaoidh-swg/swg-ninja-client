@@ -1,4 +1,4 @@
-# tests: space weapons, missiles and countermeasures.  One regex selects them: ctest -R "^w29_03_".
+# Tests of the space weapon messages.  One regex selects them: ctest -R "^w29_03_".
 #   w29_03_ship_damage_test   the server's ShipDamageMessage (controller message 0x3f5) through the production binding: the damage indicator's transceiver
 #                             (CuiDamageManager::handleShipDamage) and the combat music attacker (GameMusicManager::startCombatMusic); and the live
 #                             path: Core3-format ObjControllerMessage bytes -> ObjControllerMessage unpack -> ControllerWireBridge::makeQueueData -> a real

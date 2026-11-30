@@ -19,8 +19,8 @@ public:
 
     virtual const Transform &getTransform_o2w() const;
     virtual const AudioCell *getParentCell() const;
-    virtual bool hasHardpoints() const;                                                             // appearance->vtable[1] (isLoaded)
-    virtual bool getHardpointTransform(const CrcString &hardpointName, Transform &out) const;       // appearance->vtable[0x38] (findHardpoint)
+    virtual bool hasHardpoints() const;                                                             // Appearance::isLoaded
+    virtual bool getHardpointTransform(const CrcString &hardpointName, Transform &out) const;       // Appearance::findHardpoint
 
     Object *getObject() const { return m_object.getPointer(); }
 

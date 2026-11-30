@@ -1,8 +1,9 @@
 // CombatHudUiUtil.h -- the few UI widget helpers the combat HUD screens call that the UI library does not expose (all of them small UIWidget / UIText members
-// of the original that no earlier package needed).
+// of the original).
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_COMBATHUD_COMBATHUDUIUTIL_H
 #define SWG_CLIENT_SWGUSERINTERFACE_COMBATHUD_COMBATHUDUIUTIL_H
 
+#include "CuiTextUtils.h"
 #include "UIText.h"
 #include "UITextStyle.h"
 #include "UIWidget.h"
@@ -12,13 +13,7 @@
 namespace CombatHudUi
 {
     // replaces the text by the empty string (SetLocalText when the text is pre-localized, SetText otherwise)
-    inline void clearText(UIText &text)
-    {
-        if (text.GetFlags() & UIText::F_PreLocalized)
-            text.SetLocalText(UIString());
-        else
-            text.SetText(UIString());
-    }
+    using CuiTextUtils::clearText;
 
     // sizes a text widget to its text: the text is laid out to (maximum width - left and right margin), the widget becomes
     // (text width + margins + 1) x (text height + margins).  Nothing happens without a text style.

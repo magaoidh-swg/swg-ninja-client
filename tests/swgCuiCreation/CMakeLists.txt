@@ -1,6 +1,5 @@
-# character creation flow tests.
-#   creation_network_test       the creation helper against the network bindings: incoming bytes go through the same GameMessageEnvelope and dispatcher as a live connection
-#                               (no sockets)
+# character creation flow tests.  Select with: ctest -R creation
+#   creation_network_test       the creation messages through the game message envelope and the global dispatcher, with a recording connection hook
 #   w9_04_creation_unit_test    hand-derived expectations: the helper (ClientCreateCharacter, random names, the create / failed replies, the creature pool), the profession,
 #                               starting location and summary screens and the biography editor on pages built from text with the real widgets and a scripted world
 # As part of the top-level build: add_subdirectory(swgCuiCreation) in tests/CMakeLists.txt.

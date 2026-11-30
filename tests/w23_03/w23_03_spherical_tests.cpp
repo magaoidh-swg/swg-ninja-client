@@ -1,7 +1,7 @@
 // w23_03_spherical_tests.cpp -- the two spherical space radars (SwgCuiSpaceRadarSpherical and SwgCuiSpaceRadarSpherical2) and their blip panes
 // on synthetic "radarSpherical" / "radarSpherical2" pages: the lookups of the constructor, the ellipse vectors (shield and armor arcs), the shield over drive effector,
-// the layout of the square, the blinking of damagers.  The gauges of a real ship and the drawing of the blips are in w23_03_ship_test.cpp.  Expectations come from the behaviour
-// of the original client.
+// the layout of the square, the blinking of damagers.  The gauges of a real ship and the drawing of the blips are in w23_03_ship_test.cpp.  Expectations are derived
+// by hand.
 #include "TestHarness.h"
 
 #include "W2303Support.h"

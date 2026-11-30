@@ -1,6 +1,6 @@
 // ship_object_unit_test -- behaviour tests of the client ShipObject family: ShipObject, ShipBitArray, ShipTimer,
-// ShipObjectEffects (state half), DynamicDebrisObject and the ShipObjectExternals seams.  No client assets.  The expectations are written
-// independently of the code under test.
+// ShipObjectEffects (state half), DynamicDebrisObject and the ShipObjectExternals seams.  No client assets.  The expectations are derived by hand from the
+// behaviour of the original, never from the implementation itself.
 #include "TestHarness.h"
 
 #include "AlterResult.h"
@@ -175,7 +175,7 @@ namespace
             CHECK_EQ(ship->getPackage(ClientObject::PI_clientServerNp)->getVariableCount(), static_cast<size_t>(5));
             CHECK_EQ(ShipObject::getNumberOfInstances(), 1);
             CHECK(!ship->hasWings());
-            CHECK(sameBits(ship->getChassisSpeedMaximumModifier(), 1.0f));   // initialises the modifier to 1.0
+            CHECK(sameBits(ship->getChassisSpeedMaximumModifier(), 1.0f));   // the constructor initialises the modifier to 1.0
         }
         delete ship;
         CHECK_EQ(ShipObject::getNumberOfInstances(), 0);
@@ -232,7 +232,7 @@ namespace
         CHECK(!ship->isSlotInstalled(slotEngine));
 
         // wing / ship timers
-        CHECK(ship->isTimerShieldHitClientExpired());                  // starts the 1.5 s timer expired (elapsed = expire)
+        CHECK(ship->isTimerShieldHitClientExpired());                  // the constructor starts the 1.5 s timer expired (elapsed = expire)
         ship->resetTimerShieldHitClient();
         CHECK(!ship->isTimerShieldHitClientExpired());
 
@@ -281,7 +281,7 @@ namespace
         delete t;
     }
 
-    // time of flight (the original only takes the quadratic when the speeds are within 0.001; else distance / projectile speed)
+    // lead time of flight (the original only takes the quadratic when the speeds are within 0.001; else distance / projectile speed)
     void testLeadTimeOfFlight()
     {
         std::printf("-- target lead time of flight\n");
@@ -314,8 +314,8 @@ namespace
         delete t;
     }
 
-    // ShipObjectEffects target sounds through the Backend (when switched on, not gated by the useTargetAppearanceEffects
-    //      debug flag; on every active call; on every active call, also when the object exists)
+    // ShipObjectEffects target sounds through the Backend (target on: when switched on, not gated by the useTargetAppearanceEffects
+    //      debug flag; acquiring: on every active call; acquired: on every active call, also when the object exists)
     struct RecordingBackend : public ShipObjectEffects::Backend
     {
         int sounds[3];
@@ -395,8 +395,8 @@ namespace
         CHECK(forever.alter(5.0f) == 0.0f);   // altered every frame
     }
 
-    // hideShipPostDestruction: setActive(false) on the ship and recursively on the attached objects that are child objects
-    //      skips an attached object whose child flag (Object::isChildObject) is clear, together with everything below it
+    // hideShipPostDestruction: setActive(false) on the ship and recursively on the attached objects that are child objects;
+    //      it skips an attached object whose child flag (Object::isChildObject) is clear, together with everything below it
     void testHidePostDestruction()
     {
         std::printf("-- hide after destruction\n");

@@ -22,7 +22,7 @@ namespace
     std::vector<Unicode::String> collect(const std::vector<uint32_t> &words, const char *table)
     {
         std::vector<Unicode::String> result;
-        if (words.size() != static_cast<size_t>(BadgeManager::WordCount))      // (end - begin & ~3) != 0x3c
+        if (words.size() != static_cast<size_t>(BadgeManager::WordCount))      // the original tests the byte size of the vector against 0x3c
             return result;
         int index = 0;
         for (size_t word = 0; word < words.size(); ++word)

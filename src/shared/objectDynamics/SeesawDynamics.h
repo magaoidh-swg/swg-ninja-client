@@ -4,6 +4,7 @@
 #define SWG_SHARED_OBJECTDYNAMICS_SEESAWDYNAMICS_H
 
 #include "StateDynamics.h"
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class SeesawDynamics : public StateDynamics
 {
@@ -27,8 +28,6 @@ private:
     float m_dy;                 // +0x20
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(SeesawDynamics) == 0x24, "SeesawDynamics is 0x24 bytes");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(SeesawDynamics) == 0x24, "SeesawDynamics is 0x24 bytes");
 
 #endif

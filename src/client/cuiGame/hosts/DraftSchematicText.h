@@ -32,7 +32,7 @@ namespace DraftSchematicText
     bool formatDescriptionIfNewer(const ClientObject &draftObject, Unicode::String &header, Unicode::String &desc, Unicode::String &attribs, bool minimal, int &frame,
                                   ResourceContainerObject *considerResource);
 
-    // test support: the resource attribute table of is built once; forget it
+    // test support: the resource attribute table is built once; forget it
     void resetAttributeTableForTest();
     bool isAttributeTableBuiltForTest();
 }

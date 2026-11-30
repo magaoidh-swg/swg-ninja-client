@@ -1,9 +1,9 @@
 // w22_final_texture_race_test.cpp -- the reference count of a named Texture while the asynchronous loader's worker thread pins it.
 //
-// The original's Texture::release decrements the count without TextureList's critical section (`mov ecx, [esi]; dec ecx` .. `mov [esi], ecx`), then
+// Texture::release decrements the count without TextureList's critical section (`mov ecx, [esi]; dec ecx` .. `mov [esi], ecx`), then
 // removes the texture from the list and deletes it; the asynchronous loader's worker pins every ".dds" of a request through
 // TextureList::asynchronousLoaderFetchNoCreate -> create, which looks the texture up and increments its count (Texture::fetch)
-// UNDER the section.  This is the pattern of MeshGeneratorTemplate::release (the Debug crash in ~GroundScene, see tests/w22_01).
+// UNDER the section.  This is the pattern fixed in MeshGeneratorTemplate::release (the Debug crash in ~GroundScene).
 // The two failures (in the original as well):
 //   A  a lost update: the worker's locked increment and the main thread's unlocked decrement interleave and one is lost (the count ends one too low: freed under a
 //      holder; or one too high: a leak);
@@ -215,6 +215,12 @@ namespace
                     std::lock_guard<std::mutex> lock(queueLock);
                     handedOver.push_back(p);
                 }
+#if defined(_DEBUG)
+                // (x64 Debug) the Debug runtime's mutex starves the main thread against this spinning worker (minutes instead of seconds); the yield keeps the race
+                // not the starvation.  (W64E final) x86 Debug too: under load the starved main thread drains the hand-over queue so rarely that the worker's pins
+                // (likely) exhaust the 32-bit Debug heap -- std::terminate, exit code 3 (seen in the integrated tree's Debug runs, alone as well).
+                std::this_thread::yield();
+#endif
             }
             PerThreadData::threadRemove();
         });

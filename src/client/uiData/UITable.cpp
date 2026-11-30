@@ -1056,7 +1056,7 @@ bool UITable::MoveStuff(long targetRow, bool changesSelection, bool shifted)
     return true;
 }
 
-// with the wheel-selection mode the wheel moves the selection one row; the message is then consumed (false)
+// In the wheel-selection mode the mouse wheel moves the selection one row; the message is then consumed (returns false).
 bool UITable::OnMessage(UIWidget *context, const UIMessage &msg)
 {
     if (context == this && msg.Type == UIMessage::MouseWheel && mScrollWheelSelection)

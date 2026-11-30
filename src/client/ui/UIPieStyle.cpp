@@ -53,7 +53,7 @@ bool UIPieStyle::SetProperty(const UILowerString &name, const UIString &value)
         if (object || value.empty())
         {
             SetImageStyle(static_cast<UIImageStyle *>(object));
-            UIWidgetStyle::SetProperty(name, value);                                // vtable +0x24 (keeps the text of the link)
+            UIWidgetStyle::SetProperty(name, value);                                // keeps the text of the link
             return true;
         }
         return UIWidgetStyle::SetProperty(name, value);
@@ -171,15 +171,15 @@ void UIPieStyle::UpdateIfDirty()
     const UIRect rect = mImage->GetSourceRect();
     const float inset = static_cast<float>(((rect.right - mBottomWidth) - rect.left) / 2);
     UISize canvasSize(0, 0);
-    canvas->GetSize(canvasSize);                                                    // vtable +0x84
+    canvas->GetSize(canvasSize);
     const float cw = static_cast<float>(canvasSize.x);
     const float ch = static_cast<float>(canvasSize.y);
     if (!(cw > 0.0f && ch > 0.0f))
         return;
     const float iw = 1.0f / cw;
     const float ih = 1.0f / ch;
-    mCorners[0] = UIFloatPoint(iw * (inset + static_cast<float>(rect.left)), static_cast<float>(rect.bottom) * ih);    // +0x50 / +0x54: inner left
-    mCorners[1] = UIFloatPoint(iw * static_cast<float>(rect.left), ih * static_cast<float>(rect.top));                 // +0x58 / +0x5c: outer left
-    mCorners[2] = UIFloatPoint(iw * static_cast<float>(rect.right), ih * static_cast<float>(rect.top));                // +0x60 / +0x64: outer right
-    mCorners[3] = UIFloatPoint(iw * (static_cast<float>(rect.right) - inset), static_cast<float>(rect.bottom) * ih);   // +0x68 / +0x6c: inner right
+    mCorners[0] = UIFloatPoint(iw * (inset + static_cast<float>(rect.left)), static_cast<float>(rect.bottom) * ih);    // inner left
+    mCorners[1] = UIFloatPoint(iw * static_cast<float>(rect.left), ih * static_cast<float>(rect.top));                 // outer left
+    mCorners[2] = UIFloatPoint(iw * static_cast<float>(rect.right), ih * static_cast<float>(rect.top));                // outer right
+    mCorners[3] = UIFloatPoint(iw * (static_cast<float>(rect.right) - inset), static_cast<float>(rect.bottom) * ih);   // inner right
 }

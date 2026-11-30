@@ -46,7 +46,7 @@ namespace
     Appearance *createSwooshAppearance(const SwooshAppearanceTemplate *appearanceTemplate) { return new SwooshAppearance(appearanceTemplate); }
 }
 
-// registers the template's appearance factory
+// the template's factory (the reconstruction's seam for)
 void SwooshAppearance::install() { SwooshAppearanceTemplate::setCreateAppearanceFunction(&createSwooshAppearance); }
 
 void SwooshAppearance::setGlobalColorModifier(const VectorArgb &color) { s_globalColorModifier = color; }
@@ -711,7 +711,7 @@ float SwooshAppearance::alter(float deltaTime)
             else
                 box = AxialBox(Vector::zero, Vector::zero);
 
-            if (!m_extent.getBox().contains(box) || ++m_accumulatedSmallerRadiusChanges > 0x10)
+            if (!m_extent.getBox().contains(box) || ++m_accumulatedSmallerRadiusChanges > 16)
             {
                 m_accumulatedSmallerRadiusChanges = 0;
                 m_extent.setBox(box);

@@ -118,7 +118,7 @@ ChatAvatarId CuiChatManager::emptyAvatarId()
 }
 
 // the last '.' separates the name; a second '.' before it separates the game code from the cluster.  With ONE '.' the prefix is the CLUSTER
-// (the original stores it at +0xc, the cluster member), with two dots the first part is the game code and the middle part the cluster.
+// (the original stores it in the cluster member), with two dots the first part is the game code and the middle part the cluster.
 ChatAvatarId CuiChatManager::parseAvatarId(const std::string &fullName)
 {
     ChatAvatarId id = emptyAvatarId();

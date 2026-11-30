@@ -39,7 +39,7 @@ public:
     static void addManagedParticleSystem(Object *particleSystem, Object *owner, const CrcLowerString &hardpoint, const Transform &transform, float time, bool softParticleTerminate);
     static void addManagerShader(Shader *shader, float time);
 
-    // The work of Listener::receiveMessage after the message body is decoded
+    // The work of Listener::receiveMessage after the message body is decoded (CombatEffectBindings decodes the messages)
     //   PlayClientEffectObjectMessage -> playClientEffect(effectName, getObjectById(objectId), hardpoint)
     static bool handlePlayClientEffectObject(const std::string &effectName, const std::string &hardpoint, Object *object);
     //   PlayClientEffectObjectTransformMessage -> playClientEffect(effectName, getObjectById(objectId), transform)

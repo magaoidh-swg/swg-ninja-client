@@ -34,7 +34,12 @@ public:
     uint32_t getStationId() const { return m_stationId.get(); }
 
 private:
-    void init() { addVariable(m_start); addVariable(m_count); addVariable(m_stationId); }
+    void init()
+    {
+        addVariable(m_start);
+        addVariable(m_count);
+        addVariable(m_stationId);
+    }
     Archive::AutoVariable<uint32_t> m_start, m_count, m_stationId;
 };
 
@@ -64,8 +69,14 @@ public:
 private:
     void init()
     {
-        addVariable(m_characterName); addVariable(m_category); addVariable(m_subCategory); addVariable(m_details);
-        addVariable(m_hiddenDetails); addVariable(m_harassingPlayerName); addVariable(m_language); addVariable(m_stationId);
+        addVariable(m_characterName);
+        addVariable(m_category);
+        addVariable(m_subCategory);
+        addVariable(m_details);
+        addVariable(m_hiddenDetails);
+        addVariable(m_harassingPlayerName);
+        addVariable(m_language);
+        addVariable(m_stationId);
         addVariable(m_isBug);
     }
     Archive::AutoVariable<std::string> m_characterName;
@@ -102,7 +113,12 @@ public:
     uint32_t getStationId() const { return m_stationId.get(); }
 
 private:
-    void init() { addVariable(m_ticketId); addVariable(m_comment); addVariable(m_stationId); }
+    void init()
+    {
+        addVariable(m_ticketId);
+        addVariable(m_comment);
+        addVariable(m_stationId);
+    }
     Archive::AutoVariable<uint32_t> m_ticketId;
     Archive::AutoVariable<std::u16string> m_comment;
     Archive::AutoVariable<uint32_t> m_stationId;
@@ -123,7 +139,13 @@ public:
     uint32_t getStationId() const { return m_stationId.get(); }
 
 private:
-    void init() { addVariable(m_ticketId); addVariable(m_characterName); addVariable(m_comment); addVariable(m_stationId); }
+    void init()
+    {
+        addVariable(m_ticketId);
+        addVariable(m_characterName);
+        addVariable(m_comment);
+        addVariable(m_stationId);
+    }
     Archive::AutoVariable<uint32_t> m_ticketId;
     Archive::AutoVariable<std::string> m_characterName;
     Archive::AutoVariable<std::u16string> m_comment;
@@ -148,7 +170,12 @@ public:
     const std::vector<NetCsTicket> &getTickets() const { return m_tickets.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_totalNumTickets); addVariable(m_tickets); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_totalNumTickets);
+        addVariable(m_tickets);
+    }
     Archive::AutoVariable<int32_t> m_result;
     Archive::AutoVariable<uint32_t> m_totalNumTickets;
     Archive::AutoArray<NetCsTicket> m_tickets;
@@ -167,7 +194,11 @@ public:
     const std::vector<NetCsComment> &getComments() const { return m_comments.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_comments); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_comments);
+    }
     Archive::AutoVariable<int32_t> m_result;
     Archive::AutoArray<NetCsComment> m_comments;
 };
@@ -185,7 +216,11 @@ public:
     const std::u16string &getArticle() const { return m_article.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_article); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_article);
+    }
     Archive::AutoVariable<int32_t> m_result;
     Archive::AutoVariable<std::u16string> m_article;
 };
@@ -203,7 +238,11 @@ public:
     const std::vector<NetCsSearchResult> &getSearchResults() const { return m_searchResults.get(); }
 
 private:
-    void init() { addVariable(m_result); addVariable(m_searchResults); }
+    void init()
+    {
+        addVariable(m_result);
+        addVariable(m_searchResults);
+    }
     Archive::AutoVariable<int32_t> m_result;
     Archive::AutoArray<NetCsSearchResult> m_searchResults;
 };

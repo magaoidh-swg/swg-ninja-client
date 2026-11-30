@@ -1,7 +1,7 @@
 // texture_renderer_unit_test.cpp -- behaviour tests of the clientTextureRenderer core: TextureRendererTemplate / TextureRendererList / TextureRenderer /
 // TextureRendererManager / TextureRendererShaderPrimitive / SetupClientTextureRenderer.
 //
-// Expected values are literal numbers chosen here; they are never produced
+// Expected values are derived by hand or are literal numbers chosen here; they are never produced
 // by running the code under test on itself.
 #include "../customizableShader/CshdTestSupport.h"
 
@@ -494,7 +494,7 @@ namespace
         TextureRendererList::remove();
         CHECK(!TextureRendererList::isInstalled() && !TextureRendererShaderPrimitive::isInstalled() && !TextureRendererManager::isInstalled());
 
-        // bound: the order of is config, list, blueprint template, shader primitive, manager
+        // bound: the order is config, list, blueprint template, shader primitive, manager
         SetupClientTextureRenderer::setConfigInstall(configInstall);
         SetupClientTextureRenderer::setBlueprintTextureRendererTemplateInstall(blueprintInstall);
         SetupClientTextureRenderer::install();

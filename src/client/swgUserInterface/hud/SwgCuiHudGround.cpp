@@ -19,11 +19,11 @@ SwgCuiHudGround::SwgCuiHudGround(UIPage &page)
     if (s_hooks.createWindowManager)
         setWindowManager(s_hooks.createWindowManager(*this));
     else
-        SwgCuiHudServices::unimplemented("SwgCuiHudGround: SwgCuiHudWindowManagerGround (createWindowManager hook not installed)");
+        SwgCuiHudServices::unimplemented("SwgCuiHudGround: SwgCuiHudWindowManagerGround is not bound");
     if (s_hooks.createActionHandler)
         setActionHandler(s_hooks.createActionHandler(*this));
     else
-        SwgCuiHudServices::unimplemented("SwgCuiHudGround: SwgCuiHudActionGround (createActionHandler hook not installed)");
+        SwgCuiHudServices::unimplemented("SwgCuiHudGround: SwgCuiHudActionGround is not bound");
     // ConfigClientGame: the "ClientGame" / "hudDisabled" key (default false)
     const SwgCuiHudServices::Services &services = SwgCuiHudServices::services();
     if (!services.getHudDisabled)
@@ -34,7 +34,7 @@ SwgCuiHudGround::SwgCuiHudGround(UIPage &page)
 
 SwgCuiHudGround::~SwgCuiHudGround()
 {
-    delete m_conversation;                                                          // vtable +0x7c (deleting destructor)
+    delete m_conversation;
     m_conversation = nullptr;
 }
 

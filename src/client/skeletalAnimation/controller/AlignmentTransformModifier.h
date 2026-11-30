@@ -1,5 +1,5 @@
 // AlignmentTransformModifier.h -- abstract modifier that rotates a joint so that a joint-space direction points at a world-space target direction (derived by the
-// rider spine modifier of the clientGame package).
+// rider spine modifier of the clientGame library).
 //
 #ifndef SWG_CLIENT_SKELETALANIMATION_CONTROLLER_ALIGNMENTTRANSFORMMODIFIER_H
 #define SWG_CLIENT_SKELETALANIMATION_CONTROLLER_ALIGNMENTTRANSFORMMODIFIER_H

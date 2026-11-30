@@ -13,6 +13,7 @@
 #include "CuiManager.h"
 #include "CuiMessageBox.h"
 #include "CuiSpatialChatManager.h"
+#include "CuiTextUtils.h"
 #include "CuiWorkspace.h"
 #include "Fatal.h"
 #include "GameMessageEnvelope.h"
@@ -42,7 +43,7 @@ namespace
 {
     SwgCuiChatWindowMediator::Hooks s_hooks;
 
-    // the default tab tables (windows of the ground scene: 4 rows; space: 2 rows): the first entry of a row is the tab's default channel, the following ones (up to 5,
+    // the default tab tables of the ground scene windows (4 rows) and the space scene windows (2 rows): the first entry of a row is the tab's default channel, the following ones (up to 5,
     // 0 ends the row) are the channels it also shows
     const int kGroundTabs[4][6] = { { 2, 11, 6, 5, 7, 8 }, { 4, 6, 5, 8, 0, 0 }, { 3, 3, 0, 0, 0, 0 }, { 11, 11, 0, 0, 0, 0 } };
     const int kSpaceTabs[2][6] = { { 2, 11, 6, 5, 7, 8 }, { 11, 11, 0, 0, 0, 0 } };
@@ -55,7 +56,7 @@ namespace
     const char *const kItemTabChannelJoin = "tab_channel_join";
     const char *const kItemFont = "font";
     const char *const kItemTabResetDefaults = "tab_reset_defaults";
-    const std::string &chatTabCommandPrefix() { static const std::string s("/ui action chatTab "); return s; }   // its length is kept
+    const std::string &chatTabCommandPrefix() { static const std::string s("/ui action chatTab "); return s; }
     const char *const kSettingNumWindowsTurnOff = "numWindowsTurnOff";
     const char *const kSettingTornOffPrefix = "tornOffPrefix_";
     const char *const kSettingTornOffIndex = "tornOffIndex";                           // the window ids
@@ -68,7 +69,7 @@ namespace
     const UILowerString &propLastMinimumSize() { static const UILowerString p("LastMinimumSize"); return p; }
     const UILowerString &propLastSize() { static const UILowerString p("LastSize"); return p; }
 
-    // the tab button colours without and with unseen text: the original initialises all four bytes of both to 0xff
+    // the tab button colours without / with unseen text: the original's initialisers store 0xff in all four bytes of both
     const UIColor kTabColorSeen(255, 255, 255, 255);
     const UIColor kTabColorUnseen(255, 255, 255, 255);
 
@@ -83,7 +84,7 @@ namespace
     const StringId &confirmResetDefaults() { static const StringId id("ui", "chat_tab_confirm_reset_defaults"); return id; }
     const StringId &tabDefaultRecreated() { static const StringId id("ui", "chat_tab_default_recreated"); return id; }
 
-    UIString toUi(const Unicode::String &s) { return UIString(s.begin(), s.end()); }
+    using CuiTextUtils::toUi;
     Unicode::String fromUi(const UIString &s) { return Unicode::String(s.begin(), s.end()); }
 
     // the mediator of each routing core (the original is one object)
@@ -135,7 +136,7 @@ void SwgCuiChatWindowMediator::Pane::tabAdded(SwgCuiChatWindow::Tab &tab)
     tab.Listen(&window);
     if (!window.m_tabs)
         return;
-    UIDataSource *const source = window.m_tabs->GetDataSource();                    // +0x138
+    UIDataSource *const source = window.m_tabs->GetDataSource();
     if (!source)
     {
         CuiChatExternals::unimplemented("SwgCuiChatWindowMediator: the tab strip has no data source (uses the one of the page)");
@@ -143,21 +144,21 @@ void SwgCuiChatWindowMediator::Pane::tabAdded(SwgCuiChatWindow::Tab &tab)
     }
     UIData *const data = new UIData;
     data->SetName(Unicode::wideToNarrow(tab.getName()));
-    data->SetProperty(UITabbedPane::DataProperties::Text, toUi(tab.getName()));       // vtable +0x2c
+    data->SetProperty(UITabbedPane::DataProperties::Text, toUi(tab.getName()));
     data->SetPropertyNarrow(UITabbedPane::DataProperties::DATA_DRAGTYPE, "Command"); // CuiDragInfo::DragTypes::Command
-    // "CmdStr=/ui action chatTab <id>;DragCommandValue=<id>" (are CuiDragInfo's "CmdStr" / "DragCommandValue"; the id text is)
+    // "CmdStr=/ui action chatTab <id>;DragCommandValue=<id>" ("CmdStr" / "DragCommandValue" are CuiDragInfo's property names)
     char idText[32];
-    std::snprintf(idText, sizeof(idText), "%d", tab.getTabId());                     // +0x70
+    std::snprintf(idText, sizeof(idText), "%d", tab.getTabId());
     const std::string extra = std::string("CmdStr=") + chatTabCommandPrefix() + idText + ";DragCommandValue=" + idText;
-    data->SetProperty(UITabbedPane::DataProperties::DATA_EXTRA_PROPS, Unicode::narrowToWide(extra));    // vtable +0x2c
+    data->SetProperty(UITabbedPane::DataProperties::DATA_EXTRA_PROPS, Unicode::narrowToWide(extra));
     data->SetPropertyNarrow(UITabbedPane::DataProperties::DATA_TARGET, "output.text");
     data->SetPropertyBoolean(UITabbedPane::DataProperties::DATA_CONTEXT_TO_PARENT, true);
     data->SetPropertyBoolean(UITabbedPane::DataProperties::DATA_DROP_TO_PARENT, true);
     // the icon of a tab without unseen text is never set in this build: no IconPath
     data->SetPropertyColor(UITabbedPane::DataProperties::DATA_ICON_COLOR, kTabColorSeen);
-    source->AddChild(data);                                                           // vtable +0x40
-    if (window.isActive())                                                            // +0x1c & 0x800
-        window.saveSettings();                                                        // vtable +0x14
+    source->AddChild(data);
+    if (window.isActive())
+        window.saveSettings();
 }
 
 // the widget part: the data object of the tab leaves the strip; a tab at or before the active one moves the active index back
@@ -167,15 +168,15 @@ void SwgCuiChatWindowMediator::Pane::tabRemoved(SwgCuiChatWindow::Tab &tab, int 
     tab.StopListening(&window);
     if (!window.m_tabs)
         return;
-    const int active = static_cast<int>(window.m_tabs->GetActiveTab());              // +0x134, read before the erase
-    UIDataSource *const source = window.m_tabs->GetDataSource();                    // +0x138
+    const int active = static_cast<int>(window.m_tabs->GetActiveTab());              // read before the erase
+    UIDataSource *const source = window.m_tabs->GetDataSource();
     UIData *const data = source ? source->GetChildByPosition(static_cast<unsigned long>(index)) : nullptr;
     if (!data)
     {
         Warning("No data object");
         return;
     }
-    source->RemoveChild(data);                                                        // vtable +0x44
+    source->RemoveChild(data);
     if (index <= active)
         window.m_tabs->SetActiveTab(std::max(active - 1, 0));
 }
@@ -202,13 +203,13 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
   m_consoleStrategy(nullptr),
   m_console(nullptr),
   m_callback(),
-  m_resetDefaultsBox(nullptr),                                                        // +0xd8
+  m_resetDefaultsBox(nullptr),
   m_action(nullptr),
   m_receiver(*this, &SwgCuiChatWindowMediator::receiveMessage),
-  m_consoleEnabled(true),                                                             // +0xc0 = 1
-  m_popupTabIndex(-1),                                                                // +0xd4
-  m_tabId(0),                                                                         // +0xdc
-  m_loadingSettings(false)                                                            // +0xe0
+  m_consoleEnabled(true),
+  m_popupTabIndex(-1),
+  m_tabId(0),
+  m_loadingSettings(false)
 {
     getCodeDataObject(TUITextbox, m_input, "Input", false);
     getCodeDataObject(TUIText, m_output, "Output", false);
@@ -216,13 +217,13 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
     getCodeDataObject(TUIButton, m_buttonCollapse, "buttonCollapse", false);
     getCodeDataObject(TUIButton, m_buttonExpand, "buttonExpand", false);
     getCodeDataObject(TUIText, m_channelText, "textChannel", false);
-    // the buttons lose their OnPress script (vtable +0x24 = RemoveProperty = UIButton "OnPress")
+    // the buttons lose their OnPress script
     if (m_buttonExpand)
         m_buttonExpand->RemoveProperty(UIButton::PropertyName::OnPress);
     if (m_buttonCollapse)
         m_buttonCollapse->RemoveProperty(UIButton::PropertyName::OnPress);
     if (m_buttonExpand)
-        m_buttonExpand->SetVisible(false);                                           // vtable +0xb4(0)
+        m_buttonExpand->SetVisible(false);
     if (m_buttonCollapse)
         m_buttonCollapse->SetVisible(true);
     getCodeDataObject(TUIPage, m_collapsingPage, "collapsingPage", false);
@@ -230,7 +231,7 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
 
     m_core = new SwgCuiChatWindow(sceneType, &m_pane);
     mediatorsByCore()[m_core] = this;
-    const bool isRoot = SwgCuiChatWindow::getWindows(clampSceneType(sceneType)).empty();      // the list is empty: this is the first window of the scene (param_2)
+    const bool isRoot = SwgCuiChatWindow::getWindows(clampSceneType(sceneType)).empty();      // the list is empty: this is the first window of the scene (the second argument)
 
     // the command line: the default parser (with the aliases and the sub parsers) behind the strategy that decides between "/command" and chat
     m_parser = new SwgCuiCommandParserDefault(this);                                  // parser, console helper
@@ -240,7 +241,7 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
         CuiChatExternals::unimplemented("SwgCuiChatWindowMediator: the socials / commands parsers of the strategy are not bound");
     m_strategy = new CuiChatParserStrategy(m_parser, socials, aux);
     m_parser->setStrategy(m_strategy);
-    // the original never connects the strategy's onCommand (it only makes the Callback at +0x18); the root
+    // the original never connects the strategy's onCommand (no reference to it exists in SwgClient_r.exe; only makes the Callback at +0x18); the root
     // window's own receiver (connected below, after the tabs exist) is what the CommandParserRequest reaches.  The strategy hook stays for a host that wants the
     // strategy route (tests), unbound in production.
     if (isRoot && s_hooks.connectCommandParser)
@@ -265,7 +266,7 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
     if (isRoot)
     {
         // the font size / key click receivers of the scene type join CuiChatManager's callbacks; the tab icons would be
-        // attached here (vtable +0x10) -- nothing sets them in this build
+        // attached here -- nothing sets them in this build
         attachChatManagerReceivers(sceneType);
         // the 23 chat actions (chatTabNext ... chatEnter) of the action object at +0xc4
         m_action = new Action(*this);
@@ -279,7 +280,7 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
         }
         else
             CuiChatExternals::unimplemented("SwgCuiChatWindowMediator: the chat actions are not registered (Hooks::addAction, CuiActionManager): Enter, the cursor keys and the history do not reach the window");
-        if (UIWidget *const close = getButtonClose())                                // +0x30: the root chat window cannot be closed
+        if (UIWidget *const close = getButtonClose())                                // the root chat window cannot be closed
         {
             close->SetEnabled(false);
             close->SetVisible(false);
@@ -289,14 +290,14 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
     {
         // a window torn off the root one: no command line, no collapse buttons, closeable, the height of the collapsing page, with its own id in the scene
         if (m_persistentPage)
-            m_persistentPage->SetVisible(false);                                      // vtable +0xb4(0)
+            m_persistentPage->SetVisible(false);
         if (m_collapsingPage)
         {
-            const UISize collapsingSize = m_collapsingPage->GetSize();                // +0x34 / +0x38
-            const UISize minimum = getPage().GetMinimumSize();                       // +0x9c / +0xa0
+            const UISize collapsingSize = m_collapsingPage->GetSize();
+            const UISize minimum = getPage().GetMinimumSize();
             getPage().SetMinimumSize(UISize(minimum.x, std::min(collapsingSize.y, minimum.y)));
-            getPage().SetSize(collapsingSize);                                        // vtable +0x78
-            getPage().Pack();                                                         // vtable +0xec
+            getPage().SetSize(collapsingSize);
+            getPage().Pack();
             m_collapsingPage->SetSize(collapsingSize);
         }
         if (m_input)
@@ -310,13 +311,13 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
             m_buttonCollapse->SetVisible(false);
         if (m_buttonExpand)
             m_buttonExpand->SetVisible(false);
-        setState(MS_closeable);                                                       // +0x1c |= 4
+        setState(MS_closeable);
         if (UIWidget *const close = getButtonClose())
         {
             close->SetEnabled(true);
             close->SetVisible(true);
         }
-        // the next free id of the scene (1, 1, 0 for the scenes 0, 1, 2): an explicit id raises it past itself
+        // the next free id of the scene (it starts at 1, 1, 0 for the scenes 0, 1, 2): an explicit id raises it past itself
         int &next = s_nextWindowId[clampSceneType(sceneType)];
         if (tabId == 0)
             m_tabId = next++;
@@ -325,7 +326,7 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
             m_tabId = tabId;
             next = std::max(tabId + 1, next);
         }
-        char name[0x80];
+        char name[128];
         std::snprintf(name, sizeof(name), "SwgCuiChatWindow_%d", m_tabId);
         setMediatorDebugName(name);
     }
@@ -336,8 +337,8 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
     stepFontSize(CuiChatManager::getChatWindowFontSizeDefaultIndex());
 
     m_core->registerWindow();                                                         // push_back into the per-scene list
-    // vtable +0x74 of the tab data source (UIDataSource::Clear): the page's own three sample tabs (Spatial, Planet, Combat of the .inc) are dropped, the tabs
-    // come from createDefaultTabs / the saved settings only (without this the strip showed them twice)
+    // the tab data source is cleared (UIDataSource::Clear): the page's own three sample tabs (Spatial, Planet, Combat of the .inc) are dropped, the tabs
+    // come from createDefaultTabs / the saved settings only (otherwise the strip would show them twice)
     if (m_tabs)
         if (UIDataSource *const tabSource = m_tabs->GetDataSource())
             tabSource->Clear();
@@ -347,20 +348,20 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
         m_tabs->SetActiveTab(0);
     refreshActiveTab();
     if (m_output)
-        m_output->SetVisible(true);                                                   // vtable +0xb4(1)
+        m_output->SetVisible(true);
 
     // the root window of the scene (the first of the list) also keeps the CuiMessageQueueManager CommandParserRequest callback (the transceiver lives in the core
     // library, so Hooks::connectCommandRequest connects it and answers the handle) and updates every frame
     if (isRootWindow())
     {
         if (s_hooks.connectCommandRequest)
-            m_commandRequestConnection = s_hooks.connectCommandRequest(*this);        // type OwnedTransceiver ->, connect
+            m_commandRequestConnection = s_hooks.connectCommandRequest(*this);
         else
             CuiChatExternals::unimplemented("SwgCuiChatWindowMediator: the CommandParserRequest receiver of the root window is not connected (Hooks::connectCommandRequest): the hot keys' command lines (\"/ui action ...\", \"/attack\") do nothing");
         setIsUpdating(true);
     }
 
-    // the message callbacks of the +0xc8 list, connected for every window (root or torn off): the combat spam / system messages, the rest, the console
+    // the message callbacks of the window's callback list (+0xc8 in the original), connected for every window (root or torn off): the combat spam / system messages, the rest, the console
     // helper's output (its transceiver is this library's)
     if (s_hooks.connectMessageCallbacks)
         m_messageCallbacks = s_hooks.connectMessageCallbacks(*m_core);
@@ -377,7 +378,7 @@ SwgCuiChatWindowMediator::SwgCuiChatWindowMediator(UIPage &page, int sceneType, 
 
     updateKeyClick();
     if (m_input)
-        registerMediatorObject(*m_input, true);                                       // not: the stand-in Enter route of OnMessage needs the Input's messages
+        registerMediatorObject(*m_input, true);                                       // not in the original constructor: the stand-in Enter route of OnMessage needs the Input's messages
     if (m_output)
         registerMediatorObject(*m_output, true);
     if (m_tabs)
@@ -404,7 +405,7 @@ SwgCuiChatWindowMediator::~SwgCuiChatWindowMediator()
     }
 
     m_receiver.disconnectAll();
-    m_windowCallbacks.reset();                                                        // the +0xc8 list is deleted
+    m_windowCallbacks.reset();                                                        // the callback list is deleted
     m_messageCallbacks.reset();
     if (m_resetDefaultsBox && m_resetDefaultsBoxConnected)
         m_callback.disconnect(m_resetDefaultsBox->getTransceiverClosed(), *this, &SwgCuiChatWindowMediator::onResetDefaultsClosed);
@@ -422,7 +423,7 @@ SwgCuiChatWindowMediator::~SwgCuiChatWindowMediator()
         delete m_action;
         m_action = nullptr;
     }
-    delete m_console;                                                                 // vtable +0x7c (removes its page callback)
+    delete m_console;                                                                 // removes its page callback
     m_console = nullptr;
     delete m_consoleStrategy;
     m_consoleStrategy = nullptr;
@@ -434,13 +435,13 @@ SwgCuiChatWindowMediator::~SwgCuiChatWindowMediator()
 
     if (m_core)
     {
-        m_core->unregisterWindow();                                                   // the erase from + type * 0xc
+        m_core->unregisterWindow();                                                   // the erase from the scene type's window list
         mediatorsByCore().erase(m_core);
     }
     if (SwgCuiChatWindow::getWindows(scene).empty())
         detachChatManagerReceivers(scene);                                            // the last window of the type: on both callbacks (and the icons are released)
     else if (SwgCuiChatWindowMediator *const root = findByCore(*SwgCuiChatWindow::getWindows(scene).front()))
-        root->saveSettings();                                                         // the root window's vtable +0x14
+        root->saveSettings();
     delete m_core;                                                                    // the remaining tabs (vtable dtor), the tab vector
     m_core = nullptr;
 }
@@ -500,7 +501,7 @@ bool SwgCuiChatWindowMediator::isCollapsed() const
 
 CuiWorkspace *SwgCuiChatWindowMediator::getWorkspace()
 {
-    return dynamic_cast<CuiWorkspace *>(getContainingWorkspace());                    // +0x2c
+    return dynamic_cast<CuiWorkspace *>(getContainingWorkspace());
 }
 
 void SwgCuiChatWindowMediator::getHistory(std::vector<Unicode::String> &lines) const
@@ -526,8 +527,8 @@ void SwgCuiChatWindowMediator::performActivate()
 {
     setEnabled(true);
     updateInput(false, true, false);
-    // then the IME: the UIManager locale (+0xf0) compared with "en" and Input's "IME" property; both hold: the IME manager is enabled (vtable +0x14 (1)).
-    // The IME is out of this package's scope.
+    // then the IME: the UIManager locale (+0xf0) compared with "en" and Input's "IME" property; both hold: the IME manager is enabled.
+    // The IME is not implemented.
     if (m_input)
     {
         bool ime = false;
@@ -536,12 +537,12 @@ void SwgCuiChatWindowMediator::performActivate()
             CuiChatExternals::unimplemented("SwgCuiChatWindowMediator::performActivate: the IME manager enable is not reconstructed");
     }
     if (m_console)
-        CuiConsoleHelper::setActiveConsoleHelper(m_console);                          // 0xbc
+        CuiConsoleHelper::setActiveConsoleHelper(m_console);
 }
 
 void SwgCuiChatWindowMediator::performDeactivate()
 {
-    // the reset confirmation box keeps its slot (+0xd8 is not cleared): the window removes its closed callback and closes the box;
+    // the reset confirmation box keeps its slot (the member is not cleared): the window removes its closed callback and closes the box;
     // the popup's "tab_reset_defaults" then stays without effect in this window (as in the original)
     if (m_resetDefaultsBox && m_resetDefaultsBoxConnected)
     {
@@ -570,17 +571,17 @@ bool SwgCuiChatWindowMediator::getModalChat()                                   
 
 void SwgCuiChatWindowMediator::updateInput(bool focusInput, bool force, bool movedWorkspace)
 {
-    if (!hasState(MS_active) || !getPage().IsVisible())                               // state 0x800, page +0x7c bit 0
+    if (!hasState(MS_active) || !getPage().IsVisible())
         focusInput = false;
     else if (hasState(MS_maximized))                                                  // state 0x20
         focusInput = true;
 
     const bool takeKeyboard = !getModalChat() || force;
     CuiIoWin *const ioWin = CuiManager::getIoWin();
-    const bool pointer = CuiManager::getPointerInputActive() && !(ioWin && ioWin->getRadialMenuActiveHack());      // CuiIoWin +0x34
+    const bool pointer = CuiManager::getPointerInputActive() && !(ioWin && ioWin->getRadialMenuActiveHack());
     const bool modalChat = getModalChat();
     if (ioWin)
-        ioWin->setProcessChatInput(!modalChat);                                       // CuiIoWin +0x28 = !getModalChat()
+        ioWin->setProcessChatInput(!modalChat);
     setEnabled(pointer || focusInput);
 
     if (!m_input)
@@ -589,13 +590,13 @@ void SwgCuiChatWindowMediator::updateInput(bool focusInput, bool force, bool mov
     {
         setKeyboardInputActive(false);
         if (UIPage *const parent = dynamic_cast<UIPage *>(m_input->GetParent()))
-            parent->SelectChild(nullptr);                                             // vtable +0x48 (0)
-        m_input->SetSelected(false);                                                  // vtable +0xa8 (0)
+            parent->SelectChild(nullptr);
+        m_input->SetSelected(false);
         if (movedWorkspace)
             if (CuiWorkspace *const workspace = getWorkspace())
                 workspace->focusTopMediator(this);
     }
-    else if (m_input->IsEnabled())                                                    // +0x7c bit 2
+    else if (m_input->IsEnabled())
     {
         if (takeKeyboard)
         {
@@ -624,16 +625,16 @@ void SwgCuiChatWindowMediator::collapse()
     if (!m_collapsingPage || !m_persistentPage)
         return;
     UIPage &page = getPage();
-    const UIPoint persistentLocation = m_persistentPage->GetLocation();              // persistentPage +0x2c
+    const UIPoint persistentLocation = m_persistentPage->GetLocation();
     m_persistentPage->SetPropertyPoint(propLastLocation(), persistentLocation);
-    page.SetPropertyPoint(propLastMinimumSize(), UIPoint(page.GetMinimumSize().x, page.GetMinimumSize().y));     // page +0x9c
-    m_collapsingPage->SetPropertyPoint(propLastSize(), UIPoint(m_collapsingPage->GetSize().x, m_collapsingPage->GetSize().y));   // collapsingPage +0x34
+    page.SetPropertyPoint(propLastMinimumSize(), UIPoint(page.GetMinimumSize().x, page.GetMinimumSize().y));
+    m_collapsingPage->SetPropertyPoint(propLastSize(), UIPoint(m_collapsingPage->GetSize().x, m_collapsingPage->GetSize().y));
     const long height = page.GetSize().y - persistentLocation.y;
     const UIPoint location(page.GetLocation().x, page.GetLocation().y + persistentLocation.y);
     page.SetMinimumSize(UISize(page.GetMinimumSize().x, height));
-    page.SetMaximumSize(UISize(0x4000, height));
-    page.SetHeight(height);                                                           // vtable +0x80
-    page.Pack();                                                                      // vtable +0xec
+    page.SetMaximumSize(UISize(16384, height));
+    page.SetHeight(height);
+    page.Pack();
     page.SetLocation(location, false);
     m_persistentPage->SetLocation(m_persistentPage->GetLocation().x, height - m_persistentPage->GetSize().y, false);
 }
@@ -660,19 +661,19 @@ void SwgCuiChatWindowMediator::expand()
     UIPoint location(page.GetLocation().x, page.GetLocation().y + (page.GetSize().y - height));
     if (location.y < 0)
         location.y = 0;
-    page.SetMaximumSize(UISize(0x4000, 0x4000));
+    page.SetMaximumSize(UISize(16384, 16384));
     page.SetMinimumSize(UISize(lastMinimumSize.x, lastMinimumSize.y));
-    page.SetHeight(height);                                                           // vtable +0x80
-    page.Pack();                                                                      // vtable +0xec
+    page.SetHeight(height);
+    page.Pack();
     m_persistentPage->SetLocation(m_persistentPage->GetLocation().x, lastLocation.y, false);
     m_collapsingPage->SetLocation(m_persistentPage->GetLocation().x, 0, false);      // (the x of the persistent page)
-    m_collapsingPage->SetHeight(lastSize.y);                                          // vtable +0x80
+    m_collapsingPage->SetHeight(lastSize.y);
     page.SetLocation(location, false);
 }
 
 // Not an override of the original: SwgCuiChatWindow keeps the UIEventCallback default for OnButtonPressed.  The constructor removes
 // the buttons' OnPress scripts; the collapse / expand reach the toggle through the chat window's CuiAction "chatCollapse".  This handler is the stand-in
-// for the buttons' route and applies the halves of (collapse/expand above).
+// for the buttons' route and applies the halves of toggleCollapse (collapse() / expand() above).
 void SwgCuiChatWindowMediator::OnButtonPressed(UIWidget *context)
 {
     if (context == m_buttonCollapse)
@@ -692,13 +693,13 @@ void SwgCuiChatWindowMediator::startChatWithText(const Unicode::String &text)
     }
 }
 
-// nothing outside a workspace (+0x2c); the page releases the mouse, then the collapsing page decides the half
+// nothing outside a workspace; the page releases the mouse, then the collapsing page decides the half
 void SwgCuiChatWindowMediator::toggleCollapse()
 {
     if (!getContainingWorkspace())
         return;
     getPage().ReleaseMouseLock(UIPoint(0, 0));
-    if (m_collapsingPage && m_collapsingPage->IsVisible())                            // +0x7c bit 0
+    if (m_collapsingPage && m_collapsingPage->IsVisible())
         collapse();
     else
         expand();
@@ -855,7 +856,7 @@ void SwgCuiChatWindowMediator::refreshActiveTab()
             m_console->setOutputText(tab->getText());
         else if (m_output)
             m_output->SetLocalText(toUi(tab->getText()));
-        // the channel text: the tab's name (+0x54) after its last '.' (a named room "SWG.Galaxy.Planet.Room" shows "Room")
+        // the channel text: the tab's name after its last '.' (a named room "SWG.Galaxy.Planet.Room" shows "Room")
         Unicode::String name = tab->getName();
         if (!name.empty())
         {
@@ -889,7 +890,7 @@ void SwgCuiChatWindowMediator::updateParserChatRoom()
     SwgCuiChatWindow::Tab *const tab = m_core ? m_core->getActiveTab() : nullptr;
     if (!tab)
         return;
-    const int type = tab->getDefaultChannel().type;                                   // +0x14
+    const int type = tab->getDefaultChannel().type;
     if (type != SwgCuiChatWindow::CT_chatRoom && type != SwgCuiChatWindow::CT_named)
     {
         // planet / group / guild: the room ids of the channel types; the chat room parser keeps no room
@@ -923,13 +924,13 @@ void SwgCuiChatWindowMediator::updateParserChatRoom()
     if (s_hooks.findChatRoomId(tab->getDefaultChannel().getName(), roomId))
     {
         m_strategy->setUseChatRoom(true);
-        m_strategy->setChatRoomId(roomId);                                            // node +0xc
+        m_strategy->setChatRoomId(roomId);
         if (s_hooks.setChatRoomParserRoom)
             s_hooks.setChatRoomParserRoom(roomId);
     }
 }
 
-// 's: the icons are null in this build
+// the icons are null in this build
 void SwgCuiChatWindowMediator::setTabIconAndColor(int index, bool modified)
 {
     if (!m_tabs)
@@ -946,7 +947,7 @@ void SwgCuiChatWindowMediator::Notify(UINotificationServer *notifyingObject, UIB
         Warning("Bad notification");
         return;
     }
-    // the index of the tab in the vector (std::find; the end index when absent)
+    // the index of the tab in the vector (the end index when absent)
     int index = m_core->getTabCount();
     for (int i = 0; i < m_core->getTabCount(); ++i)
         if (m_core->getTab(i) == tab)
@@ -963,9 +964,9 @@ void SwgCuiChatWindowMediator::Notify(UINotificationServer *notifyingObject, UIB
     const bool stillModified = tab->updateModifiedDifference(*active, false);
     setTabIconAndColor(index, stillModified);
     if (stillModified)
-        saveSettings();                                                               // vtable +0x14 of the window
+        saveSettings();
     if (m_tabs)
-        m_tabs->SetButtonText(index, toUi(tab->getName()));                            // tabs, index, tab + 0x54
+        m_tabs->SetButtonText(index, toUi(tab->getName()));
     if (tab == active)
     {
         // the active tab: its text is shown in the output; a scrolled back output keeps its place minus the characters the tab cut from its top
@@ -973,7 +974,7 @@ void SwgCuiChatWindowMediator::Notify(UINotificationServer *notifyingObject, UIB
         {
             bool atEnd = false;
             const int scrolled = m_console->getScrolledToCharacter(atEnd);
-            const int cut = tab->getCharactersCut();                                 // +0x74
+            const int cut = tab->getCharactersCut();
             m_console->setOutputText(tab->getText());
             if (!atEnd)
                 m_console->scrollToCharacter(scrolled - cut);
@@ -994,11 +995,11 @@ void SwgCuiChatWindowMediator::Notify(UINotificationServer *notifyingObject, UIB
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 void SwgCuiChatWindowMediator::receiveMessage(const MessageDispatch::Emitter &, const MessageDispatch::MessageBase &message)
 {
-    // The two network messages arrive packed (GameNetworkMessage, getByteStream) and are unpacked here; the reconstructed
+    // The two network messages arrive packed (GameNetworkMessage, getByteStream) and are unpacked here; the
     // GameNetworkMessage is not a MessageBase, so the dispatcher hands them over in a GameMessageEnvelope
     if (message.isType("ConGenericMessage"))
     {
-        if (!m_consoleEnabled)                                                         // +0xc0
+        if (!m_consoleEnabled)
             return;
         if (const GameMessageEnvelope *const envelope = dynamic_cast<const GameMessageEnvelope *>(&message))
         {
@@ -1038,8 +1039,8 @@ void SwgCuiChatWindowMediator::receiveMessage(const MessageDispatch::Emitter &, 
     }
 }
 
-// the CuiDragInfo test of OnMessage's DragOver / DragEnd cases: a command drag (type 2) with a command value whose command string starts with "/ui action chatTab "; the tab id is
-// the command value truncated to an integer
+// the CuiDragInfo test of the DragOver / DragEnd handling: a command drag (type 2) with a command value whose command string starts with "/ui action chatTab "; the tab id is
+// the command value truncated to an int
 bool SwgCuiChatWindowMediator::readChatTabDrag(const UIWidget &dragged, int &tabId) const
 {
     if (!s_hooks.readDragInfo)
@@ -1052,38 +1053,38 @@ bool SwgCuiChatWindowMediator::readChatTabDrag(const UIWidget &dragged, int &tab
     float value = 0.0f;
     bool valueValid = false;
     s_hooks.readDragInfo(dragged, type, cmdStr, value, valueValid);
-    if (type != 2 || !valueValid)                                                      // +0x38 == 2 (Command), +0x40
+    if (type != 2 || !valueValid)                                                      // 2: a Command drag
         return false;
     const std::string &prefix = chatTabCommandPrefix();
     if (cmdStr.size() < prefix.size() || cmdStr.compare(0, prefix.size(), prefix) != 0)    // compare(0, prefix) == 0
         return false;
-    tabId = static_cast<int>(value);                                                   // __ftol
+    tabId = static_cast<int>(value);                                                   // truncates (__ftol)
     return true;
 }
 
 bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg)
 {
     // control + wheel over the output: the output font size steps by -wheel
-    if (msg.Type == UIMessage::MouseWheel && context == m_output && (msg.Modifiers.LeftControl || msg.Modifiers.RightControl))   // 0x15, +6 / +7
+    if (msg.Type == UIMessage::MouseWheel && context == m_output && (msg.Modifiers.LeftControl || msg.Modifiers.RightControl))
     {
-        stepFontSize(-static_cast<int>(msg.Data));                                     // movsx +0x10
+        stepFontSize(-static_cast<int>(msg.Data));                                     // the wheel data is a signed 16 bit value
         return false;
     }
     switch (msg.Type)
     {
     case UIMessage::DragStart:                                                        // 0x19
-        // a tab button of a torn-off window that has only this tab: the window goes half as opaque as the workspace's disabled windows (CuiWorkspace +0x38 * 0.5f)
+        // a tab button of a torn-off window that has only this tab: the window goes half as opaque as the workspace's disabled windows
         if (context && m_tabs && context->GetParent() == m_tabs && context->IsA(TUIButton))
         {
             const std::vector<SwgCuiChatWindow *> &list = SwgCuiChatWindow::getWindows(clampSceneType(m_sceneType));
             if (!list.empty() && list.front() != m_core && m_core->getTabCount() == 1)
                 if (CuiWorkspace *const workspace = getWorkspace())
-                    getPage().SetOpacity(workspace->getOpacityDisabled() * 0.5f);     // fld +0x38, fmul 0.5f, fstp page +0x1c
+                    getPage().SetOpacity(workspace->getOpacityDisabled() * 0.5f);     // 0.5f is the constant
         }
         return true;
     case UIMessage::DragOver:                                                         // 0x1c: a dragged chat tab may drop here only when this window does not hold it
         {
-            if (!msg.DragObject || !context)                                           // +0x20
+            if (!msg.DragObject || !context)
                 return true;
             int type = 0;
             std::string cmdStr;
@@ -1095,7 +1096,7 @@ bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg
                 return true;
             }
             s_hooks.readDragInfo(*msg.DragObject, type, cmdStr, value, valueValid);
-            if (type != 2)                                                             // +0x38 == 2
+            if (type != 2)
                 return true;
             context->SetDropFlagOk(false);
             int tabId = 0;
@@ -1105,7 +1106,7 @@ bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg
             return false;
         }
     case UIMessage::DragCancel:                                                       // 0x1b: a tab of this window: the workspace restores the opacities
-        if (msg.DragSource && m_tabs && (msg.DragSource == m_tabs || msg.DragSource->GetParent() == m_tabs))      // +0x1c
+        if (msg.DragSource && m_tabs && (msg.DragSource == m_tabs || msg.DragSource->GetParent() == m_tabs))
             if (CuiWorkspace *const workspace = getWorkspace())
                 workspace->updateOpacities(workspace->getOpacityEnabled(), workspace->getOpacityDisabled());
         return true;
@@ -1150,7 +1151,7 @@ bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg
             if (!m_tabs || (context != m_tabs && (!context || context->GetParent() != m_tabs)))
                 return true;
             UIPage &page = getPage();
-            UIPopupMenu *const popup = new UIPopupMenu(&page);                         // operator new(0x178)
+            UIPopupMenu *const popup = new UIPopupMenu(&page);
             UIBaseObject *popupStyle = nullptr;                                        // UIWidget::FindPopupStyle (the page or its nearest parent widget)
             for (const UIWidget *w = &page; w && !popupStyle; w = w->GetParentWidget())
                 popupStyle = w->GetPopupStyle();
@@ -1172,7 +1173,7 @@ bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg
             popup->SetPopupLocation(popup->GetLocation());
             popup->AddCallback(this);
             UIMenuContext::PushContextWidget(popup, 0, true);
-            m_popupTabIndex = -1;                                                      // +0xd4
+            m_popupTabIndex = -1;
             if (overTab)
                 if (UIButton *const button = dynamic_cast<UIButton *>(context))
                     m_popupTabIndex = static_cast<int>(m_tabs->FindTabIndex(*button));
@@ -1192,7 +1193,7 @@ bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg
         {
             if (msg.Keystroke == UIMessage::Escape)
             {
-                if (getPage().IsEnabled() && m_input && m_input->IsSelected())       // page +0x7c bit 2, Input +0x7c bit 3
+                if (getPage().IsEnabled() && m_input && m_input->IsSelected())
                 {
                     updateInput(false, true, false);
                     return false;
@@ -1212,7 +1213,7 @@ bool SwgCuiChatWindowMediator::OnMessage(UIWidget *context, const UIMessage &msg
             return true;
         }
         // The Enter that reaches the Input box itself (the helper's page callback sees it first): the helper takes the line (CuiConsoleHelper::OnMessage: SetFocus, then
-        // processCurrentInput); a window without a helper uses the stand-in below.  Not part.
+        // processCurrentInput); a window without a helper uses the stand-in below.  Not part of the original's OnMessage.
         if (context == m_input && msg.Keystroke == UIMessage::Enter)
         {
             if (m_console)
@@ -1238,9 +1239,9 @@ void SwgCuiChatWindowMediator::OnPopupMenuSelection(UIWidget *context)
     if (!context || !context->IsA(TUIPopupMenu))                                       // vtable [0](0x1a)
         return;
     UIPopupMenu *const popup = static_cast<UIPopupMenu *>(context);
-    const int index = m_popupTabIndex;                                                 // +0xd4
+    const int index = m_popupTabIndex;
     m_popupTabIndex = -1;
-    const std::string &selection = popup->GetSelectedName();                          // popup +0x13c
+    const std::string &selection = popup->GetSelectedName();
     if (selection == kItemTabClone)
     {
         if (index >= 0)
@@ -1278,7 +1279,7 @@ void SwgCuiChatWindowMediator::OnPopupMenuSelection(UIWidget *context)
     }
     if (selection == kItemFont)
     {
-        CuiWorkspace *const workspace = getWorkspace();                               // 0x2c (uses its page +0x18)
+        CuiWorkspace *const workspace = getWorkspace();
         if (!workspace || !m_output)
             return;
         CuiFontSizer *const sizer = CuiFontSizer::createInto(workspace->getPage());
@@ -1291,7 +1292,7 @@ void SwgCuiChatWindowMediator::OnPopupMenuSelection(UIWidget *context)
         workspace->focusMediator(*sizer, true);
         return;
     }
-    if (selection == kItemTabResetDefaults && !m_resetDefaultsBox)                    // +0xd8 == 0
+    if (selection == kItemTabResetDefaults && !m_resetDefaultsBox)
     {
         m_resetDefaultsBox = CuiMessageBox::createYesNoBox(toUi(CuiChatHost::get().localize(confirmResetDefaults())), nullptr, true);
         if (m_resetDefaultsBox)
@@ -1306,12 +1307,12 @@ void SwgCuiChatWindowMediator::OnPopupMenuSelection(UIWidget *context)
 // the box closed; OK / Yes (completion 1 or 4): every tab goes and the default tabs come back with the localized "recreated" note
 void SwgCuiChatWindowMediator::onResetDefaultsClosed(const CuiMessageBox &box)
 {
-    if (&box != m_resetDefaultsBox)                                                    // +0xd8
+    if (&box != m_resetDefaultsBox)
         return;
-    m_callback.disconnect(m_resetDefaultsBox->getTransceiverClosed(), *this, &SwgCuiChatWindowMediator::onResetDefaultsClosed);   // the callback leaves the +0xc8 list
+    m_callback.disconnect(m_resetDefaultsBox->getTransceiverClosed(), *this, &SwgCuiChatWindowMediator::onResetDefaultsClosed);   // the callback leaves the callback list
     m_resetDefaultsBoxConnected = false;
     m_resetDefaultsBox = nullptr;
-    if (!box.completedAffirmative())                                                   // +0x2c == 4 || == 1
+    if (!box.completedAffirmative())
         return;
     for (int n = m_core->getTabCount(); n != 0; --n)
         delete removeTab(0);
@@ -1352,7 +1353,7 @@ void SwgCuiChatWindowMediator::createDefaultTabs(bool localizeNames)
         {
             text = CuiChatHost::get().localize(tabDefaultRecreated());
             text.append(1, static_cast<Unicode::unicode_char_t>(' '));
-            text += defaultChannel.getDisplayName();                                   // the channel's +0x1c
+            text += defaultChannel.getDisplayName();
         }
         SwgCuiChatWindow::Tab *const tab = m_core->addTab(defaultChannel, text);
         for (int i = 1; i < 6; ++i)
@@ -1381,7 +1382,7 @@ SwgCuiChatWindow::Tab *SwgCuiChatWindowMediator::removeTab(int index)
         Warning("No tab to remove there.");
     if (!isRootWindow() && m_core->getTabCount() == 0)
         deactivate();
-    saveSettings();                                                                    // vtable +0x14
+    saveSettings();
     return tab;
 }
 
@@ -1407,7 +1408,7 @@ void SwgCuiChatWindowMediator::onTabEditorChangeCompleted(const SwgCuiChatWindow
     SwgCuiChatWindow::Tab *const tab = SwgCuiChatWindow::staticFindChatTabByTabId(edited.getTabId(), core, index);
     if (tab && core == m_core)
         tab->copy(edited, false);
-    saveSettings();                                                                    // vtable +0x14
+    saveSettings();
 }
 
 bool SwgCuiChatWindowMediator::selectTabByTabId(int tabId)
@@ -1419,20 +1420,20 @@ bool SwgCuiChatWindowMediator::selectTabByTabId(int tabId)
         return false;
     core->setActiveTab(index);
     if (SwgCuiChatWindowMediator *const window = findByCore(*core))
-        if (CuiWorkspaceHost *const workspace = window->getContainingWorkspace())      // +0x2c
+        if (CuiWorkspaceHost *const workspace = window->getContainingWorkspace())
             workspace->focusMediator(*window, true);
     return true;
 }
 
 SwgCuiChatWindowMediator *SwgCuiChatWindowMediator::createNewWindow(int tabId, bool activate)
 {
-    CuiWorkspace *const workspace = getWorkspace();                                    // +0x2c
-    UIPage *const page = dynamic_cast<UIPage *>(getPage().DuplicateObject());          // vtable +0x6c (UIBaseObject -> UIPage)
+    CuiWorkspace *const workspace = getWorkspace();
+    UIPage *const page = dynamic_cast<UIPage *>(getPage().DuplicateObject());
     if (!page)
         return nullptr;
     page->SetParent(getPage().GetParent());
-    page->Link();                                                                      // vtable +0x68
-    SwgCuiChatWindowMediator *const window = new SwgCuiChatWindowMediator(*page, m_sceneType, false, tabId);     // operator new(0xe8); the constructor gets (page, +0xe4, 0, tabId)
+    page->Link();
+    SwgCuiChatWindowMediator *const window = new SwgCuiChatWindowMediator(*page, m_sceneType, false, tabId);     // page, the scene type, false, tabId
     page->SetParent(nullptr);
     if (activate)
     {
@@ -1441,7 +1442,7 @@ SwgCuiChatWindowMediator *SwgCuiChatWindowMediator::createNewWindow(int tabId, b
         {
             workspace->addMediator(*window);
             page->Link();
-            page->Pack();                                                              // vtable +0xec
+            page->Pack();
             workspace->focusMediator(*window, true);
         }
     }
@@ -1460,7 +1461,7 @@ SwgCuiChatWindowMediator *SwgCuiChatWindowMediator::moveTab(int index, const UIP
         // this window hides while the new one is placed when it gives away its only tab
         const bool onlyTab = m_core->getTabCount() == 1;
         if (onlyTab)
-            getPage().SetVisible(false);                                               // vtable +0xb4(0)
+            getPage().SetVisible(false);
         if (CuiWorkspace *const workspace = getWorkspace())
             workspace->positionMediator(*target, location, true);                      // workspace, target, location, 1
         if (onlyTab)
@@ -1480,7 +1481,7 @@ SwgCuiChatWindowMediator *SwgCuiChatWindowMediator::moveTab(int index, const UIP
             refreshActiveTab();
         }
     }
-    saveSettings();                                                                    // vtable +0x14
+    saveSettings();
     return target;
 }
 
@@ -1546,7 +1547,7 @@ void SwgCuiChatWindowMediator::resetDefaultFontSize()
     getWindows(CuiChatHost::get().isSpaceScene() ? 1 : 0, windows);
     if (windows.empty() || !windows.front()->m_output)
         return;
-    UIText &output = *windows.front()->m_output;                                       // +0x9c
+    UIText &output = *windows.front()->m_output;
     int size = 0;
     UITextStyle *const style = CuiFontSizer::findTextStyle(output, ConfigClientUserInterfaceChat::getChatWindowFontSizes(), std::string(),
                                                            CuiChatManager::getChatWindowFontSizeDefaultIndex(), size);
@@ -1573,7 +1574,7 @@ void SwgCuiChatWindowMediator::updateKeyClick()
 // ---------------------------------------------------------------------------------------------------------------------------------------------------
 void SwgCuiChatWindowMediator::onConsoleOutputGenerated(const CuiConsoleHelperOutputGenerated &output)
 {
-    if (&output.helper == m_console)                                                   // payload +0 == +0xbc
+    if (&output.helper == m_console)
     {
         m_core->appendTextToCurrentTab(output.str);
         output.processed = true;                                                       // payload +8
@@ -1594,7 +1595,7 @@ void SwgCuiChatWindowMediator::onCommandParserRequest(const std::string &command
 // the root window also keeps the ids of the torn-off windows of its scene type; every window keeps its tabs and the active tab
 void SwgCuiChatWindowMediator::saveSettings() const
 {
-    if (m_loadingSettings)                                                             // +0xe0
+    if (m_loadingSettings)
         return;
     CuiMediator::saveSettings();
     CuiChatHost &host = CuiChatHost::get();
@@ -1607,21 +1608,21 @@ void SwgCuiChatWindowMediator::saveSettings() const
         for (int i = 0; i < tornOff; ++i)
         {
             const SwgCuiChatWindowMediator *const window = findByCore(*list[static_cast<size_t>(i) + 1]);
-            char key[0x80];
+            char key[128];
             std::snprintf(key, sizeof(key), "%s_%d_%s", kSettingTornOffPrefix, i, kSettingTornOffIndex);
-            host.settingsSaveInteger(owner, key, window ? window->m_tabId : 0);        // +0xdc
+            host.settingsSaveInteger(owner, key, window ? window->m_tabId : 0);
         }
     }
     const int count = m_core->getTabCount();
     host.settingsSaveInteger(owner, kSettingTabCount, count);
     for (int i = 0; i < count; ++i)
         m_core->getTab(i)->saveTabSettings(owner, i);
-    host.settingsSaveInteger(owner, kSettingActiveTab, m_tabs ? static_cast<int>(m_tabs->GetActiveTab()) : 0);     // tabs +0x134
+    host.settingsSaveInteger(owner, kSettingActiveTab, m_tabs ? static_cast<int>(m_tabs->GetActiveTab()) : 0);
 }
 
 void SwgCuiChatWindowMediator::loadSettings()
 {
-    m_loadingSettings = true;                                                          // +0xe0
+    m_loadingSettings = true;
     CuiMediator::loadSettings();
     CuiChatHost &host = CuiChatHost::get();
     const std::string owner = getMediatorDebugName();
@@ -1631,7 +1632,7 @@ void SwgCuiChatWindowMediator::loadSettings()
         if (host.settingsLoadInteger(owner, kSettingNumWindowsTurnOff, tornOff))
             for (int i = 0; i < tornOff; ++i)
             {
-                char key[0x80];
+                char key[128];
                 std::snprintf(key, sizeof(key), "%s_%d_%s", kSettingTornOffPrefix, i, kSettingTornOffIndex);
                 int windowId = 0;
                 if (host.settingsLoadInteger(owner, key, windowId))

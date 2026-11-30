@@ -1,5 +1,5 @@
-// W2003Support.h -- TEST-ONLY helpers shared by the player profile tests: the in-memory IFF files (the "ghost" slot, the game language table), the environment of a player object test,
-// a creature whose "ghost" slot holds a PlayerObject, the command recorder behind ClientObjectExternals::hooks().enqueueCommand and the writers of the delta streams
+// W2003Support.h -- TEST-ONLY helpers shared by the player profile tests: the in-memory IFF files (the "ghost" slot, the game language table), the environment of a
+// player object test, a creature whose "ghost" slot holds a PlayerObject, the command recorder behind ClientObjectExternals::hooks().enqueueCommand and the writers of the delta streams
 // (u16 variable count, u16 variable index, the variable's delta) the server sends.  The variable indexes are the registration order of the constructors.
 #ifndef SWG_TESTS_W20_03_SUPPORT_H
 #define SWG_TESTS_W20_03_SUPPORT_H

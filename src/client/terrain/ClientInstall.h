@@ -33,9 +33,16 @@ struct ClientInstall
     {
         dir = clientDir;
         if (dir.empty() || !cfg.loadClientConfig(dir)) return false;
-        std::vector<TreeMount> m;
-        for (const ConfigFile::SearchTree &st : cfg.searchTrees()) { TreeMount t; t.file = st.file; t.sku = st.sku; t.priority = st.priority; m.push_back(t); }
-        vfs.mountTrees(dir, m, nullptr);
+        std::vector<TreeMount> mounts;
+        for (const ConfigFile::SearchTree &st : cfg.searchTrees())
+        {
+            TreeMount mount;
+            mount.file = st.file;
+            mount.sku = st.sku;
+            mount.priority = st.priority;
+            mounts.push_back(mount);
+        }
+        vfs.mountTrees(dir, mounts, nullptr);
         vfs.setLooseRoot(dir);
         return true;
     }

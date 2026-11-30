@@ -56,7 +56,7 @@ namespace GameMessageRouter
     uint64_t getRoutedCount();
     uint64_t getDroppedCount();
 
-    // What the router's listener does with a message type (the routing audit)
+    // What the router's listener does with a message type (the routing audit):
     //   RoleNone              the listener is not connected to the type
     //   RoleParseOnly         connected, but the sink only parses and counts the type (WorldSink::parseOnlyNames)
     //   RoleActsSceneInactive connected and acting, but the type is one of the scene object messages and no scene exists now (the predicate of
@@ -67,8 +67,8 @@ namespace GameMessageRouter
     // the listener as a MessageDispatch receiver (NULL before install); MessageManager::getConsumers lists it among the receivers of the types it is connected to
     const MessageDispatch::Receiver *listenerReceiver();
 
-    // Message types that appear in the captures of the original client and have no receiver yet.  `name` is the message type
-    // name, `owner` names the part of the client that is to connect its Listener to MessageDispatch.
+    // Message types that appear in the captures of the original client and have no receiver connected.  `name` is the message type
+    // name, `owner` names the component whose Listener would connect to it.
     struct PendingReceiver
     {
         const char *name;

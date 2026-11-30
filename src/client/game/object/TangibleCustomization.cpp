@@ -22,11 +22,11 @@ namespace
     {
         const bool wasInWorld = object.isInWorld();
         if (wasInWorld)
-            object.removeFromWorld();                                // vtable slot 3 (+0xc)
+            object.removeFromWorld();
         CustomizationDataProperty *const property = new CustomizationDataProperty(object);
         object.addProperty(*property);
         if (wasInWorld)
-            object.addToWorld();                                     // vtable slot 2 (+8)
+            object.addToWorld();
         return property->getCustomizationData();
     }
 

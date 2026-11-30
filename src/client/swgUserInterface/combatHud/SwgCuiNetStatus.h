@@ -27,7 +27,7 @@ public:
     virtual void update(float deltaTimeSecs);
 
 protected:
-    // vtable slots 9 / 10: without these overrides the window would never update and would show the page's design-time text.
+    // vtable slots 9 / 10: without them the window never updates and shows the page's design-time text.
     virtual void performActivate();
     virtual void performDeactivate();
 

@@ -39,7 +39,7 @@ SwgCuiResourceExtraction_Quantity::SwgCuiResourceExtraction_Quantity(UIPage &pag
     getCodeDataObject(TUIButton, m_buttonOk, "buttonOk", false);
     getCodeDataObject(TUIButton, m_buttonCancel, "buttonCancel", false);
     getCodeDataObject(TUISliderbar, m_slider, "slider", false);
-    getCodeDataObject(TUITextbox, m_textbox, "box.textBox", false);                   // TUITextbox is type 0x24
+    getCodeDataObject(TUITextbox, m_textbox, "box.textBox", false);                   // the string is "box.textBox"
     getCodeDataObject(TUIText, m_textResourceName, "textResourceName", false);        // FATAL "Unable to find CodeData object" when missing
     getCodeDataObject(TUIText, m_textRetrieval, "textRetrieval", false);
     getCodeDataObject(TUIText, m_textDiscard, "textDiscard", false);
@@ -115,11 +115,11 @@ void SwgCuiResourceExtraction_Quantity::setInfo(const NetworkId &resource, float
     m_discard = discard;
     m_amount = amount;
 
-    const int whole = static_cast<int>(std::floor(static_cast<double>(amount)));       // __ftol
+    const int whole = static_cast<int>(std::floor(static_cast<double>(amount)));       // floor
     m_slider->SetUpperLimit(whole, true);
     m_slider->SetValue(whole, false);
-    OnSliderbarChanged(m_slider);                                                      // vtable +0x48
-    m_textDiscard->SetVisible(discard);                                                // vtable +0xb4
+    OnSliderbarChanged(m_slider);
+    m_textDiscard->SetVisible(discard);
     m_textRetrieval->SetVisible(!discard);
 
     m_textResourceName->SetPreLocalized(true);

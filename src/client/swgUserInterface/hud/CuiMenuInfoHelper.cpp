@@ -1,4 +1,4 @@
-// CuiMenuInfoHelper.cpp -- see CuiMenuInfoHelper.h.  Every function carries its address.
+// CuiMenuInfoHelper.cpp -- see CuiMenuInfoHelper.h.
 #include "CuiMenuInfoHelper.h"
 
 #include "CuiMediatorHost.h"
@@ -20,16 +20,16 @@ namespace
     const UILowerString s_serverNotify("ServerNotify");
     const UILowerString s_rootIndex("RootIndex");
 
-    std::string itoaTen(int value)
+    std::string itoaTen(int value)                             // the value as decimal text
     {
         char buf[64];
         std::snprintf(buf, sizeof(buf), "%d", value);
         return buf;
     }
 
-    const float OutOfRangeOpacity = 0.5f;                      // 0x3f000000 stored by when the 0x4 flag is set
+    const float OutOfRangeOpacity = 0.5f;                      // the float 0x3f000000 stored when the out-of-range flag (0x4) is set
 
-    CuiMenuInfoHelper::Services &svc() { return CuiMenuInfoHelper::services(); }
+    CuiMenuInfoHelper::Services &menuServices() { return CuiMenuInfoHelper::services(); }
 }
 
 const UILowerString CuiMenuInfoHelper::DataProperties::ActualLabel = s_actualLabel;
@@ -69,20 +69,20 @@ void CuiMenuInfoHelper::clear()
     m_nextItemId = 1;
 }
 
-void CuiMenuInfoHelper::makeLabels(const ObjectMenuRequestData &omrd, UIString &actualLabel, UIString &label, int got, int rootIndex)
+void CuiMenuInfoHelper::makeLabels(const ObjectMenuRequestData &omrd, UIString &actualLabel, UIString &label, int gameObjectType, int rootIndex)
 {
     if (omrd.m_label.empty())
     {
-        if (omrd.m_menuItemType <= 0x42)
+        if (omrd.m_menuItemType <= 66)
         {
-            if (svc().getLocalizedLabel)
-                actualLabel = svc().getLocalizedLabel(omrd.m_menuItemType, got);
+            if (menuServices().getLocalizedLabel)
+                actualLabel = menuServices().getLocalizedLabel(omrd.m_menuItemType, gameObjectType);
             else
                 CuiMediatorHost::reportUnimplemented("CuiMenuInfoHelper::makeLabels: CuiMenuInfoTypes::getLocalizedLabel is not reconstructed");
         }
     }
-    else if (svc().decodeString)
-        actualLabel = svc().decodeString(omrd.m_label);
+    else if (menuServices().decodeString)
+        actualLabel = menuServices().decodeString(omrd.m_label);
     else
     {
         CuiMediatorHost::reportUnimplemented("CuiMenuInfoHelper::makeLabels: StringId::decodeString is not installed; the label is used as is");
@@ -217,12 +217,12 @@ bool CuiMenuInfoHelper::updateRanges(float range, const Object &object)
     for (DataVector::iterator it = m_dataVector.begin(); it != m_dataVector.end(); ++it)
     {
         float limit = 0.0f;
-        if (!svc().getRangeForMenuType)
+        if (!menuServices().getRangeForMenuType)
         {
             CuiMediatorHost::reportUnimplemented("CuiMenuInfoHelper::updateRanges: RadialMenuManager::getRangeForMenuType is not reconstructed");
             return false;
         }
-        if (!svc().getRangeForMenuType(it->m_menuItemType, limit))
+        if (!menuServices().getRangeForMenuType(it->m_menuItemType, limit))
             continue;
         if (range <= limit)
         {
@@ -242,7 +242,7 @@ bool CuiMenuInfoHelper::updateRanges(float range, const Object &object)
     return changed;
 }
 
-UIDataSource *CuiMenuInfoHelper::addItemToDataSourceContainer(UIDataSourceContainer &dsc, const ObjectMenuRequestData &omrd, int got)
+UIDataSource *CuiMenuInfoHelper::addItemToDataSourceContainer(UIDataSourceContainer &dsc, const ObjectMenuRequestData &omrd, int gameObjectType)
 {
     const std::string name = itoaTen(omrd.m_menuItemType);
     UIDataSource *ds = static_cast<UIDataSource *>(dsc.GetChild(name.c_str()));
@@ -255,7 +255,7 @@ UIDataSource *CuiMenuInfoHelper::addItemToDataSourceContainer(UIDataSourceContai
 
     UIString actualLabel;
     UIString label;
-    makeLabels(omrd, actualLabel, label, got, -1);
+    makeLabels(omrd, actualLabel, label, gameObjectType, -1);
     ds->SetProperty(UIPopupMenu::DataProperties::Text, label);
     ds->SetProperty(s_actualLabel, actualLabel);
     ds->SetPropertyBoolean(UIWidget::PropertyName::Enabled, omrd.isEnabled());
@@ -264,7 +264,7 @@ UIDataSource *CuiMenuInfoHelper::addItemToDataSourceContainer(UIDataSourceContai
     return ds;
 }
 
-void CuiMenuInfoHelper::populatePopupDataSourceContainer(UIDataSourceContainer &dsc, int id, bool putSelf, int got)
+void CuiMenuInfoHelper::populatePopupDataSourceContainer(UIDataSourceContainer &dsc, int id, bool putSelf, int gameObjectType)
 {
     if (id != 0 && putSelf)
     {
@@ -272,7 +272,7 @@ void CuiMenuInfoHelper::populatePopupDataSourceContainer(UIDataSourceContainer &
         if (!self)
             Warning("No self?");
         else
-            addItemToDataSourceContainer(dsc, *self, got);
+            addItemToDataSourceContainer(dsc, *self, gameObjectType);
     }
 
     DataVector rootItems;
@@ -282,7 +282,7 @@ void CuiMenuInfoHelper::populatePopupDataSourceContainer(UIDataSourceContainer &
     for (DataVector::const_iterator it = rootItems.begin(); it != rootItems.end(); ++it)
     {
         const ObjectMenuRequestData &omrd = *it;
-        UIDataSource *const ds = addItemToDataSourceContainer(dsc, omrd, got);
+        UIDataSource *const ds = addItemToDataSourceContainer(dsc, omrd, gameObjectType);
 
         DataVector childItems;
         getChildItems(omrd.m_id, childItems);
@@ -307,7 +307,7 @@ void CuiMenuInfoHelper::populatePopupDataSourceContainer(UIDataSourceContainer &
             subDsc->Clear();
         }
 
-        populatePopupDataSourceContainer(*subDsc, omrd.m_id, true, got);
+        populatePopupDataSourceContainer(*subDsc, omrd.m_id, true, gameObjectType);
         objectsToMoveToBottom.push_back(subDsc);
     }
 
@@ -315,7 +315,7 @@ void CuiMenuInfoHelper::populatePopupDataSourceContainer(UIDataSourceContainer &
         dsc.MoveChild(*it, UIBaseObject::Bottom);
 }
 
-void CuiMenuInfoHelper::updatePopupMenu(UIPopupMenu &popup, int got)
+void CuiMenuInfoHelper::updatePopupMenu(UIPopupMenu &popup, int gameObjectType)
 {
     UIDataSourceContainer *dsc = popup.GetDataSourceContainer();
     if (!dsc)
@@ -324,11 +324,11 @@ void CuiMenuInfoHelper::updatePopupMenu(UIPopupMenu &popup, int got)
         dsc->SetName("CuiMenuInfoHelperDataSourceContainer");
         popup.SetDataSourceContainer(dsc);
     }
-    populatePopupDataSourceContainer(*dsc, 0, false, got);
+    populatePopupDataSourceContainer(*dsc, 0, false, gameObjectType);
     popup.RecreateButtons();
 }
 
-void CuiMenuInfoHelper::updateRadialMenu(UIRadialMenu &radial, int got)
+void CuiMenuInfoHelper::updateRadialMenu(UIRadialMenu &radial, int gameObjectType)
 {
     UIDataSource *ds = radial.GetDataSource();
     if (!ds)
@@ -364,7 +364,7 @@ void CuiMenuInfoHelper::updateRadialMenu(UIRadialMenu &radial, int got)
 
         label.clear();
         actualLabel.clear();
-        makeLabels(omrd, actualLabel, label, got, actualRootIndex);
+        makeLabels(omrd, actualLabel, label, gameObjectType, actualRootIndex);
         data->SetProperty(UIPopupMenu::DataProperties::Text, label);
         data->SetProperty(s_actualLabel, actualLabel);
         data->SetPropertyBoolean(UIWidget::PropertyName::Enabled, omrd.isEnabled());
@@ -409,11 +409,11 @@ void CuiMenuInfoHelper::updateRadialMenu(UIRadialMenu &radial, int got)
             dataSource->SetPropertyBoolean(s_serverNotify, child.isServerNotify());
             dataSource->SetPropertyFloat(UIWidget::PropertyName::Opacity, omrd.isOutOfRange() ? OutOfRangeOpacity : 1.0f);
 
-            if (child.m_label.empty() && child.m_menuItemType < 0x43)
+            if (child.m_label.empty() && child.m_menuItemType < 67)
             {
                 label.clear();
                 actualLabel.clear();
-                makeLabels(child, actualLabel, label, got, -1);
+                makeLabels(child, actualLabel, label, gameObjectType, -1);
                 dataSource->SetProperty(UIPopupMenu::DataProperties::Text, label);
                 dataSource->SetProperty(s_actualLabel, actualLabel);
             }

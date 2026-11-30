@@ -1,5 +1,5 @@
 // InventoryTestSupport.h -- TEST-ONLY helpers of the inventory tests: a page loader that knows the widgets the inventory pages use (Page, Data, Text, Button, Table
-// and a stand-in for the VolumePage widget, because no library implements UIVolumePage), recording 3D list viewers, a scripted InventoryHost and a
+// and a stand-in for the VolumePage widget), recording 3D list viewers, a scripted InventoryHost and a
 // scripted container provider, and a small client object world (real ClientObjects in a volume container).
 #ifndef SWG_TESTS_INVENTORY_SUPPORT_H
 #define SWG_TESTS_INVENTORY_SUPPORT_H

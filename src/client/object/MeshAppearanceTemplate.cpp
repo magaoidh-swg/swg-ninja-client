@@ -32,7 +32,7 @@ namespace
     const Tag TAG_CNTR = TAG(C, N, T, R);
     const Tag TAG_RADI = TAG(R, A, D, I);
 
-    char s_crashText[0x208];                       // registered with CrashReportInformation::addStaticText by install
+    char s_crashText[520];                         // registered with CrashReportInformation::addStaticText by install
     bool s_disableShadowVolumeStreamerDetector;    // written, never read in the image
     bool s_disableShadowVolumeStreamerDetection;   // config key "disableShadowVolumeStreamerDetector", never read in the image
     int  s_maximumNumberOfShaders = 10;            // config key "maximumNumberOfShaders", never read in the image
@@ -44,14 +44,14 @@ void MeshAppearanceTemplate::install(const ConfigFile &config)
 {
     AppearanceTemplateList::assignBinding(TAG_MESH, &MeshAppearanceTemplate::create);
     s_crashText[0] = '\0';
-    ObjectExternals::hooks().crashReportAddStaticText(s_crashText);
+    ObjectExternals::hooks().crashReportAddDynamicText(s_crashText);
     s_maximumNumberOfShaders = config.getKeyInt(ClientObjectConfig::getSection(), "maximumNumberOfShaders", 0, 10);
     s_disableShadowVolumeStreamerDetection = config.getKeyBool(ClientObjectConfig::getSection(), "disableShadowVolumeStreamerDetector", 0, false);
     ExitChain::add(&MeshAppearanceTemplate::remove, "MeshAppearanceTemplate", 0, false);
 }
 
-// The original removes the crash report text (CrashReportInformation::removeDynamicText) and then the 'MESH' template binding; the binding is not
-// removed here.
+// the original calls CrashReportInformation::removeDynamicText on the crash text and then AppearanceTemplateList::removeBinding
+// with 'MESH'; this reconstruction does not remove the template binding here
 void MeshAppearanceTemplate::remove()
 {
     CrashReportInformation::removeDynamicText(s_crashText);
@@ -217,7 +217,7 @@ void MeshAppearanceTemplate::loadSphere(Iff &iff)
 // opens the .msh through the VFS, loads it and finishes the appearances that were created while the data was missing
 void MeshAppearanceTemplate::loadFromFile()
 {
-    std::snprintf(s_crashText, 0x207, "MeshAppearanceTemplate: %s\n", getName());
+    std::snprintf(s_crashText, 519, "MeshAppearanceTemplate: %s\n", getName());
     std::vector<uint8_t> data;
     if (!ClientObjectHost::get().readFile(getName(), data))                                                    // Iff::open(name, false)
         Fatal("MeshAppearanceTemplate: could not open %s", getName());
@@ -253,7 +253,7 @@ void MeshAppearanceTemplate::load(Iff &iff)
     const Extent *const extent = getExtent();
     if (extent)
     {
-        const BoxExtent *const boxExtent = dynamic_cast<const BoxExtent *>(extent);                              // extent, 0, Extent, BoxExtent, 0
+        const BoxExtent *const boxExtent = dynamic_cast<const BoxExtent *>(extent);                              // the runtime's dynamic_cast
         if (boxExtent)
             m_testModel = ClientObjectDpvs::createBoxModel(boxExtent->getBox());
     }
@@ -279,7 +279,7 @@ void MeshAppearanceTemplate::load_0003(Iff &iff) { loadVersionedSphereAndPrimiti
 static void copyExtentSphere(const Extent *extent, Sphere &sphere)
 {
     if (extent)
-        sphere = extent->getSphere();                                                                            // *(this + 0x28..0x34) = *(extent + 8..0x14)
+        sphere = extent->getSphere();
 }
 
 void MeshAppearanceTemplate::load_0004(Iff &iff)
@@ -322,19 +322,19 @@ void MeshAppearanceTemplate::prepareShadowVolume(MeshAppearance *appearance, boo
     if (host.shadowSkeletalShadowsIsZero() || host.shadowSkeletalShadowsIsOne())
     {
         // an owner that is contained by another object (carried, worn) casts no shadow of its own
-        const ContainedByProperty *const containedBy = owner->getContainedByProperty();                          // vtable slot 8 (+0x20)
+        const ContainedByProperty *const containedBy = owner->getContainedByProperty();
         if (containedBy && containedBy->getContainedBy())
             return;
     }
 
     if (!m_shadowVolume)
     {
-        m_shadowVolume = host.shadowVolumeCreate(usesVertexShader, getName());                                   // volume, usesVertexShader, 0, name
+        m_shadowVolume = host.shadowVolumeCreate(usesVertexShader, getName());                                   // the original's ShadowVolume constructor also takes a primitive type, 0 here
         for (int i = 0; i < m_shaderPrimitiveSetTemplate->getNumberOfLocalShaderPrimitiveTemplates(); ++i)
         {
             const ShaderPrimitiveSetTemplate::LocalShaderPrimitiveTemplate *const primitive = m_shaderPrimitiveSetTemplate->getLocalShaderPrimitiveTemplate(i);
             const ShaderTemplate *const shaderTemplate = primitive->getShaderTemplate();
-            if (shaderTemplate && shaderTemplate->castsShadows() && !shaderTemplate->containsPrecalculatedVertexLighting())   // slots 6 and 7
+            if (shaderTemplate && shaderTemplate->castsShadows() && !shaderTemplate->containsPrecalculatedVertexLighting())
                 host.shadowVolumeAddPrimitive(m_shadowVolume, primitive->getVertexBuffer(), primitive->getIndexBuffer());
         }
     }
@@ -363,7 +363,7 @@ void MeshAppearanceTemplate::renderShadowBlob(const Vector &position_o, float ra
         const BoxExtent *const extent = primitive->getCollisionExtent();
         if (!extent)
             continue;
-        const Sphere &sphere = extent->getSphere();                                                              // extent + 8 (center), + 0x14 (radius)
+        const Sphere &sphere = extent->getSphere();
         // x87 order: the differences, the reach and the sums stay in registers, (dz*dz + dy*dy) + dx*dx (X87Precision.h)
         const X87::Rounder rd;
         const double dx = rd(static_cast<double>(sphere.getCenter().x) - position_o.x);

@@ -1,4 +1,4 @@
-// Os.h -- operating-system services, NON-WINDOW subset only.
+// Os.h -- operating-system services: the non-window part (Os.cpp) and the window part (OsWindow.cpp).
 #ifndef SWG_FOUNDATION_OS_H
 #define SWG_FOUNDATION_OS_H
 
@@ -47,7 +47,7 @@ public:
     typedef bool (*BoolHook)();
     typedef void (*TwoIntHook)(int a, int b);
     typedef void (*RectListHook)(std::vector<Rect> *rects);
-    // Called first by the window procedure; a zero result swallows the message (the procedure returns 0).
+    // Called first by the window procedure; a zero result swallows the message (the procedure returns 0). stores it.
     typedef int (*MessageFilterHook)(void *window, unsigned message, uintptr_t wParam, intptr_t lParam);
 
     static void  installWindow(void *instance, const char *windowName, void *icon, void *smallIcon);   // Os::install + RegisterClassEx + CreateWindowEx
@@ -77,6 +77,12 @@ public:
     static void  setMessageFilterHookFunction(MessageFilterHook hook);
     static TwoIntHook getQueueCharacterHookFunction();
     static TwoIntHook getSetSystemMouseCursorPositionHookFunction();
+    // ORIGINAL DESIGN (no slot of the original): WM_DPICHANGED 0x2e0 / WM_GETDPISCALEDSIZE 0x2e4 of the application window, which Windows sends
+    // only to a per monitor DPI aware window ([ClientImprovements] dpiAware, DpiAwareness.h).  The hook returns true when it handled the message (*result is then the
+    // procedure's result); false, or no hook (the original's path, where the messages never come), passes the message to DefWindowProc.
+    typedef bool (*DpiMessageHook)(void *window, unsigned message, uintptr_t wParam, intptr_t lParam, intptr_t *result);
+    static void  setDpiMessageHookFunction(DpiMessageHook hook);
+    static DpiMessageHook getDpiMessageHookFunction();
     static void  callHooks(int x, int y);                                  // mouse position hooks
 
     static intptr_t __stdcall windowProc(void *window, unsigned message, uintptr_t wParam, intptr_t lParam);
@@ -108,6 +114,13 @@ public:
     static bool getCaptionClickedForTesting();
     static void setMouseInsideClientForTesting(bool inside);
     static void setCaptionClickedForTesting(bool clicked);
+
+    // ---- [ClientImprovements] fastMessagePump (ORIGINAL DESIGN, no counterpart in the original; FrameStartImprovements.h) ------------------------------------
+    // Off (the default; the original's path): the pump of -- PeekMessage(PM_NOREMOVE) finds a message, GetMessage takes it, TranslateMessage, DispatchMessage
+    // until a PeekMessage finds the queue empty.  On: one PeekMessage(PM_REMOVE) takes the message instead of the two calls; everything else is the same (the
+    // same messages in the same order in the same frame; an empty queue costs the same single PeekMessage).
+    static void setFastMessagePump(bool fast);
+    static bool isFastMessagePump();
 };
 
 #endif

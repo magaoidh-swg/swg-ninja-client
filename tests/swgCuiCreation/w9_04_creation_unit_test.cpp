@@ -1,6 +1,6 @@
 // w9_04_creation_unit_test -- behaviour of the character creation flow with hand-derived expectations.
 // The helper is exercised through the messages the original Listener receives (built with the real message classes), the screens through pages built from text with the
-// real widgets (the 3D viewer is a stand-in) and a scripted world behind SwgCuiCreationHost.  No client install needed.  Credentials are never used here.
+// real widgets (the 3D viewer is a stand-in) and a scripted world behind SwgCuiCreationHost.
 #include "TestHarness.h"
 #include "CreationTestSupport.h"
 

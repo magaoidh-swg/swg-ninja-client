@@ -1,7 +1,7 @@
 // PlayerShipControllerAutopilot.cpp -- the autopilot of PlayerShipController: roll level, fully level, turn to a heading, fly to a location, follow a ship.
 //
-// The floating point sequences of doAutopilot, doAutopilotRollLevel, doAutopilotTurnToHeading and the helpers keep the x87 evaluation order of the original:
-// values the original keeps in
+// Contains doAutopilot, doAutopilotRollLevel,
+// doAutopilotTurnToHeading and the helpers.  The floating point sequences keep the x87 evaluation order of the binary: values the original keeps in
 // registers stay doubles (X87::Rounder rounds every operation to the control word's precision), values it stores are rounded to float at the same points.
 #include "PlayerShipController.h"
 
@@ -117,7 +117,7 @@ ShipObject *PlayerShipController::getShipToFollow() const
     if (!object)
         return 0;
     ClientObject *const clientObject = object->asClientObject();
-    ShipObject *const ship = clientObject ? clientObject->asShipObject() : 0;   // vtable +0x74
+    ShipObject *const ship = clientObject ? clientObject->asShipObject() : 0;
     if (ship && ship->isEnemyFlagSet())
         return 0;
     return ship;
@@ -257,7 +257,7 @@ void PlayerShipController::doAutopilot(float &yawPosition, float &pitchPosition,
         const double dz = r(static_cast<double>(targetZ) - ownZ);
         float distance = F(std::sqrt(r(r(r(dz * dz) + r(dy * dy)) + r(dx * dx))));
         if (const Appearance *const targetAppearance = target->getAppearance())
-            distance = F(r(static_cast<double>(distance) - targetAppearance->getSphere()->getRadius()));   // vtable +8, +0xc
+            distance = F(r(static_cast<double>(distance) - targetAppearance->getSphere()->getRadius()));
         if (const Appearance *const ownAppearance = ship->getAppearance())
             distance = F(r(static_cast<double>(distance) - ownAppearance->getSphere()->getRadius()));
         const double outer = r(50.0 + 10.0);

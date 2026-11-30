@@ -10,25 +10,42 @@ namespace
     inline double d(float v) { return static_cast<double>(v); }
     inline float f(double v) { return static_cast<float>(v); }
 
+    // The helpers of the intersection functions round every product and sum to the x87 precision control (X87Precision.h
+    // identity at 53 bits, the retail 24 bit mode otherwise) WITH the x87's exponent range (Rounder::full): the float-range model
+    // (Rounder::operator()) would flush the ratio t0 / (t0 - t1) to zero, and denormalise the lerp, when a segment end lies within a denormal of the plane
+    // a triangle corner a few ulps off a bucket face at 0 in CollisionBuckets::build (intersectTriangleBox): the x87 keeps the
+    // 24-bit value there and the lerp lands exactly on the plane.  Inside the normal float range both models are the same.
     // ((p.x*nx + nz*p.z) + ny*p.y) + d  -- first point of the intersection functions
-    inline double distA(const Vector &n, float pd, const Vector &p) { const X87::Rounder r; return r(r(r(r(d(p.x) * n.x) + r(d(n.z) * p.z)) + r(d(n.y) * p.y)) + pd); }
+    inline double distA(const Vector &n, float pd, const Vector &p)
+    {
+        const X87::Rounder r;
+        return r.full(r.full(r.full(r.full(d(p.x) * n.x) + r.full(d(n.z) * p.z)) + r.full(d(n.y) * p.y)) + pd);
+    }
     // ((p.y*ny + p.x*nx) + nz*p.z) + d      -- second point of the intersection functions
-    inline double distB(const Vector &n, float pd, const Vector &p) { const X87::Rounder r; return r(r(r(r(d(p.y) * n.y) + r(d(p.x) * n.x)) + r(d(n.z) * p.z)) + pd); }
+    inline double distB(const Vector &n, float pd, const Vector &p)
+    {
+        const X87::Rounder r;
+        return r.full(r.full(r.full(r.full(d(p.y) * n.y) + r.full(d(p.x) * n.x)) + r.full(d(n.z) * p.z)) + pd);
+    }
     // ((p.z*nz + p.y*ny) + p.x*nx) + d      -- boolean tests and the t-only variants
-    // (every product and sum is rounded to the x87 precision control, X87Precision.h: identity at 53 bits, the retail 24 bit mode otherwise)
-    inline double distC(const Vector &n, float pd, const Vector &p) { const X87::Rounder r; return r(r(r(r(d(p.z) * n.z) + r(d(p.y) * n.y)) + r(d(p.x) * n.x)) + pd); }
+    inline double distC(const Vector &n, float pd, const Vector &p)
+    {
+        const X87::Rounder r;
+        return r.full(r.full(r.full(r.full(d(p.z) * n.z) + r.full(d(p.y) * n.y)) + r.full(d(p.x) * n.x)) + pd);
+    }
 
-    // (b - a) * t + a with every intermediate rounded to the x87 precision control
+    // (b - a) * t + a with every intermediate rounded to the x87 precision control.  t is a register value (24 bits at PC_24) that may lie below the
+    // float range; the product of two 24-bit values is exact in double, so one round24 is the x87's single rounding.
     inline Vector lerpPoint(const Vector &a, const Vector &b, double t)
     {
         const X87::Rounder r;
-        return Vector(f(r(r(r(d(b.x) - a.x) * t) + a.x)), f(r(r(r(d(b.y) - a.y) * t) + a.y)), f(r(r(r(d(b.z) - a.z) * t) + a.z)));
+        return Vector(f(r.full(r.full(r.full(d(b.x) - a.x) * t) + a.x)), f(r.full(r.full(r.full(d(b.y) - a.y) * t) + a.y)), f(r.full(r.full(r.full(d(b.z) - a.z) * t) + a.z)));
     }
     // t0 / (t0 - t1) with rounded intermediates
     inline double ratio(float t0, float t1)
     {
         const X87::Rounder r;
-        return r(d(t0) / r(d(t0) - t1));
+        return r.full(d(t0) / r.full(d(t0) - t1));
     }
 }
 
@@ -65,7 +82,11 @@ bool Plane::findIntersection(const Vector &p0, const Vector &p1, Vector &out) co
     const float t0 = f(e0), t1 = f(e1);
     if (e1 * t0 > 0.0)
         return false;
-    if (t0 == t1) { out = p1; return true; }
+    if (t0 == t1)
+    {
+        out = p1;
+        return true;
+    }
     out = lerpPoint(p0, p1, ratio(t0, t1));
     return true;
 }
@@ -77,7 +98,12 @@ bool Plane::findIntersection(const Vector &p0, const Vector &p1, Vector &out, fl
     const float t0 = f(e0), t1 = f(e1);
     if (e1 * t0 > 0.0)
         return false;
-    if (t0 == t1) { out = p0; tOut = 0.0f; return true; }
+    if (t0 == t1)
+    {
+        out = p0;
+        tOut = 0.0f;
+        return true;
+    }
     const double t = ratio(t0, t1);
     out = lerpPoint(p0, p1, t);
     tOut = f(t);
@@ -90,7 +116,11 @@ bool Plane::findIntersection(const Vector &p0, const Vector &p1, float &tOut) co
     const float t0 = f(e0), t1 = f(e1);
     if (e1 * t0 > 0.0)
         return false;
-    if (t0 == t1) { tOut = 0.0f; return true; }
+    if (t0 == t1)
+    {
+        tOut = 0.0f;
+        return true;
+    }
     tOut = f(ratio(t0, t1));
     return true;
 }
@@ -106,7 +136,11 @@ bool Plane::findDirectedIntersection(const Vector &p0, const Vector &p1, Vector 
     const float t0 = f(distA(m_normal, m_d, p0)), t1 = f(distB(m_normal, m_d, p1));
     if (!(t0 >= 0.0f) || !(t1 <= 0.0f))
         return false;
-    if (t0 == t1) { out = p1; return true; }
+    if (t0 == t1)
+    {
+        out = p1;
+        return true;
+    }
     out = lerpPoint(p0, p1, ratio(t0, t1));
     return true;
 }
@@ -116,7 +150,12 @@ bool Plane::findDirectedIntersection(const Vector &p0, const Vector &p1, Vector 
     const float t0 = f(distA(m_normal, m_d, p0)), t1 = f(distB(m_normal, m_d, p1));
     if (!(t0 >= 0.0f) || !(t1 <= 0.0f))
         return false;
-    if (t0 == t1) { out = p0; tOut = 0.0f; return true; }
+    if (t0 == t1)
+    {
+        out = p0;
+        tOut = 0.0f;
+        return true;
+    }
     const double t = ratio(t0, t1);
     tOut = f(t);
     out = lerpPoint(p0, p1, t);
@@ -128,7 +167,11 @@ bool Plane::findDirectedIntersection(const Vector &p0, const Vector &p1, float &
     const float t0 = f(distC(m_normal, m_d, p0)), t1 = f(distC(m_normal, m_d, p1));
     if (!(t0 >= 0.0f) || !(t1 <= 0.0f))
         return false;
-    if (t0 == t1) { tOut = 0.0f; return true; }
+    if (t0 == t1)
+    {
+        tOut = 0.0f;
+        return true;
+    }
     tOut = f(ratio(t0, t1));
     return true;
 }

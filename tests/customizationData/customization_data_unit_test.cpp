@@ -1,5 +1,5 @@
 // customization_data_unit_test.cpp -- behavioural tests of CustomizationData, the variable family and CustomizationDataProperty.
-// Expected values are derived by hand, NOT from running the code under test.
+// Expected values are derived by hand from the behaviour of the original, NOT from running the code under test.
 #include "CustomizationTestSupport.h"
 #include "BasicRangedIntCustomizationVariable.h"
 #include "Colors.h"

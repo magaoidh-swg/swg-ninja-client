@@ -1,4 +1,4 @@
-// TrackingDynamics.cpp -- see TrackingDynamics.h.  alter / getDistanceToTargetSquared read from the assembly.
+// TrackingDynamics.cpp -- see TrackingDynamics.h.  alter / getDistanceToTargetSquared follow the assembly.
 #include "TrackingDynamics.h"
 #include "DynamicsCommon.h"
 #include "ExitChain.h"
@@ -17,7 +17,7 @@ namespace
 
 void TrackingDynamics::install()
 {
-    s_memoryBlockManager = new MemoryBlockManager("TrackingDynamics memoryBlockManager", true, 0x30, 0, 0, 0);
+    s_memoryBlockManager = new MemoryBlockManager("TrackingDynamics memoryBlockManager", true, memoryBlockElementSize<TrackingDynamics>(0x30), 0, 0, 0);
     ExitChain::add(&TrackingDynamics::remove, "TrackingDynamics::remove", 0, false);
 }
 

@@ -1,5 +1,5 @@
 // GameNetwork.h -- the clientGame network hub: owns the login server and connection server connections, the login token and the user / cluster state, listens to
-// the connection messages and routes the scene start, the object controller messages and the server parameters; every other package sends through it.
+// the connection messages and routes the scene start, the object controller messages and the server parameters; every other library sends through it.
 //
 #ifndef SWG_CLIENT_GAME_GAMENETWORK_GAMENETWORK_H
 #define SWG_CLIENT_GAME_GAMENETWORK_GAMENETWORK_H
@@ -76,7 +76,7 @@ public:
     // ---- test seams (no counterpart in the original) ------------------------------------------------------------------------------
     // the shared send stream bytes of the last GameNetwork::send
     static size_t getLastSendSizeForTesting();
-    // the cluster name that the next ConnectionServerConnectionOpened makes the central server name (connectConnectionServer stores it, +0x44)
+    // the cluster name that the next ConnectionServerConnectionOpened makes the central server name (connectConnectionServer stores it)
     static void setPendingCentralServerNameForTesting(const std::string &name);
     static const std::string &getPendingCentralServerNameForTesting();
     static bool getAcceptSceneCommandForTesting();

@@ -1,6 +1,6 @@
-// w9_10_resource_type_unit_test -- behaviour of ResourceTypeManager with expectations derived by hand from the original's behaviour
-// (see src/client/game/resource/ResourceTypeManager.h).  The resource class tree is a SYNTHETIC
-// datatables/resource/resource_tree.iff (the loader builds the real ResourceClassObjects from it); the string table "client" is in memory.
+// w9_10_resource_type_unit_test -- behaviour of ResourceTypeManager with expectations derived by hand from the original's behaviour.
+// The resource class tree is a SYNTHETIC
+// datatables/resource/resource_tree.iff (the loader of the reconstruction builds the real ResourceClassObjects from it); the string table "client" is in memory.
 #include "TestHarness.h"
 #include "CraftingTestSupport.h"
 
@@ -237,7 +237,7 @@ namespace
         CHECK(!warned("type with no parent"));
         CHECK(label == W("untouched"));
 
-        ResourceTypeManager::install();       // binds the type parent lookup of ResourceIconManager (it calls findTypeParent)
+        ResourceTypeManager::install();       // binds the type parent lookup of ResourceIconManager (calls findTypeParent)
         ResourceTypeManager::clear();
         Universe::remove();
         IffSource::setProvider(nullptr);

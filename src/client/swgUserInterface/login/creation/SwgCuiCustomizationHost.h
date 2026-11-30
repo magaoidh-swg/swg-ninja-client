@@ -1,5 +1,5 @@
 // SwgCuiCustomizationHost.h -- the seams between the species / appearance screens of character creation (SwgCuiAvatarCreation, SwgCuiAvatarCustomize2 and their base
-// SwgCuiAvatarCustomizationBase) and the packages that own the classes they call into.
+// SwgCuiAvatarCustomizationBase) and the libraries that own the classes they call into.
 #ifndef SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CREATION_SWGCUICUSTOMIZATIONHOST_H
 #define SWG_CLIENT_SWGUSERINTERFACE_LOGIN_CREATION_SWGCUICUSTOMIZATIONHOST_H
 
@@ -53,15 +53,15 @@ namespace SwgCuiCustomizationHost
         std::function<UIWidget *()> createViewer;
         // CuiIconManager::createObjectIcon(object, 0): a viewer widget that shows `object`
         std::function<UIWidget *(void *object)> createObjectIcon;
-        // UIVolumePage::CenterChild (not part of the UIVolumePage class here)
+        // UIVolumePage::CenterChild (not part of the volume page class)
         std::function<void(UIWidget *volumePage, UIWidget *child)> volumePageCenterChild;
 
         // ---- objects (handle = ClientObject * / CreatureObject * / TangibleObject *) ------------------------------------------------------------------------------
         std::function<CustomizationData *(void *object)> fetchCustomizationData;            // a fetched reference, null when the object has none
         std::function<bool(void *object)> isCreature;                                       // dynamic_cast<CreatureObject *> succeeds
-        std::function<void(void *creature)> setMoodUi;                                      // sets the animation mood "ui" of the creature
+        std::function<void(void *creature)> setMoodUi;                                      // sets the animation mood "ui"
         std::function<float(const void *pedestal)> getPedestalBoxTop;                       // BoxExtent::getTop of the pedestal's appearance extent; NaN when it has no box
-        std::function<void(void *object, float x, float y, float z)> moveInObjectSpace;     // rotate_l2p + Object::move_p: Object::move_o
+        std::function<void(void *object, float x, float y, float z)> moveInObjectSpace;     // rotate_l2p, then Object::move_p: Object::move_o
         std::function<NetworkId(const void *object)> getNetworkId;
         std::function<Unicode::String(const void *object)> getLocalizedName;
         std::function<std::string(const void *object)> getAppearanceTemplateName;           // the appearance's template name, empty when it has none

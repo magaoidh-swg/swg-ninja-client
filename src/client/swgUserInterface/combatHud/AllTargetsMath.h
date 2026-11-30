@@ -105,7 +105,7 @@ namespace AllTargetsMath
         return true;
     }
 
-    // The arrow rotation (in turns) of for a target centre.  Space: the direction in camera space, normalised, atan2(x, y) / 2pi.  Ground: the angle of the
+    // The arrow rotation (in turns) for a target centre.  Space: the direction in camera space, normalised, atan2(x, y) / 2pi.  Ground: the angle of the
     // direction to the target in the ground plane minus the camera's forward angle (atan2(forward.x, forward.z), stored as a float), divided by 2pi.  The fpatan
     // result stays in extended precision; the subtraction and the division are 24 bit.
     inline float arrowRotation(bool space, const CombatHud::CameraFrame &frame, const float target[3])
@@ -134,7 +134,7 @@ namespace AllTargetsMath
         return dz * dz + dy * dy + dx * dx;
     }
 
-    // The size / opacity of one status window (between the call): `distanceSquaredToCamera` is the squared distance from the
+    // The size / opacity of one status window: `distanceSquaredToCamera` is the squared distance from the
     // camera, `range` the targeting range.  fade = 1 - (d - range / 2) / (range - range / 2) beyond half the range (else 1);  x = max(1 - d^2 / range, 0);  the size
     // is (minimum + trunc(x * span)) per axis.
     struct StatusLayout

@@ -22,11 +22,11 @@ void CuiMissionManager::formatLocationString(Unicode::String &locationStr, const
     const StringId sid("planet_n", waypointPlanet);
     if (waypointPlanet.empty())
     {
-        locationStr = CuiStringIdsMission::unknown_planet().localize();                        // ECX
+        locationStr = CuiStringIdsMission::unknown_planet().localize();
         return;
     }
 
-    const std::string currentPlanet = host.getSceneId();                                       // Game::getSceneId, compared with std::string ==
+    const std::string currentPlanet = host.getSceneId();                                       // Game::getSceneId
     if (currentPlanet != waypointPlanet)
     {
         const StringId region = host.getRegionAtPoint(waypointPlanet, location.getCoordinates());
@@ -91,7 +91,7 @@ void CuiMissionManager::formatTimeSpan(Unicode::String &str, int hours)
         UIUtils::FormatLong(tmp, days);
         str += tmp;
         str.push_back(static_cast<Unicode::String::value_type>(' '));
-        CuiStringIdsAvatarUi::token_days().localize(tmp);                                       // ECX
+        CuiStringIdsAvatarUi::token_days().localize(tmp);
         str += tmp;
         if (hoursRemaining != 0)
         {
@@ -104,7 +104,7 @@ void CuiMissionManager::formatTimeSpan(Unicode::String &str, int hours)
         UIUtils::FormatLong(tmp, hoursRemaining);
         str += tmp;
         str.push_back(static_cast<Unicode::String::value_type>(' '));
-        CuiStringIdsAvatarUi::token_hours().localize(tmp);                                      // ECX
+        CuiStringIdsAvatarUi::token_hours().localize(tmp);
         str += tmp;
     }
 }
@@ -114,7 +114,7 @@ void CuiMissionManager::formatMoney(Unicode::String &str, int amount)
     Unicode::String tmp;
     UIUtils::FormatLong(str, amount);
     str.push_back(static_cast<Unicode::String::value_type>(' '));
-    CuiStringIdsAvatarUi::token_currency().localize(tmp);                                       // ECX
+    CuiStringIdsAvatarUi::token_currency().localize(tmp);
     str += tmp;
 }
 
@@ -131,7 +131,7 @@ void CuiMissionManager::formatSuccessRate(Unicode::String &str, int rate)
     str.push_back(static_cast<Unicode::String::value_type>('%'));
     str.push_back(static_cast<Unicode::String::value_type>(' '));
     Unicode::String tmp;
-    CuiStringIdsMission::success_rate().localize(tmp);                                          // ECX
+    CuiStringIdsMission::success_rate().localize(tmp);
     str += tmp;
 }
 

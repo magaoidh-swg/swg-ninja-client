@@ -1,7 +1,7 @@
 // world_messages_unit_test.cpp -- behavioural tests of the world / space / misc message classes (src/shared/network/messages/world).
 //
-// Independent expectations (nothing here compares the implementation with itself):
-//   * hand-assembled wire bytes written from the layouts of the original constructors / pack functions
+// Independent oracles (nothing here compares the implementation with itself):
+//   * hand-assembled wire bytes written from the layouts recovered from the original constructors / pack functions
 //   * pack -> unpack -> pack round trips with random members (must reproduce every byte and consume the whole buffer)
 //   * the Packed* ship values against closed-form expectations
 #include "CharacterMessages.h"
@@ -9,7 +9,7 @@
 #include "MiscServerClientMessages.h"
 #include "ShipMessages.h"
 #include "WorldControllerMessages.h"
-using namespace WorldControllerPayload; // these payloads live in their own namespace (they would otherwise clash with other message libraries)
+using namespace WorldControllerPayload; // the payloads live in a namespace of their own (their names would otherwise clash with another message library's)
 
 #include <cmath>
 #include <cstdio>

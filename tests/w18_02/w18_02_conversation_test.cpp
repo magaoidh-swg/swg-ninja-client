@@ -1,14 +1,15 @@
 // w18_02_conversation_test -- the NPC conversation end to end with the bytes the Core3 server writes
-// (its packets StartNpcConversation.h, NpcConversationMessage.h, StringList.h, StopNpcConversation.h and NpcConversation{Start,Select,Stop}Command.h) and the real receivers of the client:
+// (MMOCoreORB/src/server/zone/packets/object/StartNpcConversation.h, NpcConversationMessage.h, StringList.h, StopNpcConversation.h and
+// NpcConversation{Start,Select,Stop}Command.h) and the real receivers of the client:
 //
 //   the player talks to an NPC (radial menu CONVERSE_START / the "conversationStart" command) -> "npcConversationStart" at the NPC
-//   -> StartNpcConversation (controller message 0xDD)   ObjControllerMessage -> ControllerWireBridge::makeQueueData -> PlayerCreatureController::handleMessage ->
+//   StartNpcConversation (controller message 0xDD)  ObjControllerMessage -> ControllerWireBridge::makeQueueData -> PlayerCreatureController::handleMessage ->
 //      PlayerMessageBindings -> CuiConversationManager::setTarget
-//   -> NpcConversationMessage (0xDF)   a Unicode line, or Core3's StringIdChatParameter (the out-of-band prose package after a NUL) -> issueMessage -> the NPC "says" it
-//   -> StringList (0xE0)   the response list -> setResponses (ResponsesChanged, the console text)
-//   -> the player picks a response (the conversationResponseN actions, the conversation menu) -> "npcConversationSelect" with the index as Core3's
+//   NpcConversationMessage (0xDF)  a Unicode line, or Core3's StringIdChatParameter (the out-of-band prose package after a NUL) -> issueMessage -> the NPC "says" it
+//   StringList (0xE0)  the response list -> setResponses (ResponsesChanged, the console text)
+//   the player picks a response (the conversationResponseN actions, the conversation menu) -> "npcConversationSelect" with the index as Core3's
 //      Integer::valueOf reads it
-//   -> StopNpcConversation (0xDE) / "conversationStop" -> "npcConversationStop"
+//   StopNpcConversation (0xDE) / "conversationStop" -> "npcConversationStop"
 //
 // No client install needed (the string tables are missing: StringId::localize gives "[table]:text").
 #include "TestHarness.h"
@@ -271,7 +272,7 @@ namespace
         CHECK_EQ(emits.count("responses"), 1);
         CHECK(emits.count("console:0    @conversation/c_newbie_hunter:s_1101\n1    Goodbye.\n") == 1);
 
-        // the player picks the second response (hot key 2 -> the action conversationResponse1 -> respond): "npcConversationSelect" with "1", Integer::valueOf reads it
+        // the player picks the second response (hot key 2 -> the action conversationResponse1 -> respond): "npcConversationSelect" with "1", Integer::valueOf reads it;
         // the list is gone until the server sends the next one
         g_queue->sent.clear();
         emits.log.clear();

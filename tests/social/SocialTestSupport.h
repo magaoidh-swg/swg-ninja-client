@@ -1,5 +1,5 @@
-// SocialTestSupport.h -- TEST-ONLY helpers of the mail, group and lottery tests: a page loader that knows the real widgets the mail / group / lottery pages use (Page, Data, Text, Textbox
-// Button, Image, Composite, Table) plus a stand-in for the VolumePage widget (UIVolumePage is not implemented), the recording SocialHost, a table model
+// SocialTestSupport.h -- TEST-ONLY helpers of the mail / group / lottery tests: a page loader that knows the real widgets the mail / group / lottery pages use (Page, Data, Text, Textbox,
+// Button, Image, Composite, Table) plus a stand-in for the VolumePage widget (the code base has no UIVolumePage), the recording SocialHost, a table model
 // builder and string helpers.
 #ifndef SWG_TESTS_SOCIAL_SUPPORT_H
 #define SWG_TESTS_SOCIAL_SUPPORT_H

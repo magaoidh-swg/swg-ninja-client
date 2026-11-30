@@ -1,4 +1,4 @@
-// CuiStringIdsPersistentMessage.cpp -- see CuiStringIdsPersistentMessage.h (GENERATED).
+// CuiStringIdsPersistentMessage.cpp -- generated code (see CuiStringIdsPersistentMessage.h).
 #include "CuiStringIdsPersistentMessage.h"
 
 namespace CuiStringIdsPersistentMessage

@@ -5,6 +5,7 @@
 #define SWG_CLIENT_GAME_DYNAMICS_DEADRECKONINGMODELOMNIDIRECTIONAL_H
 
 #include "DeadReckoningModel.h"
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class DeadReckoningModelOmniDirectional : public DeadReckoningModel
 {
@@ -15,8 +16,6 @@ public:
     virtual void computeTransform(float t, Transform &transform_w) const;
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(DeadReckoningModelOmniDirectional) == 0x7c, "DeadReckoningModelOmniDirectional adds no data");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(DeadReckoningModelOmniDirectional) == 0x7c, "DeadReckoningModelOmniDirectional adds no data");
 
 #endif

@@ -1,11 +1,15 @@
 // CuiCombatActions.h -- CuiCombatManager::install / remove and the twelve CuiActions of the combat manager (target cycling), over the real game classes.
 //
-// Contents: install / remove, the CuiAction dispatcher (CuiCombatManager::CuiCombatManagerAction), the Game::SCENE_CHANGED Listener, the callback class with its
-// three callbacks (IncapacityChanged, LookAtTargetChanged, LookAtTargetLost), the target predicates, selectTargets, the two choosers, acquireNearestTarget,
-// cycleGroupTarget, the look-at history (previous / next / push), the ship component target cycling, setCombatTarget, getCombatTarget, the single player attack
-// and the eight action stubs.
 //
-// The twelve action ids and what they do (in the dispatcher order):
+//   install remove the CuiAction dispatcher (CuiCombatManager::CuiCombatManagerAction, vtable: 0 deleting destructor
+//   1 performAction) the Game::SCENE_CHANGED Listener
+//   the callback class the three callbacks (IncapacityChanged, LookAtTargetChanged, LookAtTargetLost)
+//   the target predicates selectTargets the two choosers
+//   acquireNearestTarget cycleGroupTarget the look-at history (previous / next / push)
+//   the ship component target cycling setCombatTarget getCombatTarget the single player attack
+//   the eight action stubs
+//
+// The twelve action ids and what they do (in the dispatcher's order)
 //   cycleTargetInward  acquire(attackable, backward)  cycleTargetOutward  acquire(attackable, forward)
 //   cycleTargetNext  look-at history, forward  cycleTargetPrev  look-at history, backward (rotates the list)
 //   cycleTargetGroupPrev  cycleGroupTarget(-1)  cycleTargetGroupNext  cycleGroupTarget(+1)
@@ -102,7 +106,7 @@ public:
     static const CachedNetworkId &getCombatTarget();                                 // the look-at target of the player creature, the invalid id without one
     static bool singlePlayerAttack(const NetworkId &target);                         // the body of the client side "attack" command
 
-    // state the install resets (nothing in the original reads it)
+    // state the install resets (nothing in the original reads them)
     static unsigned int getCombatQueueSequenceId();
     static const CachedNetworkId &getLastTargetedIdInQueue();
 

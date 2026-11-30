@@ -1,7 +1,8 @@
 // particle_unit_test -- behaviour tests of the clientParticle data classes on hand-built IFF images.
 //
 // Every loader version, the write -> load round trip of every class, the default values, the six emitter shapes (distribution properties and
-// determinism with the global generator), colour ramp sampling (exact numbers), texture UVs, the config clamps and the error paths are exercised.
+// determinism with the global generator), colour ramp sampling (exact numbers), texture UVs, the config clamps and the error paths are exercised.  The
+// numbers expected here follow the behaviour of the original client.
 #include "crash_trace.h"
 #include "AppearanceTemplateList.h"
 #include "ColorRamp.h"
@@ -1033,7 +1034,7 @@ namespace
             {
                 CHECK(p->getParticleEffectDescription()->getScale() == 2.0f && p->getParticleEffectDescription()->getName() == "appearance/test.prt");
                 CHECK(p->isInfiniteLooping() == p->getParticleEffectDescription()->isInfiniteLooping());
-                CHECK(p->createAppearance() == nullptr);   // no appearance until the particle runtime registers its factory
+                CHECK(p->createAppearance() == nullptr);   // UNIMPLEMENTED until the runtime package registers its factory
             }
             AppearanceTemplateList::release(t);
         }

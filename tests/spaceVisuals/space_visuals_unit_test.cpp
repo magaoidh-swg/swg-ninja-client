@@ -1,6 +1,6 @@
 // space_visuals_unit_test -- behaviour tests of src/client/game/spaceVisuals that need no client install.
-// Expected values are derived by hand from the behaviour documented in the headers.
-//   NebulaVisualQuad (fields), its UV table; NebulaVisualQuadShaderGroup sphere / sort / range
+// Expected values are derived by hand from the documented behaviour of the original (see the comments in the headers).
+//   NebulaVisualQuad (fields), its UV table; NebulaVisualQuadShaderGroup sphere / sort / range;
 //   ZoneMapObject coordinate maps and the membrane setters; ZoneMapSpaceStationTable; the SpaceVisualsExternals defaults.
 #include "TestHarness.h"
 

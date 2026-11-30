@@ -28,7 +28,7 @@ namespace
     using SwgCuiOptExternals::getOne;
     using SwgCuiOptExternals::getTrue;
 
-    // the default getter of the many check boxes without a configured default
+    // the default getters of the many check boxes without a configured default
     int getOneInt() { return 1; }
 
     Unicode::String wide(const std::string &narrow) { return Unicode::narrowToWide(narrow); }
@@ -350,7 +350,7 @@ SwgCuiOptMisc::~SwgCuiOptMisc()
 
 namespace
 {
-    bool s_detailObjects = false;       // zero in the image (the "detail objects" box has no owner: the flag is written and read only by the pane's own functions)
+    bool s_detailObjects = false;       // initially false (the "detail objects" box has no owner: the flag is written and read only by the pane's own functions)
     void setDetailObjects(bool b) { s_detailObjects = b; }
     bool getDetailObjects() { return s_detailObjects; }
 }
@@ -456,7 +456,7 @@ namespace
 
     float getJoystickDeadZoneDefault() { return 0.1f; }
     float getPovHatSnapAngleDefault() { return 60.0f; }
-    float getPovHatSnapAngleDegrees()   // fld 180 / fdiv pi / fmul the stored radians; the caller stores the register as a float
+    float getPovHatSnapAngleDegrees()   // 180 / pi times the stored radians at x87 precision, rounded to a float by the caller
     {
         X87::Rounder q;
         return static_cast<float>(q(q(180.0 / static_cast<double>(3.14159274f)) * static_cast<double>(CuiPreferences::getPovHatSnapAngle())));
@@ -473,7 +473,7 @@ SwgCuiOptControls::SwgCuiOptControls(UIPage &page)
     OPT_SLIDER(sliderMouseInertia, "sliderMouseInertia");
     registerSlider(*sliderMouseInertia, &CuiPreferences::setCameraInertia, &CuiPreferences::getCameraInertia, &ConfigClientUserInterface::getCameraInertia, 0.0f, 30.0f);
     OPT_SLIDER(sliderDeadZone, "sliderDeadZone");
-    registerSlider(*sliderDeadZone, XI(deadZone), 0, 0x2bc);
+    registerSlider(*sliderDeadZone, XI(deadZone), 0, 700);
 
     OPT_CHECK(checkInvertMouseLook, "checkInvertMouseLook");
     registerCheckbox(*checkInvertMouseLook, XB(invertMouseLook));

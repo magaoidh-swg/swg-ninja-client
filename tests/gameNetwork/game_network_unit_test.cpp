@@ -1,5 +1,5 @@
 // game_network_unit_test.cpp -- behaviour tests of the GameNetwork hub (message listener, state, scene start, controller routing, status lines, sync stamp helpers).
-// Expectations derive from the behaviour of the original client, never from the implementation under test.
+// Expectations derive from the behaviour of the original, never from the implementation itself.
 // The connection layer (sockets) is the loopback test's business; here the messages the connections emit are emitted by hand through a MessageDispatch::Emitter,
 // exactly like ClientGameNetworkConnection::onReceive / the status handlers do.
 #include "TestHarness.h"
@@ -207,7 +207,7 @@ namespace
         CHECK_EQ(hl().clearedAttributes, 1);
         CHECK_EQ(sink.connection.size(), static_cast<size_t>(1));
         CHECK(!sink.connection.empty() && sink.connection[0]);
-        // closed: the central name is emptied, the transceiver runs with TRUE again (the original stores the constant 1)
+        // closed: the central name is emptied, the transceiver runs with TRUE again
         emitStatus("ConnectionServerConnectionClosed");
         CHECK(GameNetwork::getCentralServerName().empty());
         CHECK_EQ(sink.connection.size(), static_cast<size_t>(2));
@@ -217,8 +217,8 @@ namespace
         CHECK_EQ(sink.connection.size(), static_cast<size_t>(2));
         CHECK_EQ(sink.login.size(), static_cast<size_t>(2));
 
-        // a very long name is cut at 127 characters + NUL by the 128 byte status buffer (an implementation choice: the original leaves the _vsnprintf result of
-        // 128 characters unterminated; the behaviour is identical below 128 characters)
+        // a very long name is cut at 127 characters + NUL by the 128 byte status buffer (a deliberate difference: the original leaves the _vsnprintf result of
+        // 128 characters unterminated; identical below 128 characters)
         GameNetwork::setPendingCentralServerNameForTesting(std::string(300, 'c'));
         emitStatus("ConnectionServerConnectionOpened");
         CHECK_EQ(std::strlen(GameNetwork::getClusterCrashText()), static_cast<size_t>(127));
@@ -377,7 +377,7 @@ namespace
             MessageQueue::Data *data = 0;
             c->getMessage(0, &message, &value, &data, &flags);
             CHECK_EQ(message, 0x71);                       // DataTransform
-            CHECK_EQ(flags, (0x23u & ~1u) | 4u);           // 0x462fd?: flags & 0xfffffffe | 4
+            CHECK_EQ(flags, (0x23u & ~1u) | 4u);           // flags & 0xfffffffe | 4
             CHECK(data != 0);
             uint32_t bits;
             std::memcpy(&bits, &value, 4);

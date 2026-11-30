@@ -3,7 +3,7 @@
 // rates) and a halo billboard that always faces the camera.
 //
 //
-// Functions:
+// Function map (original -> here):
 //   LocalShaderPrimitive(appearance, transform, shader, vertexBuffer) deleting dtor / dtor getPosition_w (zero)
 //   getDepthSquaredSortKey (squared distance of the appearance position to the camera) vertex buffer sort key prepareToView
 //   prepareToDraw (appearance transform * band transform, buffer) draw (drawTriangleStrip)
@@ -23,6 +23,7 @@
 #include "Transform.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class PlanetAppearanceTemplate;
 class ShaderPrimitive;
@@ -86,8 +87,6 @@ private:
     DPVS::Object                   *m_dpvsObject;                 // +0xec
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(PlanetAppearance) == 0xf0, "PlanetAppearance is 0xf0 bytes (PlanetAppearanceTemplate::createAppearance allocates 0xf0)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(PlanetAppearance) == 0xf0, "PlanetAppearance is 0xf0 bytes (PlanetAppearanceTemplate::createAppearance allocates 0xf0)");
 
 #endif

@@ -1,5 +1,6 @@
 // CuiTextManager.h -- text drawn in screen space: the names over heads, the fly text and damage numbers, the "GOD MODE" mark and the system status string.  The overlays
 // enqueue a text with its screen position, depth (the multimap key), distance and style; CuiManager::render draws the queue far to near and clears it.
+//
 #ifndef SWG_CLIENT_CUIGAME_OVERLAYS_CUITEXTMANAGER_H
 #define SWG_CLIENT_CUIGAME_OVERLAYS_CUITEXTMANAGER_H
 

@@ -1,8 +1,7 @@
 // TemplateLoadHelpers.h -- the Iff choreography shared by every generated load().
 //
 //   Each helper factors out a run of Iff calls that is repeated verbatim in all 33 loaders of the original
-//   (SharedObjectTemplate::load, SharedTangibleObjectTemplate::load ... and the
-//   struct loaders):
+//   (SharedObjectTemplate::load, SharedTangibleObjectTemplate::load ... and the struct loaders):
 //     readDerv:         enterForm(any) ; enterChunk(any) ; read string (base template filename) ; exitChunk ; exitForm
 //     enterParamForm:   enterForm(any) ; enterChunk(any) ; int32 parameter count ; exitChunk
 //     per parameter:    enterChunk(any) ; read_string(name) ; dispatch on name ; exitChunk(true)

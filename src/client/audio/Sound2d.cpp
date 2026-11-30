@@ -33,7 +33,7 @@ namespace
 
     void releaseIndexPool(Sound2d::IndexPool *pool) { s_indexPools.push_back(pool); }
 
-    // createIndexPools pre-creates 10 pools; destroyIndexPools deletes every free pool.
+    // createIndexPools pre-creates 10 pools; destroyIndexPools deletes every free pool
     void createIndexPools()
     {
         s_indexPools.reserve(10);
@@ -114,7 +114,7 @@ Sound2d::Sound2d(const Sound2dTemplate *soundTemplate, const SoundId &soundId)
     , m_indexPool(nullptr)
     , m_indexPoolDepth(0)
 {
-    // m_loopCount := random in [loopCountMin, loopCountMax]  (vtable 0x3c / 0x40, Random::random() % (range + 1))
+    // m_loopCount := random in [loopCountMin, loopCountMax]  (Random::random() % (range + 1))
     const int loopCountMax = m_template->getLoopCountMax();
     const int loopCountMin = m_template->getLoopCountMin();
     const int range = (loopCountMax - loopCountMin) + 1;
@@ -156,12 +156,12 @@ bool Sound2d::shouldPlayNow() const
 void Sound2d::alter(float deltaTime)
 {
     if (m_endOfSample)
-        reset();                                                    // vtable slot 25
+        reset();
 
-    if (!isDeletable())                                             // vtable slot 22
+    if (!isDeletable())
     {
         if (m_manualFadeOutStarted)
-            stop(m_fadeOutTime, false);                             // vtable slot 3
+            stop(m_fadeOutTime, false);
 
         if (m_currentStartDelay <= 0.0f)
         {
@@ -485,7 +485,7 @@ bool Sound2d::getSampleTime(float &timeCurrent, float &timeTotal)
 void Sound2d::startSample()
 {
     if (m_stoppedOutOfRange)
-        reset();                                                    // vtable +0x64
+        reset();
     m_obstructionPercent = isObstructed() ? 1.0f : 0.0f;
     m_occlusionPercent = isOccluded() ? 1.0f : 0.0f;
     if (Audio::queueSample(this, false))
@@ -495,7 +495,7 @@ void Sound2d::startSample()
         m_sampleStarted = true;
         return;
     }
-    endOfSample();                                                  // vtable +8
+    endOfSample();
 }
 
 void Sound2d::setupNextSample()
@@ -509,7 +509,7 @@ void Sound2d::setupNextSample()
     switch (m_template->getPlayOrder())
     {
     case SoundTemplate::PO_random:
-        m_sampleIndex = std::rand() % count;                        // CRT rand (0x131e??: _rand)
+        m_sampleIndex = std::rand() % count;                        // CRT rand
         break;
     case SoundTemplate::PO_inOrder:
         ++m_sampleIndex;

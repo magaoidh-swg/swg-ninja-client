@@ -1,5 +1,5 @@
 // ShipObjectDestruction.h -- the timed destruction sequence of a ship whose client data file has a destruction sequence (DSEF: the capital ships, the
-// stations, the big transports).  ShipObject::startShipDestructionSequence creates one (operator new 0xf0) instead of breaking the
+// stations, the big transports).  ShipObject::startShipDestructionSequence creates one (sizeof 0xf0) instead of breaking the
 // ship apart at once; the object follows the ship, plays the ambient sounds of the sequence around it, cuts the hull along the breakpoint planes of the
 // client data file one after the other (each plane counts down its own time, explosions play along the plane on the hull and on every child object meanwhile),
 // re-cuts the pieces with random planes, and ends with the finale effect over the box of all pieces (alter returns AlterResult::cms_kill).
@@ -15,6 +15,7 @@
 #include "Watcher.h"
 
 #include <vector>
+#include "../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class AxialBox;
 class CellProperty;
@@ -55,7 +56,7 @@ public:
 
         void resetExplosionTimer(float minimumDelay, float maximumDelay);
         bool playSequenceExplosions(Object &object);                        // the object and each child object
-        bool playSequenceExplosion(Object &object, const Plane &plane);
+        bool playSequenceExplosion(Object &object, const Plane &objectPlane);
     };
 
     // a piece that still has planes to be cut along (0x18 bytes: a Watcher<Object>, the planes, the owner)
@@ -92,7 +93,7 @@ public:
     };
 
     // the seams the sequence reaches the world through (production defaults: Game::getCamera, ClientEffectTemplate::createClientEffect
-    // followed by ClientEffect::setUniformScale, execute (slot 1) and delete (slot 0)); tests install recorders
+    // followed by ClientEffect::setUniformScale, execute and delete); tests install recorders
     struct Hooks
     {
         Object *(*getCamera)();
@@ -102,10 +103,10 @@ public:
     static Hooks &hooks();
     static void resetHooks();
 
-    // the pure arithmetic parts, for the tests (each reproduces the evaluation order and the float stores of the original)
+    // the pure arithmetic parts, for tests (each reproduces the evaluation order and the float stores of the original)
     struct Math
     {
-        // A random plane through the box of the object; `point` (if given) gets the random point the plane runs through (the floats the original leaves at [ebp-0xc] ..)
+        // a random plane through the box of the object; `point` (if given) gets the random point the plane runs through (the floats the original leaves on its stack)
         static Plane randomPlane(const AxialBox &box, Vector *point = 0);
         // up to the collision: the line across the object through the plane's point nearest the box center, turned by 2 pi * the time left
         // fraction, then the end turned a random 0.9 pi .. 1.1 pi further; swapped when it runs away from the camera.  Object space.
@@ -116,7 +117,7 @@ public:
         static void splitMotion(const Vector &velocity, const Vector &spinRates, const Vector &planeNormal, const Vector &planeNormal_w, float radius,
                                 Vector &frontVelocity, Vector &frontSpin, Vector &backVelocity, Vector &backSpin);
         static Vector splitCenter(const AxialBox &frontBox, const AxialBox &backBox);                         // the split effect
-        static float boxRadius(const AxialBox &box);   // |(max - min) / 2| as the original stores it ((z*z + x*x) + y*y, fsqrt)
+        static float boxRadius(const AxialBox &box);   // |(max - min) / 2| as the cut stores it ((z*z + x*x) + y*y, square root)
     };
 
     // a random entry of the sequence explosions; `scale` the size over its nominal size (1 without one).  NULL without a sequence / entries.
@@ -163,6 +164,6 @@ private:
     const ClientDataFile *m_clientDataFile;                       // +0xec
 };
 
-static_assert(sizeof(ShipObjectDestruction::TimedPlane) == 0x24, "TimedPlane is the 0x24 byte element of the original's vector (its size is computed as bytes / 0x24)");
+SWG_ORIGINAL_LAYOUT(sizeof(ShipObjectDestruction::TimedPlane) == 0x24, "TimedPlane is the 0x24 byte element of the original's vector (its code divides the byte size by 0x24)");
 
 #endif

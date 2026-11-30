@@ -1,6 +1,5 @@
-# UITreeView, UITreeViewStyle, UITreeView::DataNode and the UIDeformer classes.  Every test name starts with
-# "w13_05_" (ctest -R w13_05_).
-#   w13_05_uitreeview_test            hand-derived behaviour of the data nodes, the tree rows / selection / hit test / input, the style, the wave / HUD / rotate deformers, the
+# UITreeView, UITreeViewStyle, UITreeView::DataNode and the UIDeformer classes.  Every test name starts with "w13_05_" (ctest -R w13_05_).
+#   w13_05_uitreeview_test            hand-derived behaviour of the data nodes, the tree rows / selection / hit test / input, the style, the wave / HUD / rotate deformers and the
 #                                     loader (a DeformerWave in a page is an effector object that never takes the keyboard focus)
 # As part of the top-level build: add_subdirectory(uiTreeView) in tests/CMakeLists.txt.
 get_filename_component(SWG_W13_05_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)

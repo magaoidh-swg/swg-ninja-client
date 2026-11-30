@@ -42,8 +42,8 @@ bool PriorityPlaybackScriptManager::submitPlaybackScript(PlaybackScript *playbac
     {
         const int submittedPriority = playbackScript->getPriority();
         const int maxCurrentPriority = getMaxPlaybackScriptPriority(s_playbackScripts);
-        // `iVar7 < iVar6` or (equal priority and rand % 0x65 > 0x32): the submitted script is thrown away
-        if (submittedPriority < maxCurrentPriority || (maxCurrentPriority == submittedPriority && (Random::random() % 0x65) > 0x32))
+        // a lower priority, or an equal priority and a coin toss (random % 101 > 50): the submitted script is thrown away
+        if (submittedPriority < maxCurrentPriority || (maxCurrentPriority == submittedPriority && (Random::random() % 101) > 50))
         {
             delete playbackScript;
             return false;

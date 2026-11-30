@@ -1,4 +1,4 @@
-// SwgCuiPlanetMapMath.h -- the coordinate arithmetic of the planet map screen, as free functions so that they can be compared with the original machine code.
+// SwgCuiPlanetMapMath.h -- the coordinate arithmetic of the planet map screen, as free functions so that they can be tested on their own.
 //
 // The planet map shows a page ("pagePlanet") whose scroll extent is the size of the map picture.  A world position (x, z) in metres is converted to a pixel of that
 // picture with the planet's map size W x H (m_mapWidth / m_mapHeight, +0xd0 / +0xd4: the planet is centred on the origin, z grows upwards, the pixel y downwards); the zoom
@@ -34,7 +34,7 @@ namespace SwgCuiPlanetMapMath
     {
         const X87::Rounder q;
         if (extent.x != 0)
-            scaleX = static_cast<float>(detail::div(q, static_cast<double>(point[0]), static_cast<double>(extent.x)));     // fild / fidiv / fstp dword
+            scaleX = static_cast<float>(detail::div(q, static_cast<double>(point[0]), static_cast<double>(extent.x)));     // int / int, stored as a float
         if (extent.y != 0)
             scaleY = static_cast<float>(detail::div(q, static_cast<double>(point[1]), static_cast<double>(extent.y)));
     }
@@ -43,7 +43,7 @@ namespace SwgCuiPlanetMapMath
     inline void scrollTarget(const Extent &extent, float scaleX, float scaleY, int pageWidth, int pageHeight, int offsetX, int offsetY, int out[2])
     {
         const X87::Rounder q;
-        const int x = SwgCuiDatapadUtil::ftolTruncate(detail::mul(q, static_cast<double>(extent.x), static_cast<double>(scaleX)));     // fild / fmul dword / __ftol
+        const int x = SwgCuiDatapadUtil::ftolTruncate(detail::mul(q, static_cast<double>(extent.x), static_cast<double>(scaleX)));     // int * float, truncated
         const int y = SwgCuiDatapadUtil::ftolTruncate(detail::mul(q, static_cast<double>(extent.y), static_cast<double>(scaleY)));
         out[0] = x - (offsetX + pageWidth / 2);
         out[1] = y - (offsetY + pageHeight / 2);
@@ -54,8 +54,8 @@ namespace SwgCuiPlanetMapMath
     {
         const X87::Rounder q;
         const double half = 0.5;
-        const float fx = static_cast<float>(detail::add(q, detail::mul(q, static_cast<double>(mapWidth), half), static_cast<double>(position.x)));    // fstp dword [ebp-0x14]
-        const float fz = static_cast<float>(detail::add(q, detail::mul(q, static_cast<double>(mapHeight), half), static_cast<double>(position.z)));   // fstp dword [ebp-0xc]
+        const float fx = static_cast<float>(detail::add(q, detail::mul(q, static_cast<double>(mapWidth), half), static_cast<double>(position.x)));    // stored as a float
+        const float fz = static_cast<float>(detail::add(q, detail::mul(q, static_cast<double>(mapHeight), half), static_cast<double>(position.z)));   // stored as a float
         const int ox = SwgCuiDatapadUtil::ftolTruncate(detail::mul(q, detail::div(q, static_cast<double>(fx), static_cast<double>(mapWidth)), static_cast<double>(extent.x)));
         const int oy = SwgCuiDatapadUtil::ftolTruncate(detail::mul(q, detail::div(q, static_cast<double>(fz), static_cast<double>(mapHeight)), static_cast<double>(extent.y)));
         out[0] = ox;
@@ -70,10 +70,10 @@ namespace SwgCuiPlanetMapMath
         const double ratioX = extent.x != 0 ? detail::div(q, static_cast<double>(point[0]), static_cast<double>(extent.x)) : 0.0;   // fild / fidiv (kept in the register)
         float ratioZ = 0.0f;
         if (extent.y != 0)
-            ratioZ = static_cast<float>(detail::div(q, static_cast<double>(extent.y - point[1]), static_cast<double>(extent.y)));    // fidiv, fstp dword
+            ratioZ = static_cast<float>(detail::div(q, static_cast<double>(extent.y - point[1]), static_cast<double>(extent.y)));    // int / int, stored as a float
         const double x = detail::mul(q, ratioX, static_cast<double>(mapWidth));
         const double z = detail::mul(q, static_cast<double>(ratioZ), static_cast<double>(mapHeight));
-        out[0] = static_cast<float>(detail::sub(q, x, detail::mul(q, static_cast<double>(mapWidth), half)));                          // fsubr st(2); fstp dword
+        out[0] = static_cast<float>(detail::sub(q, x, detail::mul(q, static_cast<double>(mapWidth), half)));                          // stored as a float
         out[1] = 0.0f;
         out[2] = static_cast<float>(detail::sub(q, z, detail::mul(q, static_cast<double>(mapHeight), half)));
     }

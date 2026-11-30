@@ -17,7 +17,7 @@
 
 namespace
 {
-    const Tag s_tagMain = 0x4d41494e;       // 'MAIN', the tag of StaticShader::getTexture
+    const Tag s_tagMain = 0x4d41494e;       // 'MAIN', the texture tag StaticShader::getTexture is asked for
 
     class EngineIconAssetProvider : public IconAssetProvider
     {
@@ -46,11 +46,11 @@ namespace
         virtual void disableAsynchronousLoader() { ClientObjectHost::get().asynchronousLoaderDisable(); }
         virtual void enableAsynchronousLoader() { ClientObjectHost::get().asynchronousLoaderEnable(); }
 
-        virtual void *createAppearance(const void *appearanceTemplate) { return static_cast<const AppearanceTemplate *>(appearanceTemplate)->createAppearance(); }   // vtable +4
+        virtual void *createAppearance(const void *appearanceTemplate) { return static_cast<const AppearanceTemplate *>(appearanceTemplate)->createAppearance(); }
 
-        virtual void destroyAppearance(void *appearance) { delete static_cast<Appearance *>(appearance); }                                           // slot 0
+        virtual void destroyAppearance(void *appearance) { delete static_cast<Appearance *>(appearance); }
 
-        // a new Object (0xa0 bytes), then Object::setAppearance; the entry's Watcher<Object> (+0x34 of the map node, here the watcher kept per object).
+        // A new Object, then Object::setAppearance.  The original keeps a Watcher<Object> in the map entry; here a watcher is kept per object.
         // A watcher stays in the map after its object is gone (cleared by the object's destructor), so the question "is it alive" keeps its answer; a later object at the
         // same address replaces it.
         virtual void *createObjectWithAppearance(void *appearance)
@@ -69,7 +69,7 @@ namespace
             const std::map<Object *, Watcher<Object> *>::const_iterator it = m_objects.find(o);
             if (it != m_objects.end() && it->second->getPointer() == nullptr)
                 return;                                                                 // already deleted elsewhere: the watcher was cleared
-            delete o;                                                                   // slot 0; the watcher in the map reads null from now on
+            delete o;                                                                   // the watcher in the map reads null from now on
         }
 
         // false once the watcher was cleared (the object was deleted); an object this provider did not create has no watcher and counts as alive

@@ -1,6 +1,6 @@
 // outline_unit.inc -- behaviour tests of the structure outline objects (ClientPathObject, ClientBattlefieldMarkerOutlineObject, ClientStructureFootprintObject) and
-// their notifications (part of structure_unit_test.cpp).  Expectations derive from the behaviour of the original and from the three data files of the
-// client install, whose bytes are quoted below; the edge geometry is worked out by hand.
+// their notifications (part of structure_unit_test.cpp).  Expectations derive from the behaviour of the original and from three data files of the
+// game, whose bytes are quoted below; the edge geometry is worked out by hand.
 
 namespace outlineunit
 {
@@ -207,9 +207,9 @@ namespace outlineunit
         for (size_t i = 0; i < 6 && i < points.size(); ++i)
             CHECK(near3(points[i], expected[i][0], 0.0f, expected[i][1], 0.0f));
 
-        // the chain breaks right after the last element was taken: re-reads the stale slot past the end (still the edge taken last) and drops the
-        // remaining edges from the back, pushing that edge's start once per dropped edge.  The original copies nothing for a
-        // negative count, then does end -= 16:  [A (0,0)->(1,0), B (5,5)->(6,5), C (1,0)->(2,0)]  ->  A, C (last), stale C (B dropped)
+        // the chain breaks right after the last element was taken: the original re-reads the stale slot past the end (still the edge taken last) and drops the
+        // remaining edges from the back, pushing that edge's start once per dropped edge (it copies nothing for a
+        // negative count, then end -= 16):  [A (0,0)->(1,0), B (5,5)->(6,5), C (1,0)->(2,0)]  ->  A, C (last), stale C (B dropped)
         {
             typedef ClientStructureFootprintObject::Edge E;
             std::vector<E> tailEdges;

@@ -16,7 +16,7 @@ Projectile::Projectile(const AppearanceTemplate *appearanceTemplate, const Clien
     : Object(), m_lastCellObject(), m_lastCellProperty(nullptr), m_lastPosition_w(), m_target(), m_speed(0.0f), m_firstAlter(true), m_expirationTime(0.0f), m_elapsedTime(0.0f),
       m_createdFireClientEffect(false), m_fireClientEffectTemplate(fireClientEffectTemplate), m_missHitNothingClientEffectTemplate(missHitNothingClientEffectTemplate), m_unusedDc(0)
 {
-    setAppearance(appearanceTemplate->createAppearance());                       // vtable +4 of the template (a null template is not tested by the original)
+    setAppearance(appearanceTemplate->createAppearance());                       // a null template is not tested by the original
     if (m_fireClientEffectTemplate)
         m_fireClientEffectTemplate->fetch();
     if (m_missHitNothingClientEffectTemplate)
@@ -45,13 +45,13 @@ Projectile::~Projectile()
 void Projectile::setFacing(const CellProperty *startCell, const Vector &startPosition_w, const Vector &endPosition_w)
 {
     if (getParentCell() != startCell)
-        setParentCell(const_cast<CellProperty *>(startCell));                    // vtable +0x34
+        setParentCell(const_cast<CellProperty *>(startCell));
 
     Vector start_p = startPosition_w;
     if (startCell != CellProperty::getWorldCellProperty())
         start_p = startCell->getOwner().getTransform_o2w().rotateTranslate_p2l(startPosition_w);   // the cell owner's space
     CellProperty::setPortalTransitionsEnabled(false);
-    setPosition_p(start_p);                                                       // writes +0x5c / +0x6c / +0x7c, vtable +0x50
+    setPosition_p(start_p);
     CellProperty::setPortalTransitionsEnabled(true);
     lookAt_o(rotateTranslate_w2o(endPosition_w));                                 // looks at the end position in the projectile's object space
 }

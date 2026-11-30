@@ -1,7 +1,9 @@
-# Tests of engine core remainders: the TCP transport of sharedNetwork, MultiShape / Triangle3d / MultiFractal members, the CrashReportInformation lists,
-# the default ObjectTemplate::createObject factory.  One ctest regex selects them all:  ^w21_04_
-#   w21_04_unit_test   behaviour worked out independently of the code
-#   w21_04_tcp_test    a Service and Connections talking over real TCP on 127.0.0.1 through TcpServer / TcpClient (only 127.0.0.1 is contacted)
+# Tests: engine core remainders (the TCP transport of sharedNetwork, MultiShape / Triangle3d / MultiFractal members, the CrashReportInformation lists,
+# the default ObjectTemplate::createObject factory).  One ctest regex selects them all:  ^w21_04_
+#   w21_04_unit_test       behaviour worked out independently of the code
+#   w21_04_tcp_test        a Service and Connections talking over real TCP on 127.0.0.1 through TcpServer / TcpClient (only 127.0.0.1 is contacted)
+#   w21_04_graphics_test   Graphics::drawExtent through the recording graphics plugin
+#   w21_04_bindings_test   the production default of the GameNetwork crash report hooks
 cmake_minimum_required(VERSION 3.16)
 
 foreach(dep swg_shared_collision swg_shared_terrain swg_shared_crash_report swg_shared_network_connection swg_shared_object_template swg_shared_math swg_client_graphics_core swg_client_game_game_network swg_client_game_object_template)

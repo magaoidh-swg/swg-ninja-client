@@ -4,6 +4,8 @@
 //
 #ifndef SWG_CLIENT_GRAPHICS_CORE_VERTEXBUFFERVECTOR_H
 #define SWG_CLIENT_GRAPHICS_CORE_VERTEXBUFFERVECTOR_H
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
+#include "../../ClientGraphics/EngineObjectLayout.h"         // the fields the graphics plugin reads, per architecture
 
 class HardwareVertexBuffer;
 
@@ -37,10 +39,16 @@ private:
 
     BufferList                     *m_vertexBuffers;    // +0
     VertexBufferVectorGraphicsData *m_graphicsData;     // +4
+
+public:
+    // the fields the graphics plugin reads by offset (EngineObjectLayout.h), on every architecture
+    static void pluginLayoutChecks()
+    {
+        SWG_PORTABLE_LAYOUT(offsetof(VertexBufferVector, m_vertexBuffers) == EngineObjectLayout::VertexBufferVector::vertexBuffers &&
+                            offsetof(VertexBufferVector, m_graphicsData) == EngineObjectLayout::VertexBufferVector::graphicsData, "VertexBufferVector: the fields the plugin reads");
+    }
 };
 
-#if defined(_M_IX86) || defined(__i386__)
-static_assert(sizeof(VertexBufferVector) == 8, "VertexBufferVector is 8 bytes (the plugin reads +0 and +4)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(VertexBufferVector) == 8, "VertexBufferVector is 8 bytes (the plugin reads +0 and +4)");
 
 #endif

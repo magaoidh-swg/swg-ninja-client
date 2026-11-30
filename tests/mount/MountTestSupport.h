@@ -1,5 +1,5 @@
 // MountTestSupport.h -- shared helpers of the mount tests: the check macros, synthetic data tables for the three saddle tables, fake hardpoint
-// objects that stand in for HardpointObject (clientObject, not part of this library) and an independent ordering model of the saddle tables.
+// objects that stand in for HardpointObject (clientObject) and an independent ordering model of the saddle tables.
 #pragma once
 
 #include "CrcStrings.h"
@@ -157,7 +157,7 @@ namespace mounttest
         return *x == *y ? 0 : (*x < *y ? -1 : 1);
     }
 
-    // a stand-in for HardpointObject (clientObject): an Object with a hardpoint name -
+    // a stand-in for HardpointObject (clientObject): an Object with a hardpoint name
     class FakeHardpointObject : public Object
     {
     public:

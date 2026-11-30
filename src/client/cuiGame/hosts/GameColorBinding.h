@@ -1,6 +1,6 @@
 // GameColorBinding.h -- the colour category of a game object for its name and radar blip: CuiGameColorManager::findTypeForObject and findColorForObject,
-// which walk the live object state (the player's look-at target and defenders, the pvp flags, the group, the object type, the faction).
-// The table of colours and the name blink bookkeeping are CuiGameColorManager's (src/client/cuiGame/text).
+// which walk the live object state (the player's look-at target and defenders, the pvp flags, the group, the object type, the faction).  The
+// table of colours and the name blink bookkeeping are CuiGameColorManager's (src/client/cuiGame/text).
 #ifndef SWG_CLIENT_CUIGAME_HOSTS_GAMECOLORBINDING_H
 #define SWG_CLIENT_CUIGAME_HOSTS_GAMECOLORBINDING_H
 

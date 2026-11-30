@@ -16,6 +16,8 @@ if(TARGET swg_client_terrain AND TARGET swg_shared_terrain_appearance AND NOT TA
     target_include_directories(swg_client_terrain_appearance PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
     target_link_libraries(swg_client_terrain_appearance PUBLIC swg_client_terrain swg_shared_terrain_appearance swg_shared_terrain swg_shared_object swg_shared_collision
                           swg_shared_utility_services swg_shared_config swg_shared_math swg_shared_foundation swg_shared_diagnostics swg_client_render_world swg_client_graphics_core swg_client_graphics_render)
+    # [ClientImprovements] safeTeardown is read through the shared reader (ClientProceduralTerrainAppearance::configureSafeTeardown)
+    target_link_libraries(swg_client_terrain_appearance PRIVATE swg_shared_client_improvements)
     target_compile_features(swg_client_terrain_appearance PUBLIC cxx_std_17)
     if(MSVC)
         target_compile_options(swg_client_terrain_appearance PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)

@@ -13,8 +13,8 @@ public:
     SwgCuiContainerProviderPoi();
     virtual ~SwgCuiContainerProviderPoi();
 
-    virtual void getObjectVector(ObjectWatcherVector &owv);
-    virtual void setObjectSorting(const IntVector &iv);
+    virtual void getObjectVector(ObjectWatcherVector &objects);
+    virtual void setObjectSorting(const IntVector &sortedIndices);
 
 private:
     bool populateFromData();

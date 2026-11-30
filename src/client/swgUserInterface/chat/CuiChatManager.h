@@ -57,7 +57,7 @@ public:
     static Unicode::String prosify(const ChatAvatarId &actor, const ChatAvatarId &target, const ChatAvatarId &other, const StringId &stringId);
     static Unicode::String prosify(const ChatAvatarId &actor, const ChatAvatarId &target, const StringId &stringId);
     static Unicode::String prosify(const ChatAvatarId &actor, const StringId &stringId);
-    static Unicode::String prosify(const ChatAvatarId &actor, const Unicode::String &otherTxt, const StringId &stringId);
+    static Unicode::String prosify(const ChatAvatarId &actor, const Unicode::String &otherText, const StringId &stringId);
 
     static Callback &getChatFontSizeCallback();
     static Callback &getChatBoxKeyClickCallback();

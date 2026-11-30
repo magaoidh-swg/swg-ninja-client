@@ -8,6 +8,7 @@
 #include "Projectile.h"
 #include "Vector.h"
 #include "Watcher.h"
+#include "../../../../shared/foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class CellProperty;
 class ClientEffectTemplate;
@@ -80,8 +81,6 @@ private:
     unsigned m_unused144;                                      // +0x144 (not written)
 };
 
-#if defined(_M_IX86)
-static_assert(sizeof(ShipProjectile) == 0x148, "ShipProjectile is 0x148 bytes (the element size of its MemoryBlockManager)");
-#endif
+SWG_ORIGINAL_LAYOUT(sizeof(ShipProjectile) == 0x148, "ShipProjectile is 0x148 bytes (the element size of its MemoryBlockManager)");
 
 #endif

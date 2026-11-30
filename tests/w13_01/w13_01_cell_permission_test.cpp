@@ -1,6 +1,6 @@
 // w13_01_cell_permission_test -- UpdateCellPermissionMessage (GroundScene) reaches the real cell object: the handler looks the cell up by its network id
 // (NetworkIdManager::getObjectById) and hands the permission to CellObject::setAccessAllowed -- here through the GroundSceneExternals seam, with a
-// recording stand-in for the CellObject binding SetupClientGame installs.  No client install is needed.
+// recording stand-in for the CellObject binding SetupClientGame installs.  The replay record of the message keeps its flag as before.  No client install is needed.
 #include "Fatal.h"
 #include "GameMessages.h"
 #include "GroundSceneMessages.h"

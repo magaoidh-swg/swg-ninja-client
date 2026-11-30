@@ -18,7 +18,7 @@ namespace
     }
 }
 
-// ConfigFile::Key::getAsTag: chars beyond the string end are ' '; `(int)cVar3` sign-extends (so bytes >= 0x80 smear into
+// ConfigFile::Key::getAsTag: chars beyond the string end are ' '; each char is sign-extended (so bytes >= 0x80 smear into
 // the upper bytes of the tag, exactly like the original).
 Tag GraphicsOptionTags::stringToTag(const char *string)
 {

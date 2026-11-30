@@ -1,4 +1,4 @@
-// WorldObjectBindings.h -- the production bindings of the world / object seams that SetupClientGame::install wires up for the package (glue only: every function
+// WorldObjectBindings.h -- the production bindings of the world / object seams that SetupClientGame::install wires up (glue only: every function
 // forwards to a function that exists elsewhere in the reconstruction; nothing here is new behaviour).
 //
 #ifndef SWG_CLIENT_GAME_CORE_WORLDOBJECTBINDINGS_H

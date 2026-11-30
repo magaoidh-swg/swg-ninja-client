@@ -1,5 +1,5 @@
 // see ShaderPrimitive.h
-// ShaderPrimitive.cpp -- every body below is a few instructions in the original (addresses per function).
+// ShaderPrimitive.cpp -- every body below is a few instructions in the original.
 #include "clientGraphics/ShaderPrimitive.h"
 
 #include "AlterResult.h"

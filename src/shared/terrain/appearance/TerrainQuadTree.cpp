@@ -60,11 +60,11 @@ const int *const TerrainQuadTree::IteratorConstants::HALF_QUADRANT_ORDERS[8] =
 // Node: memory
 // =====================================================================================================================================
 
-// called from the tree constructor through the thunk: MemoryBlockManager("TerrainQuadTree::Node memoryBlockManager", false, 0x6c, 0x100, 8, 0)
+// called from the tree constructor through the thunk: MemoryBlockManager("TerrainQuadTree::Node memoryBlockManager", false, 0x6c, 256, 8, 0)
 void TerrainQuadTree::Node::install()
 {
     if (s_nodeMemoryBlockManagerUsers++ == 0)
-        s_nodeMemoryBlockManager = new MemoryBlockManager("TerrainQuadTree::Node memoryBlockManager", false, 0x6c, 0x100, 8, 0);
+        s_nodeMemoryBlockManager = new MemoryBlockManager("TerrainQuadTree::Node memoryBlockManager", false, memoryBlockElementSize<TerrainQuadTree::Node>(0x6c), 256, 8, 0);
 }
 
 void TerrainQuadTree::Node::remove()

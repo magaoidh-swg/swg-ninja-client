@@ -1,4 +1,4 @@
-// binds the seams that waited for a real terrain
+// binds the seams that need the terrain
 // TerrainSeams.h
 //
 #ifndef SWG_CLIENT_GAME_CORE_TERRAINSEAMS_H

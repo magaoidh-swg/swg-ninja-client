@@ -1,6 +1,7 @@
 // SwgCuiCreationUtil.cpp -- see SwgCuiCreationUtil.h.
 #include "SwgCuiCreationUtil.h"
 
+#include "CuiTextUtils.h"
 #include "LocalizationManager.h"
 #include "StringId.h"
 #include "UIText.h"
@@ -133,8 +134,5 @@ Unicode::String SwgCuiCreationUtil::stringIdText(const char *table, const char *
 
 void SwgCuiCreationUtil::clearText(UIText &text)
 {
-    if (text.GetFlags() & UIText::F_PreLocalized)
-        text.SetLocalText(UIString());
-    else
-        text.SetText(UIString());
+    CuiTextUtils::clearText(text);
 }

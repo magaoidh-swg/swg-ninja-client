@@ -1,5 +1,4 @@
 // ClientProceduralTerrainAppearance::ClientChunk (RTTI vtable, 48 slots, sizeof 0xec) and ::ClientCreateChunkData
-// See for the per-function status.
 // ClientTerrainClientChunk.h -- the renderable terrain chunk: the shared ProceduralTerrainAppearance::Chunk (maps, extent, neighbour flags) plus the shader sets of the
 // tiles, the pooled client maps (colour, flora, environment, vertex normals) and the DPVS object that puts the chunk's box into the world.
 //

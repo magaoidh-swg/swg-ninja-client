@@ -7,6 +7,7 @@
 #include "PathNode.h"
 
 #include <vector>
+#include "../foundation/LayoutAssert.h"   // SWG_ORIGINAL_LAYOUT / SWG_PORTABLE_LAYOUT
 
 class Iff;
 
@@ -55,6 +56,6 @@ private:
     SimplePathGraph &operator=(const SimplePathGraph &);
 };
 
-static_assert(sizeof(void *) != 4 || sizeof(SimplePathGraph) == 0x24, "SimplePathGraph layout recovered");
+SWG_ORIGINAL_LAYOUT(sizeof(SimplePathGraph) == 0x24, "SimplePathGraph layout recovered");
 
 #endif

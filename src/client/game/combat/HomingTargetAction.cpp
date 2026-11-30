@@ -96,7 +96,7 @@ void HomingTargetAction::updateTargetPosition(PlaybackScript &script) const
     const Vector position(static_cast<float>(r(r(attackerPosition.x * oneMinusFraction) + r(defenderPosition.x * fraction))),
                           static_cast<float>(r(r(attackerPosition.y * oneMinusFraction) + r(defenderPosition.y * fraction))),
                           static_cast<float>(r(r(attackerPosition.z * oneMinusFraction) + r(defenderPosition.z * fraction))));
-    target->setPosition_w(position);                                       // inline: rotateTranslate_p2l of the parent, positionChanged (slot 20)
+    target->setPosition_w(position);                                       // inline: rotateTranslate_p2l of the parent, positionChanged
 }
 
 bool HomingTargetAction::update(float deltaTime, PlaybackScript &script)

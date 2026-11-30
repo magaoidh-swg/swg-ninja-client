@@ -1,4 +1,4 @@
-# Command line tests: the CUI login is the default start-up path.  Select with: ctest -R w10i_04_
+# tests: CUI login as the default start-up path.  Select with: ctest -R w10i_04_
 #   w10i_04_commandline_unit_test    SwgClient's CommandLine: no flags -> CUI; --cui accepted; --debug-scene; --legacy-login note; retired flags; replay stays off the CUI
 get_filename_component(SWG_W10I04_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
 add_executable(w10i_04_commandline_unit_test commandline_unit_test.cpp ${SWG_W10I04_ROOT}/src/game/client/application/SwgClient/CommandLine.cpp)

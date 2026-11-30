@@ -23,14 +23,14 @@ namespace
         return false;
     }
 
-    void d_setTooltipDelay(float seconds) { UIManager::gUIManager().SetTooltipDelay(seconds); }   // UIManager +0x14 = (int)(seconds * 60.0f) (live2 fixes 3)
+    void d_setTooltipDelay(float seconds) { UIManager::gUIManager().SetTooltipDelay(seconds); }   // UIManager +0x14 = (int)(seconds * 60.0f)
 
     int d_getJoystickCount() { return DirectInput::getNumberOfJoysticksAvailable(); }
 
     bool d_playerHasForce()
     {
         const PlayerObject *const player = Game::getPlayerObject();
-        return player && player->getMaxForcePower() > 0;                // +0x36c
+        return player && player->getMaxForcePower() > 0;
     }
 
     bool d_getPlayerPath(CuiSettingsExternals::PlayerPath &)
@@ -57,19 +57,19 @@ namespace
     bool d_getPointerInputActive() { return CuiManager::getPointerInputActive(); }
     int d_getMouseLookState() { return static_cast<int>(CuiIoWin::getMouseLookState()); }
 
-    void fill(CuiSettingsExternals::Hooks &h)
+    void fill(CuiSettingsExternals::Hooks &hooks)
     {
-        if (!h.getSceneType) h.getSceneType = d_getSceneType;
-        if (!h.performAction) h.performAction = d_performAction;
-        if (!h.setTooltipDelay) h.setTooltipDelay = d_setTooltipDelay;
-        if (!h.getJoystickCount) h.getJoystickCount = d_getJoystickCount;
-        if (!h.playerHasForce) h.playerHasForce = d_playerHasForce;
-        if (!h.getPlayerPath) h.getPlayerPath = d_getPlayerPath;
-        if (!h.getScreenResolution) h.getScreenResolution = d_getScreenResolution;
-        if (!h.setPointerToggledOn) h.setPointerToggledOn = d_setPointerToggledOn;
-        if (!h.setCameraInertia) h.setCameraInertia = d_setCameraInertia;
-        if (!h.getPointerInputActive) h.getPointerInputActive = d_getPointerInputActive;
-        if (!h.getMouseLookState) h.getMouseLookState = d_getMouseLookState;
+        if (!hooks.getSceneType) hooks.getSceneType = d_getSceneType;
+        if (!hooks.performAction) hooks.performAction = d_performAction;
+        if (!hooks.setTooltipDelay) hooks.setTooltipDelay = d_setTooltipDelay;
+        if (!hooks.getJoystickCount) hooks.getJoystickCount = d_getJoystickCount;
+        if (!hooks.playerHasForce) hooks.playerHasForce = d_playerHasForce;
+        if (!hooks.getPlayerPath) hooks.getPlayerPath = d_getPlayerPath;
+        if (!hooks.getScreenResolution) hooks.getScreenResolution = d_getScreenResolution;
+        if (!hooks.setPointerToggledOn) hooks.setPointerToggledOn = d_setPointerToggledOn;
+        if (!hooks.setCameraInertia) hooks.setCameraInertia = d_setCameraInertia;
+        if (!hooks.getPointerInputActive) hooks.getPointerInputActive = d_getPointerInputActive;
+        if (!hooks.getMouseLookState) hooks.getMouseLookState = d_getMouseLookState;
     }
 }
 
