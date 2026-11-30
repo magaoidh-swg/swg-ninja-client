@@ -1,0 +1,17 @@
+# Build output, packages and the toolchain installed by scripts\setup\Install-Toolchain.ps1
+/build/
+/out/
+/tools/bin/
+
+# Compiler and linker output
+*.exe
+*.dll
+*.pdb
+*.obj
+*.ilk
+
+# Game content is never committed
+*.tre
+
+# Logs the client and the UI library write into the working directory
+*.log

@@ -1,0 +1,43 @@
+# DataTable / slot / arrangement / customization-id tests.
+# Standalone:  cmake -S tests/datatable -B build/datatable -G Ninja -DCMAKE_BUILD_TYPE=Release
+#   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1), then  cmake --build build/datatable && ctest --test-dir build/datatable
+# As part of the top-level build: add_subdirectory(src/shared/utility|customization|container) and add_subdirectory(tests/datatable).
+cmake_minimum_required(VERSION 3.16)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(swg_datatable_tests CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    if(MSVC)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+endif()
+
+get_filename_component(SWG_DT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+if(NOT TARGET swg_shared_foundation)
+    add_subdirectory(${SWG_DT_ROOT}/src/shared ${CMAKE_BINARY_DIR}/src_shared)
+endif()
+if(NOT TARGET swg_shared_utility)
+    add_subdirectory(${SWG_DT_ROOT}/src/shared/utility ${CMAKE_BINARY_DIR}/src_shared_utility)
+endif()
+if(NOT TARGET swg_shared_customization)
+    add_subdirectory(${SWG_DT_ROOT}/src/shared/customization ${CMAKE_BINARY_DIR}/src_shared_customization)
+endif()
+if(NOT TARGET swg_shared_container)
+    add_subdirectory(${SWG_DT_ROOT}/src/shared/container ${CMAKE_BINARY_DIR}/src_shared_container)
+endif()
+
+foreach(t datatable_test slots_test)
+    add_executable(${t} ${t}.cpp)
+    target_link_libraries(${t} PRIVATE swg_shared_container swg_shared_utility swg_shared_customization swg_shared_config swg_shared_file swg_shared_debug)
+    target_include_directories(${t} PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_features(${t} PRIVATE cxx_std_17)
+    if(MSVC)
+        target_compile_options(${t} PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS)
+    endif()
+endforeach()
+
+enable_testing()
+add_test(NAME datatable_test COMMAND datatable_test)
+set_tests_properties(datatable_test PROPERTIES TIMEOUT 600)
+add_test(NAME slots_test COMMAND slots_test)
+set_tests_properties(slots_test PROPERTIES TIMEOUT 300)

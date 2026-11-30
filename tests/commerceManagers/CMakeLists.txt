@@ -1,0 +1,33 @@
+# AuctionManagerClient / ClientSecureTradeManager tests.  Standalone:
+#   cmake -S tests/commerceManagers -B build/commerceManagers -G Ninja -DCMAKE_BUILD_TYPE=Release   (after dot-sourcing scripts\setup\Enter-DevEnv.ps1)
+#
+# commercemanagers_unit_test : behaviour of the managers (known answers; the real packed auction messages through the Listener).
+cmake_minimum_required(VERSION 3.16)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(swg_commercemanagers_tests CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    if(MSVC)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+    get_filename_component(SWG_CMT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared ${CMAKE_BINARY_DIR}/src_shared)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/foundation ${CMAKE_BINARY_DIR}/src_shared_foundation)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/random ${CMAKE_BINARY_DIR}/src_shared_random)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/network ${CMAKE_BINARY_DIR}/src_shared_network)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/unicode ${CMAKE_BINARY_DIR}/src_shared_unicode)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/localization ${CMAKE_BINARY_DIR}/src_shared_localization)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/messageDispatch ${CMAKE_BINARY_DIR}/src_shared_messageDispatch)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/object ${CMAKE_BINARY_DIR}/src_shared_object)
+    add_subdirectory(${SWG_CMT_ROOT}/src/shared/diagnostics ${CMAKE_BINARY_DIR}/src_shared_diagnostics)
+    add_subdirectory(${SWG_CMT_ROOT}/src/client/game/commerce ${CMAKE_BINARY_DIR}/src_client_game_commerce)
+endif()
+
+enable_testing()
+
+add_executable(commercemanagers_unit_test commercemanagers_unit_test.cpp)
+target_link_libraries(commercemanagers_unit_test PRIVATE swg_client_game_commerce)
+target_include_directories(commercemanagers_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_options(commercemanagers_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+add_test(NAME commercemanagers_unit_test COMMAND commercemanagers_unit_test)
+set_tests_properties(commercemanagers_unit_test PROPERTIES TIMEOUT 120)

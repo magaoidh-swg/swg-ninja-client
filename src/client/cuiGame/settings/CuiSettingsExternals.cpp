@@ -1,0 +1,92 @@
+// CuiSettingsExternals.cpp -- see CuiSettingsExternals.h.
+#include "CuiSettingsExternals.h"
+
+#include "CuiManager.h"
+#include "CuiIoWin.h"
+#include "CuiMediatorHost.h"
+#include "DirectInput.h"
+#include "Game.h"
+#include "Graphics.h"
+#include "PlayerObject.h"
+#include "UIManager.h"
+
+namespace
+{
+    CuiSettingsExternals::Hooks s_hooks;
+    bool s_filled = false;
+
+    int d_getSceneType() { return Game::isSpace() ? 1 : 0; }   // partial: the scene id test only; the original also consults the seat of the player
+
+    bool d_performAction(const std::string &id, const std::string &)
+    {
+        CuiSettingsExternals::unimplemented((std::string("CuiActionManager::performAction \"") + id + "\"").c_str());
+        return false;
+    }
+
+    void d_setTooltipDelay(float seconds) { UIManager::gUIManager().SetTooltipDelay(seconds); }   // UIManager +0x14 = (int)(seconds * 60.0f) (live2 fixes 3)
+
+    int d_getJoystickCount() { return DirectInput::getNumberOfJoysticksAvailable(); }
+
+    bool d_playerHasForce()
+    {
+        const PlayerObject *const player = Game::getPlayerObject();
+        return player && player->getMaxForcePower() > 0;                // +0x36c
+    }
+
+    bool d_getPlayerPath(CuiSettingsExternals::PlayerPath &)
+    {
+        CuiSettingsExternals::unimplemented("Game::getPlayerPath: CuiSettings has no settings file without a player path");
+        return false;
+    }
+
+    void d_getScreenResolution(int &width, int &height)
+    {
+        width = Graphics::getCurrentRenderTargetWidth();
+        height = Graphics::getCurrentRenderTargetHeight();
+    }
+
+    void d_setPointerToggledOn(bool toggledOn)
+    {
+        if (CuiManager::isInstalled())
+            if (CuiIoWin *const ioWin = CuiManager::getIoWin())
+                ioWin->setPointerToggledOn(toggledOn);
+    }
+
+    void d_setCameraInertia(float inertia) { CuiManager::setCameraInertia(inertia); }
+
+    bool d_getPointerInputActive() { return CuiManager::getPointerInputActive(); }
+    int d_getMouseLookState() { return static_cast<int>(CuiIoWin::getMouseLookState()); }
+
+    void fill(CuiSettingsExternals::Hooks &h)
+    {
+        if (!h.getSceneType) h.getSceneType = d_getSceneType;
+        if (!h.performAction) h.performAction = d_performAction;
+        if (!h.setTooltipDelay) h.setTooltipDelay = d_setTooltipDelay;
+        if (!h.getJoystickCount) h.getJoystickCount = d_getJoystickCount;
+        if (!h.playerHasForce) h.playerHasForce = d_playerHasForce;
+        if (!h.getPlayerPath) h.getPlayerPath = d_getPlayerPath;
+        if (!h.getScreenResolution) h.getScreenResolution = d_getScreenResolution;
+        if (!h.setPointerToggledOn) h.setPointerToggledOn = d_setPointerToggledOn;
+        if (!h.setCameraInertia) h.setCameraInertia = d_setCameraInertia;
+        if (!h.getPointerInputActive) h.getPointerInputActive = d_getPointerInputActive;
+        if (!h.getMouseLookState) h.getMouseLookState = d_getMouseLookState;
+    }
+}
+
+CuiSettingsExternals::Hooks &CuiSettingsExternals::hooks()
+{
+    if (!s_filled)
+    {
+        fill(s_hooks);
+        s_filled = true;
+    }
+    return s_hooks;
+}
+
+void CuiSettingsExternals::resetHooks()
+{
+    s_hooks = Hooks();
+    s_filled = false;
+}
+
+void CuiSettingsExternals::unimplemented(const char *what) { CuiMediatorHost::reportUnimplemented(what ? what : ""); }

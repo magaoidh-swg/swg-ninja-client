@@ -1,0 +1,51 @@
+# swgClientUserInterface game flow tests.
+#   w8_01_core_unit_test   the mediator factory setup table and install, the HUD factory, the game menu, CuiMessageQueueManager, SwgCuiManager, the loading page picker
+#   w8_01_game_unit_test   the Game additions (player path, scene kind of the interface, the cleanup timer, feature bits, the cell access hook)
+#   w26_01_ui_labels_test  the tooltip of a HUD button whose command name the .ui files give in mixed case, with an in-memory cmd_ui_n string table
+#   w10j_02_loading_unit_test  the zone transition loading screen: SwgCuiLoadingSpace, its registration and the SwgCuiManager scene change
+get_filename_component(SWG_W801_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+
+if(TARGET swg_client_swgcui_core)
+    add_executable(w8_01_core_unit_test w8_01_core_unit_test.cpp)
+    target_link_libraries(w8_01_core_unit_test PRIVATE swg_client_swgcui_core swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)
+    target_include_directories(w8_01_core_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SWG_W801_ROOT}/tests/foundation ${SWG_W801_ROOT}/tests/cuiCore)
+    add_test(NAME w8_01_core_unit_test COMMAND w8_01_core_unit_test WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(w8_01_core_unit_test PROPERTIES TIMEOUT 300)
+    if(MSVC)
+        target_compile_options(w8_01_core_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    endif()
+endif()
+
+if(TARGET swg_client_swgcui_core)
+    add_executable(w26_01_ui_labels_test w26_01_ui_labels_test.cpp)
+    target_link_libraries(w26_01_ui_labels_test PRIVATE swg_client_swgcui_core swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)
+    target_include_directories(w26_01_ui_labels_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SWG_W801_ROOT}/tests/foundation ${SWG_W801_ROOT}/tests/cuiCore)
+    add_test(NAME w26_01_ui_labels_test COMMAND w26_01_ui_labels_test WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(w26_01_ui_labels_test PROPERTIES TIMEOUT 120)
+    if(MSVC)
+        target_compile_options(w26_01_ui_labels_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    endif()
+endif()
+
+if(TARGET swg_client_swgcui_core_bindings)
+    add_executable(w8_01_game_unit_test w8_01_game_unit_test.cpp)
+    target_link_libraries(w8_01_game_unit_test PRIVATE swg_client_swgcui_core_bindings swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)
+    target_include_directories(w8_01_game_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SWG_W801_ROOT}/tests/foundation ${SWG_W801_ROOT}/tests/common ${SWG_W801_ROOT}/tests/clientGraphics)
+    add_test(NAME w8_01_game_unit_test COMMAND w8_01_game_unit_test WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(w8_01_game_unit_test PROPERTIES TIMEOUT 300)
+    if(MSVC)
+        target_compile_options(w8_01_game_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    endif()
+endif()
+
+# zone transition loading screen: SwgCuiLoadingSpace, its registration and the SwgCuiManager scene change
+if(TARGET swg_client_swgcui_core)
+    add_executable(w10j_02_loading_unit_test w10j_02_loading_unit_test.cpp)
+    target_link_libraries(w10j_02_loading_unit_test PRIVATE swg_client_swgcui_core swg_shared_utility swg_shared_file swg_shared_config swg_shared_diagnostics)
+    target_include_directories(w10j_02_loading_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${SWG_W801_ROOT}/tests/foundation ${SWG_W801_ROOT}/tests/cuiCore ${SWG_W801_ROOT}/tests/swgCuiLogin)
+    add_test(NAME w10j_02_loading_unit_test COMMAND w10j_02_loading_unit_test WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR})
+    set_tests_properties(w10j_02_loading_unit_test PROPERTIES TIMEOUT 300)
+    if(MSVC)
+        target_compile_options(w10j_02_loading_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    endif()
+endif()

@@ -1,0 +1,12 @@
+# crash capture and exit diagnostics.  Select with: ctest -R "^w10j_04_"
+#   w10j_04_unit                     CrashCapture::exceptionName / describeException, ExceptionHandler::writeReports (hand-derived expectations)
+if(TARGET swg_shared_crash_report)
+    add_executable(w10j_04_unit_test unit_test.cpp)
+    target_link_libraries(w10j_04_unit_test PRIVATE swg_shared_crash_report swg_shared_debug)
+    target_compile_features(w10j_04_unit_test PRIVATE cxx_std_17)
+    if(MSVC)
+        target_compile_options(w10j_04_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    endif()
+    add_test(NAME w10j_04_unit COMMAND w10j_04_unit_test)
+    set_tests_properties(w10j_04_unit PROPERTIES TIMEOUT 120)
+endif()

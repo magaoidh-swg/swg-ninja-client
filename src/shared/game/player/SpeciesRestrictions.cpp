@@ -1,0 +1,18 @@
+#include "SpeciesRestrictions.h"
+#include "Crc.h"
+#include "DataTableManager.h"
+#include <map>
+namespace { std::map<uint32_t, uint32_t> s_restrictions; }
+bool SpeciesRestrictions::canCreateCharacter(uint32_t bits, uint32_t crc)
+{
+    // uses insert, so the first row for each CRC wins. Its read gate
+    // is never set in the available code: repeated cached-table scans are kept.
+    DataTable *const table = DataTableManager::getTable("datatables/creation/species_account_features_restrictions.iff", true);
+    if (table) for (int row = 0; row < table->getNumRows(); ++row)
+        // calls raw Crc::calculate: case is significant.
+        s_restrictions.insert(std::make_pair(Crc::calculate(table->getStringValue("objectTemplate", row).c_str()),
+                                           static_cast<uint32_t>(table->getIntValue("requiredGameFeatures", row))));
+    const auto found = s_restrictions.find(crc);
+    return found == s_restrictions.end() || (found->second & bits) == found->second;
+}
+void SpeciesRestrictions::clear() { s_restrictions.clear(); }

@@ -1,0 +1,25 @@
+# Commerce / customer-service / survey / consent message tests.
+#   commerce_unit_test  wire-format known answers (independent writer + Core3 type constants), round trips, truncation
+# Standalone: cmake -S tests/commerce -B build/commerce -G Ninja -DCMAKE_BUILD_TYPE=Release (after Enter-DevEnv).
+cmake_minimum_required(VERSION 3.16)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(swg_commerce_tests CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    if(MSVC)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+    get_filename_component(SWG_COMMERCE_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/../.." ABSOLUTE)
+    add_subdirectory(${SWG_COMMERCE_ROOT}/src/shared ${CMAKE_BINARY_DIR}/src_shared)
+    add_subdirectory(${SWG_COMMERCE_ROOT}/src/shared/network ${CMAKE_BINARY_DIR}/src_shared_network)
+endif()
+
+add_executable(commerce_unit_test commerce_unit_test.cpp)
+target_link_libraries(commerce_unit_test PRIVATE swg_shared_network_messages_commerce)
+target_include_directories(commerce_unit_test PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../network)
+if(MSVC)
+    target_compile_options(commerce_unit_test PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS)
+endif()
+enable_testing()
+add_test(NAME commerce_unit_test COMMAND commerce_unit_test)
+set_tests_properties(commerce_unit_test PROPERTIES TIMEOUT 120)

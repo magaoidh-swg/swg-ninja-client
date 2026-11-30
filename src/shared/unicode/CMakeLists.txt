@@ -1,0 +1,27 @@
+# swg_shared_unicode -- sharedUnicode ("unicode") library: Unicode::String helpers, UTF-8 conversion, tokenizing.
+# Top-level integration: add_subdirectory(src/shared/unicode)
+cmake_minimum_required(VERSION 3.16)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    project(swg_shared_unicode CXX)
+    set(CMAKE_CXX_STANDARD 17)
+    set(CMAKE_CXX_STANDARD_REQUIRED ON)
+    if(MSVC)
+        set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+    endif()
+endif()
+
+if(NOT TARGET swg_shared_unicode)
+    add_library(swg_shared_unicode STATIC UnicodeUtils.cpp utf8.cpp)
+    target_include_directories(swg_shared_unicode PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    target_compile_features(swg_shared_unicode PUBLIC cxx_std_17)
+    if(MSVC)
+        target_compile_options(swg_shared_unicode PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    endif()
+
+    # Archive::put/get(Unicode::String) (Archive.h of src/shared/network; the UnicodeArchive.h shim was removed) -- header only, needs the archive library.
+    add_library(swg_shared_unicode_archive INTERFACE)
+    target_link_libraries(swg_shared_unicode_archive INTERFACE swg_shared_unicode)
+    if(TARGET swg_shared_archive)
+        target_link_libraries(swg_shared_unicode_archive INTERFACE swg_shared_archive)
+    endif()
+endif()

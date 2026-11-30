@@ -1,0 +1,22 @@
+# swg_client_water -- WaterManager, ClientGlobalWaterManager2 (primitives), ClientLocalWaterManager.
+# swg_client_water_core holds the device-free algorithms (mesh tessellation, retriangulation) so the differential tests can link them without the graphics stack.
+# Top-level integration: add_subdirectory(src/client/water) after src/client/environment; add_subdirectory(water) in tests/CMakeLists.txt.
+cmake_minimum_required(VERSION 3.16)
+foreach(dep swg_client_graphics_render swg_client_shader swg_shared_object swg_shared_math)
+    if(NOT TARGET ${dep})
+        message(FATAL_ERROR "src/client/water needs ${dep}")
+    endif()
+endforeach()
+set(SWG_WATER_INCLUDES ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/../graphics/core/clientGraphics)
+add_library(swg_client_water_core STATIC GlobalWaterMesh.cpp LocalWaterMesh.cpp)
+target_include_directories(swg_client_water_core PUBLIC ${SWG_WATER_INCLUDES})
+target_link_libraries(swg_client_water_core PUBLIC swg_shared_math swg_shared_foundation_core)
+target_compile_features(swg_client_water_core PUBLIC cxx_std_17)
+add_library(swg_client_water STATIC WaterManager.cpp ClientGlobalWaterManager2.cpp ClientLocalWaterManager.cpp)
+target_include_directories(swg_client_water PUBLIC ${SWG_WATER_INCLUDES})
+target_link_libraries(swg_client_water PUBLIC swg_client_water_core swg_client_graphics_render swg_client_graphics_core swg_client_shader swg_shared_object swg_shared_collision swg_shared_math swg_shared_foundation_core)
+target_compile_features(swg_client_water PUBLIC cxx_std_17)
+if(MSVC)
+    target_compile_options(swg_client_water_core PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+    target_compile_options(swg_client_water PRIVATE /W4 /D_CRT_SECURE_NO_WARNINGS /utf-8)
+endif()
