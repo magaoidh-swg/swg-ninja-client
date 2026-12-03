@@ -1,4 +1,5 @@
 // CuiWidget3dObjectViewer.cpp -- see CuiWidget3dObjectViewer.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiWidget3dObjectViewer.h"
 
 #include "Appearance.h"
@@ -791,6 +792,9 @@ void CuiWidget3dObjectViewer::renderObject(UICanvas &canvas)
     if (UIUtils::ClipRect(rect, clip.left - translation.x, clip.top - translation.y, clip.right - translation.x, clip.bottom - translation.y))
     {
         rect += translation;
+        // improvement ([ClientImprovements] uiScale, UiScale.h): interface pixels -> the window pixels of the viewport; m_renderRect is in window pixels (100 %: the same)
+        if (UiScale::isActive())
+            UiScale::edgeToPixels(rect.left, rect.top, rect.right, rect.bottom);
         if (UIUtils::ClipRect(rect, 0, 0, Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight()))
         {
             m_renderRect = rect;

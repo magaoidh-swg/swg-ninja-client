@@ -2,6 +2,7 @@
 // transform, picking and projection.  See CuiWidget3dObjectListViewer.h.
 // x87: every expression is replayed in the machine-code order of the listed function; X87::Rounder q() rounds an intermediate to the precision control, F() is
 // the fstp to a float.  fptan / fpatan are not affected by the precision control (the C library tan / atan2 stand in for them).
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiWidget3dObjectListViewer.h"
 
 #include "Appearance.h"
@@ -645,8 +646,9 @@ void Viewer::updateCamera()
     }
 
     // the view direction through the centre of the FitRect
-    const int px = UIFtol(q(static_cast<double>((m_fitRect.right + m_fitRect.left) * GetWidth()) * static_cast<double>(0.005f)));
-    const int py = UIFtol(q(static_cast<double>((m_fitRect.bottom + m_fitRect.top) * GetHeight()) * static_cast<double>(0.005f)));
+    // improvement uiScale (UiScale.h): the widget-local point in interface pixels -> window pixels, as m_renderRect (100 %: the same)
+    const int px = UiScale::edgeToPixels(UIFtol(q(static_cast<double>((m_fitRect.right + m_fitRect.left) * GetWidth()) * static_cast<double>(0.005f))));
+    const int py = UiScale::edgeToPixels(UIFtol(q(static_cast<double>((m_fitRect.bottom + m_fitRect.top) * GetHeight()) * static_cast<double>(0.005f))));
     const Vector dir = m_camera->reverseProjectInViewportSpace((m_renderRect.left + px) - m_camera->getViewportX0(), (m_renderRect.top + py) - m_camera->getViewportY0());
     m_mouseYaw = F(-std::atan2(static_cast<double>(dir.x), static_cast<double>(dir.z)));
     const double horizontal = q(std::sqrt(q(q(static_cast<double>(dir.z) * dir.z) + q(static_cast<double>(dir.x) * dir.x))));
@@ -724,7 +726,10 @@ bool Viewer::computePickRay(const UIPoint &point, Vector &start, Vector &end)
         return false;
     m_camera->setViewport(m_renderRect.left, m_renderRect.top, width, height);
     start = m_camera->getTransform_o2w().getPosition_p();
-    const Vector d = m_camera->reverseProjectInViewportSpace((point.x + m_renderRect.left) - m_camera->getViewportX0(), (point.y + m_renderRect.top) - m_camera->getViewportY0());
+    // improvement uiScale: `point` is widget-local in interface pixels, m_renderRect in window pixels (100 %: the v1.0 sum)
+    const int pointX = UiScale::edgeToPixels(static_cast<int>(point.x));
+    const int pointY = UiScale::edgeToPixels(static_cast<int>(point.y));
+    const Vector d = m_camera->reverseProjectInViewportSpace((pointX + m_renderRect.left) - m_camera->getViewportX0(), (pointY + m_renderRect.top) - m_camera->getViewportY0());
     const Transform &t = m_camera->getTransform_o2w();
     const double dx = d.x, dy = d.y, dz = d.z;
     const double x = q(q(q(dz * t.matrix[0][2]) + q(dy * t.matrix[0][1])) + q(dx * t.matrix[0][0]));
@@ -815,5 +820,7 @@ bool Viewer::projectObjectPoint(Object *object, const float point[3], UIPoint &o
         return false;
     out.x = UIFtol(q(static_cast<double>(x) - static_cast<double>(m_renderRect.left)));
     out.y = UIFtol(q(static_cast<double>(y) - static_cast<double>(m_renderRect.top)));
+    out.x = UiScale::edgeToInterface(static_cast<int>(out.x));              // improvement uiScale: window pixels -> widget-local interface pixels (100 %: out)
+    out.y = UiScale::edgeToInterface(static_cast<int>(out.y));
     return true;
 }

@@ -1,5 +1,6 @@
 // OverlayScreenHost.cpp -- the production CuiOverlayHost: names over heads (CuiObjectTextManager), chat bubbles, socials / emotes (CuiSocialsManager, CuiAnimationManager),
 // damage numbers (CuiDamageManager), the consent windows and the fly text renderer over Game, the object tree, the camera, the collision world and the preferences.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiOverlayHost.h"
 
 #include "CuiTextManager.h"
@@ -69,6 +70,10 @@ namespace
         {
             width = Graphics::getCurrentRenderTargetWidth();
             height = Graphics::getCurrentRenderTargetHeight();
+            // improvement ([ClientImprovements] uiScale, UiScale.h): the overlays (names, chat bubbles, fly text) draw on the UI canvas, so their screen is the
+            // interface's (the root page's size); 100 %: the render target as in v1.0
+            width = UiScale::interfaceLength(width, UiScale::getAppliedPercent());
+            height = UiScale::interfaceLength(height, UiScale::getAppliedPercent());
         }
         bool hasScene() override { return Game::hasScene(); }
 
@@ -264,7 +269,16 @@ namespace
         bool projectInCameraSpace(ObjectHandle camera, const Vector &point, float *x, float *y, float *z, bool clip) override
         {
             const Camera *const c = dynamic_cast<const Camera *>(asObject(camera));
-            return c && c->projectInCameraSpace(point, x, y, z, clip);
+            const bool result = c && c->projectInCameraSpace(point, x, y, z, clip);
+            // improvement ([ClientImprovements] uiScale): the projected window pixels become interface pixels for the UI canvas the overlays draw on (100 %: unchanged)
+            if (UiScale::isActive())
+            {
+                if (x)
+                    *x = UiScale::toInterface(*x);
+                if (y)
+                    *y = UiScale::toInterface(*y);
+            }
+            return result;
         }
 
         // ---- preferences ---------------------------------------------------------------------------------------------------------------------------

@@ -30,6 +30,7 @@ A key can also be given for one run on the command line:
 - [Rendering](#rendering)
 - [Game objects and collision](#game-objects-and-collision)
 - [Visual upgrades](#visual-upgrades)
+- [Interface scale](#interface-scale)
 - [Notes for developers](#notes-for-developers)
 
 ## Turning improvements off
@@ -101,6 +102,7 @@ when the machine offers no Direct3D 9Ex device. Each improvement logs its own ou
 | `hdrPaperWhite` | `0` | (only used with `hdr`) | Plugin |
 | `hdrHighlights` | `0` | `hdrHighlights=0` | Plugin |
 | `hdrPeak` | `0` | (only used with `hdr`) | Plugin |
+| `uiScale` | `100` | `uiScale=100` | Executable |
 
 `parallelLoading` has eight sub-keys, which are described under [Loading](#loading).
 
@@ -431,6 +433,29 @@ frame, Direct3D 9 of Windows / DXVK:
 | `smaa=1` | 0.12 / 0.17 |
 | `shadowSoftness=2` | 0.07 / 0.12 |
 | `hdr=1` | - / 0.05 |
+
+## Interface scale
+
+**`uiScale`** (default `100`). The size of the 2D interface in percent, 50 to 200. At 100 one interface
+pixel is one window pixel, as in the original. At 150 the windows, text and HUD are drawn one and a half
+times as large; at 75 they are smaller and more of them fit on the screen. It helps most on a high
+resolution monitor, where the original interface is small (with `dpiAware` on, the window has the
+monitor's physical pixels).
+
+The interface is laid out on a screen of the window's size divided by the scale, and drawn scaled back up
+to the window. Mouse input, the names and chat bubbles over characters, target boxes, clicking on objects in
+the world, the 3D views in windows and the radar are converted to match. Text and images are enlarged by
+the graphics card, so at sizes other than 100 they are a little softer than at 100.
+
+Above 100 the scale is lowered where needed so that the interface's screen stays at least 800 x 600, the
+smallest screen the original windows are laid out for: 200 on a 1920 x 1080 window gives 180. A value of 0,
+a negative value or a word means 100; values outside 50 to 200 are clamped. The scale is read at start-up.
+Changing it resets the saved window positions, as a change of resolution does. The setup program offers it
+on its Visual quality page. The log line `UiScale ([ClientImprovements] uiScale): ...` gives the scale in
+use and the size of the interface's screen.
+
+Not converted yet: in space, the waypoint and lead-target markers and the trail of the virtual joystick are
+still placed as at 100. The mouse cursor keeps its size.
 
 ## Notes for developers
 

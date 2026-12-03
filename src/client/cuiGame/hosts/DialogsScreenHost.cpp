@@ -1,6 +1,7 @@
 // DialogsScreenHost.cpp -- the production CuiDialogsHost: the colour picker / hue object (customization palette variables), the volume page widget, the notepad's profile
 // directory, the transition sounds, the backdrop's frame counters and the conversation menu's anchor over the reconstructed customization data, UIVolumePage, Game, Audio, Graphics
 // and CuiObjectTextManager.  The music fade (SoundManager) is not bound and keeps logging.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiDialogsHost.h"
 
 #include "CuiObjectTextManager.h"
@@ -141,8 +142,8 @@ namespace
             float py = 0.0f;
             if (!cameraObject->projectInCameraSpace(headCamera, &px, &py, nullptr, false))
                 return CAS_offScreen;
-            x1 = px;
-            y1 = py;
+            x1 = UiScale::toInterface(px);                                                               // improvement uiScale: the menu is placed in
+            y1 = UiScale::toInterface(py);                                                               // interface pixels (100 %: unchanged)
             const Vector position = object->getTransform_o2w().getPosition_p();
             const Vector below(position.x + head.x, position.y + static_cast<float>(head.y * 0.75), position.z + head.z);   // the offsets are added to the world position unrotated, as the original does
             const Vector belowCamera = cameraObject->getTransform_o2w().rotateTranslate_p2l(below);
@@ -150,8 +151,8 @@ namespace
             float qy = 0.0f;
             if (!cameraObject->projectInCameraSpace(belowCamera, &qx, &qy, nullptr, false))
                 return CAS_offScreen;
-            x2 = qx;
-            y2 = qy;
+            x2 = UiScale::toInterface(qx);
+            y2 = UiScale::toInterface(qy);
             return CAS_onScreen;
         }
         bool canSeeTarget(const NetworkId &target) override

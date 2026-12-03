@@ -228,6 +228,7 @@ endfunction()
 # The call covers the directories added above it.  The directories added below it do not get the object.
 add_subdirectory(houseCollision)   # the statics inside a player house: the IsPlayerHouseHook of the client
 add_subdirectory(doorEffect)   # the door open / close effects: the PlayEffectHook of the client
+add_subdirectory(uiScale)   # [ClientImprovements] uiScale: the reader, the conversions and the mouse
 swg_attach_no_error_dialogs("${CMAKE_CURRENT_SOURCE_DIR}")
 
 add_subdirectory(w26_06)   # the starting location window

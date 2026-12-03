@@ -58,6 +58,9 @@
 //                               exports, with the same defaults): the D3DSAMP_MAXANISOTROPY of the textures of 3D world surfaces; default 16, 0 or 1 = the original
 //                               filters; the plugin clamps it to the device's MaxAnisotropy
 // Every function here only reads the ConfigFile (applyEnvironmentSwitch / applyEnvironmentValue add one entry).
+// and uiScale (not in describe(): UiScale logs its own line, "UiScale: ..."):
+//   uiScale                     getUiScale below (ClientMain -> UiScale::setRequestedPercent, src/client/userInterface/UiScale.h): the size of the 2D interface in
+//                               percent, default 100 (the original's look); the setup program's "Visual quality" page writes it
 #ifndef SWG_SHARED_CLIENTIMPROVEMENTS_CLIENTIMPROVEMENTS_H
 #define SWG_SHARED_CLIENTIMPROVEMENTS_CLIENTIMPROVEMENTS_H
 
@@ -101,6 +104,14 @@ namespace ClientImprovements
     // value.  The plugin reads the same entries (Direct3d9Anisotropic.cpp) and uses min(this, the device's MaxAnisotropy).
     inline constexpr int cms_defaultAnisotropicFiltering = 16;
     int getAnisotropicFiltering(const ConfigFile &config);
+    // [ClientImprovements] uiScale (default cms_defaultUiScale = 100, the original's look), the size of the 2D interface in percent: 100 when enabled=0 (not read),
+    // when the key is absent, 0, negative or not a number (ConfigFile::getKeyInt's strtol makes a word 0); else clamped to cms_minimumUiScale .. cms_maximumUiScale.
+    // The setup program's VisualQuality::normalize(K_uiScale) is the same rule.  UiScale::effectivePercent then keeps the interface's screen at 800 x 600 or more.
+    inline constexpr int cms_defaultUiScale = 100;
+    inline constexpr int cms_minimumUiScale = 50;
+    inline constexpr int cms_maximumUiScale = 200;
+    int getUiScale(const ConfigFile &config);
+
 
     // Test support: SWG_CLIENT_IMPROVEMENTS=0 or =1 in the environment sets [ClientImprovements] enabled for this run (the switch of the test suite's
     // improvements-off pass, which cannot add -s to every test).  The client calls it right after swgemu.cfg is loaded, so a -s ClientImprovements override on the

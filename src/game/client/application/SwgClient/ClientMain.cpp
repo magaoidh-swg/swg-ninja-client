@@ -55,6 +55,7 @@
 #include "ConfigFile.h"
 #include "ClientImprovements.h"   // SWG_CLIENT_IMPROVEMENTS and the [ClientImprovements] log line
 #include "SwgCuiCharacterSheet.h" // [ClientImprovements] fastCharacterSheet
+#include "UiScale.h"              // [ClientImprovements] uiScale
 #include "CuiKeymap.h"
 #include "DirectInput.h"
 #include "DllExport.h"
@@ -521,6 +522,11 @@ static int clientMain(HINSTANCE inst)
     // [ClientImprovements] fastCharacterSheet (new code, not in the original): the character sheet's first opening of a session is shown once the server's
     // answer has filled it instead of after the original's fixed 2 s wait (SwgCuiCharacterSheet::setShowOnAnswer).  Off: the v1.0 wait.
     SwgCuiCharacterSheet::setShowOnAnswer(ClientImprovements::isOn(config, "fastCharacterSheet"));
+    // [ClientImprovements] uiScale (new code, not in the original): the size of the 2D interface in percent (UiScale.h; CuiManager::install applies it to the
+    // render target).  100, the default and enabled=0: the v1.0 interface, one window pixel per interface pixel.
+    UiScale::setRequestedPercent(ClientImprovements::getUiScale(config));
+    if (UiScale::getRequestedPercent() != 100)
+        Log::write("UiScale ([ClientImprovements] uiScale): %d %% requested", UiScale::getRequestedPercent());
 
     // sharedFoundation: memory block managers, CRC strings, clock, Os (FloatingPointUnit 24 bit, the application window), exit chain
     // WinMain fills the Data block with the D_game defaults, the window / class name "SwgClient", the icons and its HINSTANCE; Os::installWindow

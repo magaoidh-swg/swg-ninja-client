@@ -16,6 +16,7 @@
 //   hdrHighlights         0          not 0: on; read only with hdr                                                           (DXVK only)
 //   hdrPaperWhite         0          0 = the Windows SDR white level; below 0: 0; 1 .. 79: 80; above 400: 400 (nits)        (DXVK only)
 //   hdrPeak               0          0 = the display's MaxLuminance; below 0: 0; 1 .. 79: 80; above 10000: 10000 (nits)      (DXVK only)
+//   uiScale               100        <= 0 (or a word): 100; below 50: 50; above 200: 200 (percent; read by the exe, ClientImprovements::getUiScale)
 //
 // The first rule of these upgrades: every upgrade stays at its default (off; anisotropic filtering at its shipped 16x) unless the player chooses otherwise, and an
 // untouched page writes nothing (Options::save writes a key only when it differs from the default or the file already had it).
@@ -39,6 +40,7 @@ namespace VisualQuality
         K_hdrHighlights,       // value: 0 | 1
         K_hdrPaperWhite,
         K_hdrPeak,
+        K_uiScale,             // the 2D interface's size in percent (the exe reads it: src/client/userInterface/UiScale.h)
         K_count
     };
 
@@ -84,7 +86,7 @@ namespace VisualQuality
     std::wstring label(Key key, int value);
 
     // which controls of the page are usable: nothing with [ClientImprovements] enabled=0; the HDR keys need Vulkan (DXVK) chosen and usable (every other upgrade
-    // works on both renderers); the scaling filter only matters away from 100 %; the HDR details only with hdr on
+    // and uiScale work on both renderers); the scaling filter only matters away from 100 %; the HDR details only with hdr on
     bool enabled(Key key, const Settings &s, bool dxvk, bool improvementsOn);
 
     // the page's fixed texts

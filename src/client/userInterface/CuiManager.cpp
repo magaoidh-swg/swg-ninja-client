@@ -28,6 +28,7 @@
 #include "UIPage.h"
 #include "UIRenderState.h"
 #include "UITextStyleManager.h"
+#include "UiScale.h"
 #include "UnicodeUtils.h"
 #include "clientGraphics/Graphics.h"
 
@@ -258,6 +259,11 @@ bool CuiManager::install(const InstallData &data)
     // the root page covers the render target
     int width = data.width > 0 ? data.width : Graphics::getCurrentRenderTargetWidth();
     int height = data.height > 0 ? data.height : Graphics::getCurrentRenderTargetHeight();
+    // improvement ([ClientImprovements] uiScale, UiScale.h): the root page is the interface's screen, the render target divided by the scale (100 %, the
+    // default: the v1.0 size)
+    const int uiPercent = UiScale::apply(width, height);
+    width = UiScale::interfaceLength(width, uiPercent);
+    height = UiScale::interfaceLength(height, uiPercent);
     root->SetSize(UISize(width, height));
     root->ForcePackChildren();                                   // the whole tree is packed for the new size
     manager.SetRootPage(root);                                   // also applies the root's default palette

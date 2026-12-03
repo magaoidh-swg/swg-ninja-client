@@ -1,4 +1,5 @@
 // CuiSettingsExternals.cpp -- see CuiSettingsExternals.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiSettingsExternals.h"
 
 #include "CuiManager.h"
@@ -43,6 +44,10 @@ namespace
     {
         width = Graphics::getCurrentRenderTargetWidth();
         height = Graphics::getCurrentRenderTargetHeight();
+        // improvement ([ClientImprovements] uiScale, UiScale.h): the saved window positions and sizes are in interface pixels, so the file's resolution check
+        // (RESO) compares the interface's screen: another UI scale resets the saved layout as another resolution does (100 %: the render target as in v1.0)
+        width = UiScale::interfaceLength(width, UiScale::getAppliedPercent());
+        height = UiScale::interfaceLength(height, UiScale::getAppliedPercent());
     }
 
     void d_setPointerToggledOn(bool toggledOn)

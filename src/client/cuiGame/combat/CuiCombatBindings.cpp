@@ -1,4 +1,5 @@
 // CuiCombatBindings.cpp -- see CuiCombatBindings.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiCombatBindings.h"
 
 #include "Camera.h"
@@ -255,7 +256,11 @@ void CuiCombatBindings::installReticleServices()
         if (!cam)
             return false;
         const Vector inCamera = cam->getTransform_o2w().rotateTranslate_p2l(Vector(world[0], world[1], world[2]));
-        return cam->projectInCameraSpace(inCamera, &x, &y, &z, true);
+        const bool result = cam->projectInCameraSpace(inCamera, &x, &y, &z, true);
+        // improvement ([ClientImprovements] uiScale, UiScale.h): the reticle page is placed in interface pixels (100 %: unchanged)
+        x = UiScale::toInterface(x);
+        y = UiScale::toInterface(y);
+        return result;
     };
 }
 

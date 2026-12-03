@@ -1,4 +1,5 @@
 // CombatHudSeams.cpp -- see CombatHudSeams.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CombatHudSeams.h"
 
 #include "Appearance.h"
@@ -280,8 +281,9 @@ void CombatHudSeams::install()
             UIPoint center(0, 0);
             if (CuiIoWin *const ioWin = CuiManager::getIoWin())
                 ioWin->getScreenCenter(center);
-            x = center.x;
-            y = center.y;
+            // improvement ([ClientImprovements] uiScale, UiScale.h): the io window's centre is in window pixels, the combat HUD places pages with it (100 %: the same)
+            x = UiScale::toInterface(static_cast<int>(center.x));
+            y = UiScale::toInterface(static_cast<int>(center.y));
         };
     if (!s.findObjectsInSphere)
         s.findObjectsInSphere = [](const float center[3], float radius, std::vector<CombatHud::ObjectId> &out) {

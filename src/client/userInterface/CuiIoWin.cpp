@@ -24,6 +24,7 @@
 #include "Colors.h"
 #include "clientGraphics/Graphics.h"
 #include "SceneLayerApi.h"                // improvement: the marker between the 3D scene and the UI
+#include "UiScale.h"                       // [ClientImprovements] uiScale (improvement)
 
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
@@ -150,6 +151,18 @@ void CuiIoWin::resetStaticInputState()
 
 namespace
 {
+    // improvement ([ClientImprovements] uiScale, UiScale.h; no original counterpart): the io window works in window pixels (the cursor, the dead zone, the
+    // mouse look, the edges), the UI in interface pixels.  Every message this window hands to the UI goes through here: its mouse position (every message
+    // carries the cursor's) is divided by the scale.  100 %, the default: the v1.0 call with the message as it is.
+    bool processUiMessage(UIManager &ui, const UIMessage &msg)
+    {
+        if (!UiScale::isActive())
+            return ui.ProcessMessage(msg);
+        UIMessage scaled = msg;
+        scaled.MouseCoords = UIPoint(UiScale::toInterface(static_cast<int>(msg.MouseCoords.x)), UiScale::toInterface(static_cast<int>(msg.MouseCoords.y)));
+        return ui.ProcessMessage(scaled);
+    }
+
     // the key code the first binding of the command uses (0 for a missing command or one without a binding)
     int firstKeycodeForCommand(const InputMap &inputMap, const char *name)
     {
@@ -216,7 +229,8 @@ CuiIoWin::CuiIoWin()
         unimplemented("CuiIoWin::CuiIoWin: no InputMap file reader installed, input/ui_inputmap.iff not loaded (events are ignored)");
 
     const UISize rootSize = ioWinServices().getUiRootSize ? ioWinServices().getUiRootSize() : (UIManager::gUIManager().GetRootPage() ? UISize(UIManager::gUIManager().GetRootPage()->GetWidth(), UIManager::gUIManager().GetRootPage()->GetHeight()) : UISize(0, 0));
-    warpCursor(rootSize.x / 2, rootSize.y / 2);
+    // the root page's centre; the cursor lives in window pixels (improvement [ClientImprovements] uiScale: the root page in interface pixels; 100 %: the same)
+    warpCursor(UiScale::toPixels(static_cast<int>(rootSize.x / 2)), UiScale::toPixels(static_cast<int>(rootSize.y / 2)));
     resetDeadZone();
     resetScreenCenter();
 }
@@ -266,9 +280,11 @@ void CuiIoWin::setPointerInputActive(bool b)
     if (ioWinServices().isGameSceneActive && ioWinServices().isGameSceneActive() && !b)
     {
         // the pointer is put back into the dead zone rectangle
-        int y = m_deadZone.top < pointer.y ? pointer.y : m_deadZone.top;
+        // the pointer is put back into the dead zone rectangle (window pixels: the UI's mouse location is in interface pixels, improvement uiScale; 100 %: the same)
+        const UIPoint windowPointer(UiScale::toPixels(static_cast<int>(pointer.x)), UiScale::toPixels(static_cast<int>(pointer.y)));
+        int y = m_deadZone.top < windowPointer.y ? windowPointer.y : m_deadZone.top;
         y = y <= m_deadZone.bottom ? y : m_deadZone.bottom;
-        int x = m_deadZone.left < pointer.x ? pointer.x : m_deadZone.left;
+        int x = m_deadZone.left < windowPointer.x ? windowPointer.x : m_deadZone.left;
         x = x < m_deadZone.right ? x : m_deadZone.right;
         warpCursor(x, y);
     }
@@ -338,13 +354,13 @@ void CuiIoWin::warpCursor(int x, int y)
     getCursorLocation(position);
     if (ioWinServices().uiSendMouseMove)
     {
-        ioWinServices().uiSendMouseMove(position.x, position.y);                        // UIManager::ProcessMessage(type 0x12, location)
+        ioWinServices().uiSendMouseMove(UiScale::toInterface(static_cast<int>(position.x)), UiScale::toInterface(static_cast<int>(position.y)));   // UIManager::ProcessMessage(type 0x12, location)
         return;
     }
     UIMessage move;
     move.Type = UIMessage::MouseMove;
     move.MouseCoords = position;
-    UIManager::gUIManager().ProcessMessage(move);
+    processUiMessage(UIManager::gUIManager(), move);
 }
 
 void CuiIoWin::resetDeadZone()
@@ -727,7 +743,7 @@ IoResult CuiIoWin::processMouseMove(const IoEvent &event, UIMessage &msg)
         // fld 1/120 (float 0x3c088889); fmul arg3; __ftol. The product of two floats is exact in double, as on the x87 stack
         msg.Data = static_cast<short>(static_cast<long>(static_cast<double>(1.0f / 120.0f) * static_cast<double>(event.arg3)));
         msg.MouseCoords = UIPoint(m_mouseCursor->getX(), m_mouseCursor->getY());
-        return ui.ProcessMessage(msg) ? IOR_Block : IOR_Pass;
+        return processUiMessage(ui, msg) ? IOR_Block : IOR_Pass;
     }
 
     const bool groundScene = ioWinServices().hasGroundScene ? ioWinServices().hasGroundScene() : false;
@@ -782,7 +798,7 @@ IoResult CuiIoWin::processMouseMove(const IoEvent &event, UIMessage &msg)
         m_mouseCursor->gotoXY(static_cast<int>(x), static_cast<int>(y));
     }
     msg.MouseCoords = UIPoint(x, y);
-    ui.ProcessMessage(msg);
+    processUiMessage(ui, msg);
 
     CuiManager::InputManager::setPointerMotionCapturedByUiX(true);
     CuiManager::InputManager::setPointerMotionCapturedByUiY(true);
@@ -904,7 +920,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
             msg.Type = UIMessage::Character;
             if (msg.Keystroke >= ' ')                                         // control characters do not go this way
             {
-                if (!ui.ProcessMessage(msg))
+                if (!processUiMessage(ui, msg))
                 {
                     // nothing took the character: it goes to chat; the focus is cleared so that the chat window (the GroundHud page) catches it
                     UIPage *const root = ui.GetRootPage();
@@ -921,7 +937,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
                                 selected = dynamic_cast<UIWidget *>(selected->GetParent());
                             }
                         }
-                        ui.ProcessMessage(msg);
+                        processUiMessage(ui, msg);
                     }
                 }
             }
@@ -967,21 +983,21 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
 
     case IOET_IMEComposition:
         msg.Type = UIMessage::IMEComposition;
-        retval = ui.ProcessMessage(msg);
+        retval = processUiMessage(ui, msg);
         break;
     case IOET_IMEChangeCandidate:
         CuiMediatorFactory::activate("IMEInput", nullptr, true);
         msg.Type = UIMessage::IMEChangeCandidate;
-        retval = ui.ProcessMessage(msg);
+        retval = processUiMessage(ui, msg);
         break;
     case IOET_IMECloseCandidate:
         CuiMediatorFactory::deactivate("IMEInput", true);
         msg.Type = UIMessage::IMECloseCandidate;
-        retval = ui.ProcessMessage(msg);
+        retval = processUiMessage(ui, msg);
         break;
     case IOET_IMEEndComposition:
         msg.Type = UIMessage::IMEEndComposition;
-        retval = ui.ProcessMessage(msg);
+        retval = processUiMessage(ui, msg);
         break;
 
     default:                                                                  // joystick events, mouse buttons, SetSystemMouseCursorPosition
@@ -1015,7 +1031,7 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
             shouldResetInput = true;
             continue;
         }
-        retval = ui.ProcessMessage(msg) || retval;
+        retval = processUiMessage(ui, msg) || retval;
         if (msg.Data != 0)
         {
             // a double click: the down message goes out a second time as a double click message
@@ -1023,13 +1039,13 @@ IoResult CuiIoWin::processEvent(IoEvent *event)
             {
                 msg.Type = msg.Type == UIMessage::LeftMouseDown ? UIMessage::LeftMouseDoubleClick
                                                                  : (msg.Type == UIMessage::MiddleMouseDown ? UIMessage::MiddleMouseDoubleClick : UIMessage::RightMouseDoubleClick);
-                retval = ui.ProcessMessage(msg) || retval;
+                retval = processUiMessage(ui, msg) || retval;
             }
         }
         if (!retval && msg.Type == UIMessage::KeyDown && msg.Keystroke == UIMessage::Escape)
             retval = (ioWinServices().conversationStop ? ioWinServices().conversationStop() : false) || retval;
         if (msg.Type > UIMessage::IMEFirst && msg.Type < UIMessage::IMELast)
-            retval = ui.ProcessMessage(msg) || retval;
+            retval = processUiMessage(ui, msg) || retval;
     }
     if (shouldResetInput)
         resetInputMaps();

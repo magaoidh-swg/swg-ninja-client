@@ -9,6 +9,7 @@
 #include "clientGraphics/VertexBufferIterator.h"
 #include "Shader.h"
 #include "StaticShader.h"
+#include "UiScale.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -87,6 +88,13 @@ namespace
     void writeVertex(float x, float y, float u, float v, uint32_t color)
     {
         VertexBufferWriteIterator &it = *s_it;
+        // improvement ([ClientImprovements] uiScale, UiScale.h): the UI's interface pixels become window pixels here, the texel centre stays in window pixels;
+        // at 100 % (the default) the position is the v1.0 one
+        if (UiScale::isActive())
+        {
+            x = UiScale::toPixels(x);
+            y = UiScale::toPixels(y);
+        }
         it.setPosition(x + kTexelCenter, y + kTexelCenter, kUnitDepth);
         it.setOoz(kUnitDepth);
         it.setColor0(color);

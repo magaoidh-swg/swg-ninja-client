@@ -1,6 +1,7 @@
 // CuiWidget3dObjectListViewer.cpp -- construction, objects, input, the per-frame update and the scene of CuiWidget3dObjectListViewer.  The camera / extent part is in
 // CuiWidget3dObjectListViewerCamera.cpp, the properties in CuiWidget3dObjectListViewerProperties.cpp.  See CuiWidget3dObjectListViewer.h.
 // x87: X87::Rounder q() rounds an intermediate to the precision control, F() is the fstp to a float; the expressions follow the machine code of the listed function.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiWidget3dObjectListViewer.h"
 
 #include "AlterResult.h"
@@ -934,6 +935,10 @@ void Viewer::renderScene(UICanvas &canvas)
     m_renderRect.right += translationX;
     m_renderRect.top += translationY;
     m_renderRect.bottom += translationY;
+    // improvement ([ClientImprovements] uiScale, UiScale.h): the widget's rectangle is in interface pixels, the viewport wants window pixels; from here on
+    // m_renderRect is in window pixels (100 %: the same rectangle)
+    if (UiScale::isActive())
+        UiScale::edgeToPixels(m_renderRect.left, m_renderRect.top, m_renderRect.right, m_renderRect.bottom);
     if (!UIUtils::ClipRect(m_renderRect, 0, 0, Graphics::getCurrentRenderTargetWidth(), Graphics::getCurrentRenderTargetHeight()))
         return;
     const int renderWidth = m_renderRect.right - m_renderRect.left;
@@ -1084,6 +1089,8 @@ void Viewer::renderPointTexts(UICanvas &canvas)
             continue;
         x = F(q(static_cast<double>(x) - static_cast<double>(m_renderRect.left)));
         y = F(q(static_cast<double>(y) - static_cast<double>(m_renderRect.top)));
+        x = UiScale::toInterface(x);                                   // improvement uiScale: window pixels -> the canvas's interface pixels (100 %: x)
+        y = UiScale::toInterface(y);
         const int textY = UIFtol(y);
         const int textX = UIFtol(x);
         UITextStyle *style = nullptr;

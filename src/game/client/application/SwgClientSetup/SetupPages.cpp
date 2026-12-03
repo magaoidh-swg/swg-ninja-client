@@ -495,6 +495,7 @@ namespace
     };
 
     const VisualControl s_visualControls[] = {
+        { VisualQuality::K_uiScale, IDC_COMBO_VQ_UI_SCALE, IDC_LABEL_VQ_UI_SCALE },
         { VisualQuality::K_anisotropicFiltering, IDC_COMBO_VQ_ANISOTROPIC, IDC_LABEL_VQ_ANISOTROPIC },
         { VisualQuality::K_renderScale, IDC_COMBO_VQ_RENDER_SCALE, IDC_LABEL_VQ_RENDER_SCALE },
         { VisualQuality::K_renderScaleFilter, IDC_COMBO_VQ_SCALE_FILTER, IDC_LABEL_VQ_SCALE_FILTER },
@@ -508,7 +509,7 @@ namespace
     };
 
     // the renderer the client will start with: the Graphics page's choice (Options), and only where Vulkan (DXVK) can run (a "vulkan" on a machine without it means
-    // the Direct3D 9 fallback; the Graphics page drops it when it is shown).  Only the HDR keys depend on it; "usable" says whether DXVK is there at all
+    // the Direct3D 9 fallback; the Graphics page drops it when it is shown).  Only the HDR keys depend on it (uiScale works on either renderer); "usable" says whether DXVK is there at all
     struct VisualQualityState
     {
         bool dxvk;          // DXVK chosen and usable

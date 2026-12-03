@@ -325,7 +325,8 @@ the choices in `options.cfg`.
   for `7` (see [The keys you need](#the-keys-you-need)), so it does not start with those two settings.
 - **The renderer choice.** The program has the choice between Direct3D 9 and Vulkan (DXVK) on its
   Graphics page. See [renderer.md](renderer.md).
-- **The Visual quality page.** The tab after Graphics sets anisotropic filtering and the
+- **The Visual quality page.** The tab after Graphics sets the [interface scale](improvements.md#interface-scale),
+  anisotropic filtering and the
   [visual upgrades](improvements.md#visual-upgrades): render scale and its filter, MSAA, SMAA, soft shadow
   edges and the HDR settings. The lists offer only values that the plugin accepts. An untouched page writes
   nothing. The HDR controls are greyed out when Direct3D 9 is chosen or DXVK cannot run on the machine,

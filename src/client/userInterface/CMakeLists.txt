@@ -15,7 +15,8 @@ add_library(swg_client_userinterface STATIC
     CuiPopupHelpData.cpp
     CuiSoundCanvas.cpp
     CuiSoundManager.cpp
-    MouseCursor.cpp)
+    MouseCursor.cpp
+    UiScale.cpp)   # [ClientImprovements] uiScale (an improvement, no original counterpart)
 target_include_directories(swg_client_userinterface PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_compile_features(swg_client_userinterface PUBLIC cxx_std_17)
 target_link_libraries(swg_client_userinterface PUBLIC swg_client_ui swg_client_graphics_core swg_client_shader swg_shared_localization swg_shared_file
@@ -24,6 +25,7 @@ target_link_libraries(swg_client_userinterface PUBLIC swg_client_ui swg_client_g
     swg_shared_utility_services)   # CuiIoWin registers the reticleDeadZoneSize LocalMachineOption
 # the NetworkStatusManager listener of CuiManager (ErrorMessage, NewbieTutorialRequest) unpacks the two messages
 target_link_libraries(swg_client_userinterface PUBLIC swg_shared_archive swg_shared_network_messages swg_shared_network_messages_world)
+target_link_libraries(swg_client_userinterface PUBLIC swg_shared_debug)   # UiScale's log line
 if(COMMAND swg_target_warnings)
     swg_target_warnings(swg_client_userinterface)
 elseif(MSVC)

@@ -1,4 +1,5 @@
 // HudTargeting.cpp -- see HudTargeting.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "HudTargeting.h"
 
 #include "Camera.h"
@@ -219,7 +220,18 @@ bool HudTargeting::projectObjectBounds(const NetworkId &id, ScreenRect &rect)
     const Camera *const camera = dynamic_cast<const Camera *>(Game::getCamera());               // hands the ground scene's camera over
     if (!object || !camera || !TerrainObject::getInstance())
         return false;
-    return projectObjectBounds(*camera, *object, rect);
+    if (!projectObjectBounds(*camera, *object, rect))
+        return false;
+    // improvement ([ClientImprovements] uiScale, UiScale.h): the HUD places its boxes and menus with this rectangle on the UI's root page, in interface pixels
+    // (100 %: the window pixels of v1.0)
+    if (UiScale::isActive())
+    {
+        rect.left = UiScale::toInterface(rect.left);
+        rect.top = UiScale::toInterface(rect.top);
+        rect.right = UiScale::toInterface(rect.right);
+        rect.bottom = UiScale::toInterface(rect.bottom);
+    }
+    return true;
 }
 
 bool HudTargeting::getRectCenter(const ScreenRect &rect, UIPoint &position)

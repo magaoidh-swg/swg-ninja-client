@@ -74,6 +74,16 @@ int ClientImprovements::getAnisotropicFiltering(const ConfigFile &config)
     const int level = config.getKeyInt(cms_section, "anisotropicFiltering", 0, cms_defaultAnisotropicFiltering);
     return level > 1 ? level : 0;
 }
+int ClientImprovements::getUiScale(const ConfigFile &config)
+{
+    if (!isEnabled(config))
+        return cms_defaultUiScale;
+    const int percent = config.getKeyInt(cms_section, "uiScale", 0, cms_defaultUiScale);
+    if (percent <= 0)
+        return cms_defaultUiScale;
+    return percent < cms_minimumUiScale ? cms_minimumUiScale : percent > cms_maximumUiScale ? cms_maximumUiScale : percent;
+}
+
 
 char ClientImprovements::applyEnvironmentSwitch(ConfigFile &config)
 {

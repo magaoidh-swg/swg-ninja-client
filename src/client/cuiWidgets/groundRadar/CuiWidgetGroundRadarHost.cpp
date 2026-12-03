@@ -1,4 +1,5 @@
 // CuiWidgetGroundRadarHost.cpp -- see CuiWidgetGroundRadarHost.h.  The defaults are the engine calls the original makes from CuiWidgetGroundRadar.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiWidgetGroundRadarHost.h"
 
 #include "CuiLayerRenderer.h"
@@ -56,7 +57,8 @@ void CuiWidgetGroundRadarHost::drawRadarQuad(Shader &shader, const RadarQuad &qu
     VertexBufferWriteIterator v = buffer.begin();
     for (int i = 0; i < 4; ++i)
     {
-        v.setPosition(quad.x[i], quad.y[i], 1.0f);
+        // improvement ([ClientImprovements] uiScale, UiScale.h): the quad is in interface pixels, drawn like the UI's own vertices (100 %: the v1.0 position)
+        v.setPosition(UiScale::toPixels(quad.x[i]), UiScale::toPixels(quad.y[i]), 1.0f);
         v.setOoz(1.0f);
         v.setTextureCoordinates(0, quad.u0[i], quad.v0[i]);
         v.setTextureCoordinates(1, quad.u1[i], quad.v1[i]);

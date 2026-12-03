@@ -30,6 +30,7 @@ namespace
         { L"hdrHighlights", 0, true, true },
         { L"hdrPaperWhite", 0, true, false },
         { L"hdrPeak", 0, true, false },
+        { L"uiScale", 100, false, false },
     };
 
     // the values each list offers (besides a value the file had); ascending.  renderScale below 100 % is a performance switch (it blurs the scene), not a
@@ -41,6 +42,8 @@ namespace
     const int s_softness[] = { 0, 1, 2, 3, 4 };
     const int s_paperWhite[] = { 0, 80, 100, 120, 160, 203, 240, 280, 320, 400 };
     const int s_peak[] = { 0, 400, 600, 800, 1000, 1500, 2000, 4000, 10000 };
+    // the interface sizes offered (UiScale.h: 50 .. 200 %, and at most what keeps the interface's screen at 800 x 600 or more, decided by the client)
+    const int s_uiScale[] = { 75, 90, 100, 110, 125, 150, 175, 200 };
 
     template <size_t N>
     std::vector<int> list(const int (&values)[N])
@@ -59,6 +62,7 @@ namespace
         case VisualQuality::K_shadowSoftness: return list(s_softness);
         case VisualQuality::K_hdrPaperWhite: return list(s_paperWhite);
         case VisualQuality::K_hdrPeak: return list(s_peak);
+        case VisualQuality::K_uiScale: return list(s_uiScale);
         default: return std::vector<int>();
         }
     }
@@ -132,6 +136,8 @@ int normalize(Key key, int value)
         return clampNits(value, 400);
     case K_hdrPeak:                // HDR (Direct3d9SceneSettings): 0 = DXGI's MaxLuminance; 80 .. 10000 nits
         return clampNits(value, 10000);
+    case K_uiScale:                // the exe's ClientImprovements::getUiScale: <= 0 keeps 100; clamped to 50 .. 200
+        return value <= 0 ? 100 : value < 50 ? 50 : value > 200 ? 200 : value;
     default:
         return 0;
     }
@@ -220,6 +226,10 @@ std::wstring label(Key key, int value)
         if (value == 0)
             return L"The display's own peak";
         return n + L" nits";
+    case K_uiScale:
+        if (value == 100)
+            return L"100 % (the original size)";
+        return n + L" %" + (value < 100 ? L" (smaller)" : L" (larger)");
     default:
         return value ? L"On" : L"Off";
     }
@@ -271,7 +281,7 @@ bool enabled(Key key, const Settings &s, bool dxvk, bool improvementsOn)
 
 const wchar_t *introText()
 {
-    return L"Picture upgrades that cost GPU time. Changes take effect the next time the client starts.";
+    return L"Changes take effect the next time the client starts.";
 }
 
 std::wstring rendererText(bool dxvk, bool dxvkUsable, bool improvementsOn)

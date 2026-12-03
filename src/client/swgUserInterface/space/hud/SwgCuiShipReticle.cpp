@@ -1,4 +1,5 @@
 // SwgCuiShipReticle.cpp -- see SwgCuiShipReticle.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "SwgCuiShipReticle.h"
 
 #include "CuiArcGuage.h"
@@ -121,6 +122,8 @@ void SwgCuiShipReticle::update(float deltaTimeSecs)
     UIPoint center(0, 0);
     if (CuiIoWin *const ioWin = CuiManager::getIoWin())
         ioWin->getScreenCenter(center);
+    // improvement ([ClientImprovements] uiScale, UiScale.h): the centre is in window pixels, the page in interface pixels (100 %: the same)
+    center = UIPoint(UiScale::toInterface(static_cast<int>(center.x)), UiScale::toInterface(static_cast<int>(center.y)));
     getPage().SetLocation(center, true);
     CuiMediator::update(deltaTimeSecs);
 

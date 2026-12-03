@@ -1,4 +1,5 @@
 // CuiRuntime.cpp -- see CuiRuntime.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiRuntime.h"
 #include "RuntimeProbe.h"
 #include "Os.h"
@@ -977,7 +978,8 @@ namespace
         if (!widget)
             return;
         const UIRect rect = widget->GetWorldRect();
-        IoWinManager::queueSetSystemMouseCursorPosition(static_cast<int>((rect.left + rect.right) / 2), static_cast<int>((rect.top + rect.bottom) / 2));
+        // [ClientImprovements] uiScale (UiScale.h): the widget's rectangle is in interface pixels, the system cursor in window pixels (100 %: the same point)
+        IoWinManager::queueSetSystemMouseCursorPosition(UiScale::toPixels(static_cast<int>((rect.left + rect.right) / 2)), UiScale::toPixels(static_cast<int>((rect.top + rect.bottom) / 2)));
         IoWinManager::queueMouseTranslateX(0, 0.0f);          // the window's WM_MOUSEMOVE: position first, then the movement event the UI reacts to
     }
 

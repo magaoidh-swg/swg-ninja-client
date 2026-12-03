@@ -1,4 +1,5 @@
 // CuiWidget3dPaperdoll.cpp -- see CuiWidget3dPaperdoll.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "CuiWidget3dPaperdoll.h"
 
 #include "Appearance.h"
@@ -230,7 +231,10 @@ void CuiWidget3dPaperdoll::computeCursorRay(const Camera &camera, const UIPoint 
 {
     const X87::Rounder q;
     worldStart = camera.getTransform_o2w().getPosition_p();                   // Vector(m03, m13, m23)
-    const Vector viewDirection = camera.reverseProjectInViewportSpace(cursor.x - camera.getViewportX0(), cursor.y - camera.getViewportY0());
+    // improvement ([ClientImprovements] uiScale, UiScale.h): the cursor is the UI's (interface pixels), the viewport the window's (100 %: the v1.0 point)
+    const int cursorX = UiScale::toPixels(static_cast<int>(cursor.x));
+    const int cursorY = UiScale::toPixels(static_cast<int>(cursor.y));
+    const Vector viewDirection = camera.reverseProjectInViewportSpace(cursorX - camera.getViewportX0(), cursorY - camera.getViewportY0());
     const Vector direction = CameraMath::rotateL2P_4361f0(camera.getTransform_o2w(), viewDirection);
     const double k = static_cast<double>(10000.0f);
     const float dx = F(q(static_cast<double>(direction.x) * k));              // the x product is stored as a float ...

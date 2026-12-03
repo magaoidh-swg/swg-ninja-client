@@ -1,4 +1,5 @@
 // SwgCuiStructurePlacement.cpp -- see SwgCuiStructurePlacement.h.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "SwgCuiStructurePlacement.h"
 
 #include "AppearanceTemplateList.h"
@@ -136,7 +137,8 @@ bool SwgCuiStructurePlacement::OnMessage(UIWidget *context, const UIMessage &msg
     // GroundScene::getCamera(6).  The original always finds the camera when there is a scene; a host that answers the scene but no camera still lets Escape cancel.
     StructurePlacementCamera *const camera = SwgCuiStructureHost::getPlacementCamera();
     if (camera)
-        camera->setMouseCoordinates(msg.MouseCoords.x, msg.MouseCoords.y);
+        // improvement ([ClientImprovements] uiScale, UiScale.h): the UI message is in interface pixels, the placement camera works in window pixels (100 %: the same)
+        camera->setMouseCoordinates(UiScale::toPixels(static_cast<int>(msg.MouseCoords.x)), UiScale::toPixels(static_cast<int>(msg.MouseCoords.y)));
 
     if (updateRotation(m_rotationType, msg) && camera)
         camera->setRotation(m_rotationType);

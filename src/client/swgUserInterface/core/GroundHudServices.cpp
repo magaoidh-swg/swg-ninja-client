@@ -1,4 +1,5 @@
 // GroundHudServices.cpp -- the SwgCuiHudServices (HUD / status windows), SwgCuiGroundRadarHost and CombatHud action bindings of GroundHudBindings.
+#include "UiScale.h"   // [ClientImprovements] uiScale (improvement)
 #include "GroundHudBindings.h"
 #include "GroundHudInternal.h"
 
@@ -100,8 +101,10 @@ namespace
         Camera *const camera = dynamic_cast<Camera *>(Game::getCamera());
         if (!camera)
             return NetworkId::cms_invalid;
-        const int x = static_cast<int>(screenPoint.x);
-        const int y = static_cast<int>(screenPoint.y);
+        // improvement ([ClientImprovements] uiScale, UiScale.h): the point is the UI's mouse location, in interface pixels; the camera wants window pixels
+        // (100 %: the same point)
+        const int x = UiScale::toPixels(static_cast<int>(screenPoint.x));
+        const int y = UiScale::toPixels(static_cast<int>(screenPoint.y));
         Vector direction = camera->rotate_o2w(camera->reverseProjectInScreenSpace(x, y));       // Transform::rotate_l2p
         direction.normalize();
         const float range = Game::getTargetingRange();                                          // read on every call

@@ -26,7 +26,7 @@
 //   [SharedFoundation]  screenWidth, screenHeight, windowed (as in ClientGraphics)
 //   [ClientImprovements] renderer -> useVulkan = (value is "vulkan", any case; the key absent = Vulkan, the default)
 //                        anisotropicFiltering, renderScale, renderScaleFilter, msaa, smaa, aa (=smaa: smaa on), shadowSoftness, hdr, hdrHighlights,
-//                        hdrPaperWhite, hdrPeak -> visualQuality, read as the client reads them (VisualQuality::fromFileValue; these keys without case, as
+//                        hdrPaperWhite, hdrPeak, uiScale -> visualQuality, read as the client reads them (VisualQuality::fromFileValue; these keys without case, as
 //                        ConfigFile); a key the file has is written back; every other key of the section is kept and written back verbatim
 //   [SharedGame]        defaultLocale (en|ja, else en), fontLocale (en|j5, else en); either key marks the locale as set
 //   [SharedUtility]     disableFileCaching (v == 1)
@@ -175,7 +175,7 @@ namespace Options
     // (a Vulkan driver installed later is used without a visit to the setup); a file that said d3d9 keeps it.
     void dropUnavailableVulkan();
 
-    // the picture upgrades of the "Visual quality" page (VisualQuality.h).  save() writes a key into [ClientImprovements] when its value
+    // the picture upgrades and the UI scale of the "Visual quality" page (VisualQuality.h).  save() writes a key into [ClientImprovements] when its value
     // is not the plugin's default or options.cfg had the key; an untouched page writes nothing.  The setter stores the values as the plugin would read them
     // (VisualQuality::normalize), so nothing outside the plugin's ranges is ever written.
     bool getImprovementsEnabled();   // options.cfg's [ClientImprovements] enabled (absent = true); the page greys everything out with enabled=0

@@ -9,6 +9,7 @@
 //   * [ClientImprovements] enabled is read as the client reads a bool (the page greys everything out with enabled=0) and kept on save
 //   * the setter cannot store a value outside the ranges
 //   * the client's reader (ConfigFile, the class the plugin reads its keys through) finds the keys in the written file via swgemu.cfg's .include
+//   * uiScale (the exe's key, not the plugin's): its range, the list around 100 %, both renderers, written and read back like the others
 #include "ConfigFile.h"
 #include "Options.h"
 #include "SetupTestSupport.h"
@@ -67,6 +68,7 @@ namespace
         case K_hdrPaperWhite: return v < 0 ? 0 : (v > 0 && v < 80) ? 80 : v > 400 ? 400 : v;
         case K_hdrPeak: return v < 0 ? 0 : (v > 0 && v < 80) ? 80 : v > 10000 ? 10000 : v;
         case K_renderScaleFilter: return v == cms_filterBilinear ? cms_filterBilinear : cms_filterBicubic;
+        case K_uiScale: return v <= 0 ? 100 : v < 50 ? 50 : v > 200 ? 200 : v;                     // the exe's ClientImprovements::getUiScale
         default: return -12345;
         }
     }
@@ -83,6 +85,7 @@ namespace
         case K_smaa: case K_hdr: case K_hdrHighlights: return v == 0 || v == 1;
         case K_hdrPaperWhite: return v == 0 || (v >= 80 && v <= 400);
         case K_hdrPeak: return v == 0 || (v >= 80 && v <= 10000);
+        case K_uiScale: return v >= 50 && v <= 200;
         default: return false;
         }
     }
@@ -97,13 +100,14 @@ namespace
         SETUP_CHECK_EQ(1LL, d[K_msaa]);
         for (Key k : { K_smaa, K_shadowSoftness, K_hdr, K_hdrHighlights, K_hdrPaperWhite, K_hdrPeak })
             SETUP_CHECK_EQ(0LL, d[k]);
-        // only the four HDR keys need DXVK (the HDR swapchain); every other upgrade works on the system's Direct3D 9 as well
+        SETUP_CHECK_EQ(100LL, d[K_uiScale]);   // the original's interface size
+        // only the four HDR keys need DXVK (the HDR swapchain); every other upgrade and the UI scale work on the system's Direct3D 9 as well
         for (int k = 0; k < K_count; ++k)
-            SETUP_CHECK_EQ(static_cast<long long>(k >= K_hdr), static_cast<long long>(dxvkOnly(static_cast<Key>(k))));
+            SETUP_CHECK_EQ(static_cast<long long>(k >= K_hdr && k <= K_hdrPeak), static_cast<long long>(dxvkOnly(static_cast<Key>(k))));
 
         // the key names are the plugin's
         const char *names[K_count] = { "anisotropicFiltering", "renderScale", "renderScaleFilter", "msaa", "smaa", "shadowSoftness", "hdr", "hdrHighlights",
-                                       "hdrPaperWhite", "hdrPeak" };
+                                       "hdrPaperWhite", "hdrPeak", "uiScale" };
         for (int k = 0; k < K_count; ++k)
             SETUP_CHECK_EQ(std::string(names[k]), narrow(keyName(static_cast<Key>(k))));
 
@@ -185,14 +189,30 @@ namespace
         SETUP_CHECK_EQ(100LL, choices(K_renderScale, 100).front().value);
         SETUP_CHECK_EQ(75LL, choices(K_renderScale, 75).front().value);
         SETUP_CHECK(choices(K_renderScale, 75).front().label.find(L"blur") != std::wstring::npos);
+        // the UI scale offers smaller and larger sizes around 100 %, all inside the client's 50 .. 200 %, labelled as such; a file's 133 is shown and kept
+        {
+            const std::vector<Choice> ui = choices(K_uiScale, 100);
+            SETUP_CHECK(ui.front().value < 100 && ui.back().value > 100 && ui.back().value <= 200 && ui.front().value >= 50);
+            for (const Choice &c : ui)
+                SETUP_CHECK(c.label.find(c.value == 100 ? L"original" : c.value < 100 ? L"smaller" : L"larger") != std::wstring::npos);
+            SETUP_CHECK_EQ(std::wstring(L"100 % (the original size)"), label(K_uiScale, 100));
+            SETUP_CHECK_EQ(std::wstring(L"150 % (larger)"), label(K_uiScale, 150));
+            const std::vector<Choice> kept = choices(K_uiScale, 133);
+            SETUP_CHECK(std::any_of(kept.begin(), kept.end(), [](const Choice &c) { return c.value == 133; }));
+        }
+        SETUP_CHECK_EQ(125LL, fromFileValue(K_uiScale, L"0x7d"));
+        SETUP_CHECK_EQ(100LL, fromFileValue(K_uiScale, L"big"));
+        SETUP_CHECK_EQ(200LL, fromFileValue(K_uiScale, L"400"));
+        SETUP_CHECK_EQ(50LL, fromFileValue(K_uiScale, L"10"));
 
         // which controls are usable
         Settings s;
         // without DXVK: everything but the HDR keys (and the filter at 100 %)
         SETUP_CHECK(enabled(K_anisotropicFiltering, s, false, true) && enabled(K_renderScale, s, false, true) && enabled(K_msaa, s, false, true) &&
                     enabled(K_smaa, s, false, true) && enabled(K_shadowSoftness, s, false, true));
-        for (int k = K_hdr; k < K_count; ++k)
+        for (int k = K_hdr; k <= K_hdrPeak; ++k)
             SETUP_CHECK(!enabled(static_cast<Key>(k), s, false, true));
+        SETUP_CHECK(enabled(K_uiScale, s, false, true) && enabled(K_uiScale, s, true, true));   // the UI scale: both renderers
         SETUP_CHECK(enabled(K_renderScale, s, true, true) && enabled(K_msaa, s, true, true) && enabled(K_smaa, s, true, true) && enabled(K_shadowSoftness, s, true, true) &&
                     enabled(K_hdr, s, true, true));
         SETUP_CHECK(!enabled(K_renderScaleFilter, s, true, true) && !enabled(K_renderScaleFilter, s, false, true));   // 100 %: the filter is not used
@@ -265,10 +285,11 @@ namespace
         all[K_hdrHighlights] = 1;
         all[K_hdrPaperWhite] = 203;
         all[K_hdrPeak] = 1000;
+        all[K_uiScale] = 125;
         Options::setVisualQuality(all);
         const std::string written = saved(dir, L"all.cfg");
         const std::string block = "\n[ClientImprovements]\n\tanisotropicFiltering=8\n\trenderScale=150\n\trenderScaleFilter=bilinear\n\tmsaa=4\n\tsmaa=1\n"
-                                  "\tshadowSoftness=2\n\thdr=1\n\thdrHighlights=1\n\thdrPaperWhite=203\n\thdrPeak=1000\n";
+                                  "\tshadowSoftness=2\n\thdr=1\n\thdrHighlights=1\n\thdrPaperWhite=203\n\thdrPeak=1000\n\tuiScale=125\n";
         {
             size_t at = baseline.find("\n[SharedFile]\n");
             if (at == std::string::npos)
@@ -412,6 +433,7 @@ namespace
             }
             SETUP_CHECK_EQ(150LL, static_cast<long long>(client.getKeyInt("ClientImprovements", "renderScale", 0, 100)));
             SETUP_CHECK_EQ(1000LL, static_cast<long long>(client.getKeyInt("ClientImprovements", "hdrPeak", 0, 0)));
+            SETUP_CHECK_EQ(125LL, static_cast<long long>(client.getKeyInt("ClientImprovements", "uiScale", 0, 100)));
 
             Options::reset();
             SETUP_CHECK(Options::save(dir.file(L"options.cfg")));   // untouched: the client's defaults stand
