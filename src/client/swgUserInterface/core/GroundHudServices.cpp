@@ -86,10 +86,14 @@ namespace
     // read once by ConfigClientGame::install)
     bool s_hudDisabled = false;
 
-    // CuiPreferences: the byte while the interface is not space
+    // The preference that chooses between the two targetAtCursor modes of the original (SwgCuiHud::targetAtCursor ->
+    // targetAtCursorModeless / targetAtCursorModal): CuiPreferences::getUseModelessInterface, not the object-name display
+    // toggle.  The original never consults getDrawObjectNames here -- that preference only drives the toggleObjectNames
+    // display actions (SwgCuiHudAction.cpp).  getUseModelessInterface already reports false in the space scene, so the
+    // isSpaceInterface guard of the old body is not needed.
     bool getShowPlayerNames()
     {
-        return !Game::isSpaceInterface() && CuiPreferences::getDrawObjectNames();
+        return CuiPreferences::getUseModelessInterface();
     }
 
 
