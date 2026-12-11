@@ -1,0 +1,32 @@
+name: Mirror from GitLab
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: https://gitlab.com/swgninja/swg-ninja-client.git
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch upstream
+        run: git clone --mirror "$UPSTREAM" upstream.git
+
+      - name: Push branches and tags to GitHub
+        working-directory: upstream.git
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git push --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" \
+            'refs/heads/*:refs/heads/*' 'refs/tags/*:refs/tags/*'
