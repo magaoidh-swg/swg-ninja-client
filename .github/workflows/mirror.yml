@@ -13,7 +13,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  UPSTREAM: https://gitlab.com/swgninja/swg-ninja-client.git
+  UPSTREAM: https://gitlab.com/pjmagee/swg-ninja-client.git
 
 jobs:
   mirror:
